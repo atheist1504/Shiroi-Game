@@ -69,6 +69,7 @@ Chủ dự án yêu cầu, làm ở bước `-- paint`:
 - **Đường mòn tới cầu** nở rộng bằng cầu (3 ô) trong 4 ô cuối. (`_widen_trail_at_bridges`)
 - **Hồ tây nam thông ra biển** bằng kênh rộng 2 ô ở chỗ hồ gần biển nhất. (`_connect_lake_to_sea`)
 - **Không còn ô lẻ:** mảng nền cỏ/rừng/cát/đất/bùn dưới 30 ô đổi theo nền bao quanh (trừ đất Trại, cầu); mảng cỏ cao/đất trống/đồng hoa dưới 24 ô bỏ. (`_merge_small_ground_patches`, `_patches`)
+- (sau nữa) **Hình hòn đá nhặt được** (ô `MOSSROCK`, cột 8 hàng 24, `ART_PEBBLE`) thay bằng đống đá chủ dự án gửi (`assets/tiles/source/ai_pebble.png`, nền trong suốt), thu về 14×12 và căn giữa ô; dán ở bước `-- images`. `ai_art.gd` đọc được ảnh gốc `.png` khi không có `.webp`. Đá trang trí nền (cột 5 hàng 15) giữ cụm đá xám cũ. Ảnh: `docs/screenshots/hon_da_moi.png`.
 
 ## Sửa bản đồ
 
