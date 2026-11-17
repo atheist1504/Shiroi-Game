@@ -25,6 +25,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Cốt truyện | Mở đầu, lời kết demo (nháp), 6 nhiệm vụ Hệ thống. Khung truyện đã chốt trong `docs/COT_TRUYEN.md`, `docs/NHIEM_VU.md`; lời thoại trong game chưa đổi theo | `narrative_ui.gd`, `quest_manager.gd` |
 | Màn bắt đầu | Chơi mới / Tiếp tục (Slot 1) / Thoát; Chơi mới: đặt tên → mở đầu → đêm đầu | `title_menu.gd` |
 | Đêm đầu | Tập lướt/chạy, đánh cọc gỗ (chém 3, E 1, R 1), Enter vào đêm: 3 sói + Sói Đầu Đàn; sáng thì +10 Tinh Vẫn → Người Đến Sau → Dựng nơi trú ngụ → Dựng Căn Cứ | `first_night.gd`, `training_dummy.gd` |
+| HUD | Khung trạng thái trên trái (tên, cấp, thanh máu/thể lực/năng lượng có số bên trong); thẻ tổ đội dưới trái có ảnh đại diện cắt từ hình nhân vật, cấp, thanh máu. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
 | Tên, bảng nhiệm vụ | Tên lưu trong cờ `player_name`; bảng nhiệm vụ 3 ô Chính / Phụ / Vặt | `narrative_ui.gd`, `quest_journal.gd` |
 
 Dữ liệu tạm: chỉ số, nguyên tố, tên kỹ năng, 5 nhân vật gacha (sprite đổi màu). Nhân vật số 2 là Tiểu Mộng (Dược sư, model cũ). Quặng sắt chưa có công thức dùng.
@@ -37,6 +38,7 @@ WASD di chuyển; chuột trái chém; chuột phải chạy; Space né; E/R k�
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-11-17, sau khi làm lại HUD: toàn bộ 24 file PASS. Chụp `docs/screenshots/hud_moi.png` (3 người trong đội). Chưa thử tay.
 - 2026-11-17, sau khi thêm cấp độ: **812/812 PASS** ở 24 file; file mới `test_levels.gd` 28 mục (chia KN, lên cấp, nhiều cấp một lúc, cấp 20, nguồn KN, lưu/tải kể cả save cũ, giao diện). Chưa thử tay.
 - 2026-11-17, sau khi đổi hình hòn đá nhặt được: toàn bộ 23 file PASS; chỉ ô hòn đá trong `terrain_tiles.png` đổi (đã so điểm ảnh). Chụp `docs/screenshots/hon_da_moi.png`. Chưa thử tay.
 - 2026-11-17, sau khi sửa `test_step16.gd` (đổi mã nhiệm vụ cũ `q_slime_hunter` sang `main_clear_slimes`, so phiên bản save với `SaveManager.SCHEMA_VERSION`, đặt `current_scene` và chờ một khung hình trước khi lưu) và bỏ dòng bỏ qua file này trong `run_tests.ps1`: **784/784 PASS** ở 23 file, `test_step16.gd` 8/8. Lỗi 6/8 cũ nằm ở test, không phải ở lưu/tải. Chưa thử tay.
@@ -54,6 +56,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-11-17 (nhánh `level-system`): làm lại HUD theo yêu cầu: khung trạng thái bo góc có tên và cấp, số nằm trong thanh; thẻ tổ đội có ảnh đại diện. Tạo `docs/GIAO_DIEN.md`.
 - 2026-11-17 (nhánh `level-system`, tách sau `pebble-art`): cấp độ nhân vật theo `docs/KY_NANG.md`; nhiệm vụ có thêm `rewards.xp` (50/30, Hệ thống 20), sổ thưởng ghi "KN" thay cho "XP (ghi sổ chờ…)"; save thêm `party.levels`.
 - 2026-11-17 (nhánh `pebble-art`): hòn đá nhặt được dùng hình đống đá chủ dự án gửi (ảnh AI, `assets/tiles/source/ai_pebble.png`), căn giữa ô. Chi tiết `docs/BAN_DO.md`.
 - 2026-11-17: chủ dự án thử tay trọn game, ổn; merge `week5-foundation` vào `main` qua PR, khép lớp 1.

@@ -31,7 +31,21 @@ const RESPAWN_POSITION: Vector2 = Vector2(640, 360)
 var feedback_tween: Tween = null
 var current_energy_cache: float = 0.0
 
+# Khung trạng thái góc trên trái: tên, cấp người đang ra sân, thanh máu/thể lực/năng lượng có số bên trong.
+const PANEL_BG := Color(0.05, 0.06, 0.09, 0.74)
+const HP_COLOR := Color(0.86, 0.27, 0.33)
+const STAMINA_COLOR := Color(0.33, 0.78, 0.55)
+const ENERGY_COLOR := Color(0.25, 0.7, 0.85)
+const ENERGY_FULL_COLOR := Color(0.45, 0.98, 0.95)
+const LEVEL_COLOR := Color(1.0, 0.85, 0.35)
+
+var _name_label: Label
+var _level_label: Label
+var _element_dot: ColorRect
+var _energy_fill: StyleBoxFlat
+
 func _ready() -> void:
+	_restyle_status()
 	if game_over_panel:
 		game_over_panel.visible = false
 
@@ -134,14 +148,14 @@ func _on_player_health_changed(current: float, maximum: float) -> void:
 		health_bar.max_value = maximum
 		health_bar.value = current
 	if health_label:
-		health_label.text = "Máu: %d / %d" % [roundi(current), roundi(maximum)]
+		health_label.text = "Máu %d/%d" % [roundi(current), roundi(maximum)]
 
 func _on_player_stamina_changed(current: float, maximum: float) -> void:
 	if stamina_bar:
 		stamina_bar.max_value = maximum
 		stamina_bar.value = current
 	if stamina_label:
-		stamina_label.text = "Thể lực: %d / %d" % [roundi(current), roundi(maximum)]
+		stamina_label.text = "Thể lực %d/%d" % [roundi(current), roundi(maximum)]
 
 func _on_energy_changed(current: float, maximum: float) -> void:
 	current_energy_cache = current
@@ -149,7 +163,104 @@ func _on_energy_changed(current: float, maximum: float) -> void:
 		energy_bar.max_value = maximum
 		energy_bar.value = current
 	if energy_label:
-		energy_label.text = "Năng lượng: %d / %d" % [roundi(current), roundi(maximum)]
+		energy_label.text = "Năng lượng %d/%d" % [roundi(current), roundi(maximum)]
+	if _energy_fill:
+		_energy_fill.bg_color = ENERGY_FULL_COLOR if current >= maximum and maximum > 0.0 else ENERGY_COLOR
+
+func _restyle_status() -> void:
+	var status := get_node_or_null("StatusContainer") as VBoxContainer
+	if not status:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "StatusPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.position = Vector2(8, 8)
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL_BG
+	style.set_border_width_all(1)
+	style.border_color = Color(1, 1, 1, 0.12)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 7
+	style.content_margin_right = 7
+	style.content_margin_top = 5
+	style.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", style)
+	add_child(panel)
+	move_child(panel, status.get_index())
+	remove_child(status)
+	panel.add_child(status)
+	status.add_theme_constant_override("separation", 3)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 4)
+	_element_dot = ColorRect.new()
+	_element_dot.custom_minimum_size = Vector2(5, 5)
+	_element_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(_element_dot)
+	_name_label = _small_label(9, Color.WHITE)
+	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_name_label)
+	_level_label = _small_label(8, LEVEL_COLOR)
+	header.add_child(_level_label)
+	status.add_child(header)
+	status.move_child(header, 0)
+
+	_style_bar(health_bar, health_label, 11, HP_COLOR, 8)
+	_style_bar(stamina_bar, stamina_label, 9, STAMINA_COLOR, 7)
+	_energy_fill = _style_bar(energy_bar, energy_label, 9, ENERGY_COLOR, 7)
+
+	var party := get_node_or_null("/root/PartyManager")
+	if party:
+		party.party_changed.connect(_refresh_header)
+	_refresh_header()
+
+# Đặt số vào giữa thanh, bo góc, viền sáng phía trên phần đã đầy.
+func _style_bar(bar: ProgressBar, label: Label, height: float, color: Color, font_size: int) -> StyleBoxFlat:
+	bar.custom_minimum_size = Vector2(150, height)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.11, 0.11, 0.15, 0.95)
+	bg.set_border_width_all(1)
+	bg.border_color = Color(0, 0, 0, 0.55)
+	bg.set_corner_radius_all(3)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	fill.border_width_top = 1
+	fill.border_color = color.lightened(0.35)
+	fill.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	label.get_parent().remove_child(label)
+	bar.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color.WHITE)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	label.add_theme_constant_override("outline_size", 3)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return fill
+
+func _small_label(font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	label.add_theme_constant_override("outline_size", 2)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+func _refresh_header() -> void:
+	var party := get_node_or_null("/root/PartyManager")
+	if not party or not _name_label:
+		return
+	var active_id: StringName = party.get_active_id()
+	var profile: Dictionary = party.get_profile(active_id)
+	if profile.is_empty():
+		return
+	_name_label.text = str(profile["name"])
+	_level_label.text = "Cấp %d" % party.get_level(active_id)
+	_element_dot.color = party.ELEMENTS[profile["element"]]["color"]
 
 func _on_cooldown_changed(skill_name: String, remaining: float, _total: float) -> void:
 	if skill_name == "E":

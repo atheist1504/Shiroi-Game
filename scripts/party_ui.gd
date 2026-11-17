@@ -6,6 +6,14 @@ const GOLD_COLOR := Color(1.0, 0.85, 0.35)
 const NORMAL_COLOR := Color(0.88, 0.9, 0.95)
 const MUTED_COLOR := Color(0.62, 0.66, 0.74)
 const HUD_REFRESH_SECONDS := 0.2
+# Ảnh đại diện: cắt phần đầu ở khung đầu (nhìn thẳng) của hình đi bộ 160x170.
+const DEFAULT_SHEET := "res://assets/player/shiroi_walk_sheet.png"
+const AVATAR_REGION := Rect2(36, 6, 88, 88)
+const AVATAR_SIZE := 24
+const CARD_BG := Color(0.05, 0.06, 0.09, 0.74)
+const CARD_HP_COLOR := Color(0.86, 0.27, 0.33)
+
+var _avatars: Dictionary = {} # đường dẫn hình -> AtlasTexture
 
 var _modal_layer: CanvasLayer
 var _hud_rows: VBoxContainer
@@ -55,11 +63,16 @@ func _build_hud() -> void:
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 1
 	add_child(hud_layer)
+	# Thẻ xếp từ dưới lên, sát góc trái dưới.
 	_hud_rows = VBoxContainer.new()
 	_hud_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_rows.position = Vector2(14, 306)
-	_hud_rows.custom_minimum_size = Vector2(190, 42)
-	_hud_rows.add_theme_constant_override("separation", 1)
+	_hud_rows.anchor_top = 1.0
+	_hud_rows.anchor_bottom = 1.0
+	_hud_rows.offset_left = 8
+	_hud_rows.offset_bottom = -8
+	_hud_rows.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hud_rows.alignment = BoxContainer.ALIGNMENT_END
+	_hud_rows.add_theme_constant_override("separation", 3)
 	hud_layer.add_child(_hud_rows)
 
 func _build_modal() -> void:
@@ -142,28 +155,127 @@ func _refresh_hud() -> void:
 	for slot in party_ids.size():
 		_update_hud_row(_hud_rows.get_child(slot), slot, party_ids[slot])
 
-func _make_hud_row() -> HBoxContainer:
+# Thẻ thành viên: ảnh đại diện (số ô ở góc), tên, cấp, thanh máu nhỏ.
+func _make_hud_row() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2(138, 0)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var swatch := ColorRect.new()
-	swatch.custom_minimum_size = Vector2(8, 8)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(swatch)
-	row.add_child(_label("", 9, NORMAL_COLOR))
-	return row
+	card.add_child(row)
 
-func _update_hud_row(row: Node, slot: int, character_id: StringName) -> void:
+	var frame := Panel.new()
+	frame.custom_minimum_size = Vector2(AVATAR_SIZE, AVATAR_SIZE)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents = true
+	row.add_child(frame)
+	var avatar := TextureRect.new()
+	avatar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	avatar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(avatar)
+	var badge := _outlined_label(7, Color.WHITE)
+	badge.position = Vector2(1, AVATAR_SIZE - 11)
+	frame.add_child(badge)
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(info)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 4)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(top)
+	var name_label := _outlined_label(8, NORMAL_COLOR)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.clip_text = true
+	top.add_child(name_label)
+	var level_label := _outlined_label(7, GOLD_COLOR)
+	top.add_child(level_label)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 4)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(bottom)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 4)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.11, 0.11, 0.15, 0.95)
+	bar_bg.set_corner_radius_all(2)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = CARD_HP_COLOR
+	bar_fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("background", bar_bg)
+	bar.add_theme_stylebox_override("fill", bar_fill)
+	bottom.add_child(bar)
+	var hp_label := _outlined_label(7, MUTED_COLOR)
+	bottom.add_child(hp_label)
+
+	card.set_meta("parts", {"frame": frame, "avatar": avatar, "badge": badge, "name": name_label, "level": level_label, "bar": bar, "hp": hp_label})
+	return card
+
+func _update_hud_row(card: Node, slot: int, character_id: StringName) -> void:
 	var party := _party()
 	var profile: Dictionary = party.get_profile(character_id)
 	var status: Dictionary = party.get_member_status(character_id)
 	var is_active: bool = slot == party.get_active_slot()
-	(row.get_child(0) as ColorRect).color = party.ELEMENTS[profile["element"]]["color"]
-	var label := row.get_child(1) as Label
-	var state_text := _health_text(status)
-	label.text = "%d %s  Cấp %d  %s" % [slot + 1, profile["name"], party.get_level(character_id), state_text]
-	var color := GOLD_COLOR if is_active else NORMAL_COLOR
-	label.add_theme_color_override("font_color", MUTED_COLOR if float(status["hp"]) <= 0.0 else color)
+	var fallen := float(status["hp"]) <= 0.0
+	var element_color: Color = party.ELEMENTS[profile["element"]]["color"]
+	var parts: Dictionary = card.get_meta("parts")
+
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = CARD_BG
+	card_style.set_border_width_all(1)
+	card_style.border_color = element_color if is_active else Color(1, 1, 1, 0.1)
+	card_style.set_corner_radius_all(5)
+	card_style.content_margin_left = 3
+	card_style.content_margin_right = 6
+	card_style.content_margin_top = 3
+	card_style.content_margin_bottom = 3
+	card.add_theme_stylebox_override("panel", card_style)
+	card.modulate = Color(1, 1, 1, 0.55) if fallen else Color.WHITE
+
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = element_color.darkened(0.55)
+	frame_style.set_corner_radius_all(4)
+	(parts["frame"] as Panel).add_theme_stylebox_override("panel", frame_style)
+	var own_sheet := str(profile.get("sprite_sheet", ""))
+	var avatar := parts["avatar"] as TextureRect
+	avatar.texture = _avatar(own_sheet if not own_sheet.is_empty() else DEFAULT_SHEET)
+	var tint: Color = profile["color"]
+	avatar.self_modulate = Color.WHITE if not own_sheet.is_empty() else tint.lerp(Color.WHITE, 0.35)
+
+	(parts["badge"] as Label).text = str(slot + 1)
+	var name_label := parts["name"] as Label
+	name_label.text = str(profile["name"])
+	name_label.add_theme_color_override("font_color", GOLD_COLOR if is_active else NORMAL_COLOR)
+	(parts["level"] as Label).text = "Cấp %d" % party.get_level(character_id)
+	var bar := parts["bar"] as ProgressBar
+	bar.max_value = float(status["max_hp"])
+	bar.value = float(status["hp"])
+	(parts["hp"] as Label).text = _health_text(status)
+
+func _avatar(sheet_path: String) -> Texture2D:
+	if not _avatars.has(sheet_path):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = load(sheet_path) as Texture2D
+		atlas.region = AVATAR_REGION
+		_avatars[sheet_path] = atlas
+	return _avatars[sheet_path]
+
+func _outlined_label(font_size: int, color: Color) -> Label:
+	var label := _label("", font_size, color)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	label.add_theme_constant_override("outline_size", 2)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
 
 func _health_text(status: Dictionary) -> String:
 	if float(status["hp"]) <= 0.0:

@@ -37,7 +37,7 @@ Tài liệu của một mảng chỉ được tạo khi bắt đầu làm mảng
 | 8 | Căn cứ, NPC | `docs/CAN_CU.md` | `base_manager.gd`, `worker_manager.gd`, `npc_manager.gd`, `base_raid_manager.gd` |
 | 9 | Mỹ thuật | `docs/MY_THUAT.md` (chưa tạo) | sprite, tileset |
 | 10 | Âm thanh | `docs/AM_THANH.md` (chưa tạo) | |
-| 11 | Giao diện | `docs/GIAO_DIEN.md` (chưa tạo) | `hud.gd` |
+| 11 | Giao diện | `docs/GIAO_DIEN.md` | `hud.gd` |
 | 12 | Kỹ thuật | `docs/KY_THUAT.md` (chưa tạo) | `save_manager.gd`, `tests/` |
 
 Cách làm:
