@@ -56,3 +56,33 @@ Chưa có.
 ### Vặt
 
 Chưa có.
+
+## Sửa nhiệm vụ (dữ liệu riêng, 2026-11-17)
+
+Nội dung nhiệm vụ nằm ở **`data/quests/quests.json`**, không còn viết trong code. Sửa, thêm, bớt nhiệm vụ chỉ cần sửa file này (mở bằng trình soạn thảo bất kỳ, lưu dạng UTF-8), rồi chạy lại game. `scripts/quest_manager.gd` chỉ còn phần đọc file và luật chạy nhiệm vụ.
+
+Mỗi nhiệm vụ là một mục trong `"quests"`, theo thứ tự hiện trong bảng nhiệm vụ:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `id` | Mã nhiệm vụ, không trùng, không dấu (vd. `sys_02_build`). Save lưu theo mã này, nên đổi mã thì save cũ mất tiến độ nhiệm vụ đó |
+| `title`, `description` | Tên và mô tả hiện trong bảng nhiệm vụ |
+| `quest_type` | `main` (Chính), `side` (Phụ), `system` (Hệ thống, xếp vào Chính); loại khác vào Vặt |
+| `auto_available` | `true`: có sẵn từ đầu game |
+| `requires` | Mã nhiệm vụ phải xong trước thì nhiệm vụ này mới mở |
+| `auto_activate` | `true`: mở là tự nhận, không cần bấm nhận |
+| `objectives` | Danh sách mục tiêu (bảng dưới) |
+| `rewards` | `tinh_van` (Tinh Vẫn), `xp` (kinh nghiệm, `docs/KY_NANG.md`), `flags` (cờ thế giới, vd. `{"base_unlocked_hope_valley_base": true}` mở Trại), `unlock_regions` (mở khu), `ledger` (dòng ghi sổ thưởng) |
+
+Mục tiêu:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `id` | Mã mục tiêu trong nhiệm vụ |
+| `description` | Chữ hiện trong bảng |
+| `type` | Một trong: `defeat_enemy` (hạ quái `target_id`, vd. `slime`, `wolf`), `discover_region` (tới khu `target_id`), `collect_item` (nhặt/khai thác vật phẩm `target_id`, vd. `wood`), `build_building` (xây công trình `target_id`, vd. `house`, `storage`), `gacha_pull` (triệu hồi), `repel_raid` (đẩy lùi đột kích), `first_night` (màn đêm đầu tự báo) |
+| `target_id`, `region_id` | Mã đối tượng; `region_id` chỉ dùng cho `defeat_enemy` |
+| `required_amount` | Số lần cần |
+| `stage_tinh_van` | Thưởng Tinh Vẫn theo mốc, vd. `{"1": 10, "2": 10}` |
+
+Kiểm tra khi đọc: nhiệm vụ thiếu `id`/`objectives` hoặc có mục tiêu sai `type` thì bị bỏ qua và báo lỗi trong log, các nhiệm vụ khác vẫn chạy; `requires` trỏ tới mã không có thì báo lỗi. Sửa xong nên chạy `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Filter quest` để kiểm tra. File được đóng gói khi xuất bản (`export_presets.cfg` `include_filter="data/*.json"`).

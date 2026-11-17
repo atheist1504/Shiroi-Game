@@ -20,126 +20,77 @@ signal quest_ready_to_complete(quest_id: StringName)
 signal quest_completed(quest_id: StringName)
 signal quest_notification(message: String)
 
-# 1. DANH MỤC NHIỆM VỤ TĨNH (STATIC DEFINITIONS)
-var _quest_definitions: Dictionary = {
-	&"main_clear_slimes": {
-		"id": &"main_clear_slimes",
-		"title": "Thanh Trừng Slime",
-		"description": "Tiêu diệt 3 Slime tại khu vực forest_clearing để dọn đường tiến vào rừng sâu.",
-		"quest_type": "main",
-		"auto_available": true,
-		"objectives": [
-			{
-				"id": &"defeat_3_slimes",
-				"description": "Tiêu diệt Slime tại forest_clearing",
-				"type": "defeat_enemy",
-				"target_id": &"slime",
-				"region_id": &"forest_clearing",
-				"required_amount": 3,
-				"stage_tinh_van": { 1: 10, 2: 10 }
-			}
-		],
-		"rewards": {
-			"unlock_regions": [&"deep_forest_plot"],
-			"flags": { &"forest_slimes_cleared": true },
-			"tinh_van": 100,
-			"xp": 50,
-			"ledger": ["Mở khóa khu vực: deep_forest_plot", "Cờ: forest_slimes_cleared = true", "50 KN", "100 Tinh Vẫn"]
-		}
-	},
-	&"side_forest_traces": {
-		"id": &"side_forest_traces",
-		"title": "Dấu Vết Trong Rừng",
-		"description": "Khám phá địa điểm bí ẩn 'forest_traces' ở góc rừng phía Bắc đấu trường.",
-		"quest_type": "side",
-		"auto_available": true,
-		"objectives": [
-			{
-				"id": &"discover_traces",
-				"description": "Khám phá di tích forest_traces",
-				"type": "discover_region",
-				"target_id": &"forest_traces",
-				"region_id": &"",
-				"required_amount": 1
-			}
-		],
-		"rewards": {
-			"unlock_regions": [],
-			"flags": { &"forest_traces_found": true },
-			"tinh_van": 50,
-			"xp": 30,
-			"ledger": ["Cờ: forest_traces_found = true", "30 KN", "50 Tinh Vẫn"]
-		}
-	},
-	# Chuỗi nhiệm vụ Hệ thống: tự nhận, mở lần lượt. Nội dung là bản nháp.
-	# Màn đêm đầu (first_night.gd) báo hoàn thành và tự trả nhiệm vụ này.
-	&"sys_00_first_night": {
-		"id": &"sys_00_first_night", "title": "[Hệ Thống] Sống Sót Đến Sáng",
-		"description": "Sống sót đến sáng.",
-		"quest_type": "system", "auto_available": true, "auto_activate": true,
-		"objectives": [{"id": &"survive", "description": "Sống sót đến sáng", "type": "first_night", "target_id": &"", "region_id": &"", "required_amount": 1}],
-		"rewards": {"xp": 20, "tinh_van": 10, "ledger": ["20 KN", "10 Tinh Vẫn"]}
-	},
-	&"sys_01_arrival": {
-		"id": &"sys_01_arrival", "title": "[Hệ Thống] Người Đến Sau",
-		"description": "Tìm chỗ dựng Trại.",
-		"quest_type": "system", "requires": &"sys_00_first_night", "auto_activate": true,
-		"objectives": [{"id": &"reach_base", "description": "Tới chỗ dựng Trại", "type": "discover_region", "target_id": &"hope_valley_area", "region_id": &"", "required_amount": 1}],
-		# Mở khóa căn cứ: trước đây chỉ mở được bằng bảng gỡ lỗi F3.
-		"rewards": {"xp": 20, "tinh_van": 30, "flags": {&"base_unlocked_hope_valley_base": true}, "ledger": ["20 KN", "30 Tinh Vẫn", "Mở Trại"]}
-	},
-	# Diễn biến đã chốt trong docs/NHIEM_VU.md: "Dựng nơi trú ngụ. Cần: gỗ."
-	&"sys_01b_shelter": {
-		"id": &"sys_01b_shelter", "title": "[Hệ Thống] Dựng Nơi Trú Ngụ",
-		"description": "Dựng nơi trú ngụ. Cần: gỗ.",
-		"quest_type": "system", "requires": &"sys_01_arrival", "auto_activate": true,
-		"objectives": [
-			{"id": &"gather_wood", "description": "Lấy gỗ từ cây (F)", "type": "collect_item", "target_id": &"wood", "region_id": &"", "required_amount": 9},
-			{"id": &"build_house", "description": "Xây Nhà ở trong căn cứ (G); ván gỗ xẻ ở bàn chế tạo", "type": "build_building", "target_id": &"house", "region_id": &"", "required_amount": 1}
-		],
-		"rewards": {"xp": 20, "tinh_van": 50, "ledger": ["20 KN", "50 Tinh Vẫn"]}
-	},
-	&"sys_02_build": {
-		"id": &"sys_02_build", "title": "[Hệ Thống] Dựng Căn Cứ",
-		"description": "Xây một kho chứa để dự trữ tài nguyên. Nhấn G để xây.",
-		"quest_type": "system", "requires": &"sys_01b_shelter", "auto_activate": true,
-		"objectives": [{"id": &"build_storage", "description": "Xây kho chứa", "type": "build_building", "target_id": &"storage", "region_id": &"", "required_amount": 1}],
-		"rewards": {"xp": 20, "tinh_van": 50, "ledger": ["20 KN", "50 Tinh Vẫn"]}
-	},
-	&"sys_03_summon": {
-		"id": &"sys_03_summon", "title": "[Hệ Thống] Triệu Hồi",
-		"description": "Dùng Tinh Vẫn. Nhấn H để triệu hồi.",
-		"quest_type": "system", "requires": &"sys_02_build", "auto_activate": true,
-		"objectives": [{"id": &"first_pull", "description": "Triệu hồi một lần", "type": "gacha_pull", "target_id": &"", "region_id": &"", "required_amount": 1}],
-		"rewards": {"xp": 20, "tinh_van": 50, "ledger": ["20 KN", "50 Tinh Vẫn"]}
-	},
-	&"sys_04_survey": {
-		"id": &"sys_04_survey", "title": "[Hệ Thống] Khảo Sát Vùng Đất",
-		"description": "Đi về phía đông căn cứ và khám phá các khu tài nguyên.",
-		"quest_type": "system", "requires": &"sys_03_summon", "auto_activate": true,
-		"objectives": [
-			{"id": &"find_forest", "description": "Khám phá Khu Rừng", "type": "discover_region", "target_id": &"zone_forest", "region_id": &"", "required_amount": 1, "stage_tinh_van": {1: 10}},
-			{"id": &"find_stone", "description": "Khám phá Mỏ Đá", "type": "discover_region", "target_id": &"zone_stone_mine", "region_id": &"", "required_amount": 1, "stage_tinh_van": {1: 10}},
-			{"id": &"find_iron", "description": "Khám phá Mỏ Sắt", "type": "discover_region", "target_id": &"zone_iron_mine", "region_id": &"", "required_amount": 1, "stage_tinh_van": {1: 10}},
-			{"id": &"find_gold", "description": "Khám phá Mỏ Vàng", "type": "discover_region", "target_id": &"zone_gold_mine", "region_id": &"", "required_amount": 1, "stage_tinh_van": {1: 10}}
-		],
-		"rewards": {"xp": 20, "tinh_van": 100, "ledger": ["20 KN", "100 Tinh Vẫn"]}
-	},
-	&"sys_05_defend": {
-		"id": &"sys_05_defend", "title": "[Hệ Thống] Giữ Vững Căn Cứ",
-		"description": "Đẩy lùi một đợt quái vật tấn công căn cứ.",
-		"quest_type": "system", "requires": &"sys_04_survey", "auto_activate": true,
-		"objectives": [{"id": &"repel_raid", "description": "Đẩy lùi một đợt quái", "type": "repel_raid", "target_id": &"", "region_id": &"", "required_amount": 1}],
-		"rewards": {"xp": 20, "tinh_van": 100, "unlock_regions": [&"ruins"], "ledger": ["20 KN", "100 Tinh Vẫn", "Mở cổng vào Tàn Tích"]}
-	},
-	&"sys_06_archive": {
-		"id": &"sys_06_archive", "title": "[Hệ Thống] Bản Ghi Trong Tàn Tích",
-		"description": "Cổng Tàn Tích ở phía nam Mỏ Vàng đã mở. Phát hiện tín hiệu bên trong. Hãy tìm nó.",
-		"quest_type": "system", "requires": &"sys_05_defend", "auto_activate": true,
-		"objectives": [{"id": &"find_archive", "description": "Khám phá di tích", "type": "discover_region", "target_id": &"ancient_archive", "region_id": &"", "required_amount": 1}],
-		"rewards": {"xp": 20, "tinh_van": 150, "flags": {&"demo_completed": true}, "ledger": ["20 KN", "150 Tinh Vẫn"]}
-	}
-}
+# 1. DANH MỤC NHIỆM VỤ TĨNH: đọc từ data/quests/quests.json (docs/NHIEM_VU.md, mục "Sửa nhiệm vụ").
+# Sửa nội dung nhiệm vụ thì chỉ sửa file dữ liệu, không cần sửa code.
+const QUEST_DATA_PATH: String = "res://data/quests/quests.json"
+const OBJECTIVE_TYPES: Array[String] = ["defeat_enemy", "discover_region", "collect_item", "build_building", "gacha_pull", "repel_raid", "first_night"]
+var _quest_definitions: Dictionary = {}
+
+# Đọc file nhiệm vụ, đổi về đúng kiểu code dùng (mã -> StringName, số -> int).
+# Nhiệm vụ sai cấu trúc bị bỏ qua và báo lỗi trong log, các nhiệm vụ khác vẫn chạy.
+static func load_definitions(path: String) -> Dictionary:
+	var result: Dictionary = {}
+	if not FileAccess.file_exists(path):
+		push_error("QuestManager: không thấy file nhiệm vụ " + path)
+		return result
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary or not parsed.get("quests") is Array:
+		push_error("QuestManager: file nhiệm vụ không đúng định dạng JSON {\"quests\": [...]}: " + path)
+		return result
+	for raw in parsed["quests"]:
+		var quest := _parse_quest(raw)
+		if quest.is_empty():
+			continue
+		if result.has(quest["id"]):
+			push_error("QuestManager: trùng mã nhiệm vụ " + str(quest["id"]))
+			continue
+		result[quest["id"]] = quest
+	for quest_id in result:
+		var requires: StringName = result[quest_id].get("requires", &"")
+		if requires != &"" and not result.has(requires):
+			push_error("QuestManager: nhiệm vụ %s cần %s nhưng không có nhiệm vụ đó" % [quest_id, requires])
+	return result
+
+static func _parse_quest(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or str(raw.get("id", "")).is_empty() or not raw.get("objectives") is Array:
+		push_error("QuestManager: nhiệm vụ thiếu id hoặc objectives: " + str(raw))
+		return {}
+	var quest: Dictionary = raw.duplicate(true)
+	quest["id"] = StringName(str(raw["id"]))
+	if raw.has("requires"):
+		quest["requires"] = StringName(str(raw["requires"]))
+	var objectives: Array = []
+	for raw_obj in raw["objectives"]:
+		if not raw_obj is Dictionary or str(raw_obj.get("id", "")).is_empty() or not str(raw_obj.get("type", "")) in OBJECTIVE_TYPES:
+			push_error("QuestManager: mục tiêu sai trong nhiệm vụ %s: %s" % [raw["id"], str(raw_obj)])
+			return {}
+		var obj: Dictionary = raw_obj.duplicate(true)
+		for key in ["id", "target_id", "region_id"]:
+			obj[key] = StringName(str(raw_obj.get(key, "")))
+		obj["required_amount"] = maxi(1, int(raw_obj.get("required_amount", 1)))
+		if raw_obj.has("stage_tinh_van"):
+			var stages: Dictionary = {}
+			for stage in raw_obj["stage_tinh_van"]:
+				stages[int(stage)] = int(raw_obj["stage_tinh_van"][stage])
+			obj["stage_tinh_van"] = stages
+		objectives.append(obj)
+	quest["objectives"] = objectives
+	var rewards: Dictionary = raw.get("rewards", {}).duplicate(true)
+	if rewards.has("unlock_regions"):
+		var regions: Array = []
+		for region in rewards["unlock_regions"]:
+			regions.append(StringName(str(region)))
+		rewards["unlock_regions"] = regions
+	if rewards.has("flags"):
+		var flags: Dictionary = {}
+		for flag in rewards["flags"]:
+			flags[StringName(str(flag))] = rewards["flags"][flag]
+		rewards["flags"] = flags
+	for key in ["tinh_van", "xp"]:
+		if rewards.has(key):
+			rewards[key] = int(rewards[key])
+	quest["rewards"] = rewards
+	return quest
 
 # 2. DỮ LIỆU TIẾN ĐỘ RUNTIME
 var _quest_status: Dictionary = {} # quest_id -> QuestStatus
@@ -150,6 +101,7 @@ var _reward_ledger: Array[Dictionary] = [] # Ghi nhận phần thưởng an toà
 var _is_loading: bool = false
 
 func _ready() -> void:
+	_quest_definitions = load_definitions(QUEST_DATA_PATH)
 	_init_default_quest_states()
 	_connect_event_bus()
 
