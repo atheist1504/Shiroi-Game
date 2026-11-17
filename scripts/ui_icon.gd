@@ -1,9 +1,10 @@
 extends Control
 
-# Icon cho hàng nút cạnh bản đồ nhỏ (docs/GIAO_DIEN.md). Ảnh do chủ dự án cung cấp,
-# tách nền bằng tools/make_ui_icons.gd ra assets/ui/.
+# Icon giao diện (docs/GIAO_DIEN.md). Ảnh do chủ dự án cung cấp, tách nền bằng
+# tools/make_ui_icons.gd ra assets/ui/. Riêng "system" và "close" vẽ bằng code.
 
 @export var kind: StringName = &"bag"
+@export var color: Color = Color(0.93, 0.97, 1.0)
 
 const TEXTURES := {
 	&"bag": preload("res://assets/ui/icon_bag.png"),
@@ -23,7 +24,28 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	resized.connect(queue_redraw)
 
+func _p(x: float, y: float) -> Vector2:
+	var k := minf(size.x, size.y) / 16.0
+	return (size - Vector2(16, 16) * k) * 0.5 + Vector2(x, y) * k
+
+func _w(width: float) -> float:
+	return width * minf(size.x, size.y) / 16.0
+
+func _diamond(cx: float, cy: float, r: float, c: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([_p(cx, cy - r), _p(cx + r, cy), _p(cx, cy + r), _p(cx - r, cy)]), c)
+
 func _draw() -> void:
+	match kind:
+		&"system":
+			# Hệ thống: bốn hình thoi quanh một điểm sáng, như các ô chức năng xếp quanh lõi.
+			for d in [Vector2(0, -4.6), Vector2(4.6, 0), Vector2(0, 4.6), Vector2(-4.6, 0)]:
+				_diamond(8 + d.x, 8 + d.y, 2.6, color)
+			_diamond(8, 8, 1.3, Color(0.55, 0.9, 1.0))
+			return
+		&"close":
+			draw_line(_p(3.5, 3.5), _p(12.5, 12.5), color, _w(1.6), true)
+			draw_line(_p(12.5, 3.5), _p(3.5, 12.5), color, _w(1.6), true)
+			return
 	var texture: Texture2D = TEXTURES.get(kind)
 	if not texture:
 		return

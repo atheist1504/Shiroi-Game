@@ -25,7 +25,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Cốt truyện | Mở đầu, lời kết demo (nháp), 6 nhiệm vụ Hệ thống. Khung truyện đã chốt trong `docs/COT_TRUYEN.md`, `docs/NHIEM_VU.md`; lời thoại trong game chưa đổi theo | `narrative_ui.gd`, `quest_manager.gd` |
 | Màn bắt đầu | Chơi mới / Tiếp tục (Slot 1) / Thoát; Chơi mới: đặt tên → mở đầu → đêm đầu | `title_menu.gd` |
 | Đêm đầu | Tập lướt/chạy, đánh cọc gỗ (chém 3, E 1, R 1), Enter vào đêm: 3 sói + Sói Đầu Đàn; sáng thì +10 Tinh Vẫn → Người Đến Sau → Dựng nơi trú ngụ → Dựng Căn Cứ | `first_night.gd`, `training_dummy.gd` |
-| HUD | Khung trạng thái trên trái (tên, cấp, thanh máu/thể lực/năng lượng có số bên trong); thẻ tổ đội dưới trái có ảnh đại diện cắt từ hình nhân vật, cấp, thanh máu; hàng 6 nút tròn có icon (Túi đồ/Nhiệm vụ/Xây dựng/Triệu hồi/Tổ đội/Bản đồ) bên trái bản đồ nhỏ; thông báo ở bên trái. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
+| HUD | Khung trạng thái trên trái (tên, cấp, thanh máu/thể lực/năng lượng có số bên trong); thẻ tổ đội dưới trái có ảnh đại diện cắt từ hình nhân vật, cấp, thanh máu; nút Hệ thống bên trái bản đồ nhỏ mở bảng Hệ thống (ảnh nhân vật, 6 chức năng có icon); thông báo ở bên trái. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
 | Tên, bảng nhiệm vụ | Tên lưu trong cờ `player_name`; bảng nhiệm vụ 3 ô Chính / Phụ / Vặt | `narrative_ui.gd`, `quest_journal.gd` |
 
 Dữ liệu tạm: chỉ số, nguyên tố, tên kỹ năng, 5 nhân vật gacha (sprite đổi màu). Nhân vật số 2 là Tiểu Mộng (Dược sư, model cũ). Quặng sắt chưa có công thức dùng.
@@ -60,6 +60,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 ## Nhật ký gần nhất
 
 - 2026-11-17: ghi tuần 6 (16/11) vào phiếu theo dõi đồ án `C:\Users\betub\Downloads\_NguyenVanDat_2280600626.doc` (bản cũ giữ ở `..._ban_truoc_tuan6.doc`). Không đụng code.
+- 2026-11-17 (nhánh `level-system`): hàng 6 nút cạnh bản đồ nhỏ thay bằng một nút Hệ thống mở bảng Hệ thống tông xanh (`system_menu.gd`): trái ảnh `shiroi_character` + tên, phải lưới 6 chức năng có icon. Test `test_quick_buttons.gd` đổi thành `test_system_menu.gd` (29 mục). Toàn bộ 25 file test PASS. Chụp `docs/screenshots/bang_he_thong.png`, `nut_he_thong.png`. Chưa thử tay.
+- 2026-11-17: ảnh Shiroi mới do Antigravity làm (ảnh lớn, chân dung 128×128, hình đi bộ chỉ có hướng trước) giữ làm tư liệu ở `assets/player/reference/` (Godot bỏ qua thư mục này); hình đi bộ game dùng trả về bản cũ đủ 4 hướng. Sau đó dùng ảnh chân dung làm ảnh đại diện nhân vật chính trên thẻ tổ đội (chép sang `assets/player/shiroi_portrait.png`); toàn bộ 25 file test PASS, chụp `docs/screenshots/avt_nhan_vat_chinh.png`.
 - 2026-11-17 (nhánh `level-system`): 5 nút còn lại (Túi đồ, Nhiệm vụ, Xây dựng, Tổ đội, Bản đồ) dùng icon pixel art chủ dự án gửi (ảnh AI), gốc ở `assets/ui/source/`, tách bằng `tools/make_ui_icons.gd`; bỏ icon vẽ bằng code. Toàn bộ 25 file test PASS. Chưa thử tay.
 - 2026-11-17 (nhánh `level-system`): icon nút Triệu hồi là ngôi sao chủ dự án gửi (`assets/ui/icon_summon.png`, tách từ `assets/ui/source/gacha_star.png` bằng `tools/make_ui_icons.gd`). Toàn bộ 25 file test PASS.
 - 2026-11-17 (nhánh `level-system`): nút cạnh bản đồ nhỏ đổi thành hàng ngang nút tròn có icon tự vẽ (`ui_icon.gd`), bỏ chữ; thông báo nhặt đồ dời sang bên trái để không đè khung nhiệm vụ Hệ thống.

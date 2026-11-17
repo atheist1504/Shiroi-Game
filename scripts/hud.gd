@@ -44,22 +44,19 @@ var _level_label: Label
 var _element_dot: ColorRect
 var _energy_fill: StyleBoxFlat
 
-# Hàng nút tròn có icon bên trái bản đồ nhỏ: bấm chuột thay cho phím tắt. Mỗi nút giả lập đúng phím đó.
-# Tên và phím hiện khi rê chuột; danh sách phím có ở menu Esc.
+# Nút Hệ thống bên trái bản đồ nhỏ: mở bảng Hệ thống (system_menu.gd) chứa các chức năng có icon.
+# Chọn một chức năng thì gửi đúng phím tắt của nó (press_shortcut).
 const UI_ICON := preload("res://scripts/ui_icon.gd")
-const QUICK_BUTTONS := [
-	["Túi đồ", "B", KEY_B, &"bag"], ["Nhiệm vụ", "J", KEY_J, &"quest"], ["Xây dựng", "G", KEY_G, &"build"],
-	["Triệu hồi", "H", KEY_H, &"summon"], ["Tổ đội", "P", KEY_P, &"party"], ["Bản đồ", "M", KEY_M, &"map"],
-]
-const QUICK_BUTTON_SIZE := Vector2(24, 24)
-const QUICK_BUTTON_GAP := 4
-const QUICK_BUTTON_RIGHT := 526.0 # sát mép trái bản đồ nhỏ (minimap.gd DISPLAY_POSITION.x 533, viền 3)
+const SYSTEM_MENU := preload("res://scripts/system_menu.gd")
+const SYSTEM_BUTTON_SIZE := Vector2(24, 24)
+const SYSTEM_BUTTON_RIGHT := 526.0 # sát mép trái bản đồ nhỏ (minimap.gd DISPLAY_POSITION.x 533, viền 3)
 
-var quick_buttons: HBoxContainer
+var system_button: Button
+var system_menu: CanvasLayer
 
 func _ready() -> void:
 	_restyle_status()
-	_build_quick_buttons()
+	_build_system_button()
 	if game_over_panel:
 		game_over_panel.visible = false
 
@@ -255,42 +252,41 @@ func _style_bar(bar: ProgressBar, label: Label, height: float, color: Color, fon
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return fill
 
-func _build_quick_buttons() -> void:
-	quick_buttons = HBoxContainer.new()
-	quick_buttons.name = "QuickButtons"
-	quick_buttons.add_theme_constant_override("separation", QUICK_BUTTON_GAP)
-	var width := QUICK_BUTTONS.size() * QUICK_BUTTON_SIZE.x + (QUICK_BUTTONS.size() - 1) * QUICK_BUTTON_GAP
-	quick_buttons.position = Vector2(QUICK_BUTTON_RIGHT - width, 10)
-	add_child(quick_buttons)
-	var normal := _quick_style(Color(PANEL_BG, 0.92), Color(1, 1, 1, 0.16))
-	var hover := _quick_style(Color(0.14, 0.16, 0.24, 0.92), LEVEL_COLOR)
-	for entry in QUICK_BUTTONS:
-		var button := Button.new()
-		button.name = "Quick" + str(entry[1])
-		button.custom_minimum_size = QUICK_BUTTON_SIZE
-		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_stylebox_override("normal", normal)
-		button.add_theme_stylebox_override("hover", hover)
-		button.add_theme_stylebox_override("pressed", hover)
-		button.tooltip_text = "%s (%s)" % [entry[0], entry[1]]
-		var icon: Control = UI_ICON.new()
-		icon.set("kind", entry[3])
-		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		icon.offset_left = 5
-		icon.offset_top = 5
-		icon.offset_right = -5
-		icon.offset_bottom = -5
-		button.add_child(icon)
-		var keycode: Key = entry[2]
-		button.pressed.connect(func() -> void: press_shortcut(keycode))
-		quick_buttons.add_child(button)
+func _build_system_button() -> void:
+	system_button = Button.new()
+	system_button.name = "SystemButton"
+	system_button.custom_minimum_size = SYSTEM_BUTTON_SIZE
+	system_button.size = SYSTEM_BUTTON_SIZE
+	system_button.position = Vector2(SYSTEM_BUTTON_RIGHT - SYSTEM_BUTTON_SIZE.x, 10)
+	system_button.focus_mode = Control.FOCUS_NONE
+	system_button.tooltip_text = "Hệ thống"
+	var normal := _round_style(Color(0.05, 0.13, 0.24, 0.92), Color(0.45, 0.85, 0.95, 0.45))
+	var hover := _round_style(Color(0.09, 0.2, 0.34, 0.95), Color(0.45, 0.85, 0.95))
+	system_button.add_theme_stylebox_override("normal", normal)
+	system_button.add_theme_stylebox_override("hover", hover)
+	system_button.add_theme_stylebox_override("pressed", hover)
+	var icon: Control = UI_ICON.new()
+	icon.set("kind", &"system")
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 5
+	icon.offset_top = 5
+	icon.offset_right = -5
+	icon.offset_bottom = -5
+	system_button.add_child(icon)
+	add_child(system_button)
 
-func _quick_style(bg: Color, border: Color) -> StyleBoxFlat:
+	system_menu = SYSTEM_MENU.new()
+	system_menu.name = "SystemMenu"
+	add_child(system_menu)
+	system_button.pressed.connect(func() -> void: system_menu.call("set_open", true))
+	system_menu.connect("item_chosen", press_shortcut)
+
+func _round_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
 	style.set_border_width_all(1)
 	style.border_color = border
-	style.set_corner_radius_all(int(QUICK_BUTTON_SIZE.x / 2))
+	style.set_corner_radius_all(int(SYSTEM_BUTTON_SIZE.x / 2))
 	style.shadow_color = Color(0, 0, 0, 0.35)
 	style.shadow_size = 2
 	return style

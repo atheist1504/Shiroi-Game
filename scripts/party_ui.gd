@@ -10,6 +10,7 @@ const HUD_REFRESH_SECONDS := 0.2
 const DEFAULT_SHEET := "res://assets/player/shiroi_walk_sheet.png"
 const AVATAR_REGION := Rect2(36, 6, 88, 88)
 const AVATAR_SIZE := 24
+const PROTAGONIST_PORTRAIT: Texture2D = preload("res://assets/player/shiroi_portrait.png")
 const CARD_BG := Color(0.05, 0.06, 0.09, 0.74)
 const CARD_HP_COLOR := Color(0.86, 0.27, 0.33)
 
@@ -248,9 +249,14 @@ func _update_hud_row(card: Node, slot: int, character_id: StringName) -> void:
 	(parts["frame"] as Panel).add_theme_stylebox_override("panel", frame_style)
 	var own_sheet := str(profile.get("sprite_sheet", ""))
 	var avatar := parts["avatar"] as TextureRect
-	avatar.texture = _avatar(own_sheet if not own_sheet.is_empty() else DEFAULT_SHEET)
-	var tint: Color = profile["color"]
-	avatar.self_modulate = Color.WHITE if not own_sheet.is_empty() else tint.lerp(Color.WHITE, 0.35)
+	if character_id == party.PROTAGONIST_ID:
+		# Nhân vật chính có ảnh chân dung riêng (2026-11-17).
+		avatar.texture = PROTAGONIST_PORTRAIT
+		avatar.self_modulate = Color.WHITE
+	else:
+		avatar.texture = _avatar(own_sheet if not own_sheet.is_empty() else DEFAULT_SHEET)
+		var tint: Color = profile["color"]
+		avatar.self_modulate = Color.WHITE if not own_sheet.is_empty() else tint.lerp(Color.WHITE, 0.35)
 
 	(parts["badge"] as Label).text = str(slot + 1)
 	var name_label := parts["name"] as Label
