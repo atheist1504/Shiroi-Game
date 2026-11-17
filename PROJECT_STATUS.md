@@ -2,7 +2,7 @@
 
 Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScript. Scene chính `main.tscn`, script trong `scripts/`. Đồ án 10 tuần (2026-11-09 là tuần 5); đề tài nhấn mạnh gacha, khám phá, căn cứ sinh tồn.
 
-- Kế hoạch: `docs/KE_HOACH.md` (8 lớp, 12 mảng). **Lớp 1 xong** (thử tay ổn, `week5-foundation` đã merge vào `main` 2026-11-17); lớp tiếp theo là lớp 3 (vòng tiến trình).
+- Kế hoạch: `docs/KE_HOACH.md` (8 lớp, 12 mảng). **Lớp 1 xong** (thử tay ổn, `week5-foundation` đã merge vào `main` 2026-11-17); **đang ở lớp 3** (vòng tiến trình): cấp độ đã làm, còn vũ khí → cửa hàng → nâng cấp công trình.
 - Lịch sử kiểm thử và mô tả chi tiết cũ: `docs/NHAT_KY_KIEM_THU.md`. Chỉ đọc khi cần tra.
 - Thiết kế từng mảng: xem tài liệu của mảng trong `docs/`.
 
@@ -19,6 +19,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh | `world_clock.gd`, `resource_node.gd` |
 | Gacha | Ví vàng/Tinh Vẫn, 5★ 2%, bảo hiểm 40, Tinh Hồn, theo seed | `wallet_manager.gd`, `gacha_manager.gd`, `gacha_ui.gd` |
 | Tổ đội | 3 người, đổi 1/2/3, 6 phối hợp nguyên tố, gục hồi sau 30s | `party_manager.gd`, `party_ui.gd` |
+| Cấp độ | Mỗi người cấp riêng, tối đa 20, cần 30×cấp KN; mỗi cấp +8% máu và sát thương, lên cấp hồi đầy máu; KN từ quái/boss, nhiệm vụ, tự khai thác (2), xây (15); người ra sân nhận đủ, người khác nửa. Chi tiết `docs/KY_NANG.md` | `party_manager.gd`, `party_ui.gd` |
 | Bản đồ | Không có gò đất; nền đá/quặng chỉ ở 3 bãi mỏ; hòn đá nhỏ trên cỏ, đất nhặt được 1 Đá; bụi quả đỏ là thảo dược nhặt được (1 Thảo dược); gốc cây nhặt được 1 Gỗ; cây tán trơn sẫm chặt được 3 Gỗ, tảng đá đập được 3 Đá; cây và vật không che nhau; cầu rộng 3 ô, sông thẳng vuông góc ở chỗ cầu, đường mòn nở rộng tới cầu; hồ tây nam thông ra biển; không còn mảng nền lẻ dưới 30 ô; Trại không có cục đá. Vùng chơi là lục địa phía nam (khung 320×134 ô, gốc (-80, -24), mặt nạ `assets/maps/play_mask.png`), Rừng Nguyệt Ảnh giữ tọa độ cũ; ngoài vùng là mây. Vẽ bằng `tools/gen_world_art.gd` (bước layout/expand/images/paint) và hình AI ghép bằng `tools/ai_art.gd`. Cách sửa ở `docs/BAN_DO.md` | `world_terrain.gd`, `map_zone.gd`, `region_gate.gd`, `scenes/world_map.tscn` |
 | Bản đồ nhỏ, bản đồ M | Bản đồ nhỏ tròn góc trên phải, trượt theo người chơi; M mở bản đồ thế giới theo chỗ đã đi, nút ◆ ở Trại để dịch chuyển về; Ctrl + lăn chuột zoom 0,75–1,5. Bản đồ M che kín giao diện chơi, đang mở thì chỉ M/Esc chạy | `minimap.gd`, `camera_zoom.gd` |
 | Cốt truyện | Mở đầu, lời kết demo (nháp), 6 nhiệm vụ Hệ thống. Khung truyện đã chốt trong `docs/COT_TRUYEN.md`, `docs/NHIEM_VU.md`; lời thoại trong game chưa đổi theo | `narrative_ui.gd`, `quest_manager.gd` |
@@ -36,6 +37,7 @@ WASD di chuyển; chuột trái chém; chuột phải chạy; Space né; E/R k�
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-11-17, sau khi thêm cấp độ: **812/812 PASS** ở 24 file; file mới `test_levels.gd` 28 mục (chia KN, lên cấp, nhiều cấp một lúc, cấp 20, nguồn KN, lưu/tải kể cả save cũ, giao diện). Chưa thử tay.
 - 2026-11-17, sau khi đổi hình hòn đá nhặt được: toàn bộ 23 file PASS; chỉ ô hòn đá trong `terrain_tiles.png` đổi (đã so điểm ảnh). Chụp `docs/screenshots/hon_da_moi.png`. Chưa thử tay.
 - 2026-11-17, sau khi sửa `test_step16.gd` (đổi mã nhiệm vụ cũ `q_slime_hunter` sang `main_clear_slimes`, so phiên bản save với `SaveManager.SCHEMA_VERSION`, đặt `current_scene` và chờ một khung hình trước khi lưu) và bỏ dòng bỏ qua file này trong `run_tests.ps1`: **784/784 PASS** ở 23 file, `test_step16.gd` 8/8. Lỗi 6/8 cũ nằm ở test, không phải ở lưu/tải. Chưa thử tay.
 - 2026-11-17, sau khi nắn sông ở chỗ cầu, nở đường mòn tới cầu, nối hồ ra biển, gộp mảng nền lẻ, bản đồ M che kín và chặn phím, bỏ NPC thử nghiệm khỏi game, dời bàn chế tạo vào giữa Trại: toàn bộ 22 file PASS. `test_view.gd` thêm 3 mục bản đồ M (nền kín, B không mở túi khi đang xem bản đồ, đối chứng B mở túi khi đã đóng), dời điểm thử bản đồ nhỏ từ (1280, 720) sang (1180, 720) vì giờ sát sông; 4 file test NPC tự gọi `spawn_test_npc()`. Chụp `docs/screenshots/cau_1..4.png`, `kenh_ra_bien.png`, `trai.png`, `ban_do_m.png`. Chưa thử tay.
@@ -52,6 +54,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-11-17 (nhánh `level-system`, tách sau `pebble-art`): cấp độ nhân vật theo `docs/KY_NANG.md`; nhiệm vụ có thêm `rewards.xp` (50/30, Hệ thống 20), sổ thưởng ghi "KN" thay cho "XP (ghi sổ chờ…)"; save thêm `party.levels`.
 - 2026-11-17 (nhánh `pebble-art`): hòn đá nhặt được dùng hình đống đá chủ dự án gửi (ảnh AI, `assets/tiles/source/ai_pebble.png`), căn giữa ô. Chi tiết `docs/BAN_DO.md`.
 - 2026-11-17: chủ dự án thử tay trọn game, ổn; merge `week5-foundation` vào `main` qua PR, khép lớp 1.
 - 2026-11-17: sửa `test_step16.gd` cho khớp mã nhiệm vụ và phiên bản save hiện tại; bộ chạy test không còn bỏ qua file này.

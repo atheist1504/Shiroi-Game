@@ -43,7 +43,8 @@ var _quest_definitions: Dictionary = {
 			"unlock_regions": [&"deep_forest_plot"],
 			"flags": { &"forest_slimes_cleared": true },
 			"tinh_van": 100,
-			"ledger": ["Mở khóa khu vực: deep_forest_plot", "Cờ: forest_slimes_cleared = true", "50 XP (ghi sổ chờ hệ thống cấp độ)", "100 Tinh Vẫn"]
+			"xp": 50,
+			"ledger": ["Mở khóa khu vực: deep_forest_plot", "Cờ: forest_slimes_cleared = true", "50 KN", "100 Tinh Vẫn"]
 		}
 	},
 	&"side_forest_traces": {
@@ -66,7 +67,8 @@ var _quest_definitions: Dictionary = {
 			"unlock_regions": [],
 			"flags": { &"forest_traces_found": true },
 			"tinh_van": 50,
-			"ledger": ["Cờ: forest_traces_found = true", "30 XP (ghi sổ chờ hệ thống cấp độ)", "50 Tinh Vẫn"]
+			"xp": 30,
+			"ledger": ["Cờ: forest_traces_found = true", "30 KN", "50 Tinh Vẫn"]
 		}
 	},
 	# Chuỗi nhiệm vụ Hệ thống: tự nhận, mở lần lượt. Nội dung là bản nháp.
@@ -76,7 +78,7 @@ var _quest_definitions: Dictionary = {
 		"description": "Sống sót đến sáng.",
 		"quest_type": "system", "auto_available": true, "auto_activate": true,
 		"objectives": [{"id": &"survive", "description": "Sống sót đến sáng", "type": "first_night", "target_id": &"", "region_id": &"", "required_amount": 1}],
-		"rewards": {"tinh_van": 10, "ledger": ["10 Tinh Vẫn"]}
+		"rewards": {"xp": 20, "tinh_van": 10, "ledger": ["20 KN", "10 Tinh Vẫn"]}
 	},
 	&"sys_01_arrival": {
 		"id": &"sys_01_arrival", "title": "[Hệ Thống] Người Đến Sau",
@@ -84,7 +86,7 @@ var _quest_definitions: Dictionary = {
 		"quest_type": "system", "requires": &"sys_00_first_night", "auto_activate": true,
 		"objectives": [{"id": &"reach_base", "description": "Tới chỗ dựng Trại", "type": "discover_region", "target_id": &"hope_valley_area", "region_id": &"", "required_amount": 1}],
 		# Mở khóa căn cứ: trước đây chỉ mở được bằng bảng gỡ lỗi F3.
-		"rewards": {"tinh_van": 30, "flags": {&"base_unlocked_hope_valley_base": true}, "ledger": ["30 Tinh Vẫn", "Mở Trại"]}
+		"rewards": {"xp": 20, "tinh_van": 30, "flags": {&"base_unlocked_hope_valley_base": true}, "ledger": ["20 KN", "30 Tinh Vẫn", "Mở Trại"]}
 	},
 	# Diễn biến đã chốt trong docs/NHIEM_VU.md: "Dựng nơi trú ngụ. Cần: gỗ."
 	&"sys_01b_shelter": {
@@ -95,21 +97,21 @@ var _quest_definitions: Dictionary = {
 			{"id": &"gather_wood", "description": "Lấy gỗ từ cây (F)", "type": "collect_item", "target_id": &"wood", "region_id": &"", "required_amount": 9},
 			{"id": &"build_house", "description": "Xây Nhà ở trong căn cứ (G); ván gỗ xẻ ở bàn chế tạo", "type": "build_building", "target_id": &"house", "region_id": &"", "required_amount": 1}
 		],
-		"rewards": {"tinh_van": 50, "ledger": ["50 Tinh Vẫn"]}
+		"rewards": {"xp": 20, "tinh_van": 50, "ledger": ["20 KN", "50 Tinh Vẫn"]}
 	},
 	&"sys_02_build": {
 		"id": &"sys_02_build", "title": "[Hệ Thống] Dựng Căn Cứ",
 		"description": "Xây một kho chứa để dự trữ tài nguyên. Nhấn G để xây.",
 		"quest_type": "system", "requires": &"sys_01b_shelter", "auto_activate": true,
 		"objectives": [{"id": &"build_storage", "description": "Xây kho chứa", "type": "build_building", "target_id": &"storage", "region_id": &"", "required_amount": 1}],
-		"rewards": {"tinh_van": 50, "ledger": ["50 Tinh Vẫn"]}
+		"rewards": {"xp": 20, "tinh_van": 50, "ledger": ["20 KN", "50 Tinh Vẫn"]}
 	},
 	&"sys_03_summon": {
 		"id": &"sys_03_summon", "title": "[Hệ Thống] Triệu Hồi",
 		"description": "Dùng Tinh Vẫn. Nhấn H để triệu hồi.",
 		"quest_type": "system", "requires": &"sys_02_build", "auto_activate": true,
 		"objectives": [{"id": &"first_pull", "description": "Triệu hồi một lần", "type": "gacha_pull", "target_id": &"", "region_id": &"", "required_amount": 1}],
-		"rewards": {"tinh_van": 50, "ledger": ["50 Tinh Vẫn"]}
+		"rewards": {"xp": 20, "tinh_van": 50, "ledger": ["20 KN", "50 Tinh Vẫn"]}
 	},
 	&"sys_04_survey": {
 		"id": &"sys_04_survey", "title": "[Hệ Thống] Khảo Sát Vùng Đất",
@@ -121,21 +123,21 @@ var _quest_definitions: Dictionary = {
 			{"id": &"find_iron", "description": "Khám phá Mỏ Sắt", "type": "discover_region", "target_id": &"zone_iron_mine", "region_id": &"", "required_amount": 1, "stage_tinh_van": {1: 10}},
 			{"id": &"find_gold", "description": "Khám phá Mỏ Vàng", "type": "discover_region", "target_id": &"zone_gold_mine", "region_id": &"", "required_amount": 1, "stage_tinh_van": {1: 10}}
 		],
-		"rewards": {"tinh_van": 100, "ledger": ["100 Tinh Vẫn"]}
+		"rewards": {"xp": 20, "tinh_van": 100, "ledger": ["20 KN", "100 Tinh Vẫn"]}
 	},
 	&"sys_05_defend": {
 		"id": &"sys_05_defend", "title": "[Hệ Thống] Giữ Vững Căn Cứ",
 		"description": "Đẩy lùi một đợt quái vật tấn công căn cứ.",
 		"quest_type": "system", "requires": &"sys_04_survey", "auto_activate": true,
 		"objectives": [{"id": &"repel_raid", "description": "Đẩy lùi một đợt quái", "type": "repel_raid", "target_id": &"", "region_id": &"", "required_amount": 1}],
-		"rewards": {"tinh_van": 100, "unlock_regions": [&"ruins"], "ledger": ["100 Tinh Vẫn", "Mở cổng vào Tàn Tích"]}
+		"rewards": {"xp": 20, "tinh_van": 100, "unlock_regions": [&"ruins"], "ledger": ["20 KN", "100 Tinh Vẫn", "Mở cổng vào Tàn Tích"]}
 	},
 	&"sys_06_archive": {
 		"id": &"sys_06_archive", "title": "[Hệ Thống] Bản Ghi Trong Tàn Tích",
 		"description": "Cổng Tàn Tích ở phía nam Mỏ Vàng đã mở. Phát hiện tín hiệu bên trong. Hãy tìm nó.",
 		"quest_type": "system", "requires": &"sys_05_defend", "auto_activate": true,
 		"objectives": [{"id": &"find_archive", "description": "Khám phá di tích", "type": "discover_region", "target_id": &"ancient_archive", "region_id": &"", "required_amount": 1}],
-		"rewards": {"tinh_van": 150, "flags": {&"demo_completed": true}, "ledger": ["150 Tinh Vẫn"]}
+		"rewards": {"xp": 20, "tinh_van": 150, "flags": {&"demo_completed": true}, "ledger": ["20 KN", "150 Tinh Vẫn"]}
 	}
 }
 
@@ -356,6 +358,10 @@ func complete_quest(quest_id: StringName) -> bool:
 	var wallet = get_node_or_null("/root/WalletManager")
 	if wallet:
 		wallet.add_tinh_van(int(rewards.get("tinh_van", 0)))
+
+	var party = get_node_or_null("/root/PartyManager")
+	if party:
+		party.grant_xp(int(rewards.get("xp", 0)))
 
 	# Ghi nhận sổ cái phần thưởng (Reward Ledger)
 	var timestamp := Time.get_time_string_from_system()

@@ -161,7 +161,7 @@ func _update_hud_row(row: Node, slot: int, character_id: StringName) -> void:
 	(row.get_child(0) as ColorRect).color = party.ELEMENTS[profile["element"]]["color"]
 	var label := row.get_child(1) as Label
 	var state_text := _health_text(status)
-	label.text = "%d %s  %s" % [slot + 1, profile["name"], state_text]
+	label.text = "%d %s  Cấp %d  %s" % [slot + 1, profile["name"], party.get_level(character_id), state_text]
 	var color := GOLD_COLOR if is_active else NORMAL_COLOR
 	label.add_theme_color_override("font_color", MUTED_COLOR if float(status["hp"]) <= 0.0 else color)
 
@@ -169,6 +169,13 @@ func _health_text(status: Dictionary) -> String:
 	if float(status["hp"]) <= 0.0:
 		return "gục %ds" % ceili(float(status["revive"]))
 	return "%d/%d" % [ceili(float(status["hp"])), roundi(float(status["max_hp"]))]
+
+func _level_text(character_id: StringName) -> String:
+	var party := _party()
+	var level: int = party.get_level(character_id)
+	if level >= party.MAX_LEVEL:
+		return "Cấp %d (tối đa)" % level
+	return "Cấp %d (%d/%d KN)" % [level, party.get_xp(character_id), party.xp_to_next(level)]
 
 func _refresh_modal() -> void:
 	var party := _party()
@@ -194,7 +201,7 @@ func _add_party_row(slot: int, character_id: StringName) -> void:
 	var row := HBoxContainer.new()
 	_party_list.add_child(row)
 	var marker := "▶ " if slot == party.get_active_slot() else ""
-	var info := _label("%d %s%s  %s" % [slot + 1, marker, _describe(character_id), _health_text(party.get_member_status(character_id))], 9, NORMAL_COLOR)
+	var info := _label("%d %s%s  %s  %s" % [slot + 1, marker, _describe(character_id), _level_text(character_id), _health_text(party.get_member_status(character_id))], 9, NORMAL_COLOR)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
 	if character_id != party.PROTAGONIST_ID:

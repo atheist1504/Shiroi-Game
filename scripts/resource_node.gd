@@ -86,6 +86,9 @@ func _try_gather() -> void:
 
 	# Thu thập thành công
 	set_harvested(true, true)
+	var party = get_node_or_null("/root/PartyManager")
+	if party:
+		party.grant_xp(party.HARVEST_XP)
 
 func set_harvested(harvested: bool, notify: bool = false) -> void:
 	# Chỗ đã bị công trình xây lên thì không bao giờ mọc lại (kể cả khi tải save).

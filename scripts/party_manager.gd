@@ -6,6 +6,7 @@ extends Node
 
 signal party_changed
 signal combo_triggered(combo_name: String, hit_count: int)
+signal level_up(character_id: StringName, level: int)
 
 const SCHEMA_VERSION: int = 1
 const MAX_PARTY_SIZE: int = 3
@@ -17,6 +18,16 @@ const COMBO_COOLDOWN: float = 6.0
 const COMBO_RADIUS: float = 96.0
 const REVIVE_SECONDS: float = 30.0
 const REVIVE_HEALTH_RATIO: float = 0.3
+
+# Cấp độ (docs/KY_NANG.md): mỗi người cấp riêng, người ra sân nhận đủ KN, người khác nhận một nửa.
+const MAX_LEVEL: int = 20
+const XP_PER_LEVEL: int = 30 # từ cấp L lên L+1 cần XP_PER_LEVEL * L
+const LEVEL_STAT_BONUS: float = 0.08 # mỗi cấp trên 1 cộng 8% máu và sát thương
+const BENCH_XP_SHARE: float = 0.5
+const ENEMY_XP: Dictionary = {&"slime": 10, &"wolf": 15, &"wolf_alpha": 60, &"slime_boss": 100}
+const DEFAULT_ENEMY_XP: int = 10
+const HARVEST_XP: int = 2
+const BUILD_XP: int = 15
 
 # Tên người chơi đặt khi vào game mới, lưu trong cờ thế giới.
 const FLAG_PLAYER_NAME: StringName = &"player_name"
@@ -53,9 +64,16 @@ var _combo_cooldown: float = 0.0
 var _combat_window: float = 0.0
 var _wiped: bool = false
 var _player: Node = null
+var _levels: Dictionary = {} # character_id -> {"level": int, "xp": int}; thiếu thì cấp 1
 
 func _ready() -> void:
 	_gacha().roster_changed.connect(_on_roster_changed)
+	var event_bus := get_node_or_null("/root/EventBus")
+	if event_bus:
+		event_bus.enemy_defeated.connect(func(enemy_id: StringName, _region_id: StringName) -> void:
+			grant_xp(int(ENEMY_XP.get(enemy_id, DEFAULT_ENEMY_XP))))
+		event_bus.building_placed.connect(func(_instance_id: StringName, _type_id: StringName, _base_id: StringName) -> void:
+			grant_xp(BUILD_XP))
 
 func _process(delta: float) -> void:
 	_switch_cooldown = maxf(0.0, _switch_cooldown - delta)
@@ -92,15 +110,73 @@ func get_profile(character_id: StringName) -> Dictionary:
 	if character_id == PROTAGONIST_ID:
 		var protagonist := PROTAGONIST_PROFILE.duplicate()
 		protagonist["name"] = get_player_name()
+		protagonist["max_health"] = float(PROTAGONIST_PROFILE["max_health"]) * level_multiplier(character_id)
+		protagonist["attack_damage"] = float(PROTAGONIST_PROFILE["attack_damage"]) * level_multiplier(character_id)
 		return protagonist
 	var character: Dictionary = _gacha().get_character(character_id)
 	if character.is_empty():
 		return {}
 	var profile := character.duplicate()
-	var multiplier: float = _gacha().get_combat_multiplier(character_id)
+	var multiplier: float = _gacha().get_combat_multiplier(character_id) * level_multiplier(character_id)
 	profile["max_health"] = float(character["max_health"]) * multiplier
 	profile["attack_damage"] = float(character["attack_damage"]) * multiplier
 	return profile
+
+# --- Cấp độ ---
+
+func get_level(character_id: StringName) -> int:
+	return int(_levels.get(character_id, {}).get("level", 1))
+
+func get_xp(character_id: StringName) -> int:
+	return int(_levels.get(character_id, {}).get("xp", 0))
+
+# KN cần để lên cấp kế tiếp; 0 khi đã cấp tối đa.
+func xp_to_next(level: int) -> int:
+	return 0 if level >= MAX_LEVEL else XP_PER_LEVEL * level
+
+func level_multiplier(character_id: StringName) -> float:
+	return 1.0 + LEVEL_STAT_BONUS * (get_level(character_id) - 1)
+
+# Chia KN cho tổ đội: người ra sân nhận đủ, người khác nhận BENCH_XP_SHARE.
+func grant_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+	var active_id := get_active_id()
+	for character_id in _party.duplicate():
+		_add_xp(character_id, amount if character_id == active_id else int(amount * BENCH_XP_SHARE))
+
+func _add_xp(character_id: StringName, amount: int) -> void:
+	var level := get_level(character_id)
+	if amount <= 0 or level >= MAX_LEVEL:
+		return
+	var xp := get_xp(character_id) + amount
+	var gained := false
+	while level < MAX_LEVEL and xp >= xp_to_next(level):
+		xp -= xp_to_next(level)
+		level += 1
+		gained = true
+	if level >= MAX_LEVEL:
+		xp = 0
+	if not gained:
+		_levels[character_id] = {"level": level, "xp": xp}
+		return
+	var is_active := character_id == get_active_id()
+	if is_active:
+		_sync_active_from_player()
+	_levels[character_id] = {"level": level, "xp": xp}
+	# Lên cấp hồi đầy máu, trừ người đang gục.
+	var state := _get_state(character_id)
+	var player := _find_player()
+	var active_dead := is_active and player != null and bool(player.get("is_dead"))
+	if float(state["revive"]) <= 0.0 and not active_dead:
+		state["hp"] = float(get_profile(character_id)["max_health"])
+	if is_active:
+		_apply_active_to_player()
+	level_up.emit(character_id, level)
+	party_changed.emit()
+	var notifier := get_node_or_null("/root/NotificationManager")
+	if notifier:
+		notifier.show_success("%s lên cấp %d!" % [get_profile(character_id)["name"], level])
 
 func get_player_name() -> String:
 	var player_name := str(_world_state().get_flag(FLAG_PLAYER_NAME, ""))
@@ -222,7 +298,10 @@ func to_dict() -> Dictionary:
 	for character_id in _states:
 		var state: Dictionary = _states[character_id]
 		states[str(character_id)] = {"hp": state["hp"], "energy": state["energy"], "revive": state["revive"]}
-	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states}
+	var levels: Dictionary = {}
+	for character_id in _levels:
+		levels[str(character_id)] = _levels[character_id].duplicate()
+	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels}
 
 static func is_valid_snapshot(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("schema_version", 0)) > SCHEMA_VERSION:
@@ -246,6 +325,12 @@ static func is_valid_snapshot(data: Variant) -> bool:
 			return false
 		if float(state.get("hp", 0.0)) < 0.0 or float(state.get("energy", 0.0)) < 0.0 or float(state.get("revive", 0.0)) < 0.0:
 			return false
+	var levels: Variant = data.get("levels", {})
+	if not levels is Dictionary:
+		return false
+	for entry in levels.values():
+		if not entry is Dictionary or int(entry.get("level", 1)) < 1 or int(entry.get("xp", 0)) < 0:
+			return false
 	return true
 
 # Save cũ không có dữ liệu tổ đội sẽ trở về đội chỉ có nhân vật chính.
@@ -254,6 +339,13 @@ func load_from_dict(data: Dictionary) -> bool:
 		return false
 	var saved_party: Array = data.get("party", [str(PROTAGONIST_ID)])
 	var saved_active_id := StringName(str(saved_party[int(data.get("active_index", 0))]))
+	# Nạp cấp trước máu, vì máu được kẹp theo máu tối đa của cấp. Save cũ không có cấp thì mọi người cấp 1.
+	_levels.clear()
+	var saved_levels: Dictionary = data.get("levels", {})
+	for raw_id in saved_levels:
+		var level := mini(int(saved_levels[raw_id].get("level", 1)), MAX_LEVEL)
+		var xp := 0 if level >= MAX_LEVEL else mini(int(saved_levels[raw_id].get("xp", 0)), xp_to_next(level) - 1)
+		_levels[StringName(str(raw_id))] = {"level": level, "xp": xp}
 	_party.clear()
 	for raw_id in saved_party:
 		var character_id := StringName(str(raw_id))
