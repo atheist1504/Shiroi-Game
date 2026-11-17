@@ -37,6 +37,8 @@ const BUILDING_DEFINITIONS: Dictionary = {
 }
 
 var is_build_mode: bool = false
+const STAFF_PANEL := preload("res://scripts/staff_panel.gd")
+var _staff_panel: CanvasLayer = null
 var _selected_type: StringName = &""
 var _preview: Node2D = null
 var _build_ui: CanvasLayer = null
@@ -67,6 +69,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_create_build_ui()
 	_create_storage_ui()
+	_staff_panel = STAFF_PANEL.new()
+	_staff_panel.name = "StaffPanel"
+	add_child(_staff_panel)
 	var inventory := get_node_or_null("/root/InventoryManager")
 	if inventory and inventory.has_signal("inventory_changed"):
 		inventory.inventory_changed.connect(_on_storage_inventory_changed)
@@ -655,7 +660,7 @@ func upgrade_house(building: BaseBuilding) -> bool:
 
 # "Khai thác lâu dài": thuê NPC làm ở trạm, tốn vàng, tối đa STATION_MAX_HIRED mỗi trạm.
 func hire_station_npc(building: BaseBuilding) -> bool:
-	if not building or not building.is_station():
+	if not building or not building.is_staffable():
 		return false
 	if building.hired >= BaseBuilding.STATION_MAX_HIRED:
 		_notify("Trạm đã đủ %d NPC." % BaseBuilding.STATION_MAX_HIRED, true)
@@ -693,15 +698,41 @@ func deliver_station_stock(station_stock: Dictionary) -> bool:
 			wallet.add_gold(gold_ore * wallet.GOLD_PER_ORE)
 	return true
 
+# Nghề nhận vào từng loại công trình (worker_manager.gd JOB_BUILDINGS), để nhắc người chơi.
+const STAFF_JOB_NAMES: Dictionary = {&"lumber_camp": "Tiều phu", &"stone_quarry": "Thợ mỏ", &"gold_mine": "Thợ mỏ", &"iron_mine": "Thợ rèn", &"herb_garden": "Dược sư", &"watchtower": "Lính canh"}
+
+func staff_job_hint(building: BaseBuilding) -> String:
+	return "cần " + str(STAFF_JOB_NAMES.get(building.building_type_id, "?"))
+
+func _gacha_staff_count(building: BaseBuilding) -> int:
+	var workers := get_tree().get_first_node_in_group("worker_manager")
+	return int(workers.call("count_station_workers", building.instance_id)) if workers else 0
+
+# Một dòng tình trạng người làm, dùng cho chữ trên công trình và bảng giao việc.
+func staff_summary(building: BaseBuilding) -> String:
+	var job_name := str(STAFF_JOB_NAMES.get(building.building_type_id, "Thợ"))
+	if building.building_type_id == &"watchtower":
+		var text := "Tháp canh • NPC %d/%d • %s %d" % [building.hired, BaseBuilding.STATION_MAX_HIRED, job_name, _gacha_staff_count(building)]
+		if not building.is_manned():
+			text += "\nKhông có người canh: tháp không bắn."
+		return text
+	var item_def = get_node("/root/InventoryManager").call("get_item_def", building.get_station_item())
+	var item_name := str(item_def.name) if item_def else str(building.get_station_item())
+	return "%s • Kho %d/%d • NPC %d/%d • %s %d" % [item_name, building.get_stock_total(), BaseBuilding.STATION_CAPACITY, building.hired, BaseBuilding.STATION_MAX_HIRED, job_name, _gacha_staff_count(building)]
+
 func _station_status_text(station: BaseBuilding, near: bool) -> String:
-	var item_def = get_node("/root/InventoryManager").call("get_item_def", station.get_station_item())
-	var item_name := str(item_def.name) if item_def else str(station.get_station_item())
-	var text := "%s • Kho %d/%d • NPC %d/%d" % [item_name, station.get_stock_total(), BaseBuilding.STATION_CAPACITY, station.hired, BaseBuilding.STATION_MAX_HIRED]
+	var text := staff_summary(station)
 	if not station.station_status.is_empty():
 		text += "\n" + station.station_status
-	if near and station.hired < BaseBuilding.STATION_MAX_HIRED:
-		text += "\n[F] Khai thác lâu dài: thuê NPC (%d vàng)" % STATION_HIRE_GOLD
+	if near:
+		text += "\n[F] Giao việc"
 	return text
+
+func open_staff_panel(building: BaseBuilding) -> bool:
+	if not building or not building.is_staffable() or not _staff_panel:
+		return false
+	_staff_panel.call("open_for", building)
+	return true
 
 func _format_costs(costs: Dictionary) -> String:
 	var parts: Array[String] = []
@@ -719,7 +750,7 @@ func _get_nearest_house(player: Node2D) -> BaseBuilding:
 	var nearest_distance := HOUSE_INTERACTION_RANGE
 	for node in get_tree().get_nodes_in_group("placed_buildings"):
 		var building := node as BaseBuilding
-		if not building or building.is_preview or not (building.building_type_id == &"house" or building.is_station()):
+		if not building or building.is_preview or not (building.building_type_id == &"house" or building.is_staffable()):
 			continue
 		var distance := _storage_distance_to_building(player.global_position, building)
 		if distance <= nearest_distance:
@@ -736,8 +767,8 @@ func _try_upgrade_nearby_house() -> bool:
 	var house := _get_nearest_house(player)
 	if not house:
 		return false
-	if house.is_station():
-		hire_station_npc(house)
+	if house.is_staffable():
+		open_staff_panel(house)
 	else:
 		upgrade_house(house)
 	return true
@@ -749,11 +780,11 @@ func _update_house_prompt() -> void:
 		target = _get_nearest_house(player)
 	for node in get_tree().get_nodes_in_group("placed_buildings"):
 		var building := node as BaseBuilding
-		if not building or not (building.building_type_id == &"house" or building.is_station()):
+		if not building or not (building.building_type_id == &"house" or building.is_staffable()):
 			continue
 		var text := ""
-		if building.is_station():
-			# Trạm luôn hiện tình trạng; đứng gần thì thêm lời nhắc thuê NPC.
+		if building.is_staffable():
+			# Trạm và tháp canh luôn hiện tình trạng; đứng gần thì thêm lời nhắc giao việc.
 			text = _station_status_text(building, building == target)
 		elif building == target:
 			if building.level >= BaseBuilding.HOUSE_MAX_LEVEL:
@@ -837,7 +868,7 @@ func _hide_storage_prompts() -> void:
 		var building := node as BaseBuilding
 		if building and building.building_type_id == &"storage":
 			building.set_storage_prompt_visible(false)
-		if building and (building.building_type_id == &"house" or building.is_station()):
+		if building and (building.building_type_id == &"house" or building.is_staffable()):
 			building.set_upgrade_prompt("")
 
 func _update_storage_panel() -> void:

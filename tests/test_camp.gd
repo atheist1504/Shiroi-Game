@@ -113,7 +113,11 @@ func _run() -> void:
 	tower._tower_timer = 0.0
 	for i in 60:
 		await physics_frame
-	_check(intruder.current_health < hp_before, "Tháp canh bắn trúng quái trong Trại")
+	_check(intruder.current_health == hp_before, "Tháp canh trống người thì không bắn")
+	tower.hire_npc()
+	for i in 60:
+		await physics_frame
+	_check(intruder.current_health < hp_before, "Tháp canh có NPC thì bắn trúng quái trong Trại")
 	intruder.queue_free()
 
 	# Quái đột kích không nhắm hàng rào, nhưng bị rào chặn thì phá rào.

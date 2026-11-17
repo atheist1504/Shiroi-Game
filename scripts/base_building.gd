@@ -51,7 +51,7 @@ func _ready() -> void:
 	_configure_collision()
 	if not is_preview and building_type_id == &"storage":
 		_create_storage_prompt()
-	if not is_preview and (building_type_id == &"house" or is_station()):
+	if not is_preview and (building_type_id == &"house" or is_staffable()):
 		_upgrade_prompt = _make_prompt("UpgradePrompt", "")
 
 func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false) -> void:
@@ -161,8 +161,16 @@ func _gacha_worker_count() -> int:
 func get_production_rate() -> float:
 	return (1.0 + hired + 2.0 * _gacha_worker_count()) / STATION_SECONDS_PER_UNIT
 
+# Công trình nhận người: trạm khai thác và tháp canh (bảng giao việc, NPC thuê).
+func is_staffable() -> bool:
+	return is_station() or building_type_id == &"watchtower"
+
+# Tháp canh chỉ bắn khi có người: NPC thuê hoặc Lính canh đang ở trong.
+func is_manned() -> bool:
+	return hired + _gacha_worker_count() > 0
+
 func hire_npc() -> bool:
-	if not is_station() or hired >= STATION_MAX_HIRED:
+	if not is_staffable() or hired >= STATION_MAX_HIRED:
 		return false
 	hired += 1
 	queue_redraw()
@@ -216,6 +224,8 @@ func _physics_process(delta: float) -> void:
 		_update_station(delta)
 		return
 	if building_type_id != &"watchtower":
+		return
+	if not is_manned():
 		return
 	_tower_timer -= delta
 	if _tower_timer > 0.0:
@@ -297,7 +307,7 @@ func _draw() -> void:
 		draw_texture(art, Vector2(-size.x * 0.5, top).round(), mod)
 		if building_type_id == &"lumber_camp":
 			draw_texture(ART_LOG, Vector2(-_footprint.x * 0.5, _footprint.y * 0.5 - ART_LOG.get_height()), mod)
-		if is_station() and not is_preview:
+		if is_staffable() and not is_preview:
 			_draw_station_status()
 	else:
 		_draw_block(rect)
@@ -310,10 +320,12 @@ func _draw() -> void:
 		draw_rect(bar, Color(0.1, 0.1, 0.12, 0.9), true)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * current_health / max_health, bar.size.y)), Color(0.9, 0.3, 0.25, 1), true)
 
-# Người làm (chấm áo xanh = NPC thuê) và thanh kho trạm.
+# Người làm (chấm áo xanh = NPC thuê) và thanh kho trạm (tháp canh không có kho).
 func _draw_station_status() -> void:
 	for i in hired:
 		draw_circle(Vector2(-_footprint.x * 0.5 + 6 + i * 8, _footprint.y * 0.5 + 6), 3.0, Color(0.35, 0.7, 0.95, 1))
+	if not is_station():
+		return
 	var fill_ratio := float(get_stock_total()) / float(STATION_CAPACITY)
 	var stock_bar := Rect2(-_footprint.x * 0.5, _footprint.y * 0.5 + 12, _footprint.x, 3)
 	draw_rect(stock_bar, Color(0.1, 0.1, 0.12, 0.9), true)
@@ -341,7 +353,7 @@ func _draw_block(rect: Rect2) -> void:
 			var roof := Color(fill.r + 0.15, fill.g + 0.12, fill.b + 0.08, 1)
 			draw_rect(Rect2(-_footprint.x * 0.35, -_footprint.y * 0.3, _footprint.x * 0.7, _footprint.y * 0.48), roof, true)
 			draw_rect(Rect2(-4, _footprint.y * 0.15, 8, _footprint.y * 0.35), Color(0.28, 0.2, 0.14, 1), true)
-			if is_station() and not is_preview:
+			if is_staffable() and not is_preview:
 				_draw_station_status()
 
 func to_save_dict() -> Dictionary:

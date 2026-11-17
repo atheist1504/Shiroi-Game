@@ -26,7 +26,7 @@ Cách hoạt động (`base_building.gd`, `base_manager.gd`, `worker_manager.gd`
 - Tốc độ sinh: (1 + số NPC thuê + 2 × số nhân vật gacha đúng nghề đang làm) đơn vị mỗi 30 giây.
 - Đứng cạnh trạm: hiện tình trạng kho và "[F] Khai thác lâu dài: thuê NPC (50 vàng)".
 - Kho trạm đầy: có người làm thì chở về Kho chứa ở Trại sau 20 giây (quặng vàng đổi thẳng ra vàng); không có người làm thì đứng chờ. Kho Trại đầy hoặc chưa có thì 10 giây thử lại.
-- Nhân vật gacha không ở trong đội tự tới trạm hợp nghề (Tiều phu → Trại gỗ, Thợ mỏ → Mỏ đá/Mỏ vàng, Thợ rèn → Mỏ sắt, Dược sư → Dược viên). Cứ 5 đơn vị có thêm 1 món đặc biệt: ván gỗ, đá chế biến, bộ dụng cụ xây dựng, quặng vàng, bình máu nhỏ.
+- (Thay ngày 2026-11-17 bằng giao việc, xem dưới) Nhân vật gacha đúng nghề làm ở trạm (Tiều phu → Trại gỗ, Thợ mỏ → Mỏ đá/Mỏ vàng, Thợ rèn → Mỏ sắt, Dược sư → Dược viên). Cứ 5 đơn vị có thêm 1 món đặc biệt: ván gỗ, đá chế biến, bộ dụng cụ xây dựng, quặng vàng, bình máu nhỏ.
 - NPC dân làng và nhân vật gacha không còn tự đi khai thác điểm tài nguyên.
 - Save lưu kho trạm, số NPC, thời gian chở còn lại.
 
@@ -40,3 +40,15 @@ Công trình, bàn chế tạo và đống lửa Trại dùng **hình do công c
 - Mỏ vàng = cửa hầm có quặng vàng; Mỏ đá và Mỏ sắt dùng cùng cửa hầm, quặng nhuộm xám / cam (chưa có hình cửa hầm thường riêng); Dược viên = chậu thảo dược.
 - Bàn chế tạo (`crafting_station.gd`) = bàn rèn; đống lửa Trại (`base_plot.gd`) = đống lửa AI, quầng sáng lập lòe vẽ thêm bằng code.
 - Loại công trình chưa có hình thì vẫn vẽ khối màu như cũ.
+
+## Giao việc (đã làm 2026-11-17, chưa thử tay)
+
+Chủ dự án chốt: nhân vật gacha ngoài đội không tự đi làm nữa (trước đứng chờ giữa Trại khi chưa có trạm); người chơi đứng cạnh công trình bấm F để chọn người; chỉ đúng nghề mới vào được; tháp canh phải có người (NPC thuê hoặc Lính canh) mới bắn.
+
+- **Bảng giao việc** (`scripts/staff_panel.gd`, mở bằng F cạnh trạm khai thác hoặc tháp canh, game tạm dừng; F/Esc đóng): dòng tình trạng, nút **Thuê NPC (50 vàng)** (tối đa 3, cả tháp canh), danh sách nhân vật đúng nghề với nút **Đưa vào / Rút ra** và nơi đang ở (rảnh / đang tới / ở đây / ở công trình khác).
+- **Đúng nghề** (`worker_manager.gd` `JOB_BUILDINGS`): Tiều phu → Trại gỗ; Thợ mỏ → Mỏ đá, Mỏ vàng; Thợ rèn → Mỏ sắt; Dược sư → Dược viên; Lính canh → Tháp canh.
+- Người được giao đi tới công trình, tới nơi thì **vào trong và ẩn** (không va chạm). Rút ra thì hiện lại cạnh công trình. Công trình bị phá thì người trong đó ra ngoài, hết giao việc. Chưa được giao thì đứng chờ ở Trại; Lính canh chưa giao vẫn đánh quái đột kích như cũ.
+- **Tháp canh** chỉ bắn khi có ít nhất 1 người (`BaseBuilding.is_manned()`); chữ trên tháp ghi "Không có người canh: tháp không bắn". Chấm xanh dưới tháp là NPC thuê.
+- Chữ trên trạm/tháp: "<tài nguyên> • Kho x/30 • NPC a/3 • <nghề> b" (tháp: "Tháp canh • NPC a/3 • Lính canh b"), đứng gần thêm "[F] Giao việc" (thay cho "[F] Khai thác lâu dài: thuê NPC").
+- Save: mỗi thợ lưu `assigned` (mã công trình); NPC thuê của tháp lưu chung trường `hired`.
+- Ảnh: `docs/screenshots/thap_canh_trong.png`, `bang_giao_viec.png`.
