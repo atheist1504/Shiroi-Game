@@ -25,7 +25,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Cốt truyện | Mở đầu, lời kết demo (nháp), 6 nhiệm vụ Hệ thống. Khung truyện đã chốt trong `docs/COT_TRUYEN.md`, `docs/NHIEM_VU.md`; lời thoại trong game chưa đổi theo | `narrative_ui.gd`, `quest_manager.gd` |
 | Màn bắt đầu | Chơi mới / Tiếp tục (Slot 1) / Thoát; Chơi mới: đặt tên → mở đầu → đêm đầu | `title_menu.gd` |
 | Đêm đầu | Tập lướt/chạy, đánh cọc gỗ (chém 3, E 1, R 1), Enter vào đêm: 3 sói + Sói Đầu Đàn; sáng thì +10 Tinh Vẫn → Người Đến Sau → Dựng nơi trú ngụ → Dựng Căn Cứ | `first_night.gd`, `training_dummy.gd` |
-| HUD | Khung trạng thái trên trái (tên, cấp, thanh máu/thể lực/năng lượng có số bên trong); thẻ tổ đội dưới trái có ảnh đại diện cắt từ hình nhân vật, cấp, thanh máu; cột nút Túi đồ/Nhiệm vụ/Xây dựng/Triệu hồi/Tổ đội/Bản đồ bên trái bản đồ nhỏ. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
+| HUD | Khung trạng thái trên trái (tên, cấp, thanh máu/thể lực/năng lượng có số bên trong); thẻ tổ đội dưới trái có ảnh đại diện cắt từ hình nhân vật, cấp, thanh máu; hàng 6 nút tròn có icon (Túi đồ/Nhiệm vụ/Xây dựng/Triệu hồi/Tổ đội/Bản đồ) bên trái bản đồ nhỏ; thông báo ở bên trái. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
 | Tên, bảng nhiệm vụ | Tên lưu trong cờ `player_name`; bảng nhiệm vụ 3 ô Chính / Phụ / Vặt | `narrative_ui.gd`, `quest_journal.gd` |
 
 Dữ liệu tạm: chỉ số, nguyên tố, tên kỹ năng, 5 nhân vật gacha (sprite đổi màu). Nhân vật số 2 là Tiểu Mộng (Dược sư, model cũ). Quặng sắt chưa có công thức dùng.
@@ -38,6 +38,7 @@ WASD di chuyển; chuột trái chém; chuột phải chạy; Space né; E/R k�
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-11-17, sau khi đổi sang hàng nút icon và dời thông báo sang trái: toàn bộ 25 file PASS (`test_quick_buttons.gd` kiểm thêm nút có icon, không chữ, xếp ngang). Chụp `docs/screenshots/nut_icon.png`. Chưa thử tay.
 - 2026-11-17, sau khi thêm cột nút cạnh bản đồ nhỏ: toàn bộ 25 file PASS; file mới `test_quick_buttons.gd` 20 mục (vị trí, mỗi nút mở đúng bảng rồi đóng được). Chưa thử được bằng chuột thật việc bấm nút không làm nhân vật chém (chạy không cửa sổ không có chuột). Chụp `docs/screenshots/nut_canh_ban_do.png`.
 - 2026-11-17, sau khi lấp góc ô đường mòn và giảm tốc độ: toàn bộ 24 file PASS; chỉ hàng đường mòn (hàng 14) trong `terrain_tiles.png` đổi. Chụp `docs/screenshots/duong_mon_rong.png`. Chưa thử tay tốc độ mới.
 - 2026-11-17, sau khi làm lại HUD: toàn bộ 24 file PASS. Chụp `docs/screenshots/hud_moi.png` (3 người trong đội). Chưa thử tay.
@@ -59,6 +60,9 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 ## Nhật ký gần nhất
 
 - 2026-11-17: ghi tuần 6 (16/11) vào phiếu theo dõi đồ án `C:\Users\betub\Downloads\_NguyenVanDat_2280600626.doc` (bản cũ giữ ở `..._ban_truoc_tuan6.doc`). Không đụng code.
+- 2026-11-17 (nhánh `level-system`): 5 nút còn lại (Túi đồ, Nhiệm vụ, Xây dựng, Tổ đội, Bản đồ) dùng icon pixel art chủ dự án gửi (ảnh AI), gốc ở `assets/ui/source/`, tách bằng `tools/make_ui_icons.gd`; bỏ icon vẽ bằng code. Toàn bộ 25 file test PASS. Chưa thử tay.
+- 2026-11-17 (nhánh `level-system`): icon nút Triệu hồi là ngôi sao chủ dự án gửi (`assets/ui/icon_summon.png`, tách từ `assets/ui/source/gacha_star.png` bằng `tools/make_ui_icons.gd`). Toàn bộ 25 file test PASS.
+- 2026-11-17 (nhánh `level-system`): nút cạnh bản đồ nhỏ đổi thành hàng ngang nút tròn có icon tự vẽ (`ui_icon.gd`), bỏ chữ; thông báo nhặt đồ dời sang bên trái để không đè khung nhiệm vụ Hệ thống.
 - 2026-11-17 (nhánh `level-system`): cột 6 nút bên trái bản đồ nhỏ để mở các bảng bằng chuột; bấm nút không chém.
 - 2026-11-17 (nhánh `level-system`): bỏ chấm cỏ ở góc ô đường mòn rộng; tốc độ đi 130 → 110, chạy 230 → 195 (`player.gd`).
 - 2026-11-17 (nhánh `level-system`): làm lại HUD theo yêu cầu: khung trạng thái bo góc có tên và cấp, số nằm trong thanh; thẻ tổ đội có ảnh đại diện. Tạo `docs/GIAO_DIEN.md`.

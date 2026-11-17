@@ -44,15 +44,18 @@ var _level_label: Label
 var _element_dot: ColorRect
 var _energy_fill: StyleBoxFlat
 
-# Cột nút bên trái bản đồ nhỏ: bấm chuột thay cho phím tắt. Mỗi nút giả lập đúng phím đó.
+# Hàng nút tròn có icon bên trái bản đồ nhỏ: bấm chuột thay cho phím tắt. Mỗi nút giả lập đúng phím đó.
+# Tên và phím hiện khi rê chuột; danh sách phím có ở menu Esc.
+const UI_ICON := preload("res://scripts/ui_icon.gd")
 const QUICK_BUTTONS := [
-	["Túi đồ", "B", KEY_B], ["Nhiệm vụ", "J", KEY_J], ["Xây dựng", "G", KEY_G],
-	["Triệu hồi", "H", KEY_H], ["Tổ đội", "P", KEY_P], ["Bản đồ", "M", KEY_M],
+	["Túi đồ", "B", KEY_B, &"bag"], ["Nhiệm vụ", "J", KEY_J, &"quest"], ["Xây dựng", "G", KEY_G, &"build"],
+	["Triệu hồi", "H", KEY_H, &"summon"], ["Tổ đội", "P", KEY_P, &"party"], ["Bản đồ", "M", KEY_M, &"map"],
 ]
-const QUICK_BUTTON_SIZE := Vector2(66, 14)
-const QUICK_BUTTON_RIGHT := 527.0 # sát mép trái bản đồ nhỏ (minimap.gd DISPLAY_POSITION.x 533, viền 3)
+const QUICK_BUTTON_SIZE := Vector2(24, 24)
+const QUICK_BUTTON_GAP := 4
+const QUICK_BUTTON_RIGHT := 526.0 # sát mép trái bản đồ nhỏ (minimap.gd DISPLAY_POSITION.x 533, viền 3)
 
-var quick_buttons: VBoxContainer
+var quick_buttons: HBoxContainer
 
 func _ready() -> void:
 	_restyle_status()
@@ -253,13 +256,14 @@ func _style_bar(bar: ProgressBar, label: Label, height: float, color: Color, fon
 	return fill
 
 func _build_quick_buttons() -> void:
-	quick_buttons = VBoxContainer.new()
+	quick_buttons = HBoxContainer.new()
 	quick_buttons.name = "QuickButtons"
-	quick_buttons.add_theme_constant_override("separation", 2)
-	quick_buttons.position = Vector2(QUICK_BUTTON_RIGHT - QUICK_BUTTON_SIZE.x, 8)
+	quick_buttons.add_theme_constant_override("separation", QUICK_BUTTON_GAP)
+	var width := QUICK_BUTTONS.size() * QUICK_BUTTON_SIZE.x + (QUICK_BUTTONS.size() - 1) * QUICK_BUTTON_GAP
+	quick_buttons.position = Vector2(QUICK_BUTTON_RIGHT - width, 10)
 	add_child(quick_buttons)
-	var normal := _quick_style(PANEL_BG, Color(1, 1, 1, 0.12))
-	var hover := _quick_style(Color(0.12, 0.14, 0.2, 0.9), LEVEL_COLOR)
+	var normal := _quick_style(Color(PANEL_BG, 0.92), Color(1, 1, 1, 0.16))
+	var hover := _quick_style(Color(0.14, 0.16, 0.24, 0.92), LEVEL_COLOR)
 	for entry in QUICK_BUTTONS:
 		var button := Button.new()
 		button.name = "Quick" + str(entry[1])
@@ -269,21 +273,14 @@ func _build_quick_buttons() -> void:
 		button.add_theme_stylebox_override("hover", hover)
 		button.add_theme_stylebox_override("pressed", hover)
 		button.tooltip_text = "%s (%s)" % [entry[0], entry[1]]
-		var row := HBoxContainer.new()
-		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		row.offset_left = 5
-		row.offset_right = -5
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(row)
-		var text := _small_label(7, Color.WHITE)
-		text.text = entry[0]
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(text)
-		var key := _small_label(7, LEVEL_COLOR)
-		key.text = entry[1]
-		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(key)
+		var icon: Control = UI_ICON.new()
+		icon.set("kind", entry[3])
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = 5
+		icon.offset_top = 5
+		icon.offset_right = -5
+		icon.offset_bottom = -5
+		button.add_child(icon)
 		var keycode: Key = entry[2]
 		button.pressed.connect(func() -> void: press_shortcut(keycode))
 		quick_buttons.add_child(button)
@@ -293,7 +290,9 @@ func _quick_style(bg: Color, border: Color) -> StyleBoxFlat:
 	style.bg_color = bg
 	style.set_border_width_all(1)
 	style.border_color = border
-	style.set_corner_radius_all(4)
+	style.set_corner_radius_all(int(QUICK_BUTTON_SIZE.x / 2))
+	style.shadow_color = Color(0, 0, 0, 0.35)
+	style.shadow_size = 2
 	return style
 
 # Gửi phím nhấn rồi nhả, để bảng nào cũng xử lý như khi người chơi bấm phím thật.

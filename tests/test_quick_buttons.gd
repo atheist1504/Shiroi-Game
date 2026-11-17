@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Cột nút bên trái bản đồ nhỏ (docs/GIAO_DIEN.md): mỗi nút mở đúng bảng như phím tắt.
+# Hàng nút có icon bên trái bản đồ nhỏ (docs/GIAO_DIEN.md): mỗi nút mở đúng bảng như phím tắt.
 var _passed := 0
 var _total := 0
 
@@ -17,11 +17,11 @@ func _run() -> void:
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 	root.get_node("WorldState").set_flag(&"base_unlocked_hope_valley_base", true)
 	var hud: Node = scene.get_node("UI")
-	var column: VBoxContainer = hud.get("quick_buttons")
+	var column: HBoxContainer = hud.get("quick_buttons")
 	_check(column != null and column.get_child_count() == 6, "Có 6 nút")
 	var minimap_left: float = 533.0 - 3.0
 	var rect := column.get_global_rect()
-	_check(rect.end.x <= minimap_left and rect.position.y >= 0.0 and rect.end.y <= 8.0 + 96.0 + 6.0, "Cột nút nằm sát bên trái bản đồ nhỏ, không đè lên")
+	_check(rect.end.x <= minimap_left and rect.position.y >= 0.0 and rect.end.y <= 8.0 + 96.0 + 6.0 and rect.size.x > rect.size.y * 4.0, "Hàng nút nằm ngang sát bên trái bản đồ nhỏ, không đè lên")
 
 	var base_manager: Node = root.get_node("BaseManager")
 	var minimap: Node = scene.get_node("Minimap")
@@ -37,7 +37,7 @@ func _run() -> void:
 	for entry in cases:
 		var button := column.get_node(entry[0]) as Button
 		var is_open: Callable = entry[2]
-		_check(button != null and button.focus_mode == Control.FOCUS_NONE, "Nút %s không giữ tiêu điểm bàn phím" % entry[1])
+		_check(button != null and button.focus_mode == Control.FOCUS_NONE and button.get_child(0).get("kind") != null and button.text.is_empty(), "Nút %s có icon, không chữ, không giữ tiêu điểm bàn phím" % entry[1])
 		button.pressed.emit()
 		await _frames(3)
 		_check(is_open.call(), "Bấm nút %s mở đúng bảng" % entry[1])
