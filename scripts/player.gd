@@ -6,8 +6,8 @@ signal player_died
 
 # Tốc độ di chuyển cơ bản và chạy nhanh
 @export_group("Di chuyển")
-@export var walk_speed: float = 130.0
-@export var run_speed: float = 230.0
+@export var walk_speed: float = 110.0 # (2026-11-17) giảm từ 130 / 230 theo yêu cầu, đi khắp bản đồ quá nhanh
+@export var run_speed: float = 195.0
 @export var acceleration: float = 1200.0
 @export var friction: float = 1200.0
 
@@ -364,6 +364,10 @@ func _is_dodge_triggered() -> bool:
 # Kiểm tra người chơi có bấm tấn công không (Chuột trái)
 func _is_attack_triggered() -> bool:
 	if _is_ui_modal_open():
+		return false
+	# Bấm chuột lên nút giao diện (vd. cột nút cạnh bản đồ nhỏ) thì không chém.
+	# Chỉ xét nút: nền thế giới (FloorBackground) cũng là Control nhận chuột.
+	if get_viewport().gui_get_hovered_control() is BaseButton:
 		return false
 	return Input.is_action_just_pressed("attack")
 

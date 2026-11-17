@@ -392,6 +392,12 @@ func _trail_inside(mask: int, x: int, y: int) -> bool:
 	if mask & 4 and mid_x and y > 13: return true
 	if mask & 8 and mid_y and x < 2: return true
 	if mask & 2 and mid_y and x > 13: return true
+	# (2026-11-17) Góc lấp khi hai cạnh kề đều nối, để chỗ đường mòn rộng không lộ chấm cỏ ở góc ô.
+	var top := y < 2 and mask & 1
+	var bottom := y > 13 and mask & 4
+	var left := x < 2 and mask & 8
+	var right := x > 13 and mask & 2
+	if (top or bottom) and (left or right): return true
 	return false
 
 func _trail(o: Vector2i, mask: int) -> void:

@@ -44,8 +44,19 @@ var _level_label: Label
 var _element_dot: ColorRect
 var _energy_fill: StyleBoxFlat
 
+# Cột nút bên trái bản đồ nhỏ: bấm chuột thay cho phím tắt. Mỗi nút giả lập đúng phím đó.
+const QUICK_BUTTONS := [
+	["Túi đồ", "B", KEY_B], ["Nhiệm vụ", "J", KEY_J], ["Xây dựng", "G", KEY_G],
+	["Triệu hồi", "H", KEY_H], ["Tổ đội", "P", KEY_P], ["Bản đồ", "M", KEY_M],
+]
+const QUICK_BUTTON_SIZE := Vector2(66, 14)
+const QUICK_BUTTON_RIGHT := 527.0 # sát mép trái bản đồ nhỏ (minimap.gd DISPLAY_POSITION.x 533, viền 3)
+
+var quick_buttons: VBoxContainer
+
 func _ready() -> void:
 	_restyle_status()
+	_build_quick_buttons()
 	if game_over_panel:
 		game_over_panel.visible = false
 
@@ -240,6 +251,59 @@ func _style_bar(bar: ProgressBar, label: Label, height: float, color: Color, fon
 	label.add_theme_constant_override("outline_size", 3)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return fill
+
+func _build_quick_buttons() -> void:
+	quick_buttons = VBoxContainer.new()
+	quick_buttons.name = "QuickButtons"
+	quick_buttons.add_theme_constant_override("separation", 2)
+	quick_buttons.position = Vector2(QUICK_BUTTON_RIGHT - QUICK_BUTTON_SIZE.x, 8)
+	add_child(quick_buttons)
+	var normal := _quick_style(PANEL_BG, Color(1, 1, 1, 0.12))
+	var hover := _quick_style(Color(0.12, 0.14, 0.2, 0.9), LEVEL_COLOR)
+	for entry in QUICK_BUTTONS:
+		var button := Button.new()
+		button.name = "Quick" + str(entry[1])
+		button.custom_minimum_size = QUICK_BUTTON_SIZE
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_stylebox_override("normal", normal)
+		button.add_theme_stylebox_override("hover", hover)
+		button.add_theme_stylebox_override("pressed", hover)
+		button.tooltip_text = "%s (%s)" % [entry[0], entry[1]]
+		var row := HBoxContainer.new()
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 5
+		row.offset_right = -5
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(row)
+		var text := _small_label(7, Color.WHITE)
+		text.text = entry[0]
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(text)
+		var key := _small_label(7, LEVEL_COLOR)
+		key.text = entry[1]
+		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(key)
+		var keycode: Key = entry[2]
+		button.pressed.connect(func() -> void: press_shortcut(keycode))
+		quick_buttons.add_child(button)
+
+func _quick_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.set_border_width_all(1)
+	style.border_color = border
+	style.set_corner_radius_all(4)
+	return style
+
+# Gửi phím nhấn rồi nhả, để bảng nào cũng xử lý như khi người chơi bấm phím thật.
+func press_shortcut(keycode: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = keycode
+		event.keycode = keycode
+		event.pressed = pressed
+		Input.parse_input_event(event)
 
 func _small_label(font_size: int, color: Color) -> Label:
 	var label := Label.new()
