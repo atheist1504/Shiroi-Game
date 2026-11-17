@@ -47,7 +47,7 @@ Chủ dự án chốt: nhân vật gacha ngoài đội không tự đi làm nữ
 
 - **Bảng giao việc** (`scripts/staff_panel.gd`, mở bằng F cạnh trạm khai thác hoặc tháp canh, game tạm dừng; F/Esc đóng): dòng tình trạng, nút **Thuê NPC (50 vàng)** (tối đa 3, cả tháp canh), danh sách nhân vật đúng nghề với nút **Đưa vào / Rút ra** và nơi đang ở (rảnh / đang tới / ở đây / ở công trình khác).
 - **Đúng nghề** (`worker_manager.gd` `JOB_BUILDINGS`): Tiều phu → Trại gỗ; Thợ mỏ → Mỏ đá, Mỏ vàng; Thợ rèn → Mỏ sắt; Dược sư → Dược viên; Lính canh → Tháp canh.
-- Người được giao đi tới công trình, tới nơi thì **vào trong và ẩn** (không va chạm). Rút ra thì hiện lại cạnh công trình. Công trình bị phá thì người trong đó ra ngoài, hết giao việc. Chưa được giao thì đứng chờ ở Trại; Lính canh chưa giao vẫn đánh quái đột kích như cũ.
+- Người được giao đi tới công trình, tới nơi thì **vào trong và ẩn** (không va chạm). (Sửa cùng ngày theo yêu cầu) Chưa được giao việc thì **ẩn**, không đứng ở Trại; chỉ hiện khi được gọi ra (đang đi tới công trình). Rút ra hoặc công trình bị phá thì hết giao việc và ẩn lại. Lính canh chưa giao cũng ẩn, không tự đánh quái nữa (muốn canh thì đưa vào tháp). Luật hiện/ẩn ở `worker_manager.gd` `_refresh_visibility()`.
 - **Tháp canh** chỉ bắn khi có ít nhất 1 người (`BaseBuilding.is_manned()`); chữ trên tháp ghi "Không có người canh: tháp không bắn". Chấm xanh dưới tháp là NPC thuê.
 - Chữ trên trạm/tháp: "<tài nguyên> • Kho x/30 • NPC a/3 • <nghề> b" (tháp: "Tháp canh • NPC a/3 • Lính canh b"), đứng gần thêm "[F] Giao việc" (thay cho "[F] Khai thác lâu dài: thuê NPC").
 - Save: mỗi thợ lưu `assigned` (mã công trình); NPC thuê của tháp lưu chung trường `hired`.

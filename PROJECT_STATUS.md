@@ -15,7 +15,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Nền | Combat, kỹ năng, quest, túi đồ, chế tạo, HUD, lưu/tải | `player.gd`, `skill_component.gd`, `quest_manager.gd`, `inventory_manager.gd`, `crafting_manager.gd`, `save_manager.gd` |
 | Trại (căn cứ) | Vòng tròn quanh đống lửa, rộng theo tổng cấp Nhà ở (+32/cấp, tối đa 320); nâng Nhà ở tới cấp 3 bằng nguyên liệu (F); tháp canh bắn quái trong Trại; quái đột kích phá rào chặn đường; tài nguyên còn thì chặn xây, đã khai thác thì xây lên và mất hẳn; tài nguyên trong Trại không hồi sinh. Mã nội bộ `hope_valley_*` giữ để save cũ chạy. Chi tiết `docs/CAN_CU.md` | `base_manager.gd`, `base_building.gd`, `tower_arrow.gd` |
 | Trạm khai thác | 5 trạm (Trại gỗ, Mỏ đá/sắt/vàng, Dược viên) tự sinh vào kho trạm, thuê NPC 50 vàng (tối đa 3) chở về Kho chứa; nhân vật gacha đúng nghề làm nhanh hơn | `worker_manager.gd`, `crafting_station.gd` |
-| NPC, thợ, đột kích | NPC FSM + A* (NPC thử nghiệm không còn tự có khi vào game, chỉ tạo khi kiểm thử); thợ gacha chỉ làm khi được giao (F cạnh trạm/tháp canh, đúng nghề), vào trong thì ẩn; tháp canh có người (NPC thuê hoặc Lính canh) mới bắn; Lính canh chưa giao đánh quái; đột kích đầu sau 300s, cách 240s, 2–6 quái | `npc_manager.gd`, `worker_manager.gd`, `base_raid_manager.gd` |
+| NPC, thợ, đột kích | NPC FSM + A* (NPC thử nghiệm không còn tự có khi vào game, chỉ tạo khi kiểm thử); thợ gacha chưa giao việc thì ẩn, giao (F cạnh trạm/tháp canh, đúng nghề) thì hiện ra đi tới rồi vào trong (ẩn); tháp canh có người (NPC thuê hoặc Lính canh) mới bắn; đột kích đầu sau 300s, cách 240s, 2–6 quái | `npc_manager.gd`, `worker_manager.gd`, `base_raid_manager.gd` |
 | Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh | `world_clock.gd`, `resource_node.gd` |
 | Gacha | Ví vàng/Tinh Vẫn, 5★ 2%, bảo hiểm 40, Tinh Hồn, theo seed | `wallet_manager.gd`, `gacha_manager.gd`, `gacha_ui.gd` |
 | Tổ đội | 3 người, đổi 1/2/3, 6 phối hợp nguyên tố, gục hồi sau 30s | `party_manager.gd`, `party_ui.gd` |
@@ -58,6 +58,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 2. Xuất bản: đã có `export_presets.cfg`; lần xuất thử 2026-11-10 có một lần tự tắt sau 9 giây, chưa rõ nguyên nhân.
 
 ## Nhật ký gần nhất
+
+- 2026-11-17 (nhánh `level-system`, mảng 8): thợ gacha chưa giao việc thì ẩn (không đứng ở Trại), giao việc thì hiện ra đi tới công trình rồi vào trong; rút ra hoặc công trình bị phá thì ẩn lại. Bỏ việc Lính canh chưa giao tự đánh quái. Sửa `test_week8_world.gd`, `test_staffing.gd` (19 mục); toàn bộ 27 file PASS. Chụp `docs/screenshots/trai_tho_an.png`. Chưa thử tay.
 
 - 2026-11-17 (nhánh `level-system`, mảng 1): nhiệm vụ tách ra `data/quests/quests.json`; `quest_manager.gd` chỉ đọc file (kiểm tra cấu trúc, đổi kiểu). Bản đọc từ file đã so khớp từng trường với bản cũ trong code (giống hệt cả kiểu và thứ tự). Cách sửa: `docs/NHIEM_VU.md` mục "Sửa nhiệm vụ". Thêm `data/*.json` vào `include_filter` khi xuất bản (chưa thử xuất). Test mới `test_quest_data.gd` 11/11; toàn bộ 27 file PASS.
 

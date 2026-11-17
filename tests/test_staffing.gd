@@ -32,6 +32,10 @@ func _run() -> void:
 	scene.get_node("BaseRaid").process_mode = Node.PROCESS_MODE_DISABLED
 	root.get_node("GachaManager").debug_unlock_all()
 	workers.sync_workers()
+	var all_hidden := true
+	for character_id in workers.get_worker_ids():
+		all_hidden = all_hidden and not workers.get_worker_body(character_id).visible
+	_check(workers.get_worker_ids().size() == 5 and all_hidden, "Thợ chưa giao việc đều ẩn, không đứng ở Trại")
 
 	# Xây tháp canh trong Trại.
 	base_manager.unlock_base_for_debug()
@@ -72,7 +76,7 @@ func _run() -> void:
 	_check(tower.hired == 1 and int(wallet.get_gold()) == gold_before - 50 and tower.is_manned(), "Thuê NPC canh tháp 50 vàng, tháp có người")
 	(panel.find_child("Worker_%s" % str(GUARD), true, false) as Button).pressed.emit()
 	await _frames(2)
-	_check(workers.get_assignment(GUARD) == tower.instance_id, "Đưa Lính canh vào tháp")
+	_check(workers.get_assignment(GUARD) == tower.instance_id and workers.get_worker_body(GUARD).visible, "Đưa Lính canh vào tháp: hiện ra để đi tới tháp")
 	_press_f()
 	await _frames(3)
 	_check(not panel.visible and not paused, "F lần nữa đóng bảng, game chạy tiếp")
@@ -104,7 +108,7 @@ func _run() -> void:
 	_check(workers.is_inside_building(GUARD) and not workers.get_worker_body(GUARD).visible, "Sau khi tải, Lính canh lại vào trong tháp")
 
 	# Rút ra thì hiện lại.
-	_check(workers.unassign(GUARD) and workers.get_worker_body(GUARD).visible and not workers.is_inside_building(GUARD), "Rút Lính canh ra thì hiện lại cạnh tháp")
+	_check(workers.unassign(GUARD) and not workers.get_worker_body(GUARD).visible and not workers.is_inside_building(GUARD), "Rút Lính canh ra thì về chờ việc (ẩn)")
 	_check(not tower.is_manned(), "Không còn ai thì tháp trống")
 
 	# Tháp bị phá: người trong tháp ra ngoài, bỏ giao việc.
@@ -112,7 +116,7 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return bool(workers.is_inside_building(GUARD)), 900)
 	tower.take_damage(99999.0)
 	await _frames(5)
-	_check(workers.get_assignment(GUARD) == &"" and workers.get_worker_body(GUARD).visible, "Tháp bị phá thì Lính canh ra ngoài, hết giao việc")
+	_check(workers.get_assignment(GUARD) == &"" and not workers.get_worker_body(GUARD).visible, "Tháp bị phá thì Lính canh hết giao việc, về chờ (ẩn)")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(str(save_manager.call("get_save_path", TEST_SLOT))))
 	print("Staffing checks: %d/%d passed" % [_passed, _total])

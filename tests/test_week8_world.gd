@@ -250,7 +250,7 @@ func _run() -> void:
 	workers.sync_workers()
 	_check(workers.get_worker_ids().size() == 5, "Save cũ: tạo thợ theo danh sách nhân vật")
 
-	# Lính canh và kết thúc đợt.
+	# Lính canh chưa giao việc (ẩn) và kết thúc đợt.
 	for raider in get_nodes_in_group("raiders"):
 		raider.process_mode = Node.PROCESS_MODE_DISABLED
 		raider.set("current_health", 15.0)
@@ -265,8 +265,10 @@ func _run() -> void:
 	workers.set_process(true)
 	for character_id in [BLACKSMITH, ALCHEMIST, LUMBERJACK, MINER]:
 		workers.get("_workers")[character_id].idle_retry = 9999.0
-	await _wait_until(func() -> bool: return bool(target.get("is_dead")) , 400)
-	_check(bool(target.get("is_dead")), "Lính canh tự tới đánh chết quái đột kích")
+	for _i in 120:
+		await physics_frame
+	_check(not bool(target.get("is_dead")) and not guard.body.visible, "Lính canh chưa giao việc thì ẩn, không tự đánh quái")
+	target.call("take_damage", 9999.0, Vector2.ZERO)
 	workers.set_process(false)
 	storage.set("current_health", 200.0)
 	var tinh_van_before := int(wallet.get_tinh_van())
