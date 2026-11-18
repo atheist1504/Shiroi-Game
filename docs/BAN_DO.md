@@ -100,3 +100,16 @@ Khác:
 - Tên các khu trong map, ví dụ "Khu Rừng" hiện tại dễ trùng ý với Rừng Nguyệt Ảnh.
 - Bốn khối chướng ngại thử nghiệm cũ (Box1–4) đã xóa khỏi main.tscn.
 - Cây hiện đè lên nhân vật khi đi qua (lớp Canopy ở trên); chưa có sắp xếp theo chiều sâu.
+
+## Bờ nước, đường mòn, cột mốc (2026-11-19)
+
+Chủ dự án yêu cầu (sau khi xem ảnh đường không khớp cầu, đường cụt, dải màu lạ giữa các nền): giáp biển thì thành bãi cát, gần sông thì cỏ rậm; bãi cát nhặt được vỏ sò. Làm ở bước `-- paint` (`tools/gen_world_art.gd`):
+- **Biển hay nước ngọt** (`_sea_water`): nước ngọt là nước trong khung Rừng Nguyệt Ảnh 160x90 cũ và sông vẽ trên ảnh lục địa (`RIVER_COLOR`); biển là nước còn lại nối với ô biển `SEA_SEED` (100, 100), không loang qua nước ngọt (hồ nối biển bằng kênh vẫn là hồ).
+- **Nền bờ** (`_shore_types`): đất trong 3 ô quanh biển thành cát; đất trong 2 ô quanh sông/hồ thành rừng (cỏ rậm). Không đụng bãi mỏ, Tàn Tích, Trại (24 ô quanh đống lửa).
+- **Ô nước ngọt** dùng hàng 28 mới: mép cỏ rậm sẫm, nước sát bờ tối hơn, không bọt trắng. Biển giữ hàng 11 (cát ướt + bọt).
+- **Viền chuyển tiếp** lấy màu theo ô bên cạnh: giáp rừng dùng hàng 29 mới (cỏ rậm), giáp cỏ dùng hàng 13 như cũ. Trước đây luôn là cỏ sáng nên giữa đất và rừng có vạch xanh lạ.
+- **Đường mòn** dùng đúng màu nền đất (`DIRT_C`), nên nối vào bãi đất và đầu cầu không lệch màu.
+- **Cột mốc gỗ** (ô hàng 25 cột 4) ở cuối 2 tuyến đường vào rừng không có địa danh: (40, 70) và (85, 80). Các tuyến khác dẫn tới khu mỏ, rừng, Tàn Tích, chỗ xuất phát.
+- **Vỏ sò** (ô hàng 25 cột 5): vật nhặt được trên cát trong 4 ô quanh biển, thưa, node `ShellPickups`, `node_type = "shell"`, 1 Vỏ sò, hồi sau 90 giây. Hiện 22 vỏ sò.
+- Ảnh tile cao thêm 2 hàng (`ROWS` 30). Ảnh: `docs/screenshots/bai_bien_vo_so.png`, `bo_ho_co_ram.png`, `duong_vao_cau.png`, `cot_moc.png`.
+- Còn lại: nhiều cầu trên sông không có đường mòn nào đi qua (39 ô cầu, đường chỉ đi theo 8 tuyến cố định).

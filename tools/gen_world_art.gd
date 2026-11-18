@@ -26,6 +26,8 @@ extends SceneTree
 #              7 dương xỉ, 8 đá rêu, 9 cụm nấm
 #   hàng 26    gò đất cao (chặn đường), cột = mặt nạ cạnh hở
 #   hàng 27    cầu gỗ: cột 0 lối đông-tây, cột 1 lối bắc-nam
+#   hàng 28    nước ngọt bờ cỏ rậm, cột = mặt nạ cạnh giáp đất
+#   hàng 29    viền rừng (cỏ rậm) phủ lên nền khác, cột = mặt nạ cạnh giáp rừng
 # Có ảnh gốc AI ở assets/tiles/source/ thì tools/ai_art.gd đè hình AI lên cây
 # (hàng 16, 21: cột 0, 3, 12 là ba biến thể cây tán xanh bạc), vật thể, quặng,
 # cột đá, tinh thể, cầu; nền, nước, vách vẫn vẽ bằng code.
@@ -34,7 +36,7 @@ extends SceneTree
 
 const T := 16
 const COLS := 16
-const ROWS := 28
+const ROWS := 30
 const TILE_PNG := "res://assets/tiles/terrain_tiles.png"
 const TILESET_PATH := "res://assets/tiles/terrain_tileset.tres"
 const MAP_SCENE := "res://scenes/world_map.tscn"
@@ -56,6 +58,15 @@ const ROW_BIGTREE := 21
 const ROW_PROPS := 24
 const ROW_HIGHLAND := 26
 const ROW_BRIDGE := 27
+# (2026-11-19) Nước ngọt (sông, hồ): bờ cỏ rậm, không có viền cát và bọt như biển.
+const ROW_BANK := 28
+# (2026-11-19) Viền chuyển tiếp màu rừng (cỏ rậm), dùng khi ô bên cạnh là rừng.
+const ROW_FRINGE_FOREST := 29
+# (2026-11-19) Ô lẻ ở hàng 25 (cột 4-9 trống): cột mốc gỗ cuối đường, vỏ sò nhặt được.
+const SIGNPOST_TILE := Vector2i(4, 25)
+const SHELL_TILE := Vector2i(5, 25)
+# Đường mòn dẫn vào rừng không có địa danh: cuối đường đặt cột mốc.
+const SIGNPOST_ENDS: Array[Vector2i] = [Vector2i(40, 70), Vector2i(85, 80)]
 enum BIG { OAK = 0, DARK = 3, AUTUMN = 6, BLOSSOM = 9, MOON = 12 }
 enum P { BOULDER = 0, BUSH2 = 2, STUMP = 4, LOG = 5, FERN = 7, MOSSROCK = 8, SHROOMS = 9, ORE_STONE = 10, ORE_IRON = 12, ORE_GOLD = 14 }
 const BIG_SHADES := {
@@ -169,6 +180,10 @@ func _make_tiles() -> void:
 		_cliff(_cell(mask, ROW_CLIFF), mask, mask)
 		_fringe(_cell(mask, ROW_FRINGE), mask)
 		_trail(_cell(mask, ROW_TRAIL), mask)
+		_water(_cell(mask, ROW_BANK), mask, mask, true)
+		_fringe(_cell(mask, ROW_FRINGE_FOREST), mask, FOREST_C, Color(0.17, 0.30, 0.16))
+	_signpost(_cell(SIGNPOST_TILE.x, SIGNPOST_TILE.y))
+	_shell(_cell(SHELL_TILE.x, SHELL_TILE.y))
 	_decorations()
 	_tree_oak(_cell(TREE.OAK, ROW_TREE), [Color(0.17, 0.33, 0.17), Color(0.25, 0.46, 0.22), Color(0.36, 0.60, 0.28), Color(0.50, 0.73, 0.36)])
 	_tree_pine(_cell(TREE.PINE, ROW_TREE))
@@ -312,7 +327,7 @@ func _ruin(o: Vector2i, v: int) -> void:
 		for i in 5:
 			_px(o.x, o.y, int(_h(i, v, 85) * 16), int(_h(i, v, 86) * 16), Color(0.36, 0.52, 0.30))
 
-func _water(o: Vector2i, mask: int, v: int) -> void:
+func _water(o: Vector2i, mask: int, v: int, bank := false) -> void:
 	_fill_noise(o.x, o.y, WATER_C, 91 + v % 4, [0.6, 0.25, 0.15])
 	for i in 2:
 		var x := int(_h(i, v, 92) * 12)
@@ -320,7 +335,8 @@ func _water(o: Vector2i, mask: int, v: int) -> void:
 		for k in 3:
 			_px(o.x, o.y, x + k, y, Color(0.42, 0.68, 0.80))
 		_px(o.x, o.y, x + 1, y + 1, Color(0.16, 0.40, 0.55))
-	# Bờ: mép cát ướt rồi bọt trắng ở cạnh giáp đất.
+	# Biển: mép cát ướt rồi bọt trắng ở cạnh giáp đất.
+	# Nước ngọt (bank): mép cỏ rậm sẫm, nước sát bờ tối hơn, không bọt.
 	for y in T:
 		for x in T:
 			var d := 99
@@ -329,6 +345,14 @@ func _water(o: Vector2i, mask: int, v: int) -> void:
 			if mask & 4: d = mini(d, T - 1 - y)
 			if mask & 8: d = mini(d, x)
 			var j := int(_h(o.x + x, o.y + y, 94) * 2)
+			if bank:
+				if d <= j:
+					_px(o.x, o.y, x, y, _pick(FOREST_C, _h(o.x + x, o.y + y, 95)))
+				elif d <= 1 + j:
+					_px(o.x, o.y, x, y, Color(0.15, 0.33, 0.30))
+				elif d <= 3 + j:
+					_px(o.x, o.y, x, y, Color(0.17, 0.40, 0.52))
+				continue
 			if d <= 1 + j - 1:
 				_px(o.x, o.y, x, y, Color(0.72, 0.65, 0.46))
 			elif d <= 2 + j:
@@ -366,7 +390,8 @@ func _cliff(o: Vector2i, mask: int, v: int) -> void:
 		for y in T:
 			_px(o.x, o.y, T - 1, y, Color(0.25, 0.23, 0.22))
 
-func _fringe(o: Vector2i, mask: int) -> void:
+# Viền cỏ phủ lên nền khác; palette rừng (cỏ rậm) khi ô bên cạnh là rừng.
+func _fringe(o: Vector2i, mask: int, palette: Array = GRASS_C, dark: Color = GRASS_DARK) -> void:
 	if mask == 0:
 		return
 	for y in T:
@@ -378,9 +403,9 @@ func _fringe(o: Vector2i, mask: int) -> void:
 			if mask & 8: depth = mini(depth, x)
 			var reach := 2 + int(_h(o.x + x, o.y + y, 111) * 3)
 			if depth < reach:
-				_px(o.x, o.y, x, y, _pick(GRASS_C, _h(x, y, 112 + mask)))
+				_px(o.x, o.y, x, y, _pick(palette, _h(x, y, 112 + mask)))
 			elif depth == reach and _h(x, y, 113) > 0.5:
-				_px(o.x, o.y, x, y, GRASS_DARK)
+				_px(o.x, o.y, x, y, dark)
 
 func _trail_inside(mask: int, x: int, y: int) -> bool:
 	if x < 0 or y < 0 or x >= T or y >= T:
@@ -401,7 +426,8 @@ func _trail_inside(mask: int, x: int, y: int) -> bool:
 	return false
 
 func _trail(o: Vector2i, mask: int) -> void:
-	var path_c := [Color(0.62, 0.50, 0.34), Color(0.58, 0.46, 0.31), Color(0.66, 0.54, 0.37)]
+	# (2026-11-19) Cùng màu nền đất (DIRT_C) để đường nối vào bãi đất, đầu cầu không lệch màu.
+	var path_c := DIRT_C
 	for y in T:
 		for x in T:
 			if not _trail_inside(mask, x, y):
@@ -420,6 +446,46 @@ func _trail(o: Vector2i, mask: int) -> void:
 		var x := 4 + int(_h(i, mask, 123) * 8)
 		var y := 4 + int(_h(i, mask, 124) * 8)
 		_px(o.x, o.y, x, y, Color(0.48, 0.38, 0.27))
+
+# Cột mốc gỗ cuối đường mòn: cọc đứng, tấm biển chỉ hướng.
+func _signpost(o: Vector2i) -> void:
+	var wood := Color(0.50, 0.34, 0.20)
+	var wood_dark := Color(0.30, 0.20, 0.12)
+	var wood_light := Color(0.66, 0.48, 0.30)
+	for y in range(5, 15):
+		_px(o.x, o.y, 7, y, wood)
+		_px(o.x, o.y, 8, y, wood_dark)
+	for x in range(3, 13):
+		for y in range(3, 7):
+			_px(o.x, o.y, x, y, wood_light if y == 3 else wood)
+		_px(o.x, o.y, x, 7, wood_dark)
+	_px(o.x, o.y, 13, 4, wood)
+	_px(o.x, o.y, 13, 5, wood)
+	_px(o.x, o.y, 14, 4, wood_dark)
+	for x in [5, 8, 10]:
+		_px(o.x, o.y, x, 5, wood_dark)
+	for x in range(5, 11):
+		_px(o.x, o.y, x, 15, Color(0, 0, 0, 0.25))
+
+# Vỏ sò trên bãi cát (vật nhặt được): hình quạt có gân, chân sẫm.
+func _shell(o: Vector2i) -> void:
+	var light := Color(0.98, 0.88, 0.80)
+	var mid := Color(0.93, 0.72, 0.62)
+	var dark := Color(0.68, 0.46, 0.40)
+	var center := Vector2(8, 11)
+	for y in range(4, 13):
+		for x in range(2, 14):
+			var d := Vector2(x, y) - center
+			if d.y > 0.5 or d.length() > 6.5:
+				continue
+			var rib := int(round(atan2(d.x, -d.y) / 0.45)) % 2 == 0
+			_px(o.x, o.y, x, y, dark if d.length() > 5.6 else (light if rib else mid))
+	for x in range(6, 11):
+		_px(o.x, o.y, x, 12, dark)
+	_px(o.x, o.y, 7, 13, dark)
+	_px(o.x, o.y, 8, 13, dark)
+	for x in range(4, 13):
+		_px(o.x, o.y, x, 14, Color(0, 0, 0, 0.2))
 
 func _decorations() -> void:
 	var r := ROW_DECO
@@ -770,6 +836,9 @@ func _paint() -> void:
 		_round_water(solid, cells)
 		map_root.set_meta("water_rounded", true)
 	_blend_shore(types, solid, cells)
+	# (2026-11-19) Giáp biển là bãi cát; bờ sông, hồ là cỏ rậm (nền rừng).
+	var sea := _sea_water(solid, map_root)
+	_shore_types(types, solid, sea, cells)
 	map_root.remove_meta("highlands_added")
 	var tileset := _build_tileset()
 	# Chiếm đường dẫn của tileset cũ đang nạp để scene trỏ tới file .tres, không nhúng.
@@ -794,6 +863,7 @@ func _paint() -> void:
 	var trees := {}
 	var props := {}
 	var pebbles := {}
+	var shells := {}
 	var herbs := {}
 	var stumps := {}
 	var wood_trees := {}
@@ -814,6 +884,8 @@ func _paint() -> void:
 					if inside and solid.get(n, -1) != kind:
 						mask |= 1 << i
 				var row := ROW_WATER if kind == G.WATER else ROW_CLIFF
+				if kind == G.WATER and not sea.has(c):
+					row = ROW_BANK
 				if kind == G.VOID:
 					obstacles.set_cell(c, 0, Vector2i(2, ROW_BRIDGE))
 					continue
@@ -833,9 +905,12 @@ func _paint() -> void:
 				if fm > 0:
 					blend.set_cell(c, 0, Vector2i(fm, ROW_FRINGE))
 			elif not t in green:
-				var gm := _mask(c, func(n): return types.has(n) and not solid.has(n) and types[n] in green and not trail.has(n))
-				if gm > 0:
-					blend.set_cell(c, 0, Vector2i(gm, ROW_FRINGE))
+				# (2026-11-19) Viền lấy màu theo ô bên cạnh: giáp rừng thì viền cỏ rậm, giáp cỏ thì cỏ sáng.
+				var gm := _mask(c, func(n): return types.get(n, -1) == G.GRASS and not solid.has(n) and not trail.has(n))
+				var fm := _mask(c, func(n): return types.get(n, -1) == G.FOREST and not solid.has(n) and not trail.has(n))
+				if gm | fm > 0:
+					var fringe_row := ROW_FRINGE_FOREST if _bits(fm) > _bits(gm) else ROW_FRINGE
+					blend.set_cell(c, 0, Vector2i(gm | fm, fringe_row))
 			var item := _pick_deco(t, x, y)
 			if item >= 0:
 				deco.set_cell(c, 0, Vector2i(item, ROW_DECO))
@@ -857,6 +932,10 @@ func _paint() -> void:
 				continue
 			if _pick_pebble(c, t, solid, trail, avoid, pebbles, trees):
 				pebbles[c] = true
+				deco.erase_cell(c)
+				continue
+			if _pick_shell(c, t, sea, trail, avoid, shells, trees):
+				shells[c] = true
 				deco.erase_cell(c)
 				continue
 			var prop := _pick_prop(c, t, solid, trail, avoid, props)
@@ -883,7 +962,14 @@ func _paint() -> void:
 		deco.erase_cell(bc)
 		canopy.erase_cell(bc)
 
+	# Cột mốc gỗ ở cuối các đường mòn vào rừng không có địa danh, để đường không cụt.
+	for p in SIGNPOST_ENDS:
+		if trail.has(p):
+			deco.set_cell(p, 0, SIGNPOST_TILE)
+			canopy.erase_cell(p)
+
 	_write_pickups(map_root, "StonePickups", pebbles, "pebble", &"stone")
+	_write_pickups(map_root, "ShellPickups", shells, "shell", &"seashell")
 	_write_pickups(map_root, "HerbPickups", herbs, "herb", &"herb")
 	_write_pickups(map_root, "WoodPickups", stumps, "stump", &"wood")
 	_write_pickups(map_root, "TreeNodes", wood_trees, "tree", &"wood", 3)
@@ -1218,6 +1304,80 @@ func _pick_pebble(c: Vector2i, t: int, solid: Dictionary, trail: Dictionary, avo
 		return false
 	return _pickup_spot_ok(c, solid, trail, avoid, trees)
 
+# (2026-11-19) Vỏ sò nhặt được: chỉ trên bãi cát giáp biển, thưa, tránh cây, đường, Trại.
+func _pick_shell(c: Vector2i, t: int, sea: Dictionary, trail: Dictionary, avoid: Array[Vector2i], shells: Dictionary, trees: Dictionary) -> bool:
+	if t != G.SAND or _h(c.x, c.y, 371) >= 0.06 or _near_any(shells, c, 3):
+		return false
+	if not _near_any(sea, c, 4) or _near_any(trees, c, 2) or _near_any(trail, c, 1) or _edge_value(c) > 0.8:
+		return false
+	if Vector2(c).distance_to(CAMP_CELL) < PEBBLE_CAMP_CLEAR:
+		return false
+	for p in avoid:
+		if absi(p.x - c.x) <= 2 and absi(p.y - c.y) <= 2:
+			return false
+	return true
+
+func _bits(mask: int) -> int:
+	return (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1)
+
+# (2026-11-19) Nước biển: nước nối với biển phía nam, không tính nước ngọt. Nước ngọt là
+# sông, hồ trong Rừng Nguyệt Ảnh (khung 160x90 cũ) và sông vẽ trên ảnh lục địa (RIVER_COLOR,
+# cùng nguồn với bước -- expand). Biển không loang qua nước ngọt nên hồ nối biển bằng kênh vẫn là hồ.
+const SEA_SEED := Vector2i(100, 100)
+func _sea_water(solid: Dictionary, map_root: Node) -> Dictionary:
+	var cont := Image.load_from_file(ProjectSettings.globalize_path(CONTINENT_PNG))
+	var region: Vector2i = map_root.REGION_OFFSET
+	var old_rect := Rect2i(Vector2i.ZERO, OLD_FOREST_CELLS)
+	var salt := {}
+	for c in solid:
+		if solid[c] != G.WATER or old_rect.has_point(c):
+			continue
+		var river := false
+		var px: Vector2i = (c + region) * 2
+		for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			var p: Vector2i = (px + d).clamp(Vector2i.ZERO, CONT_SIZE - Vector2i.ONE)
+			if cont.get_pixelv(p).is_equal_approx(RIVER_COLOR):
+				river = true
+		if not river:
+			salt[c] = true
+	if salt.is_empty():
+		return {}
+	var seed := SEA_SEED
+	if not salt.has(seed):
+		var best := INF
+		for c in salt:
+			var d := Vector2(c).distance_squared_to(Vector2(SEA_SEED))
+			if d < best:
+				best = d
+				seed = c
+	return _flood(seed, salt)
+
+# Đất trong 3 ô quanh biển thành cát; đất trong 2 ô quanh sông, hồ thành cỏ rậm (rừng).
+# Không đụng bãi mỏ, Tàn Tích và Trại.
+func _shore_types(types: Dictionary, solid: Dictionary, sea: Dictionary, cells: Vector2i) -> void:
+	var protected := [G.STONE, G.RUST, G.GOLD, G.RUIN]
+	var changes := {}
+	for c in types:
+		if solid.has(c) or types[c] in protected or Vector2(c).distance_to(CAMP_CELL) < 24.0:
+			continue
+		var near_sea := false
+		var near_fresh := false
+		for dx in range(-3, 4):
+			for dy in range(-3, 4):
+				var n: Vector2i = c + Vector2i(dx, dy)
+				if solid.get(n, -1) != G.WATER:
+					continue
+				if sea.has(n):
+					near_sea = true
+				elif maxi(absi(dx), absi(dy)) <= 2:
+					near_fresh = true
+		if near_sea:
+			changes[c] = G.SAND
+		elif near_fresh:
+			changes[c] = G.FOREST
+	for c in changes:
+		types[c] = changes[c]
+
 # Chỗ đặt vật nhặt được: ngoài Trại (tài nguyên trong Trại không hồi), xa mép mây,
 # không sát cây, vật cản, đường mòn, và chỗ có người/quái/tài nguyên.
 func _pickup_spot_ok(c: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], trees: Dictionary) -> bool:
@@ -1313,6 +1473,8 @@ func _build_tileset() -> TileSet:
 		_tile(src, Vector2i(col, ROW_FRINGE), -1, false, full)
 		_tile(src, Vector2i(col, ROW_TRAIL), -1, false, full)
 		_tile(src, Vector2i(col, ROW_DECO), -1, false, full)
+		_tile(src, Vector2i(col, ROW_BANK), G.WATER, true, full)
+		_tile(src, Vector2i(col, ROW_FRINGE_FOREST), -1, false, full)
 	for col in [TREE.OAK, TREE.PINE, TREE.MOON, TREE.DEAD]:
 		var coords := Vector2i(col, ROW_TREE)
 		src.create_tile(coords, Vector2i(2, 2))
@@ -1336,6 +1498,8 @@ func _build_tileset() -> TileSet:
 	_tile(src, Vector2i(2, ROW_BRIDGE), G.VOID, true, full)
 	for col in [P.STUMP, P.FERN, P.MOSSROCK, P.SHROOMS]:
 		_tile(src, Vector2i(col, ROW_PROPS), -1, false, full)
+	_tile(src, SIGNPOST_TILE, -1, false, full)
+	_tile(src, SHELL_TILE, -1, false, full)
 	return ts
 
 func _big_tile(src: TileSetAtlasSource, coords: Vector2i, size: Vector2i, origin: Vector2i) -> void:

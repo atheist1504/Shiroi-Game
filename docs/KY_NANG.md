@@ -30,3 +30,9 @@ Chủ dự án chốt: mỗi người cấp riêng, tối đa cấp 20, lên c�
 
 - Cây kỹ năng nhân vật chính, kỹ năng riêng từng nhân vật gacha (lớp 4).
 - Kỹ năng phụ theo khu vực (nút Q), đầu tiên là Lưu Ảnh ở Rừng Nguyệt Ảnh.
+
+## Hồi Năng lượng (mana) (đã làm 2026-11-19)
+
+- Mặc định tự hồi 0,5 Năng lượng mỗi giây cho người đang ra sân (đầy 100 sau 200 giây), `skill_component.gd` `energy_regen_base`.
+- `energy_regen_bonus` là phần tăng theo phần trăm (0,5 = +50%), để sau này đồ mặc cộng vào; hiện chưa có đồ nào dùng.
+- Người không ra sân chưa tự hồi. Bình mana (`docs/KINH_TE.md`) hồi 40.

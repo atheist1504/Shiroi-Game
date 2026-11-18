@@ -51,6 +51,17 @@ func _init_default_recipes() -> void:
 		"workbench"
 	))
 
+	# (2026-11-19) mana_potion: 2 seashell + 1 herb -> 1 mana_potion (hồi 40 Năng lượng)
+	register_recipe(CraftingRecipe.new(
+		&"mana_potion",
+		"Bình mana",
+		"Pha 2 vỏ sò với 1 thảo dược thành bình mana, hồi 40 Năng lượng khi uống.",
+		{ &"seashell": 2, &"herb": 1 },
+		&"mana_potion",
+		1,
+		"workbench"
+	))
+
 	# 4. wind_essence: 2 wind_crystal + 3 slime_gel -> 1 wind_essence
 	register_recipe(CraftingRecipe.new(
 		&"wind_essence",

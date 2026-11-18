@@ -28,6 +28,9 @@ func _run() -> void:
 	var save_manager := root.get_node("SaveManager")
 	_player = scene.get_node("Player")
 	_skill = _player.get_node("SkillComponent")
+	# Bài này so Năng lượng chính xác: tắt tự hồi (thử riêng ở test_mana.gd).
+	_skill.set("energy_regen_base", 0.0)
+	_skill.set("current_energy", 0.0)
 	_player.player_died.connect(func(): _deaths += 1)
 
 	# Giữ một slime đứng yên làm mục tiêu, đưa các kẻ địch khác ra xa.

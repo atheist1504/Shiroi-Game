@@ -8,6 +8,7 @@ signal inventory_full(item_id: StringName, excess_amount: int)
 
 const MAX_SLOTS: int = 24
 const DEFAULT_MAX_STACK: int = 99
+const MANA_POTION_ENERGY: int = 40 # (2026-11-19) Bình mana hồi 40 Năng lượng
 
 # Danh mục định nghĩa vật phẩm chuẩn toàn game
 var _catalog: Dictionary = {}
@@ -83,6 +84,21 @@ func _init_catalog() -> void:
 		&"wolf_fang", "Răng nanh sói",
 		"Chiếc răng nhọn rơi ra từ bầy sói đêm.",
 		_tinted_icon(crystal_tex, Color(0.95, 0.9, 0.78)), ItemDefinition.Category.MATERIAL, 99
+	)
+
+	# (2026-11-19) Vỏ sò nhặt trên bãi cát giáp biển; icon cắt từ ô vỏ sò trong ảnh tile bản đồ.
+	var shell_icon := AtlasTexture.new()
+	shell_icon.atlas = load("res://assets/tiles/terrain_tiles.png") as Texture2D
+	shell_icon.region = Rect2(5 * 16, 25 * 16, 16, 16)
+	_catalog[&"seashell"] = ItemDefinition.new(
+		&"seashell", "Vỏ sò",
+		"Vỏ sò nhặt trên bãi cát ven biển, nguyên liệu pha bình mana.",
+		shell_icon, ItemDefinition.Category.MATERIAL, 99
+	)
+	_catalog[&"mana_potion"] = ItemDefinition.new(
+		&"mana_potion", "Bình mana",
+		"Dịch pha từ vỏ sò và thảo dược, hồi %d Năng lượng khi uống." % MANA_POTION_ENERGY,
+		_tinted_icon(potion_tex, Color(0.45, 0.65, 1.3)), ItemDefinition.Category.CONSUMABLE, 99
 	)
 
 	# 5 vật phẩm chế tạo và tiêu hao mới (Bước 18)
@@ -359,6 +375,9 @@ func use_item_at_slot(slot_idx: int) -> bool:
 			notif_mgr.show_warning("Vật phẩm này không thể sử dụng!")
 		return false
 
+	if item_id == &"mana_potion":
+		return _use_mana_potion(slot)
+
 	if item_id == &"small_health_potion":
 		var player = get_tree().get_first_node_in_group("player")
 		if not player:
@@ -407,6 +426,30 @@ func use_item_at_slot(slot_idx: int) -> bool:
 		return true
 
 	return false
+
+# Bình mana: hồi MANA_POTION_ENERGY Năng lượng cho người đang ra sân.
+func _use_mana_potion(slot: Dictionary) -> bool:
+	var player = get_tree().get_first_node_in_group("player")
+	var notif_mgr = get_node_or_null("/root/NotificationManager")
+	var skill: Node = player.get_node_or_null("SkillComponent") if player else null
+	if not skill or player.get("is_dead") == true:
+		if notif_mgr:
+			notif_mgr.show_warning("Không dùng được bình mana lúc này!")
+		return false
+	if float(skill.get("current_energy")) >= float(skill.get("max_energy")):
+		if notif_mgr:
+			notif_mgr.show_warning("Năng lượng đã đầy")
+		return false
+	skill.call("add_energy", float(MANA_POTION_ENERGY))
+	slot["amount"] -= 1
+	if slot["amount"] <= 0:
+		slot["item_id"] = StringName()
+		slot["amount"] = 0
+	item_removed.emit(&"mana_potion", 1)
+	inventory_changed.emit()
+	if notif_mgr:
+		notif_mgr.show_success("Đã dùng Bình mana (+%d Năng lượng)" % MANA_POTION_ENERGY)
+	return true
 
 # Sử dụng vật phẩm tiêu hao theo ID (tìm ô đầu tiên có chứa vật phẩm)
 func use_item(item_id: StringName) -> bool:
