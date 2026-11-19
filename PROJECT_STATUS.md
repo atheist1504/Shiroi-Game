@@ -59,6 +59,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-11-19 (nhánh `level-system`, mảng 9): hình đi bộ nhân vật (Shiroi, Tiểu Mộng) làm thành kiểu pixel bằng `tools/pixelize_sprites.gd` (khối 4×4, 20 màu, viền tối) cho hợp bản đồ; hình gốc giữ ở `assets/characters/source/`; Sprite2D tỉ lệ 0,135 → 0,125, lọc nearest. Tạo `docs/MY_THUAT.md`. Toàn bộ 28 file test PASS. Chụp `docs/screenshots/nhan_vat_pixel_so_sanh.png`. Chưa thử tay.
+
 - 2026-11-19 (nhánh `level-system`, mảng 6, 7, 3): giáp biển thành bãi cát có vỏ sò nhặt được; bờ sông, hồ thành cỏ rậm, nước ngọt không còn bọt cát; viền chuyển tiếp theo màu ô bên cạnh; đường mòn cùng màu đất; cột mốc cuối 2 đường vào rừng. Bình mana (2 vỏ sò + 1 thảo dược, hồi 40 Năng lượng); tự hồi Năng lượng 0,5/giây, có chỗ cộng thêm cho đồ mặc. Chi tiết `docs/BAN_DO.md`, `docs/KINH_TE.md`, `docs/KY_NANG.md`. Test mới `test_mana.gd` 14/14; `test_week7_party.gd` tắt tự hồi vì so Năng lượng chính xác. Toàn bộ 28 file: 27 PASS, `test_week8_world.gd` trượt mục đo tốc độ lưới đường (100,9 ms), chạy riêng lại PASS 62/62. Còn lại: nhiều cầu không có đường mòn đi qua. Chưa thử tay.
 
 - 2026-11-19 (mảng 7, chỉ tài liệu): chốt 4 loại vũ khí kiếm/búa/cung/phép, kiểu đánh bằng chỉ số và hiệu ứng code, không vẽ hoạt ảnh; công thức 3 bậc mỗi loại ở `docs/KINH_TE.md`. Chưa chốt nhân vật nào dùng loại nào. Chưa có code.

@@ -35,7 +35,7 @@ Tài liệu của một mảng chỉ được tạo khi bắt đầu làm mảng
 | 6 | Bản đồ, khám phá | `docs/BAN_DO.md` | `world_terrain.gd`, `map_zone.gd`, `region_gate.gd` |
 | 7 | Tài nguyên, kinh tế | `docs/KINH_TE.md` | `inventory_manager.gd`, `crafting_manager.gd`, `resource_node.gd`, `wallet_manager.gd` |
 | 8 | Căn cứ, NPC | `docs/CAN_CU.md` | `base_manager.gd`, `worker_manager.gd`, `npc_manager.gd`, `base_raid_manager.gd` |
-| 9 | Mỹ thuật | `docs/MY_THUAT.md` (chưa tạo) | sprite, tileset |
+| 9 | Mỹ thuật | `docs/MY_THUAT.md` | sprite, tileset |
 | 10 | Âm thanh | `docs/AM_THANH.md` (chưa tạo) | |
 | 11 | Giao diện | `docs/GIAO_DIEN.md` | `hud.gd` |
 | 12 | Kỹ thuật | `docs/KY_THUAT.md` (chưa tạo) | `save_manager.gd`, `tests/` |
