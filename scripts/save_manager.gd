@@ -419,6 +419,7 @@ func load_game(slot_id: int = DEFAULT_SLOT) -> bool:
 		var target_x: float = float(p_data.get("x", player.global_position.x))
 		var target_y: float = float(p_data.get("y", player.global_position.y))
 		player.global_position = Vector2(target_x, target_y)
+		player.reset_physics_interpolation()
 		# Snap the follow camera to the restored player position instead of
 		# smoothing from the position held before loading the save.
 		var player_camera := player.get_node_or_null("Camera2D") as Camera2D

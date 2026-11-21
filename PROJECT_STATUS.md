@@ -38,6 +38,8 @@ WASD di chuyển; chuột trái chém; chuột phải chạy; Space né; E/R k�
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-11-21, sửa giật hình khi chạy nhanh: bật `physics/common/physics_interpolation` (vật lý 60Hz được nội suy theo tần số màn hình), Camera2D chuyển sang cập nhật theo nhịp vật lý, gọi `reset_physics_interpolation()` khi hồi sinh, dịch chuyển về Trại, tải save (không trượt hình). Toàn bộ 28 file PASS. Chưa thử tay.
+
 - 2026-11-17, sau khi đổi sang hàng nút icon và dời thông báo sang trái: toàn bộ 25 file PASS (`test_quick_buttons.gd` kiểm thêm nút có icon, không chữ, xếp ngang). Chụp `docs/screenshots/nut_icon.png`. Chưa thử tay.
 - 2026-11-17, sau khi thêm cột nút cạnh bản đồ nhỏ: toàn bộ 25 file PASS; file mới `test_quick_buttons.gd` 20 mục (vị trí, mỗi nút mở đúng bảng rồi đóng được). Chưa thử được bằng chuột thật việc bấm nút không làm nhân vật chém (chạy không cửa sổ không có chuột). Chụp `docs/screenshots/nut_canh_ban_do.png`.
 - 2026-11-17, sau khi lấp góc ô đường mòn và giảm tốc độ: toàn bộ 24 file PASS; chỉ hàng đường mòn (hàng 14) trong `terrain_tiles.png` đổi. Chụp `docs/screenshots/duong_mon_rong.png`. Chưa thử tay tốc độ mới.

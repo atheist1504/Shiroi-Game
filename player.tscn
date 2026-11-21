@@ -755,6 +755,7 @@ shape = SubResource("RectangleShape2D_player")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 script = ExtResource("6_camera_zoom")
+process_callback = 0
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 

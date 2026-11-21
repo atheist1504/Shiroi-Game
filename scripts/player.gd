@@ -273,6 +273,7 @@ func respawn_at(world_position: Vector2) -> void:
 	is_dodging = false
 	velocity = Vector2.ZERO
 	global_position = world_position
+	reset_physics_interpolation()
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)
 	clear_death_visuals()

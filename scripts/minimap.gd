@@ -427,6 +427,7 @@ func teleport_to_camp() -> bool:
 			notifications.show_warning("Chưa dịch chuyển được trong đêm đầu.")
 		return false
 	_player.global_position = CAMP_TELEPORT_POSITION
+	_player.reset_physics_interpolation()
 	var camera := _player.get_node_or_null("Camera2D") as Camera2D
 	if camera:
 		camera.reset_smoothing()
