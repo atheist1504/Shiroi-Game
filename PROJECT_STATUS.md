@@ -59,7 +59,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
-- 2026-11-19 (nhánh `level-system`, mảng 9): hình đi bộ nhân vật (Shiroi, Tiểu Mộng) làm thành kiểu pixel bằng `tools/pixelize_sprites.gd` (khối 4×4, 20 màu, viền tối) cho hợp bản đồ; hình gốc giữ ở `assets/characters/source/`; Sprite2D tỉ lệ 0,135 → 0,125, lọc nearest. Tạo `docs/MY_THUAT.md`. Toàn bộ 28 file test PASS. Chụp `docs/screenshots/nhan_vat_pixel_so_sanh.png`. Chưa thử tay.
+- 2026-11-21 (nhánh `level-system`, mảng 9): chủ dự án yêu cầu khôi phục nhân vật như cũ: đảo ngược commit `5e4baad` (làm hình nhân vật kiểu pixel). Hình đi bộ, tỉ lệ 0,135 và lọc mượt trở lại giống hệt trước đó (đã so với commit `1044218`); bỏ luôn tool `pixelize_sprites.gd`, hình gốc `_hd` và `docs/MY_THUAT.md` (còn trong lịch sử git). Toàn bộ 28 file test PASS.
 
 - 2026-11-19 (nhánh `level-system`, mảng 6, 7, 3): giáp biển thành bãi cát có vỏ sò nhặt được; bờ sông, hồ thành cỏ rậm, nước ngọt không còn bọt cát; viền chuyển tiếp theo màu ô bên cạnh; đường mòn cùng màu đất; cột mốc cuối 2 đường vào rừng. Bình mana (2 vỏ sò + 1 thảo dược, hồi 40 Năng lượng); tự hồi Năng lượng 0,5/giây, có chỗ cộng thêm cho đồ mặc. Chi tiết `docs/BAN_DO.md`, `docs/KINH_TE.md`, `docs/KY_NANG.md`. Test mới `test_mana.gd` 14/14; `test_week7_party.gd` tắt tự hồi vì so Năng lượng chính xác. Toàn bộ 28 file: 27 PASS, `test_week8_world.gd` trượt mục đo tốc độ lưới đường (100,9 ms), chạy riêng lại PASS 62/62. Còn lại: nhiều cầu không có đường mòn đi qua. Chưa thử tay.
 

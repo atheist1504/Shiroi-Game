@@ -38,7 +38,7 @@ func update_movement_animation(velocity: Vector2, is_sprinting: bool, move_dir: 
 	var speed := velocity.length()
 	if speed > 10.0:
 		if sprite:
-			sprite.scale = Vector2(0.125, 0.125)
+			sprite.scale = Vector2(0.135, 0.135)
 		if is_sprinting:
 			_play_anim("run_" + current_facing)
 		else:
