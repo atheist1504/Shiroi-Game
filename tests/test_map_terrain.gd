@@ -47,9 +47,36 @@ func _run() -> void:
 	var in_old_oval := func(c: Vector2i) -> bool:
 		var rel := (Vector2(c) * 16.0 + Vector2(8, 8) - Vector2(1280, 720)) / Vector2(76 * 16, 42 * 16)
 		return pow(absf(rel.x), 4.0) + pow(absf(rel.y), 4.0) <= 1.0
+	# (2026-11-21) Cát chỉ là bãi biển: ô cát nào cũng cách nước biển (hàng 11) tối đa 3 ô.
+	var obstacle_layer := terrain.get_node("Obstacles") as TileMapLayer
+	var inland_sand := 0
 	for cell in layer.get_used_cells().filter(in_old_oval):
-		kinds[int(layer.get_cell_tile_data(cell).get_custom_data("ground"))] = true
-	_check(not kinds.has(terrain.Ground.MUD) and not kinds.has(terrain.Ground.SAND), "Rừng Nguyệt Ảnh không còn đầm lầy và đồi cát (bãi cát chỉ ở bờ biển phần nối ra lục địa)")
+		var kind := int(layer.get_cell_tile_data(cell).get_custom_data("ground"))
+		kinds[kind] = true
+		if kind == terrain.Ground.SAND:
+			var by_sea := false
+			for dx in range(-3, 4):
+				for dy in range(-3, 4):
+					var n: Vector2i = cell + Vector2i(dx, dy)
+					if obstacle_layer.get_cell_source_id(n) >= 0 and obstacle_layer.get_cell_atlas_coords(n).y == 11:
+						by_sea = true
+			if not by_sea:
+				inland_sand += 1
+	_check(not kinds.has(terrain.Ground.MUD) and inland_sand == 0, "Rừng Nguyệt Ảnh không còn đầm lầy; cát chỉ ở bãi biển")
+	# Không cây nào (tán 3x3) phủ lên bãi cát.
+	var canopy := terrain.get_node("Canopy") as TileMapLayer
+	var sand_trees := 0
+	for cell in canopy.get_used_cells():
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var g := layer.get_cell_tile_data(cell + Vector2i(dx, dy))
+				if g and int(g.get_custom_data("ground")) == terrain.Ground.SAND:
+					sand_trees += 1
+	for node in terrain.get_node("TreeNodes").get_children():
+		var g := layer.get_cell_tile_data(Vector2i(((node as Node2D).position / 16.0).floor()))
+		if g and int(g.get_custom_data("ground")) == terrain.Ground.SAND:
+			sand_trees += 1
+	_check(sand_trees == 0, "Không có cây trên bãi cát")
 	var forest_cells := 0
 	for cell in layer.get_used_cells().filter(in_old_oval):
 		if int(layer.get_cell_tile_data(cell).get_custom_data("ground")) == terrain.Ground.FOREST:

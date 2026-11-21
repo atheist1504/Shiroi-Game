@@ -65,18 +65,18 @@ func _run() -> void:
 	var obstacles := terrain.get_node("Obstacles") as TileMapLayer
 	var sea_rows := 0
 	var bank_rows := 0
-	var lake_bank := true
 	for cell in obstacles.get_used_cells():
 		var row := obstacles.get_cell_atlas_coords(cell).y
 		if row == 11:
 			sea_rows += 1
 		elif row == 28:
 			bank_rows += 1
-		# Hồ, sông trong Rừng Nguyệt Ảnh (khung 160x90 cũ) là nước ngọt.
-		if Rect2i(0, 0, 160, 90).has_point(cell) and row == 11:
-			lake_bank = false
 	_check(sea_rows > 0 and bank_rows > 0, "Có cả nước biển và nước ngọt")
-	_check(lake_bank, "Nước trong Rừng Nguyệt Ảnh đều là nước ngọt (bờ cỏ rậm)")
+	# (2026-11-21) Nước ngoài đất liền là biển, kể cả trong khung Rừng Nguyệt Ảnh cũ;
+	# hồ tây nam và sông giữa rừng là nước ngọt.
+	var row_at := func(c: Vector2i) -> int: return obstacles.get_cell_atlas_coords(c).y
+	_check(row_at.call(Vector2i(23, 67)) == 28 and row_at.call(Vector2i(81, 26)) == 28, "Hồ tây nam và sông giữa rừng là nước ngọt (bờ cỏ rậm)")
+	_check(row_at.call(Vector2i(100, 100)) == 11 and row_at.call(Vector2i(-70, 70)) == 11 and row_at.call(Vector2i(20, 92)) == 11, "Biển phía nam, phía tây và chỗ giáp khung cũ đều là biển")
 
 	# Cột mốc cuối 2 đường mòn vào rừng.
 	var deco := terrain.get_node("Decoration") as TileMapLayer

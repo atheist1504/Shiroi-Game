@@ -65,6 +65,8 @@ const ROW_FRINGE_FOREST := 29
 # (2026-11-19) Ô lẻ ở hàng 25 (cột 4-9 trống): cột mốc gỗ cuối đường, vỏ sò nhặt được.
 const SIGNPOST_TILE := Vector2i(4, 25)
 const SHELL_TILE := Vector2i(5, 25)
+# (2026-11-21) Sỏi rải trên bãi cát (trang trí, không nhặt được).
+const GRAVEL_TILE := Vector2i(6, 25)
 # Đường mòn dẫn vào rừng không có địa danh: cuối đường đặt cột mốc.
 const SIGNPOST_ENDS: Array[Vector2i] = [Vector2i(40, 70), Vector2i(85, 80)]
 enum BIG { OAK = 0, DARK = 3, AUTUMN = 6, BLOSSOM = 9, MOON = 12 }
@@ -184,6 +186,7 @@ func _make_tiles() -> void:
 		_fringe(_cell(mask, ROW_FRINGE_FOREST), mask, FOREST_C, Color(0.17, 0.30, 0.16))
 	_signpost(_cell(SIGNPOST_TILE.x, SIGNPOST_TILE.y))
 	_shell(_cell(SHELL_TILE.x, SHELL_TILE.y))
+	_gravel(_cell(GRAVEL_TILE.x, GRAVEL_TILE.y))
 	_decorations()
 	_tree_oak(_cell(TREE.OAK, ROW_TREE), [Color(0.17, 0.33, 0.17), Color(0.25, 0.46, 0.22), Color(0.36, 0.60, 0.28), Color(0.50, 0.73, 0.36)])
 	_tree_pine(_cell(TREE.PINE, ROW_TREE))
@@ -466,6 +469,20 @@ func _signpost(o: Vector2i) -> void:
 		_px(o.x, o.y, x, 5, wood_dark)
 	for x in range(5, 11):
 		_px(o.x, o.y, x, 15, Color(0, 0, 0, 0.25))
+
+# Sỏi trên bãi cát: vài viên nhỏ xám nâu, mặt trên sáng, chân sẫm.
+func _gravel(o: Vector2i) -> void:
+	var stones := [[2, 9, 3], [6, 11, 3], [10, 8, 2], [11, 12, 3], [6, 5, 2], [12, 4, 1], [2, 4, 1]]
+	var tones := [Color(0.56, 0.54, 0.52), Color(0.46, 0.44, 0.43), Color(0.64, 0.61, 0.57)]
+	for i in stones.size():
+		var st: Array = stones[i]
+		var base: Color = tones[i % tones.size()]
+		for dx in st[2]:
+			_px(o.x, o.y, st[0] + dx, st[1], base.lightened(0.25))
+			_px(o.x, o.y, st[0] + dx, st[1] + 1, base)
+			_px(o.x, o.y, st[0] + dx, st[1] + 2, Color(0.30, 0.27, 0.24))
+		_px(o.x, o.y, st[0] - 1, st[1] + 1, Color(0.30, 0.27, 0.24))
+		_px(o.x, o.y, st[0] + st[2], st[1] + 1, Color(0.30, 0.27, 0.24))
 
 # Vỏ sò trên bãi cát (vật nhặt được): hình quạt có gân, chân sẫm.
 func _shell(o: Vector2i) -> void:
@@ -837,7 +854,7 @@ func _paint() -> void:
 		map_root.set_meta("water_rounded", true)
 	_blend_shore(types, solid, cells)
 	# (2026-11-19) Giáp biển là bãi cát; bờ sông, hồ là cỏ rậm (nền rừng).
-	var sea := _sea_water(solid, map_root)
+	var sea := _sea_water(solid, cells)
 	_shore_types(types, solid, sea, cells)
 	map_root.remove_meta("highlands_added")
 	var tileset := _build_tileset()
@@ -890,8 +907,8 @@ func _paint() -> void:
 					obstacles.set_cell(c, 0, Vector2i(2, ROW_BRIDGE))
 					continue
 				obstacles.set_cell(c, 0, Vector2i(mask, row))
-				# Lá súng chỉ ở hồ, sông trong Rừng Nguyệt Ảnh, không rải ra biển.
-				if kind == G.WATER and mask == 0 and _h(x, y, 204) < 0.04 and Rect2i(Vector2i.ZERO, OLD_FOREST_CELLS).has_point(c):
+				# Lá súng chỉ ở sông, hồ, không rải ra biển.
+				if kind == G.WATER and mask == 0 and _h(x, y, 204) < 0.04 and not sea.has(c):
 					deco.set_cell(c, 0, Vector2i(D.LILY, ROW_DECO))
 				continue
 			if trail.has(c):
@@ -914,6 +931,8 @@ func _paint() -> void:
 			var item := _pick_deco(t, x, y)
 			if item >= 0:
 				deco.set_cell(c, 0, Vector2i(item, ROW_DECO))
+			elif t == G.SAND and _h(x, y, 381) < 0.09:
+				deco.set_cell(c, 0, GRAVEL_TILE)
 			# Tán cây to 3x3 ô che xuống vật quanh gốc: cách mọi vật nhặt được và vật thể 2 ô.
 			var crowded := _near_any(pebbles, c, 2) or _near_any(herbs, c, 2) or _near_any(stumps, c, 2) or _near_any(props, c, 2)
 			var kind_tree := -1 if crowded else _pick_tree(c, t, cells, solid, trail, avoid, trees, types)
@@ -1320,37 +1339,71 @@ func _pick_shell(c: Vector2i, t: int, sea: Dictionary, trail: Dictionary, avoid:
 func _bits(mask: int) -> int:
 	return (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1)
 
-# (2026-11-19) Nước biển: nước nối với biển phía nam, không tính nước ngọt. Nước ngọt là
-# sông, hồ trong Rừng Nguyệt Ảnh (khung 160x90 cũ) và sông vẽ trên ảnh lục địa (RIVER_COLOR,
-# cùng nguồn với bước -- expand). Biển không loang qua nước ngọt nên hồ nối biển bằng kênh vẫn là hồ.
+# (2026-11-21) Nước biển: mọi nước ngoài đất liền là biển, sông/hồ chỉ ở sâu trong đất liền.
+# "Lõi" là ô nước mà cả khối (2R+1)x(2R+1) quanh nó đều là nước (hoặc ngoài khung); biển là lõi
+# nối với mép khung (hoặc gần SEA_SEED) cộng R ô quanh lõi đó. Sông, kênh hẹp không có lõi nên
+# biển không loang vào; hồ rộng có lõi nhưng không nối lõi biển nên vẫn là hồ. Vịnh hẹp nhỏ
+# (dưới SEA_INLET ô) dính biển cũng là biển. Không còn dựa vào khung Rừng Nguyệt Ảnh cũ.
 const SEA_SEED := Vector2i(100, 100)
-func _sea_water(solid: Dictionary, map_root: Node) -> Dictionary:
-	var cont := Image.load_from_file(ProjectSettings.globalize_path(CONTINENT_PNG))
-	var region: Vector2i = map_root.REGION_OFFSET
-	var old_rect := Rect2i(Vector2i.ZERO, OLD_FOREST_CELLS)
-	var salt := {}
+const SEA_CORE_R := 3
+const SEA_INLET := 40
+func _sea_water(solid: Dictionary, cells: Vector2i) -> Dictionary:
+	var rect := Rect2i(_o, cells)
+	var core := {}
 	for c in solid:
-		if solid[c] != G.WATER or old_rect.has_point(c):
+		if solid[c] != G.WATER:
 			continue
-		var river := false
-		var px: Vector2i = (c + region) * 2
-		for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-			var p: Vector2i = (px + d).clamp(Vector2i.ZERO, CONT_SIZE - Vector2i.ONE)
-			if cont.get_pixelv(p).is_equal_approx(RIVER_COLOR):
-				river = true
-		if not river:
-			salt[c] = true
-	if salt.is_empty():
-		return {}
-	var seed := SEA_SEED
-	if not salt.has(seed):
-		var best := INF
-		for c in salt:
-			var d := Vector2(c).distance_squared_to(Vector2(SEA_SEED))
-			if d < best:
-				best = d
-				seed = c
-	return _flood(seed, salt)
+		var ok := true
+		for dx in range(-SEA_CORE_R, SEA_CORE_R + 1):
+			for dy in range(-SEA_CORE_R, SEA_CORE_R + 1):
+				var n: Vector2i = c + Vector2i(dx, dy)
+				# Ô mây (VOID) sát mép khung tính như ngoài khung.
+				if rect.has_point(n) and not solid.get(n, -1) in [G.WATER, G.VOID]:
+					ok = false
+		if ok:
+			core[c] = true
+	# Lõi biển: lõi sát mép khung, cộng lõi gần SEA_SEED nhất.
+	var seeds: Array[Vector2i] = []
+	var best := INF
+	var near_seed := Vector2i.ZERO
+	for c in core:
+		if _border(c, cells) <= SEA_CORE_R:
+			seeds.append(c)
+		var d := Vector2(c).distance_squared_to(Vector2(SEA_SEED))
+		if d < best:
+			best = d
+			near_seed = c
+	if not core.is_empty():
+		seeds.append(near_seed)
+	var sea_core := {}
+	for s in seeds:
+		if not sea_core.has(s):
+			sea_core.merge(_flood(s, core))
+	var sea := {}
+	for c in sea_core:
+		for dx in range(-SEA_CORE_R, SEA_CORE_R + 1):
+			for dy in range(-SEA_CORE_R, SEA_CORE_R + 1):
+				var n: Vector2i = c + Vector2i(dx, dy)
+				if rect.has_point(n):
+					sea[n] = true
+	# Vịnh hẹp nhỏ dính biển thành biển; mảng nước lớn còn lại là sông, hồ.
+	var rest := {}
+	for c in solid:
+		if solid[c] == G.WATER and not sea.has(c):
+			rest[c] = true
+	var seen := {}
+	for c in rest:
+		if seen.has(c):
+			continue
+		var part := _flood(c, rest)
+		seen.merge(part)
+		if part.size() >= SEA_INLET:
+			continue
+		for p in part:
+			if _near_any(sea, p, 1):
+				sea.merge(part)
+				break
+	return sea
 
 # Đất trong 3 ô quanh biển thành cát; đất trong 2 ô quanh sông, hồ thành cỏ rậm (rừng).
 # Không đụng bãi mỏ, Tàn Tích và Trại.
@@ -1500,6 +1553,7 @@ func _build_tileset() -> TileSet:
 		_tile(src, Vector2i(col, ROW_PROPS), -1, false, full)
 	_tile(src, SIGNPOST_TILE, -1, false, full)
 	_tile(src, SHELL_TILE, -1, false, full)
+	_tile(src, GRAVEL_TILE, -1, false, full)
 	return ts
 
 func _big_tile(src: TileSetAtlasSource, coords: Vector2i, size: Vector2i, origin: Vector2i) -> void:
@@ -1594,8 +1648,9 @@ func _pick_deco(t: int, x: int, y: int) -> int:
 			if r < 0.07: return D.REEDS
 			if r < 0.09: return D.MUSHROOM
 		G.SAND:
-			if r < 0.025: return D.PEBBLE
-			if r < 0.035: return D.ROCK
+			# (2026-11-21) Bãi cát không cây: sỏi (GRAVEL_TILE, chọn ở _paint) và ít đá nhỏ.
+			if r < 0.03: return D.PEBBLE
+			if r < 0.045: return D.ROCK
 		G.RUIN:
 			if r < 0.03: return D.PILLAR
 			if r < 0.07: return D.CHIP
@@ -1618,6 +1673,9 @@ func _pick_tree(c: Vector2i, t: int, cells: Vector2i, solid: Dictionary, trail: 
 		for dy in range(-2, 3): # tán 3x3: cây cách nhau 3 ô mới không che nhau
 			var n := c + Vector2i(dx, dy)
 			if absi(dx) <= 1 and (solid.has(n) or trail.has(n)):
+				return -1
+			# (2026-11-21) Tán cây không phủ lên bãi cát.
+			if absi(dx) <= 1 and absi(dy) <= 1 and types_ref.get(n, -1) == G.SAND:
 				return -1
 			if trees.has(n) or (types_ref.get(n, -1) == G.DIRT):
 				return -1

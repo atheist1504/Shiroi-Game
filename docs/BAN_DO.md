@@ -113,3 +113,11 @@ Chủ dự án yêu cầu (sau khi xem ảnh đường không khớp cầu, đư
 - **Vỏ sò** (ô hàng 25 cột 5): vật nhặt được trên cát trong 4 ô quanh biển, thưa, node `ShellPickups`, `node_type = "shell"`, 1 Vỏ sò, hồi sau 90 giây. Hiện 22 vỏ sò.
 - Ảnh tile cao thêm 2 hàng (`ROWS` 30). Ảnh: `docs/screenshots/bai_bien_vo_so.png`, `bo_ho_co_ram.png`, `duong_vao_cau.png`, `cot_moc.png`.
 - Còn lại: nhiều cầu trên sông không có đường mòn nào đi qua (39 ô cầu, đường chỉ đi theo 8 tuyến cố định).
+
+## Biển ngoài, sông trong; bãi cát có sỏi (2026-11-21)
+
+Chủ dự án yêu cầu (ảnh có cây trên cát, vệt bờ cỏ sẫm giữa biển): ngoài đất liền là biển hết, vào sâu mới là sông; cây trên cát bỏ, thay bằng sỏi và ít đá nhỏ.
+- **Biển** (`_sea_water`): không còn coi mọi nước trong khung 160x90 cũ là nước ngọt. "Lõi" là ô nước có cả khối 7x7 quanh nó là nước (ô mây ở mép khung tính như nước); biển là lõi nối với mép khung (hoặc gần `SEA_SEED`) cộng 3 ô quanh lõi, thêm vịnh hẹp dưới 40 ô dính biển. Sông, kênh hẹp không có lõi; hồ tây nam, hồ phía đông có lõi nhưng không nối biển nên vẫn là nước ngọt.
+- Bờ biển vì vậy dài hơn: đất trong 3 ô quanh biển thành cát như cũ (`_shore_types`). Lá súng chỉ ở nước ngọt.
+- **Bãi cát không có cây**: `_pick_tree` bỏ cây nếu tán 3x3 chạm ô cát. Trên cát rải **sỏi** (ô `GRAVEL_TILE` hàng 25 cột 6, 9%), hòn sỏi nhỏ (3%) và đá nhỏ (1,5%), đều chỉ để trang trí. Vỏ sò: 68.
+- Ảnh: `docs/screenshots/bien_bai_cat.png`, `cat_soi.png`.
