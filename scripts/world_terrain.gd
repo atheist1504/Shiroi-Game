@@ -77,6 +77,18 @@ const CONTINENT_PIXELS_PER_CELL: int = 2
 @onready var obstacle_layer: TileMapLayer = get_node_or_null("Obstacles")
 @onready var locked_layer: TileMapLayer = get_node_or_null("Locked")
 
+# (2026-11-24) Chỉ để kiểm thử (nút F3): mở cả thế giới cho đi xem thử, tức là tắt
+# va chạm lớp Locked và ẩn mây. Không lưu vào save; tải lại scene là khóa lại.
+var world_open: bool = false
+
+func set_world_open(open: bool) -> void:
+	world_open = open
+	if locked_layer:
+		locked_layer.collision_enabled = not open
+	var fog := get_node_or_null("FogBorder") as CanvasItem
+	if fog:
+		fog.visible = not open
+
 static func is_cell_in_map(cell: Vector2i) -> bool:
 	return Rect2i(MAP_ORIGIN, MAP_CELLS).has_point(cell)
 

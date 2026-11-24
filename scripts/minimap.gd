@@ -47,14 +47,23 @@ func _ready() -> void:
 	_player = get_parent().get_node_or_null("Player") as Node2D
 	_build_ui()
 	_build_world_map()
-	if _terrain:
-		# Bản đồ nhỏ và bản đồ M dùng chung một ảnh (lục địa dưới mây + rừng),
-		# nên phần rừng lẫn phần viền ngoài rừng trên hai bản đồ giống hệt nhau.
-		var world_texture := ImageTexture.create_from_image(build_world_image(build_map_image()))
-		_world_rect.texture = world_texture
-		_map_rect.texture = world_texture
-		_map_rect.size = Vector2(_terrain.WORLD_CELLS) * MINIMAP_PIXELS_PER_CELL
-		(_map_rect.material as ShaderMaterial).set_shader_parameter("rect_size", _map_rect.size)
+	rebuild_map_texture()
+
+# Dựng lại ảnh bản đồ (gọi lại khi bấm F3 "Mở thế giới" để hiện / che vùng chưa mở).
+func rebuild_map_texture() -> void:
+	if not _terrain:
+		return
+	# Bản đồ nhỏ và bản đồ M dùng chung một ảnh (lục địa dưới mây + rừng),
+	# nên phần rừng lẫn phần viền ngoài rừng trên hai bản đồ giống hệt nhau.
+	var world_texture := ImageTexture.create_from_image(build_world_image(build_map_image()))
+	_world_rect.texture = world_texture
+	_map_rect.texture = world_texture
+	_map_rect.size = Vector2(_terrain.WORLD_CELLS) * MINIMAP_PIXELS_PER_CELL
+	(_map_rect.material as ShaderMaterial).set_shader_parameter("rect_size", _map_rect.size)
+
+# Đang mở thế giới bằng nút F3 (chỉ để kiểm thử): bản đồ hiện hết, không che.
+func _world_open() -> bool:
+	return _terrain != null and bool(_terrain.get("world_open"))
 
 const FOG_COLOR := Color(0.02, 0.02, 0.04)
 
@@ -85,6 +94,8 @@ func build_world_image(map_image: Image) -> Image:
 				if tile_px.a > 0.5:
 					image.set_pixelv(p, tile_px)
 					continue
+			if _world_open():
+				continue
 			# Khoảng cách (điểm ảnh lục địa) ra ngoài mép vùng chơi.
 			var world_pos: Vector2 = (Vector2(p) / scale - Vector2(_terrain.REGION_OFFSET)) * _terrain.TILE_SIZE
 			var dist: float = maxf(-_terrain.play_distance(world_pos) / float(_terrain.TILE_SIZE), 0.0) * scale
@@ -112,7 +123,7 @@ func build_map_image() -> Image:
 	# (2026-11-24) Ô chưa mở (lớp Locked) để trong suốt: bản đồ M hiện ảnh lục địa dưới mây
 	# như trước, không lộ địa hình chi tiết của vùng chưa mở.
 	var locked := _terrain.get_node_or_null("Locked") as TileMapLayer
-	if locked:
+	if locked and not _world_open():
 		for cell in locked.get_used_cells():
 			var pixel: Vector2i = cell - _terrain.MAP_ORIGIN
 			if pixel.x >= 0 and pixel.y >= 0 and pixel.x < cells.x and pixel.y < cells.y:
@@ -397,7 +408,7 @@ func _add_reveal_fog() -> void:
 			# Ngoài vùng chơi (phía bắc đường ranh, mép khung) ảnh lục địa đã có mây: không che thêm,
 			# nếu không sẽ tối hai lần và lộ đường cắt ở mép khung.
 			var outside: bool = _terrain.play_distance(_chunk_center(Vector2i(x, y))) < -REVEAL_CHUNK * _terrain.TILE_SIZE
-			var open := outside or _revealed.has(y * columns + x)
+			var open := outside or _world_open() or _revealed.has(y * columns + x)
 			fog.set_pixel(x, y, Color(UNREVEALED_COLOR, 0.0 if open else 0.9))
 	var rect := TextureRect.new()
 	rect.name = "RevealFog"

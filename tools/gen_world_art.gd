@@ -712,45 +712,57 @@ const CONT_SIZE := Vector2i(640, 360)
 # Rừng Nguyệt Ảnh trong lục địa (điểm ảnh của continent.png): ô (80, 70) x2.
 const REGION_PX := Rect2i(160, 140, 320, 180)
 
-func _moisture_noise() -> FastNoiseLite:
-	var moist := FastNoiseLite.new()
-	moist.seed = 77
-	moist.frequency = 0.008
-	moist.fractal_octaves = 3
-	return moist
-
 func _make_continent() -> void:
-	var elev := _continent_elevation()
-	var moist := _moisture_noise()
+	var f := _continent_fields()
+	var shape: PackedFloat32Array = f["shape"]
+	var height: PackedFloat32Array = f["height"]
+	var moist: PackedFloat32Array = f["moist"]
+	var still: PackedByteArray = f["water"]
 	var w := CONT_SIZE.x
 	var hgt := CONT_SIZE.y
 	var image := Image.create(w, hgt, false, Image.FORMAT_RGBA8)
 	for y in hgt:
 		for x in w:
-			var e := elev[y * w + x]
-			var m := moist.get_noise_2d(x, y) * 0.5 + 0.5
-			var c := _biome(e, m, float(y) / hgt, float(x) / w)
+			var i := y * w + x
+			var c := _land_color(shape[i], height[i], moist[i], still[i] == 1)
 			# Đổ bóng địa hình (ánh sáng từ tây bắc) cho cảm giác nổi.
-			if e > 0.39:
-				var e2 := elev[clampi(y - 1, 0, hgt - 1) * w + clampi(x - 1, 0, w - 1)]
-				var shade := clampf((e2 - e) * 16.0, -0.4, 0.4)
+			if still[i] == 0:
+				var j := clampi(y - 1, 0, hgt - 1) * w + clampi(x - 1, 0, w - 1)
+				var shade := clampf((height[j] - height[i]) * 10.0, -0.35, 0.35)
 				c = c.lightened(shade) if shade > 0 else c.darkened(-shade)
 			image.set_pixel(x, y, c)
-	for river in CONTINENT_RIVERS:
-		_draw_river(image, river)
+	for river in f["rivers"]:
+		_draw_river(image, Array(river))
 	_save(image, CONTINENT_PNG)
 
-# Sông trên lục địa (điểm ảnh của continent.png): từ hồ núi phía bắc chảy vào Rừng
-# Nguyệt Ảnh đúng chỗ sông trong rừng (x ≈ 1300 px); nhánh từ hồ trong rừng ra hồ lớn
-# phía tây; sông phía đông.
-const CONTINENT_RIVERS := [
-	[Vector2(300, 52), Vector2(292, 80), Vector2(312, 96), Vector2(322, 118), Vector2(322, 146)],
-	[Vector2(158, 288), Vector2(140, 272), Vector2(128, 262)],
-	[Vector2(520, 40), Vector2(530, 90), Vector2(548, 140), Vector2(555, 190), Vector2(560, 215)],
-]
-const RIVER_COLOR := Color(0.20, 0.50, 0.62)
+# Màu ảnh lục địa theo cùng quy luật dải với bản đồ ô (_band_type).
+func _land_color(e: float, h: float, m: float, water: bool) -> Color:
+	if water:
+		return Color(0.12, 0.33, 0.45) if e < 0.30 else Color(0.18, 0.46, 0.55)
+	match _band_type(e, h, m):
+		G.SAND: return Color(0.82, 0.75, 0.53)
+		G.SNOW: return Color(0.92, 0.94, 0.97)
+		G.STONE: return Color(0.56, 0.54, 0.54)
+		G.DIRT: return Color(0.55, 0.44, 0.31)
+		G.FOREST: return Color(0.20, 0.38, 0.22) if h > BAND_PINE else Color(0.24, 0.42, 0.22)
+	return Color(0.48, 0.62, 0.34)
 
-# Độ cao lục địa (mỗi điểm ảnh của continent.png), dùng cho cả ảnh và bước nối bản đồ.
+# Loại nền theo dải: cát ven biển, rồi theo độ cao từ sống núi ra, dưới cùng là rừng/cỏ theo độ ẩm.
+func _band_type(e: float, h: float, m: float) -> int:
+	if e < 0.385:
+		return G.SAND
+	if h > BAND_SNOW:
+		return G.SNOW
+	if h > BAND_ROCK:
+		return G.STONE
+	if h > BAND_HILL:
+		return G.DIRT
+	if h > BAND_PINE or m > MOIST_FOREST:
+		return G.FOREST
+	return G.GRASS
+
+# Hình lục địa (mỗi điểm ảnh của continent.png): chỉ dùng để lấy bờ biển và hồ
+# (< 0.355 là nước); độ cao đất liền tính lại theo dãy núi ở _continent_fields.
 func _continent_elevation() -> PackedFloat32Array:
 	var noise := FastNoiseLite.new()
 	noise.seed = 20261113
@@ -791,6 +803,125 @@ func _continent_elevation() -> PackedFloat32Array:
 	_carve_lake(elev, w, Vector2(330, 95), Vector2(26, 14))
 	return elev
 
+# ---------------------------------------------------------------- địa hình theo dãy núi
+# (2026-11-24) Chủ dự án thấy địa hình cũ (ngưỡng trên nhiễu) phân bố bừa. Quy luật mới:
+# - Hình lục địa (bờ biển, hồ) giữ theo _continent_elevation (e < 0.355 là nước).
+# - Độ cao đất liền theo khoảng cách tới sống núi vẽ sẵn (RIDGES, điểm ảnh lục địa, đỉnh
+#   cao dần/thấp dần theo điểm), cộng dốc nhẹ từ bờ biển vào trong, nhiễu nhỏ.
+# - Dải từ sống núi ra biển luôn theo thứ tự: tuyết > đá > đồi đất > rừng thông > rừng/cỏ
+#   (theo độ ẩm) > cát ven biển (BAND_*).
+# - Độ ẩm theo khoảng cách tới nước (biển, hồ, sông): rừng dày gần nước, cỏ ở chỗ khô.
+# - Sông (RIVERS) vẽ sẵn: nguồn ở chân sống núi, theo thung lũng xuống biển hoặc hồ, rộng
+#   dần về hạ lưu. Sông cắt qua đất chơi được thì bước -- expand tự đặt cầu (_bridge_rivers).
+#   (Thử cho sông tự dò dốc nhưng đồng bằng phẳng nên sông kẹt thành nhiều hồ; bỏ.)
+const RIDGES := [
+	# Dãy phía bắc dọc bờ bắc.
+	{"w": 34.0, "pts": [Vector3(20, 40, 0.85), Vector3(80, 52, 0.8), Vector3(140, 58, 0.7), Vector3(200, 52, 0.8), Vector3(260, 44, 0.95), Vector3(320, 40, 1.0), Vector3(380, 46, 0.95), Vector3(440, 56, 0.8), Vector3(500, 52, 0.85), Vector3(560, 46, 0.95), Vector3(615, 52, 0.85)]},
+	# Nhánh phía đông chạy xuống phía nam, thấp dần (thành đồi ở vùng chơi phía đông).
+	{"w": 28.0, "pts": [Vector3(545, 60, 0.9), Vector3(528, 115, 0.7), Vector3(515, 170, 0.5), Vector3(512, 215, 0.35)]},
+	# Nhánh phía tây, ngắn.
+	{"w": 24.0, "pts": [Vector3(105, 58, 0.75), Vector3(112, 110, 0.55), Vector3(108, 160, 0.38)]},
+]
+# Độ cao sống núi = RIDGE_SCALE * đỉnh * exp(-(d/w)^2) cộng nền; dải theo ngưỡng dưới đây
+# (đỉnh 1.0: tuyết ~12 điểm ảnh quanh sống, rồi đá, đồi, rừng thông mỗi dải ~4 ô; đỉnh
+# dưới ~0.85 thì không có tuyết).
+const RIDGE_SCALE := 0.6
+const BAND_SNOW := 0.86
+const BAND_ROCK := 0.74
+const BAND_HILL := 0.63
+const BAND_PINE := 0.52
+const MOIST_FOREST := 0.5
+# Sông trên lục địa (điểm ảnh continent.png), vẽ sẵn theo quy luật: nguồn ở chân sống núi,
+# đi theo thung lũng giữa các nhánh núi, đổ ra biển hoặc hồ. Sông 0 chảy từ hồ trên núi
+# vào đúng đầu sông trong Rừng Nguyệt Ảnh (x ≈ 1300 px).
+const RIVER_INTO_FOREST := [Vector2(300, 52), Vector2(292, 80), Vector2(312, 96), Vector2(322, 118), Vector2(322, 146)]
+const RIVERS := [
+	RIVER_INTO_FOREST,
+	# Phía tây: giữa dãy bắc và nhánh tây, xuống vịnh tây.
+	[Vector2(88, 70), Vector2(80, 100), Vector2(72, 135), Vector2(74, 170), Vector2(84, 205), Vector2(92, 222)],
+	# Giữa Rừng Nguyệt Ảnh và nhánh đông, xuống biển phía nam (cắt qua đất chơi được: có cầu).
+	[Vector2(470, 78), Vector2(488, 120), Vector2(497, 170), Vector2(500, 220), Vector2(505, 270), Vector2(508, 330)],
+	# Phía đông nhánh đông, xuống hồ đông.
+	[Vector2(566, 82), Vector2(584, 118), Vector2(588, 160), Vector2(576, 195), Vector2(564, 212)],
+]
+
+var _fields: Dictionary = {}
+
+func _ridge_height(p: Vector2) -> float:
+	var best := 0.0
+	for ridge in RIDGES:
+		var pts: Array = ridge["pts"]
+		var width: float = ridge["w"]
+		for i in pts.size() - 1:
+			var a: Vector3 = pts[i]
+			var b: Vector3 = pts[i + 1]
+			var ab := Vector2(b.x - a.x, b.y - a.y)
+			var t := clampf((p - Vector2(a.x, a.y)).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			var d := p.distance_to(Vector2(a.x, a.y) + ab * t)
+			var peak := lerpf(a.z, b.z, t)
+			best = maxf(best, RIDGE_SCALE * peak * exp(-pow(d / width, 2.0)))
+	return best
+
+# Các trường địa hình của lục địa (mỗi điểm ảnh continent.png), tính một lần:
+# shape (hình lục địa), height (độ cao đất), moist (độ ẩm), rivers (đường sông), river_mask.
+func _continent_fields() -> Dictionary:
+	if not _fields.is_empty():
+		return _fields
+	var w := CONT_SIZE.x
+	var hgt := CONT_SIZE.y
+	var shape := _continent_elevation()
+	var water := PackedByteArray()
+	water.resize(w * hgt)
+	for i in w * hgt:
+		water[i] = 1 if shape[i] < 0.355 else 0
+	var coast := _chamfer(water, w, hgt, 1)
+	var warp := FastNoiseLite.new()
+	warp.seed = 4242
+	warp.frequency = 0.02
+	warp.fractal_octaves = 3
+	var detail := FastNoiseLite.new()
+	detail.seed = 4243
+	detail.frequency = 0.045
+	detail.fractal_octaves = 2
+	var region_center := Vector2(REGION_PX.get_center())
+	var height := PackedFloat32Array()
+	height.resize(w * hgt)
+	for y in hgt:
+		for x in w:
+			var i := y * w + x
+			if water[i] == 1:
+				height[i] = 0.0
+				continue
+			var p := Vector2(x, y) + Vector2(warp.get_noise_2d(x, y), warp.get_noise_2d(x + 999, y)) * 10.0
+			# Nền cao dần từ bờ biển vào trong 40 điểm ảnh.
+			var base := 0.14 + 0.22 * smoothstep(0.0, 40.0, coast[i])
+			# Rừng Nguyệt Ảnh là đất thấp, bằng phẳng: bỏ phần núi, giữ độ dốc chung.
+			var rd := maxf(absf(x - region_center.x) / (REGION_PX.size.x * 0.5 + 24), absf(y - region_center.y) / (REGION_PX.size.y * 0.5 + 24))
+			var hills := smoothstep(0.55, 1.0, rd) if rd < 1.0 else 1.0
+			height[i] = base + (_ridge_height(p) + detail.get_noise_2d(x, y) * 0.04) * hills
+	# Sông vẽ sẵn (RIVERS).
+	var rivers: Array = []
+	var mask := Image.create(w, hgt, false, Image.FORMAT_RGBA8)
+	for r in RIVERS:
+		rivers.append(PackedVector2Array(r))
+		_draw_river(mask, r)
+	# Nước đứng (biển, hồ, cả hồ nhỏ do sông đọng), chưa tính sông.
+	var still_water := water.duplicate()
+	# Độ ẩm: gần nước (biển, hồ, sông) thì ẩm.
+	for y in hgt:
+		for x in w:
+			if mask.get_pixel(x, y).a > 0.5:
+				water[y * w + x] = 1
+	var to_water := _chamfer(water, w, hgt, 1)
+	var moist := PackedFloat32Array()
+	moist.resize(w * hgt)
+	for y in hgt:
+		for x in w:
+			var i := y * w + x
+			moist[i] = clampf(1.0 - to_water[i] / 30.0, 0.0, 1.0) * 0.7 + (detail.get_noise_2d(x + 500, y) * 0.5 + 0.5) * 0.35
+	_fields = {"shape": shape, "height": height, "moist": moist, "rivers": rivers, "river_mask": mask, "water": still_water}
+	return _fields
+
 func _carve_lake(elev: PackedFloat32Array, w: int, center: Vector2, radius: Vector2) -> void:
 	for y in range(int(center.y - radius.y - 8), int(center.y + radius.y + 8)):
 		for x in range(int(center.x - radius.x - 8), int(center.x + radius.x + 8)):
@@ -800,17 +931,6 @@ func _carve_lake(elev: PackedFloat32Array, w: int, center: Vector2, radius: Vect
 			d += (_h(x / 6, y / 6, 151) - 0.5) * 0.5
 			if d < 1.0:
 				elev[y * w + x] = minf(elev[y * w + x], 0.33)
-
-func _biome(e: float, m: float, ny: float, nx: float) -> Color:
-	if e < 0.30: return Color(0.12, 0.33, 0.45)
-	if e < 0.355: return Color(0.18, 0.46, 0.55)
-	if e < 0.385: return Color(0.82, 0.75, 0.53)
-	if e > 0.62 + ny * 0.75: return Color(0.92, 0.94, 0.97)
-	if e > 0.70: return Color(0.56, 0.52, 0.50)
-	if e > 0.60: return Color(0.55, 0.44, 0.31)
-	if m < 0.36 and nx > 0.55: return Color(0.84, 0.72, 0.46)
-	if m > 0.58: return Color(0.24, 0.42, 0.22)
-	return Color(0.56, 0.64, 0.38)
 
 func _draw_river(image: Image, points: Array) -> void:
 	for i in points.size() - 1:
@@ -2489,9 +2609,12 @@ func _expand() -> void:
 		for c in old_locked_layer.get_used_cells():
 			if old_rect.has_point(c):
 				old_solid[c] = G.VOID
-	var elev := _continent_elevation()
-	var moist := _moisture_noise()
-	var cont := Image.load_from_file(ProjectSettings.globalize_path(CONTINENT_PNG))
+	var f := _continent_fields()
+	var shape: PackedFloat32Array = f["shape"]
+	var height: PackedFloat32Array = f["height"]
+	var moist: PackedFloat32Array = f["moist"]
+	var still: PackedByteArray = f["water"]
+	var river_mask: Image = f["river_mask"]
 	var wobble := FastNoiseLite.new()
 	wobble.seed = 9101
 	wobble.frequency = 0.08
@@ -2516,7 +2639,9 @@ func _expand() -> void:
 				var near_ruins := ((Vector2(c) * T + Vector2(8, 8) - RUINS_CENTER) / RUINS_RADIUS).length() <= 1.1
 				if old_border < 6 and solid.get(c, -1) == G.CLIFF and not near_ruins:
 					solid.erase(c)
-				if old_border < 12 and not solid.has(c) and old_types[c] == G.SAND:
+				# (2026-11-24) Cả đất cao sót dọc mép khung (ngoài khung giờ là rừng theo dãy núi, nên
+				# dải đất bị cắt thẳng ở mép khung lộ ra).
+				if old_border < 12 and not solid.has(c) and old_types[c] in [G.SAND, G.DIRT]:
 					types[c] = G.FOREST if forest_noise.get_noise_2d(x, y) > 0.05 else G.GRASS
 				if old_border < 8 and not solid.has(c) and old_types[c] in [G.GRASS, G.FOREST]:
 					types[c] = G.FOREST if forest_noise.get_noise_2d(x, y) > 0.05 else G.GRASS
@@ -2537,37 +2662,29 @@ func _expand() -> void:
 			var is_locked := _border(c, cells) < 3 or wc.y < _north_edge_y(wc.x) + wobble.get_noise_2d(x, y) * 3.0
 			if is_locked:
 				locked[c] = true
+			# (2026-11-24) Địa hình theo dãy núi (_continent_fields, _band_type): trung bình 2x2
+			# điểm ảnh lục địa của ô; sông lấy từ mặt nạ sông (trước đây so màu ảnh nên không khớp).
 			var px := wc * 2
 			var e := 0.0
+			var hh := 0.0
+			var m := 0.0
+			var wet := 0
 			var river := false
 			for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 				var p: Vector2i = (px + d).clamp(Vector2i.ZERO, CONT_SIZE - Vector2i.ONE)
-				e += elev[p.y * CONT_SIZE.x + p.x] * 0.25
-				# (2026-11-24) So gần đúng: ảnh PNG làm tròn màu 8 bit nên is_equal_approx không bao giờ
-				# khớp (trước giờ sông lục địa không lên bản đồ). Chỉ vẽ sông này ở vùng chưa mở để vùng
-				# chơi không bị sông mới cắt ngang.
-				var px_c := cont.get_pixelv(p)
-				if is_locked and absf(px_c.r - RIVER_COLOR.r) + absf(px_c.g - RIVER_COLOR.g) + absf(px_c.b - RIVER_COLOR.b) < 0.02:
+				var i := p.y * CONT_SIZE.x + p.x
+				e += shape[i] * 0.25
+				hh += height[i] * 0.25
+				m += moist[i] * 0.25
+				wet += still[i]
+				if river_mask.get_pixelv(p).a > 0.5:
 					river = true
-			var m := moist.get_noise_2d(px.x, px.y) * 0.5 + 0.5
-			var t := G.GRASS
-			# (2026-11-24) Vùng khóa phía bắc: tuyết, đá núi như ảnh lục địa (_biome). Vùng chơi giữ như cũ.
-			var ny := float(wc.y * 2) / CONT_SIZE.y
-			if e < 0.385:
-				t = G.SAND
-			elif is_locked and e > 0.62 + ny * 0.75:
-				t = G.SNOW
-			elif is_locked and e > 0.70:
-				t = G.STONE
-			elif e > 0.60:
-				t = G.DIRT
-			elif forest_noise.get_noise_2d(x, y) > 0.05 or m > 0.66:
-				t = G.FOREST
-			types[c] = t
-			# (2026-11-15) Bỏ cát giữa đất liền và các dải vách trên đất cao: chủ dự án thấy lộn xộn.
-			# Cát chỉ còn ở ven nước (e < 0.385), lục địa không có vách.
-			if river or e < 0.355:
+			types[c] = _band_type(e, hh, m)
+			# (2026-11-15) Lục địa không có vách; cát chỉ ven nước.
+			if river or wet >= 2:
 				solid[c] = G.WATER
+	_bridge_rivers(map_root, types, solid, locked, f["rivers"], region, old_rect)
+	_report_reachable(types, solid, locked)
 	_save_play_mask(types, locked, cells)
 	ground.clear()
 	obstacles.clear()
@@ -2584,6 +2701,102 @@ func _expand() -> void:
 	scene.pack(map_root)
 	ResourceSaver.save(scene, MAP_SCENE)
 	print("Đã nối bản đồ ra lục địa: %d ô, giữ %d ô Rừng Nguyệt Ảnh cũ." % [types.size(), kept])
+
+# (2026-11-24) Sông tự sinh cắt qua đất chơi được (ngoài khung Rừng Nguyệt Ảnh cũ, ngoài vùng
+# khóa): mỗi đoạn như vậy một cây cầu rộng 3 ô ở giữa đoạn, vuông góc dòng chảy. Cầu ghi vào
+# metadata "bridges" như cầu cũ (bước -- paint tô, nắn sông thẳng ở chỗ cầu); danh sách
+# "river_bridges" để chạy lại -- expand thì thay chứ không cộng dồn.
+const BRIDGE_MAX_SPAN := 6
+func _bridge_rivers(map_root: Node, types: Dictionary, solid: Dictionary, locked: Dictionary, rivers: Array, region: Vector2i, old_rect: Rect2i) -> void:
+	var old_made: Array = map_root.get_meta("river_bridges", [])
+	var bridges: Array = []
+	# Cầu vẽ tay đều trong khung Rừng Nguyệt Ảnh cũ; cầu ngoài khung là cầu tự sinh (kể cả ô
+	# bước -- paint nắn thêm), dựng lại từ đầu.
+	for b in map_root.get_meta("bridges", []):
+		if not old_made.has(b[0]) and old_rect.has_point(b[0]):
+			bridges.append(b)
+	var made: Array = []
+	for ri in range(1, rivers.size()): # sông 0 là sông vẽ tay vào rừng
+		# Lấy mẫu dọc đường sông từng điểm ảnh (đường sông chỉ ghi các điểm gãy).
+		var cells_path: Array[Vector2i] = []
+		var pts: PackedVector2Array = rivers[ri]
+		for k in pts.size() - 1:
+			var steps := int(pts[k].distance_to(pts[k + 1]))
+			for s in steps:
+				var c := Vector2i(pts[k].lerp(pts[k + 1], float(s) / steps) / 2.0) - region
+				if cells_path.is_empty() or cells_path[-1] != c:
+					cells_path.append(c)
+		# Các đoạn liên tiếp nằm trên đất chơi được.
+		var runs: Array = []
+		var run: Array[int] = []
+		for i in cells_path.size():
+			var c := cells_path[i]
+			# Sông vẽ có lượn ±1 ô quanh đường giữa: tính ô gần nước.
+			var open: bool = _near_any_water(solid, c) and not locked.has(c) and not old_rect.has_point(c)
+			if open:
+				run.append(i)
+			elif not run.is_empty():
+				runs.append(run)
+				run = []
+		if not run.is_empty():
+			runs.append(run)
+		for r in runs:
+			if r.size() < 6:
+				continue
+			var mid: int = r[r.size() / 2]
+			var a := cells_path[maxi(mid - 2, 0)]
+			var b := cells_path[mini(mid + 2, cells_path.size() - 1)]
+			var flow := b - a
+			var ew := absi(flow.y) >= absi(flow.x) # sông chảy dọc thì cầu đi đông-tây
+			var across := Vector2i.RIGHT if ew else Vector2i.DOWN
+			var along := Vector2i.DOWN if ew else Vector2i.RIGHT
+			var center := cells_path[mid]
+			for d in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if solid.get(center + d, -1) == G.WATER:
+					center += d
+					break
+			var spans: Array = []
+			var too_wide := false
+			for k in range(-1, 2):
+				var row := center + along * k
+				var span: Array[Vector2i] = []
+				for dir in [-1, 1]:
+					var q := row if dir == 1 else row - across
+					while solid.get(q, -1) == G.WATER and span.size() < 12:
+						span.append(q)
+						q += across * dir
+				too_wide = too_wide or span.size() > BRIDGE_MAX_SPAN
+				spans.append(span)
+			# Chỗ sông đổ vào hồ/biển (nước rộng) thì không bắc cầu.
+			if too_wide:
+				continue
+			for span in spans:
+				for q in span:
+					solid.erase(q)
+					types[q] = G.DIRT
+					bridges.append([q, ew])
+					made.append(q)
+	map_root.set_meta("bridges", bridges)
+	map_root.set_meta("river_bridges", made)
+	print("Cầu trên sông tự sinh: %d ô." % made.size())
+
+func _near_any_water(solid: Dictionary, c: Vector2i) -> bool:
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			if solid.get(c + Vector2i(dx, dy), -1) == G.WATER:
+				return true
+	return false
+
+# Báo số ô đất chơi được không đi tới được từ Trại (sông, hồ chặn mất).
+func _report_reachable(types: Dictionary, solid: Dictionary, locked: Dictionary) -> void:
+	var open := {}
+	for c in types:
+		if not solid.has(c) and not locked.has(c):
+			open[c] = true
+	var start := Vector2i(CAMP_CELL)
+	var reach := _flood(start, open) if open.has(start) else {}
+	var lost := open.size() - reach.size()
+	print("Đất chơi được: %d ô, không tới được từ Trại: %d ô." % [open.size(), lost])
 
 # Ảnh mặt nạ vùng chơi: mỗi ô một điểm ảnh, khoảng cách có dấu tới mép (xem world_terrain.gd).
 func _save_play_mask(types: Dictionary, locked: Dictionary, cells: Vector2i) -> void:

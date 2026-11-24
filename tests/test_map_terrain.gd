@@ -221,6 +221,35 @@ func _run() -> void:
 	var archive: Node2D = scene.get_node("AncientArchive")
 	_check(int(terrain.get_ground_at(archive.global_position)) == terrain.Ground.RUIN, "Di tích cuối nằm trong Tàn Tích")
 
+	# (2026-11-24) Nút F3 "Mở thế giới": tắt chặn vùng chưa mở và ẩn mây, bấm lại thì khóa lại.
+	var north := Vector2(1000, -300)
+	var blocked_at := func() -> bool:
+		var query := PhysicsPointQueryParameters2D.new()
+		query.position = north
+		query.collision_mask = 1
+		return not scene.get_world_2d().direct_space_state.intersect_point(query).is_empty()
+	await physics_frame
+	_check(blocked_at.call(), "Vùng chưa mở phía bắc bị chặn khi chưa mở thế giới")
+	var open_btn := scene.get_node("DebugPanel").find_child("BtnOpenWorld", true, false) as Button
+	_check(open_btn != null and open_btn.toggle_mode, "Bảng F3 có nút Mở thế giới")
+	open_btn.button_pressed = true
+	await physics_frame
+	await physics_frame
+	_check(not blocked_at.call() and not terrain.get_node("FogBorder").visible, "Mở thế giới: đi được vào vùng dưới mây, mây ẩn")
+	# Bản đồ nhỏ/M hiện cả vùng chưa mở: điểm ảnh phía bắc lấy đúng màu ô tile, không phải mây.
+	var minimap := scene.get_node("Minimap")
+	var north_px: Vector2i = (Vector2i(north / 16.0) + terrain.REGION_OFFSET) * terrain.CONTINENT_PIXELS_PER_CELL
+	var map_img: Image = (minimap.get("_world_rect").texture as Texture2D).get_image()
+	var tile_img: Image = minimap.build_map_image()
+	var tile_px: Color = tile_img.get_pixelv(Vector2i(north / 16.0) - terrain.MAP_ORIGIN)
+	_check(tile_px.a > 0.5 and map_img.get_pixelv(north_px).is_equal_approx(tile_px), "Mở thế giới: bản đồ nhỏ/M hiện địa hình vùng chưa mở")
+	open_btn.button_pressed = false
+	await physics_frame
+	await physics_frame
+	_check(blocked_at.call() and terrain.get_node("FogBorder").visible, "Bấm lại thì khóa thế giới, mây hiện lại")
+	map_img = (minimap.get("_world_rect").texture as Texture2D).get_image()
+	_check(minimap.build_map_image().get_pixelv(Vector2i(north / 16.0) - terrain.MAP_ORIGIN).a == 0.0 and not map_img.get_pixelv(north_px).is_equal_approx(tile_px), "Khóa lại thì bản đồ che vùng chưa mở như cũ")
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_slot_path()))
 	_finish()
 

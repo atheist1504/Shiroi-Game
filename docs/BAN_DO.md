@@ -138,3 +138,16 @@ Chủ dự án chốt: vẽ ô tile cho cả lục địa; vùng đi được gi
 - Rừng dày chỉ ở dải sát mép mây (`near_edge` trong `_pick_tree`), không phủ kín cả vùng chưa mở. Vật nhặt được, đường mòn không vào vùng chưa mở.
 - Bản đồ nhỏ, bản đồ M: ô khóa để trong suốt nên vẫn thấy ảnh lục địa dưới mây như trước. Lưới "đã đi qua" vẫn theo khung cũ (`PLAY_FRAME_ORIGIN` (-80, -24), 320x134) để save cũ đúng chỗ. Lưới đường đi NPC vẫn theo `FloorBackground` (phần phía nam), không chậm thêm.
 - Ảnh: `docs/screenshots/ca_luc_dia.png` (không mây), `ca_luc_dia_may.png` (trong game), `song_nui_bac.png`.
+- (sau, cùng ngày) **Nút F3 "Mở thế giới (đi xem thử)"** (tab EventBus & Thao tác, dưới "Gọi đợt quái ngay"): bật thì tắt va chạm lớp `Locked` và ẩn mây để đi xem phần chưa mở; bấm lại ("Khóa lại thế giới") thì chặn lại. Chỉ trong phiên chơi, không lưu vào save (`world_terrain.gd` `set_world_open`). Bản đồ nhỏ và bản đồ M cũng hiện hết (không che ô khóa, không mây, không lớp "chưa đi qua"; `minimap.gd` `rebuild_map_texture`), khóa lại thì che như cũ.
+
+## Địa hình theo dãy núi (2026-11-24)
+
+Chủ dự án thấy địa hình (ngưỡng trên nhiễu) phân bố bừa, chốt làm theo quy luật dãy núi, áp cho cả lục địa trừ khung Rừng Nguyệt Ảnh cũ 160x90. Code ở `_continent_fields` (dùng chung cho ảnh lục địa bước `-- images` và bản đồ ô bước `-- expand`):
+- **Hình lục địa** (bờ biển, hồ) giữ như cũ (`_continent_elevation`).
+- **Độ cao** = nền cao dần trong 40 điểm ảnh tính từ bờ biển + sống núi vẽ sẵn (`RIDGES`: dãy bắc dọc bờ bắc, nhánh đông chạy xuống nam thấp dần, nhánh tây ngắn; mỗi điểm có độ cao đỉnh, giảm theo `exp(-(d/w)^2)`). Trong khung rừng cũ bỏ phần núi.
+- **Dải** (`_band_type`, ngưỡng `BAND_*`): cát ven biển → (từ sống núi ra) tuyết → đá → đồi đất → rừng thông → rừng hoặc cỏ theo độ ẩm. Đỉnh thấp thì không có tuyết.
+- **Độ ẩm** theo khoảng cách tới nước (biển, hồ, sông): rừng dày dọc sông, hồ, bờ biển; đồng cỏ ở chỗ khô.
+- **Sông** vẽ sẵn (`RIVERS`): nguồn ở chân sống núi, theo thung lũng xuống biển hoặc hồ, rộng dần về hạ lưu. Thử cho sông tự dò dốc nhưng đồng bằng phẳng nên sông kẹt thành nhiều hồ, đã bỏ.
+- **Cầu tự đặt** (`_bridge_rivers`): sông cắt qua đất chơi được thì đặt cầu 3 ô ở giữa đoạn, vuông góc dòng chảy; chỗ nước rộng hơn 6 ô (cửa sông vào hồ) không bắc. Hiện có 1 cầu mới trên sông phía đông Tàn Tích (ô 170..172, 54..56). Bước `-- expand` in số ô đất chơi được không tới được từ Trại (hiện 4 ô, đảo nhỏ).
+- Đất cao sót dọc mép khung rừng cũ (trong 12 ô) đổi thành rừng/cỏ để không lộ dải cắt thẳng.
+- Ảnh: `ca_luc_dia.png`, `ca_luc_dia_may.png`, `song_nui_bac.png`, `cau_song_dong.png`.
