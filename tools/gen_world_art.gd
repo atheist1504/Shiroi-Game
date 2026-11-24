@@ -69,6 +69,8 @@ const SHELL_TILE := Vector2i(5, 25)
 const GRAVEL_TILE := Vector2i(6, 25)
 # Đường mòn dẫn vào rừng không có địa danh: cuối đường đặt cột mốc.
 const SIGNPOST_ENDS: Array[Vector2i] = [Vector2i(40, 70), Vector2i(85, 80), Vector2i(40, 22)]
+# (2026-11-24) Cầu đã bỏ (ô theo metadata "bridges"): cầu đông nam Trại.
+const REMOVED_BRIDGES: Array[Rect2i] = [Rect2i(73, 51, 3, 4)]
 # Nền mà đường mòn nối liền sang (không chừa viền cỏ ở chỗ giáp).
 const TRAIL_JOIN_GROUNDS := [G.DIRT, G.STONE, G.RUST, G.GOLD, G.RUIN]
 enum BIG { OAK = 0, DARK = 3, AUTUMN = 6, BLOSSOM = 9, MOON = 12 }
@@ -830,6 +832,23 @@ func _paint() -> void:
 				solid[c] = int(od.get_custom_data("ground"))
 	var avoid: Array[Vector2i] = await _gameplay_cells()
 	_drop_stray_rock_patches(types, solid)
+	# (2026-11-24) Bỏ cầu chủ dự án thấy không cần: ô cầu thành nước lại như ô sông bên cạnh.
+	var kept: Array = []
+	for b in map_root.get_meta("bridges", []):
+		var bc: Vector2i = b[0]
+		var drop := false
+		for r in REMOVED_BRIDGES:
+			if (r as Rect2i).has_point(bc):
+				drop = true
+		if not drop:
+			kept.append(b)
+			continue
+		var side: Vector2i = bc + (Vector2i.UP if b[1] else Vector2i.LEFT)
+		while not solid.has(side) and (side - bc).length() < 6:
+			side += Vector2i.UP if b[1] else Vector2i.LEFT
+		solid[bc] = G.WATER
+		types[bc] = types.get(side, G.WATER)
+	map_root.set_meta("bridges", kept)
 	# (2026-11-17) Cầu rộng thêm 1 hàng: nhân vật cao 24 px, cầu 2 ô thì đứng hàng
 	# dưới bị nước bên dưới chặn. Chỉ nới một lần (đánh dấu bằng metadata).
 	if not map_root.has_meta("bridges_widened"):
@@ -1617,8 +1636,6 @@ func _trails(cells: Vector2i, solid: Dictionary, types: Dictionary) -> Dictionar
 		# (2026-11-24) Tới tận nền Tàn Tích qua khe cổng (trước dừng giữa rừng ở (133, 43)).
 		[Vector2i(100, 33), Vector2i(133, 51)],  # Cổng Tàn Tích
 		[hub, Vector2i(40, 22)],    # chỗ người chơi xuất phát
-		# (2026-11-24) Cầu phía đông nam Trại (ô 73..75, 51..54) trước không có đường qua.
-		[hub, Vector2i(74, 56), Vector2i(84, 56)],
 	]
 	var trail := {}
 	for route in routes:
@@ -2243,7 +2260,8 @@ func _shape_value(c: Vector2i) -> float:
 	var rel := (Vector2(c) * T + Vector2(8, 8) - PLAY_CENTER_PX) / PLAY_RADIUS_PX
 	return pow(absf(rel.x), 4.0) + pow(absf(rel.y), 4.0)
 
-const BRIDGES := [[Vector2(1300, 200), true], [Vector2(1300, 600), true], [Vector2(1180, 860), false], [Vector2(800, 1000), false]]
+# (2026-11-24) Bỏ cầu (1180, 860) theo yêu cầu chủ dự án.
+const BRIDGES := [[Vector2(1300, 200), true], [Vector2(1300, 600), true], [Vector2(800, 1000), false]]
 const LAKE_CENTER := Vector2(380, 1080)
 const LAKE_RADIUS := Vector2(150, 100)
 # Vòng vách quanh Tàn Tích, khe ở đúng cổng RuinsGate (2128, 736), rộng 96.
