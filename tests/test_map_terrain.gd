@@ -28,7 +28,13 @@ func _run() -> void:
 	var layer: TileMapLayer = terrain.get_node("Ground")
 
 	# Nền: Rừng Nguyệt Ảnh là rừng, không còn đầm lầy hay đồi cát.
-	_check(layer.get_used_cells().size() == terrain.MAP_CELLS.x * terrain.MAP_CELLS.y and terrain.MAP_CELLS == Vector2i(320, 134), "Tile phủ kín bản đồ nối ra lục địa 320x134 ô")
+	# (2026-11-24) Khung phủ cả lục địa; phần chưa mở có địa hình thật nhưng bị lớp Locked chặn.
+	_check(layer.get_used_cells().size() == terrain.MAP_CELLS.x * terrain.MAP_CELLS.y and terrain.MAP_CELLS == Vector2i(320, 180) and terrain.MAP_CELLS == terrain.WORLD_CELLS, "Tile phủ kín cả lục địa 320x180 ô")
+	var locked_layer := terrain.get_node("Locked") as TileMapLayer
+	var snow_north := layer.get_used_cells().filter(func(c): return int(layer.get_cell_tile_data(c).get_custom_data("ground")) == terrain.Ground.SNOW)
+	var snow_locked := snow_north.all(func(c): return locked_layer.get_cell_source_id(c) >= 0)
+	_check(snow_north.size() > 0 and snow_locked, "Núi tuyết phía bắc có tile, đều nằm trong vùng chưa mở")
+	_check(terrain.get_ground_at(Vector2(1000, -300)) == terrain.Ground.VOID, "Vùng chưa mở phía bắc bị chặn (lớp Locked)")
 	_check(terrain.is_in_play_area(Vector2(-600, 1100)) and terrain.is_in_play_area(Vector2(3300, 1100)) and not terrain.is_in_play_area(Vector2(1000, -300)), "Vùng chơi kéo sang tây, sang đông; phía bắc đường ranh là mây")
 	_check(terrain.get_ground_at(Vector2(944, 640)) == terrain.Ground.DIRT, "Trại là khoảng trống đất")
 	_check(terrain.get_ground_at(Vector2(1500, 200)) == terrain.Ground.FOREST, "Khu Rừng nền rừng")

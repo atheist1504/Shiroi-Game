@@ -109,6 +109,14 @@ func build_map_image() -> Image:
 			if pixel.x < 0 or pixel.y < 0 or pixel.x >= cells.x or pixel.y >= cells.y:
 				continue
 			image.set_pixelv(pixel, _tile_color(tile_layer, cell))
+	# (2026-11-24) Ô chưa mở (lớp Locked) để trong suốt: bản đồ M hiện ảnh lục địa dưới mây
+	# như trước, không lộ địa hình chi tiết của vùng chưa mở.
+	var locked := _terrain.get_node_or_null("Locked") as TileMapLayer
+	if locked:
+		for cell in locked.get_used_cells():
+			var pixel: Vector2i = cell - _terrain.MAP_ORIGIN
+			if pixel.x >= 0 and pixel.y >= 0 and pixel.x < cells.x and pixel.y < cells.y:
+				image.set_pixelv(pixel, Color(0, 0, 0, 0))
 	return image
 
 func _tile_color(tile_layer: TileMapLayer, cell: Vector2i) -> Color:
@@ -270,9 +278,10 @@ func world_to_world_map(world_position: Vector2) -> Vector2:
 
 # Khung vùng đang chơi trên bản đồ M.
 func get_region_rect_on_world_map() -> Rect2:
-	var map_rect: Rect2 = _terrain.map_rect()
-	var top_left := world_to_world_map(map_rect.position)
-	var bottom_right := world_to_world_map(map_rect.end)
+	# (2026-11-24) Khung bản đồ giờ là cả lục địa; vùng chơi nằm trong khung PLAY_FRAME.
+	var origin := Vector2(_terrain.PLAY_FRAME_ORIGIN * _terrain.TILE_SIZE)
+	var top_left := world_to_world_map(origin)
+	var bottom_right := world_to_world_map(origin + Vector2(_terrain.PLAY_FRAME_CELLS * _terrain.TILE_SIZE))
 	return Rect2(top_left, bottom_right - top_left)
 
 func _refresh_world_map() -> void:
@@ -324,18 +333,20 @@ func _refresh_world_map() -> void:
 
 # --- Mở bản đồ theo chỗ đã đi ---
 
+# (2026-11-24) Lưới chỗ đã đi tính theo khung cũ PLAY_FRAME (chứa cả vùng chơi), không theo
+# khung bản đồ cả lục địa, để chỉ số trong save cũ vẫn đúng chỗ.
 func _chunk_columns() -> int:
-	return ceili(float(_terrain.MAP_CELLS.x) / REVEAL_CHUNK)
+	return ceili(float(_terrain.PLAY_FRAME_CELLS.x) / REVEAL_CHUNK)
 
 func _chunk_rows() -> int:
-	return ceili(float(_terrain.MAP_CELLS.y) / REVEAL_CHUNK)
+	return ceili(float(_terrain.PLAY_FRAME_CELLS.y) / REVEAL_CHUNK)
 
 func _chunk_of(world_position: Vector2) -> Vector2i:
-	var cell: Vector2i = Vector2i((world_position / float(_terrain.TILE_SIZE)).floor()) - _terrain.MAP_ORIGIN
+	var cell: Vector2i = Vector2i((world_position / float(_terrain.TILE_SIZE)).floor()) - _terrain.PLAY_FRAME_ORIGIN
 	return Vector2i(floori(float(cell.x) / REVEAL_CHUNK), floori(float(cell.y) / REVEAL_CHUNK))
 
 func _chunk_center(chunk: Vector2i) -> Vector2:
-	return (Vector2(chunk * REVEAL_CHUNK + _terrain.MAP_ORIGIN) + Vector2.ONE * REVEAL_CHUNK * 0.5) * float(_terrain.TILE_SIZE)
+	return (Vector2(chunk * REVEAL_CHUNK + _terrain.PLAY_FRAME_ORIGIN) + Vector2.ONE * REVEAL_CHUNK * 0.5) * float(_terrain.TILE_SIZE)
 
 # Đồng bộ với WorldState (tải save thì mảng trong WorldState đổi, đọc lại).
 func _sync_revealed() -> void:
@@ -395,7 +406,7 @@ func _add_reveal_fog() -> void:
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var origin: Vector2 = Vector2(_terrain.MAP_ORIGIN * _terrain.TILE_SIZE)
+	var origin: Vector2 = Vector2(_terrain.PLAY_FRAME_ORIGIN * _terrain.TILE_SIZE)
 	var end: Vector2 = origin + Vector2(columns, rows) * REVEAL_CHUNK * _terrain.TILE_SIZE
 	rect.position = world_to_world_map(origin)
 	rect.size = world_to_world_map(end) - rect.position

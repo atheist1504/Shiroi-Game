@@ -5,6 +5,8 @@ extends Node2D
 #   Obstacles   nước, vách đá...: tile có hình va chạm nên chặn người chơi, quái
 #               và đường đi của dân làng (NPCManager dò va chạm lớp 1).
 #   Decoration  trang trí đặt lên trên, không chặn.
+#   Locked      ô chưa mở (dưới mây đen): tile trong suốt có va chạm, đè lên địa hình
+#               thật bên dưới. Mở vùng mới thì bỏ ô ở lớp này (xem docs/BAN_DO.md).
 # Tileset: assets/tiles/terrain_tileset.tres. Mỗi tile có custom data "ground"
 # (số trong enum Ground) để code biết loại nền; tile mới thêm phải đặt giá trị này.
 # Hướng dẫn chi tiết: docs/BAN_DO.md.
@@ -12,12 +14,19 @@ extends Node2D
 const TILE_SIZE: int = 16
 # Khung bản đồ tính theo ô: bắt đầu ở MAP_ORIGIN (âm, vì Rừng Nguyệt Ảnh cũ giữ
 # nguyên tọa độ 0..160 x 0..90 để mọi vật thể, Trại, nhiệm vụ không phải dời).
-const MAP_ORIGIN: Vector2i = Vector2i(-80, -24)
-const MAP_CELLS: Vector2i = Vector2i(320, 134)
+# (2026-11-24) Khung phủ cả lục địa (320x180 ô, ô (-80, -70) là góc trên trái lục địa);
+# chỉ vùng chơi đi được, phần còn lại khóa dưới mây.
+const MAP_ORIGIN: Vector2i = Vector2i(-80, -70)
+const MAP_CELLS: Vector2i = Vector2i(320, 180)
+# Khung cũ 320x134 chứa cả vùng chơi; bản đồ M đánh dấu chỗ đã đi theo khung này để
+# save cũ (cờ map_revealed) vẫn đúng chỗ.
+const PLAY_FRAME_ORIGIN: Vector2i = Vector2i(-80, -24)
+const PLAY_FRAME_CELLS: Vector2i = Vector2i(320, 134)
 const GROUND_DATA: String = "ground"
 
-# VOID: ô ngoài vùng chơi (dưới mây đen), trong suốt nhưng chặn đường.
-enum Ground { GRASS, FOREST, DIRT, STONE, RUST, GOLD, MUD, SAND, RUIN, WATER, CLIFF, VOID }
+# VOID: ô ngoài vùng chơi (lớp Locked, dưới mây đen), trong suốt nhưng chặn đường.
+# SNOW: tuyết trên núi phía bắc (2026-11-24).
+enum Ground { GRASS, FOREST, DIRT, STONE, RUST, GOLD, MUD, SAND, RUIN, WATER, CLIFF, VOID, SNOW }
 
 const SOLID_GROUNDS: Array[int] = [Ground.WATER, Ground.CLIFF, Ground.VOID]
 
@@ -66,16 +75,17 @@ const CONTINENT_PIXELS_PER_CELL: int = 2
 
 @onready var ground_layer: TileMapLayer = get_node_or_null("Ground")
 @onready var obstacle_layer: TileMapLayer = get_node_or_null("Obstacles")
+@onready var locked_layer: TileMapLayer = get_node_or_null("Locked")
 
 static func is_cell_in_map(cell: Vector2i) -> bool:
 	return Rect2i(MAP_ORIGIN, MAP_CELLS).has_point(cell)
 
-# Loại nền tại một điểm; lớp vật cản đè lên lớp nền. Ngoài bản đồ trả -1.
+# Loại nền tại một điểm; lớp khóa đè lớp vật cản, vật cản đè lớp nền. Ngoài bản đồ trả -1.
 func get_ground_at(world_position: Vector2) -> int:
 	var cell := Vector2i((world_position / float(TILE_SIZE)).floor())
 	if not is_cell_in_map(cell):
 		return -1
-	for layer in [obstacle_layer, ground_layer]:
+	for layer in [locked_layer, obstacle_layer, ground_layer]:
 		if not layer:
 			continue
 		var data := (layer as TileMapLayer).get_cell_tile_data(cell)

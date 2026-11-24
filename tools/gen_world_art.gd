@@ -36,13 +36,18 @@ extends SceneTree
 
 const T := 16
 const COLS := 16
-const ROWS := 30
+const ROWS := 31
 const TILE_PNG := "res://assets/tiles/terrain_tiles.png"
 const TILESET_PATH := "res://assets/tiles/terrain_tileset.tres"
 const MAP_SCENE := "res://scenes/world_map.tscn"
 const CONTINENT_PNG := "res://assets/maps/continent.png"
 
-enum G { GRASS, FOREST, DIRT, STONE, RUST, GOLD, MUD, SAND, RUIN, WATER, CLIFF, VOID }
+enum G { GRASS, FOREST, DIRT, STONE, RUST, GOLD, MUD, SAND, RUIN, WATER, CLIFF, VOID, SNOW }
+# (2026-11-24) Nền tuyết (núi phía bắc) ở hàng 30, cột 0-7 là biến thể; các nền khác
+# nằm ở hàng đúng số loại nền.
+const ROW_SNOW := 30
+func _ground_row(t: int) -> int:
+	return ROW_SNOW if t == G.SNOW else t
 const ROW_WATER := 11
 const ROW_CLIFF := 12
 const ROW_FRINGE := 13
@@ -178,6 +183,7 @@ func _make_tiles() -> void:
 		_stone(_cell(v, G.GOLD), v, GOLD_C, Color(0.75, 0.68, 0.52), Color(0.40, 0.35, 0.25), Color(1.0, 0.86, 0.32))
 		_mud(_cell(v, G.MUD), v)
 		_sand(_cell(v, G.SAND), v)
+		_snow(_cell(v, ROW_SNOW), v)
 		_ruin(_cell(v, G.RUIN), v)
 		_water(_cell(v, G.WATER), 0, v)
 		_cliff(_cell(v, G.CLIFF), 0, v)
@@ -309,6 +315,18 @@ func _sand(o: Vector2i, v: int) -> void:
 			_px(o.x, o.y, x, y + 1, Color(0.76, 0.66, 0.44))
 	if v >= 6:
 		_pebble(o, 6, 6, Color(0.75, 0.70, 0.62), Color(0.55, 0.48, 0.38))
+
+# Tuyết: trắng ngả xanh, vệt gió sẫm nhẹ, vài chấm đá lộ.
+const SNOW_C := [Color(0.90, 0.93, 0.97), Color(0.86, 0.90, 0.95), Color(0.94, 0.96, 0.99)]
+func _snow(o: Vector2i, v: int) -> void:
+	_fill_noise(o.x, o.y, SNOW_C, 91 + v, [0.5, 0.3, 0.2])
+	for i in 3:
+		var y := 2 + int(_h(v, i, 92) * 12)
+		var x0 := int(_h(v, i, 93) * 8)
+		for x in range(x0, mini(x0 + 6, T)):
+			_px(o.x, o.y, x, y, Color(0.78, 0.83, 0.90))
+	if v >= 6:
+		_pebble(o, 7, 9, Color(0.62, 0.62, 0.66), Color(0.40, 0.40, 0.44))
 
 func _ruin(o: Vector2i, v: int) -> void:
 	var mortar := Color(0.47, 0.45, 0.50)
@@ -826,12 +844,25 @@ func _paint() -> void:
 			var c := Vector2i(x, y)
 			var gd := ground.get_cell_tile_data(c)
 			types[c] = int(gd.get_custom_data("ground")) if gd else G.GRASS
+			# Ô tuyết do -- expand ghi khi tileset cũ chưa có hàng tuyết: đọc theo hàng.
+			if ground.get_cell_atlas_coords(c).y == ROW_SNOW:
+				types[c] = G.SNOW
 			var od := obstacles.get_cell_tile_data(c)
 			# (2026-11-17) Bỏ hết gò đất cao: chủ dự án không muốn đồi trên bản đồ.
 			if od and obstacles.get_cell_atlas_coords(c).y != ROW_HIGHLAND:
 				solid[c] = int(od.get_custom_data("ground"))
+	# (2026-11-24) Ô chưa mở: lớp Locked (VOID ở Obstacles là bản cũ, đổi sang lớp Locked).
+	var locked := {}
+	var locked_layer := map_root.get_node_or_null("Locked") as TileMapLayer
+	if locked_layer:
+		for c in locked_layer.get_used_cells():
+			locked[c] = true
+	for c in solid.keys():
+		if solid[c] == G.VOID:
+			locked[c] = true
+			solid.erase(c)
 	var avoid: Array[Vector2i] = await _gameplay_cells()
-	_drop_stray_rock_patches(types, solid)
+	_drop_stray_rock_patches(types, solid, locked)
 	# (2026-11-24) Bỏ cầu chủ dự án thấy không cần: ô cầu thành nước lại như ô sông bên cạnh.
 	var kept: Array = []
 	for b in map_root.get_meta("bridges", []):
@@ -897,7 +928,11 @@ func _paint() -> void:
 	var material := _ground_material()
 	ground.material = material
 	blend.material = material
-	var trail := _trails(cells, solid, types)
+	# Đường mòn không đi vào vùng chưa mở.
+	var trail_block := solid.duplicate()
+	for c in locked:
+		trail_block[c] = G.VOID
+	var trail := _trails(cells, trail_block, types)
 	_widen_trail_at_bridges(trail, solid, types, map_root)
 	var patches := _patches(cells, solid, types, trail)
 	var green := [G.GRASS, G.FOREST]
@@ -915,7 +950,7 @@ func _paint() -> void:
 			var t: int = types[c]
 			var r := _h(x, y, 201)
 			var v := int(_h(x, y, 202) * 4) if r < 0.78 else 4 + int(_h(x, y, 203) * 4)
-			ground.set_cell(c, 0, Vector2i(v, t))
+			ground.set_cell(c, 0, Vector2i(v, _ground_row(t)))
 			if solid.has(c):
 				var kind: int = solid[c]
 				var mask := 0
@@ -1022,6 +1057,8 @@ func _paint() -> void:
 	_write_pickups(map_root, "TreeNodes", wood_trees, "tree", &"wood", 3)
 	_write_pickups(map_root, "RockNodes", rocks, "rock", &"stone", 3)
 
+	_write_locked(map_root, ground, locked)
+
 	var fog := map_root.get_node_or_null("FogBorder")
 	if not fog:
 		fog = Node2D.new()
@@ -1036,14 +1073,15 @@ func _paint() -> void:
 
 # (2026-11-17) Nền đá/gỉ sắt/vàng chỉ còn ở 3 bãi mỏ lớn; các bãi nhỏ lạc chỗ (dưới
 # 100 ô) đổi thành cỏ/rừng theo cùng nhiễu với phần còn lại của rừng.
-func _drop_stray_rock_patches(types: Dictionary, solid: Dictionary) -> void:
+func _drop_stray_rock_patches(types: Dictionary, solid: Dictionary, locked: Dictionary = {}) -> void:
 	var rocky := [G.STONE, G.RUST, G.GOLD]
 	var forest_noise := FastNoiseLite.new()
 	forest_noise.seed = 7001
 	forest_noise.frequency = 0.05
 	var seen := {}
 	for c in types.keys():
-		if seen.has(c) or solid.has(c) or not types[c] in rocky:
+		# Đá núi ở vùng chưa mở giữ nguyên.
+		if seen.has(c) or solid.has(c) or locked.has(c) or not types[c] in rocky:
 			continue
 		var patch: Array[Vector2i] = [c]
 		seen[c] = true
@@ -1518,6 +1556,16 @@ func _mask(c: Vector2i, test: Callable) -> int:
 			mask |= 1 << i
 	return mask
 
+# (2026-11-24) Lớp Locked: ô chưa mở, tile VOID trong suốt có va chạm (lớp 1), đè lên
+# địa hình thật. Đặt ngay sau Obstacles.
+func _write_locked(map_root: Node, ground: TileMapLayer, locked: Dictionary) -> void:
+	var obstacles := map_root.get_node("Obstacles") as TileMapLayer
+	var layer := _ensure_layer(map_root, "Locked", obstacles.get_index() + 1, 0)
+	layer.tile_set = ground.tile_set
+	layer.clear()
+	for c in locked:
+		layer.set_cell(c, 0, Vector2i(2, ROW_BRIDGE))
+
 func _ensure_layer(map_root: Node, layer_name: String, index: int, z: int) -> TileMapLayer:
 	var layer := map_root.get_node_or_null(layer_name) as TileMapLayer
 	if not layer:
@@ -1548,6 +1596,8 @@ func _build_tileset() -> TileSet:
 	for row in range(0, 11):
 		for col in 8:
 			_tile(src, Vector2i(col, row), row, row == G.WATER or row == G.CLIFF, full)
+	for col in 8:
+		_tile(src, Vector2i(col, ROW_SNOW), G.SNOW, false, full)
 	for col in 16:
 		_tile(src, Vector2i(col, ROW_WATER), G.WATER, true, full)
 		_tile(src, Vector2i(col, ROW_CLIFF), G.CLIFF, true, full)
@@ -1699,9 +1749,12 @@ func _pick_deco(t: int, x: int, y: int) -> int:
 func _pick_tree(c: Vector2i, t: int, cells: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], trees: Dictionary, types_ref: Dictionary) -> int:
 	var border := _border(c, cells)
 	var chance := 0.0
+	# Rừng dày ở dải sát mép mây; sâu trong vùng chưa mở thì mật độ thường (2026-11-24).
+	var ev := _edge_value(c)
+	var near_edge := ev > 0.62 and ev < 1.4
 	match t:
-		G.GRASS: chance = 0.32 if _edge_value(c) > 0.62 else 0.012
-		G.FOREST: chance = 0.3 if _edge_value(c) > 0.62 else 0.16
+		G.GRASS: chance = 0.32 if near_edge else 0.012
+		G.FOREST: chance = 0.3 if near_edge else 0.16
 		G.MUD: chance = 0.03
 		G.RUIN: chance = 0.01
 	if t != G.MUD and t != G.RUIN:
@@ -2429,6 +2482,13 @@ func _expand() -> void:
 		if old_rect.has_point(c):
 			old_solid[c] = int(obstacles.get_cell_tile_data(c).get_custom_data("ground"))
 			old_tiles[c] = obstacles.get_cell_atlas_coords(c)
+	# (2026-11-24) Ô khóa cũ trong khung Rừng Nguyệt Ảnh (lớp Locked, hoặc VOID ở lớp
+	# Obstacles trước khi có lớp Locked) tính lại theo lục địa như trước.
+	var old_locked_layer := map_root.get_node_or_null("Locked") as TileMapLayer
+	if old_locked_layer:
+		for c in old_locked_layer.get_used_cells():
+			if old_rect.has_point(c):
+				old_solid[c] = G.VOID
 	var elev := _continent_elevation()
 	var moist := _moisture_noise()
 	var cont := Image.load_from_file(ProjectSettings.globalize_path(CONTINENT_PNG))
@@ -2441,6 +2501,7 @@ func _expand() -> void:
 	forest_noise.frequency = 0.05
 	var types := {}
 	var solid := {}
+	var locked := {}
 	var kept := 0
 	for x in range(_o.x, _o.x + cells.x):
 		for y in range(_o.y, _o.y + cells.y):
@@ -2471,23 +2532,33 @@ func _expand() -> void:
 					solid[c] = G.CLIFF
 				continue
 			var wc := c + region
-			# Phía bắc đường ranh: mây. Phía nam mở hết tới mép khung (cả biển sâu); chỉ chừa 3 ô sát mép khung cho mây che mép.
-			if _border(c, cells) < 3 or wc.y < _north_edge_y(wc.x) + wobble.get_noise_2d(x, y) * 3.0:
-				solid[c] = G.VOID
-				types[c] = G.FOREST
-				continue
+			# Phía bắc đường ranh: khóa dưới mây. Phía nam mở hết tới mép khung (cả biển sâu); chỉ chừa 3 ô sát mép khung cho mây che mép.
+			# (2026-11-24) Ô khóa vẫn có địa hình thật (lớp Locked chặn đường), để sau này mở vùng chỉ cần bỏ khóa.
+			var is_locked := _border(c, cells) < 3 or wc.y < _north_edge_y(wc.x) + wobble.get_noise_2d(x, y) * 3.0
+			if is_locked:
+				locked[c] = true
 			var px := wc * 2
 			var e := 0.0
 			var river := false
 			for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 				var p: Vector2i = (px + d).clamp(Vector2i.ZERO, CONT_SIZE - Vector2i.ONE)
 				e += elev[p.y * CONT_SIZE.x + p.x] * 0.25
-				if cont.get_pixelv(p).is_equal_approx(RIVER_COLOR):
+				# (2026-11-24) So gần đúng: ảnh PNG làm tròn màu 8 bit nên is_equal_approx không bao giờ
+				# khớp (trước giờ sông lục địa không lên bản đồ). Chỉ vẽ sông này ở vùng chưa mở để vùng
+				# chơi không bị sông mới cắt ngang.
+				var px_c := cont.get_pixelv(p)
+				if is_locked and absf(px_c.r - RIVER_COLOR.r) + absf(px_c.g - RIVER_COLOR.g) + absf(px_c.b - RIVER_COLOR.b) < 0.02:
 					river = true
 			var m := moist.get_noise_2d(px.x, px.y) * 0.5 + 0.5
 			var t := G.GRASS
+			# (2026-11-24) Vùng khóa phía bắc: tuyết, đá núi như ảnh lục địa (_biome). Vùng chơi giữ như cũ.
+			var ny := float(wc.y * 2) / CONT_SIZE.y
 			if e < 0.385:
 				t = G.SAND
+			elif is_locked and e > 0.62 + ny * 0.75:
+				t = G.SNOW
+			elif is_locked and e > 0.70:
+				t = G.STONE
 			elif e > 0.60:
 				t = G.DIRT
 			elif forest_noise.get_noise_2d(x, y) > 0.05 or m > 0.66:
@@ -2497,24 +2568,25 @@ func _expand() -> void:
 			# Cát chỉ còn ở ven nước (e < 0.385), lục địa không có vách.
 			if river or e < 0.355:
 				solid[c] = G.WATER
-	_save_play_mask(types, solid, cells)
+	_save_play_mask(types, locked, cells)
 	ground.clear()
 	obstacles.clear()
 	for c in types:
-		ground.set_cell(c, 0, Vector2i(0, types[c]))
+		ground.set_cell(c, 0, Vector2i(0, _ground_row(types[c])))
 	for c in solid:
 		if old_tiles.has(c) and old_solid.get(c, -1) != G.VOID:
 			obstacles.set_cell(c, 0, old_tiles[c])
 		else:
-			var kind_tile := Vector2i(0, ROW_WATER) if solid[c] == G.WATER else (Vector2i(2, ROW_BRIDGE) if solid[c] == G.VOID else Vector2i(0, ROW_CLIFF))
+			var kind_tile := Vector2i(0, ROW_WATER) if solid[c] == G.WATER else Vector2i(0, ROW_CLIFF)
 			obstacles.set_cell(c, 0, kind_tile)
+	_write_locked(map_root, ground, locked)
 	var scene := PackedScene.new()
 	scene.pack(map_root)
 	ResourceSaver.save(scene, MAP_SCENE)
 	print("Đã nối bản đồ ra lục địa: %d ô, giữ %d ô Rừng Nguyệt Ảnh cũ." % [types.size(), kept])
 
 # Ảnh mặt nạ vùng chơi: mỗi ô một điểm ảnh, khoảng cách có dấu tới mép (xem world_terrain.gd).
-func _save_play_mask(types: Dictionary, solid: Dictionary, cells: Vector2i) -> void:
+func _save_play_mask(types: Dictionary, locked: Dictionary, cells: Vector2i) -> void:
 	var w := cells.x
 	var h := cells.y
 	var inside := PackedByteArray()
@@ -2522,7 +2594,7 @@ func _save_play_mask(types: Dictionary, solid: Dictionary, cells: Vector2i) -> v
 	for x in w:
 		for y in h:
 			var c := Vector2i(x, y) + _o
-			inside[y * w + x] = 0 if solid.get(c, -1) == G.VOID or not types.has(c) else 1
+			inside[y * w + x] = 0 if locked.has(c) or not types.has(c) else 1
 	var to_out := _chamfer(inside, w, h, 0)
 	var to_in := _chamfer(inside, w, h, 1)
 	var image := Image.create(w, h, false, Image.FORMAT_RGBA8)
