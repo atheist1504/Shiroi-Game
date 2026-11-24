@@ -61,6 +61,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-11-24 (nhánh `level-system`, mảng 9): nhân vật đi/chạy xuống rung lắc vì 4 frame hướng xuống trong `shiroi_walk_sheet.png` lệch ngang ~4 px (đầu x≈80→76→80→76, hướng lên chỉ ~1,6 px). Bù trong `player.tscn`: `walk_down`/`run_down` đặt `Sprite2D:position` theo frame (0 / +0,54 / 0 / +0,54, −6). Đã chạy `test_levels.gd` (28/28) và nạp thử scene thấy key đúng. Chưa thử tay trong game.
 - 2026-11-21 (nhánh `level-system`, mảng 6): nước ngoài đất liền đều là biển (kể cả trong khung Rừng Nguyệt Ảnh cũ), sông/hồ chỉ sâu trong đất liền (`_sea_water` theo "lõi" nước rộng nối mép khung); bờ biển thành bãi cát, hết vệt bờ cỏ sẫm và đường nối thẳng ở mép khung cũ. Bãi cát không có cây (tán cũng không phủ lên cát), thay bằng sỏi (ô mới hàng 25 cột 6) và đá nhỏ. Vỏ sò tăng 22 → 68 vì bãi cát dài hơn. Sửa `test_mana.gd`, `test_map_terrain.gd` theo luật mới (thêm mục không cây trên cát). Toàn bộ 28 file PASS. Chụp `docs/screenshots/bien_bai_cat.png`, `cat_soi.png`. Chưa thử tay.
 
 - 2026-11-21 (nhánh `level-system`, mảng 9): chủ dự án yêu cầu khôi phục nhân vật như cũ: đảo ngược commit `5e4baad` (làm hình nhân vật kiểu pixel). Hình đi bộ, tỉ lệ 0,135 và lọc mượt trở lại giống hệt trước đó (đã so với commit `1044218`); bỏ luôn tool `pixelize_sprites.gd`, hình gốc `_hd` và `docs/MY_THUAT.md` (còn trong lịch sử git). Toàn bộ 28 file test PASS.
