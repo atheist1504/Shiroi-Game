@@ -44,10 +44,16 @@ func _run() -> void:
 	_check(terrain.get_ground_at(Vector2(24, 24)) == terrain.Ground.VOID and not terrain.is_in_play_area(Vector2(24, 24)), "Góc khung bản đồ nằm ngoài vùng chơi bầu dục, bị chặn")
 	_check(terrain.is_in_play_area(Vector2(1280, 720)) and terrain.is_in_play_area(Vector2(944, 600)), "Trại nằm trong vùng chơi")
 	var outside_nodes := 0
+	var locked_nodes := 0
 	for node in get_nodes_in_group("resource_nodes") + get_nodes_in_group("enemies"):
-		if terrain.play_shape_value((node as Node2D).global_position) > 0.85:
+		var v: float = terrain.play_shape_value((node as Node2D).global_position)
+		# (2026-11-24) Tài nguyên núi được đặt sẵn sâu trong vùng khóa (lớp Locked chặn tới khi mở vùng).
+		if v > 1.15 and node.is_in_group("resource_nodes"):
+			locked_nodes += 1
+		elif v > 0.85:
 			outside_nodes += 1
-	_check(outside_nodes == 0, "Không tài nguyên hay quái nào nằm sát hoặc ngoài mép mây")
+	_check(outside_nodes == 0, "Không tài nguyên hay quái nào nằm sát mép mây (trong hay ngoài)")
+	_check(locked_nodes > 0, "Có tài nguyên núi đặt sẵn sâu trong vùng khóa")
 	var kinds := {}
 	# Chỉ xét trong hình bầu dục của Rừng Nguyệt Ảnh cũ (phần nối ra lục địa có bãi cát bờ biển).
 	var in_old_oval := func(c: Vector2i) -> bool:
@@ -73,6 +79,9 @@ func _run() -> void:
 	var canopy := terrain.get_node("Canopy") as TileMapLayer
 	var sand_trees := 0
 	for cell in canopy.get_used_cells():
+		# (2026-11-24) Cây dừa (hàng 31 cột 0) mọc trên bãi cát có chủ đích.
+		if canopy.get_cell_atlas_coords(cell) == Vector2i(0, 31):
+			continue
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
 				var g := layer.get_cell_tile_data(cell + Vector2i(dx, dy))
@@ -106,9 +115,12 @@ func _run() -> void:
 	_check(not long_wall, "Không có bức vách thẳng dài chia cắt rừng")
 
 	# Tài nguyên không nằm trên ô chặn.
+	# (2026-11-24) Tài nguyên núi đặt sẵn trong vùng khóa: xét địa hình dưới lớp Locked.
 	var blocked_nodes := 0
 	for node in get_nodes_in_group("resource_nodes"):
-		if int(terrain.get_ground_at(node.global_position)) in terrain.SOLID_GROUNDS:
+		var ncell := Vector2i(((node as Node2D).global_position / 16.0).floor())
+		var od: TileData = obstacles.get_cell_tile_data(ncell)
+		if od and int(od.get_custom_data("ground")) in terrain.SOLID_GROUNDS:
 			blocked_nodes += 1
 	_check(blocked_nodes == 0, "Không điểm tài nguyên nào nằm trên nước hay vách đá")
 	var far_count := 0
@@ -162,7 +174,7 @@ func _run() -> void:
 	var tree_cells: Array[Vector2i] = []
 	for cell in (terrain.get_node("Canopy") as TileMapLayer).get_used_cells():
 		tree_cells.append(cell)
-	for node in terrain.get_node("TreeNodes").get_children():
+	for node in terrain.get_node("TreeNodes").get_children() + terrain.get_node("PineNodes").get_children():
 		tree_cells.append(Vector2i(((node as Node2D).position / 16.0).floor()))
 	for cell in tree_cells:
 		for dx in range(-1, 2):
@@ -249,6 +261,73 @@ func _run() -> void:
 	_check(blocked_at.call() and terrain.get_node("FogBorder").visible, "Bấm lại thì khóa thế giới, mây hiện lại")
 	map_img = (minimap.get("_world_rect").texture as Texture2D).get_image()
 	_check(minimap.build_map_image().get_pixelv(Vector2i(north / 16.0) - terrain.MAP_ORIGIN).a == 0.0 and not map_img.get_pixelv(north_px).is_equal_approx(tile_px), "Khóa lại thì bản đồ che vùng chưa mở như cũ")
+
+	# (2026-11-24) Tầng địa hình: vách giữa các tầng, nhảy xuống tầng thấp, không nhảy lên.
+	_check(terrain.has_meta("heights") and terrain.get_tier_at(Vector2(1000, -1050)) >= 0, "Bản đồ có độ cao từng ô để tính tầng")
+	var obst: TileMapLayer = terrain.get_node("Obstacles")
+	var jump_from := Vector2.ZERO
+	var jump_dir := Vector2.ZERO
+	var low_side := Vector2.ZERO
+	for cell in obst.get_used_cells():
+		if int(obst.get_cell_tile_data(cell).get_custom_data("ground")) != terrain.Ground.CLIFF or Rect2i(0, 0, 160, 90).has_point(cell):
+			continue
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var hi: Vector2 = Vector2(cell - d) * 16.0 + Vector2(8, 8)
+			var lo: Vector2 = Vector2(cell + d) * 16.0 + Vector2(8, 8)
+			if terrain.get_terrain_at(hi) in terrain.SOLID_GROUNDS or terrain.get_terrain_at(lo) in terrain.SOLID_GROUNDS:
+				continue
+			if terrain.get_tier_at(hi) > terrain.get_tier_at(lo) and terrain.get_tier_at(lo + Vector2(d) * 4.0) < terrain.get_tier_at(hi):
+				jump_from = hi
+				jump_dir = Vector2(d)
+				low_side = lo
+				break
+		if jump_dir != Vector2.ZERO:
+			break
+	_check(jump_dir != Vector2.ZERO, "Có vách giữa hai tầng địa hình")
+	open_btn.button_pressed = true
+	await physics_frame
+	var landing: Variant = player.call("find_jump_landing", jump_from, jump_dir)
+	_check(landing != null and terrain.get_tier_at(landing) < terrain.get_tier_at(jump_from), "Đứng mép vách tầng cao nhảy xuống được tầng thấp")
+	_check(player.call("find_jump_landing", low_side, -jump_dir) == null, "Không nhảy lên được tầng cao (phải đi đèo)")
+	_check(player.call("find_jump_landing", Vector2(944, 600), Vector2.RIGHT) == null, "Đất bằng không có vách: chỉ bật tại chỗ")
+	player.global_position = jump_from
+	player.reset_physics_interpolation()
+	player.call("_start_jump", jump_dir)
+	await create_timer(0.8).timeout
+	_check(not bool(player.get("is_jumping")) and player.global_position.distance_to(landing) < 2.0 and player.get_collision_mask_value(1), "Nhảy xong đáp đúng chỗ ở tầng dưới, va chạm bật lại")
+	open_btn.button_pressed = false
+	await physics_frame
+	player.global_position = Vector2(944, 600)
+	player.reset_physics_interpolation()
+
+	# (2026-11-24) Điều khiển: Space nhảy; nhấn nhanh chuột phải là lướt, giữ là chạy.
+	var space_jump := InputMap.action_get_events("jump").any(func(e): return e is InputEventKey and e.physical_keycode == KEY_SPACE)
+	var space_dodge := InputMap.action_get_events("dodge").any(func(e): return e is InputEventKey and e.physical_keycode == KEY_SPACE)
+	_check(space_jump and not space_dodge, "Space là nút nhảy, không còn là lướt")
+	player.set("stamina", 100.0)
+	player.set("dodge_cooldown_timer", 0.0)
+	Input.action_press("sprint")
+	player.call("_physics_process", 1.0 / 60.0)
+	Input.action_release("sprint")
+	player.call("_physics_process", 1.0 / 60.0)
+	_check(bool(player.get("is_dodging")), "Nhấn nhanh chuột phải thì lướt né")
+	player.call("_end_dodge")
+	Input.action_press("sprint")
+	for _i in 15:
+		player.call("_physics_process", 1.0 / 60.0)
+	_check(bool(player.call("_is_sprint_active")) and not bool(player.get("is_dodging")), "Giữ chuột phải thì chạy, không lướt")
+	Input.action_release("sprint")
+	player.call("_physics_process", 1.0 / 60.0)
+	_check(not bool(player.get("is_dodging")), "Nhả chuột phải sau khi giữ thì không lướt")
+
+	# (2026-11-24) Tài nguyên mới: đồng hoa có bụi Mật hoa, núi tuyết có Tinh ngân, Trường sinh thảo.
+	var inv_new := root.get_node("InventoryManager")
+	_check(inv_new.get_item_def(&"mat_hoa") != null and inv_new.get_item_def(&"tinh_ngan") != null and inv_new.get_item_def(&"truong_sinh_thao") != null, "Có vật phẩm Mật hoa, Tinh ngân, Trường sinh thảo")
+	for spec in [["NectarPickups", &"mat_hoa"], ["SilverNodes", &"tinh_ngan"], ["SnowHerbPickups", &"truong_sinh_thao"], ["PineNodes", &"wood"]]:
+		var holder: Node = terrain.get_node_or_null(spec[0])
+		_check(holder != null and holder.get_child_count() > 0 and holder.get_child(0).get("resource_id") == spec[1], "Có %s cho %s" % [spec[0], spec[1]])
+	var blend: TileMapLayer = terrain.get_node("Blend")
+	_check(blend.get_cell_atlas_coords(Vector2i(33, 22)).y == 20, "Cánh đồng hoa ở cuối đường mòn chỗ xuất phát")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_slot_path()))
 	_finish()

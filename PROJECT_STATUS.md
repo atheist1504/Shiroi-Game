@@ -32,7 +32,7 @@ Dữ liệu tạm: chỉ số, nguyên tố, tên kỹ năng, 5 nhân vật gach
 
 ## Điều khiển
 
-WASD di chuyển; chuột trái chém; chuột phải chạy; Space né; E/R kỹ năng; F tương tác; B túi; J nhiệm vụ; G xây; H gacha; P tổ đội; 1/2/3 đổi người; F3 debug; F5/F9 lưu/tải; F11 hoặc Alt+Enter toàn màn hình; Ctrl + lăn chuột zoom; M bản đồ; Esc tạm dừng.
+WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh chuột phải lướt né; Space nhảy (xuống vách tầng thấp); E/R kỹ năng; F tương tác; B túi; J nhiệm vụ; G xây; H gacha; P tổ đội; 1/2/3 đổi người; F3 debug; F5/F9 lưu/tải; F11 hoặc Alt+Enter toàn màn hình; Ctrl + lăn chuột zoom; M bản đồ; Esc tạm dừng.
 
 ## Kiểm thử
 
@@ -60,6 +60,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 2. Xuất bản: đã có `export_presets.cfg`; lần xuất thử 2026-11-10 có một lần tự tắt sau 9 giây, chưa rõ nguyên nhân.
 
 ## Nhật ký gần nhất
+
+- 2026-11-24 (nhánh `level-system`, mảng 6 + điều khiển): sửa gộp 15 lỗi bản đồ theo lựa chọn chủ dự án (chi tiết `docs/BAN_DO.md` mục "Sửa gộp 15 lỗi bản đồ"): gộp mảng nhỏ sau cùng; Tàn Tích nền đá tới tường; bờ đá chỗ núi sát biển; bờ sông theo độ cao; nguồn sông là hồ tuyết tan có kiểm tra; sông (a) xuyên hồ ra vịnh tây, sông đông ra biển; cầu tự đặt định kỳ và bắt buộc; cửa sông tính là biển; tầng đồi/đá/tuyết có vách và đèo; cây ngẫu nhiên, trộn cây nhỏ; đồng hoa + Mật hoa; tài nguyên núi (thông, sắt, vàng, Tinh ngân, Trường sinh thảo); cây dừa. Bỏ sông phía tây cũ (nằm trong biển). Điều khiển: Space nhảy (xuống tầng thấp qua vách), nhấn nhanh chuột phải lướt, giữ chạy. `-- expand`: chỉ còn 2 đảo nhỏ 4 ô không tới được. `test_map_terrain.gd` 74/74 (thêm mục tầng/nhảy, lướt/chạy, vật phẩm mới; tài nguyên núi được nằm sâu trong vùng khóa; dừa được ở trên cát); `test_first_night.gd` sửa chữ hướng dẫn. Toàn bộ 28 file PASS. Ảnh mới trong `docs/screenshots/` (`tan_tich_nen_da`, `bo_da_nui`, `vach_tang_deo`, `nguon_song`, `song_a_qua_ho`, `cau_tu_sinh`, `cua_song`, `dong_hoa`, `song_dong_ra_bien`, `cay_dua`, `tai_nguyen_nui`, `cay_ngau_nhien`, chụp lại `ca_luc_dia*`). Chưa thử tay; chưa commit.
 
 - 2026-11-24 (nhánh `level-system`, mảng 6): địa hình ngoài khung Rừng Nguyệt Ảnh cũ làm lại theo dãy núi (`_continent_fields`): sống núi vẽ sẵn, dải tuyết → đá → đồi → rừng thông → rừng/cỏ theo độ ẩm (gần nước) → cát; 4 sông vẽ sẵn từ chân núi xuống biển/hồ; sông cắt đất chơi được thì tự đặt cầu (hiện 1 cầu mới phía đông Tàn Tích). Vùng chơi phía tây/đông/nam đổi theo (vật nhặt được xếp lại); khung rừng cũ giữ nguyên, bỏ dải đất cao sót ở mép khung. Còn 4 ô đất chơi được không tới được từ Trại (đảo nhỏ). Toàn bộ 28 file PASS. Chụp lại `ca_luc_dia.png`, `ca_luc_dia_may.png`, `song_nui_bac.png`, thêm `cau_song_dong.png`. Chưa thử tay.
 

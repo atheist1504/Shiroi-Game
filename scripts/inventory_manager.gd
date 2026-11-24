@@ -95,6 +95,24 @@ func _init_catalog() -> void:
 		"Vỏ sò nhặt trên bãi cát ven biển, nguyên liệu pha bình mana.",
 		shell_icon, ItemDefinition.Category.MATERIAL, 99
 	)
+	# (2026-11-24) Vật phẩm mới do chủ dự án đặt tên: Mật hoa (bụi hoa ở cánh đồng hoa),
+	# Tinh ngân (quặng hiếm núi tuyết), Trường sinh thảo (thảo dược núi tuyết). Icon cắt từ ảnh
+	# tile bản đồ; chưa có công thức dùng.
+	_catalog[&"mat_hoa"] = ItemDefinition.new(
+		&"mat_hoa", "Mật hoa",
+		"Mật ngọt hái từ bụi hoa ở cánh đồng hoa.",
+		_tile_icon(Rect2(5 * 16, 31 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
+	)
+	_catalog[&"tinh_ngan"] = ItemDefinition.new(
+		&"tinh_ngan", "Tinh ngân",
+		"Quặng hiếm ánh bạc xanh, chỉ gặp trên núi tuyết.",
+		_tile_icon(Rect2(2 * 16, 31 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
+	)
+	_catalog[&"truong_sinh_thao"] = ItemDefinition.new(
+		&"truong_sinh_thao", "Trường sinh thảo",
+		"Thảo dược hiếm mọc giữa tuyết trên núi cao.",
+		_tile_icon(Rect2(4 * 16, 31 * 16, 16, 16)), ItemDefinition.Category.MATERIAL, 99
+	)
 	_catalog[&"mana_potion"] = ItemDefinition.new(
 		&"mana_potion", "Bình mana",
 		"Dịch pha từ vỏ sò và thảo dược, hồi %d Năng lượng khi uống." % MANA_POTION_ENERGY,
@@ -137,6 +155,13 @@ func _init_empty_slots() -> void:
 		})
 
 # Lấy định nghĩa vật phẩm từ catalog
+# Icon cắt từ ảnh tile bản đồ (vật nhặt được vẽ trong tools/gen_world_art.gd).
+func _tile_icon(region: Rect2) -> Texture2D:
+	var icon := AtlasTexture.new()
+	icon.atlas = load("res://assets/tiles/terrain_tiles.png") as Texture2D
+	icon.region = region
+	return icon
+
 func _tinted_icon(source: Texture2D, tint: Color) -> Texture2D:
 	var image: Image = source.get_image() if source else null
 	if not image:

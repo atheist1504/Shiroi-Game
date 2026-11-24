@@ -49,7 +49,8 @@ func _run() -> void:
 	_check(night.stage == night.Stage.MOVE and get_nodes_in_group("first_night_wolves").is_empty(), "Tập di chuyển chưa có sói hay cọc")
 	_check(str(night.get("_title_label").text).contains("Bước 1/7") and (night.get("_ui").get_child(0) as Control).custom_minimum_size.x <= 220.0, "Hướng dẫn ghi số bước, khung gọn")
 	var hint: Label = night.get("_hint_label")
-	_check(hint.text.contains("Space") and hint.text.contains("chuột phải"), "Hướng dẫn lướt và chạy")
+	# (2026-11-24) Lướt chuyển sang nhấn nhanh chuột phải, Space là nhảy.
+	_check(hint.text.contains("Nhấn chuột phải: lướt") and hint.text.contains("Giữ chuột phải: chạy"), "Hướng dẫn lướt và chạy")
 
 	# Tập di chuyển: lướt và chạy thật bằng hàm của nhân vật.
 	player.call("_start_dodge", Vector2.RIGHT)

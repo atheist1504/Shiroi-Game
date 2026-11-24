@@ -36,7 +36,7 @@ extends SceneTree
 
 const T := 16
 const COLS := 16
-const ROWS := 31
+const ROWS := 34
 const TILE_PNG := "res://assets/tiles/terrain_tiles.png"
 const TILESET_PATH := "res://assets/tiles/terrain_tileset.tres"
 const MAP_SCENE := "res://scenes/world_map.tscn"
@@ -72,6 +72,16 @@ const SIGNPOST_TILE := Vector2i(4, 25)
 const SHELL_TILE := Vector2i(5, 25)
 # (2026-11-21) Sỏi rải trên bãi cát (trang trí, không nhặt được).
 const GRAVEL_TILE := Vector2i(6, 25)
+# (2026-11-24) Hàng 31-33: cây dừa 2x3 (cột 0, trang trí trên bãi cát), cụm quặng Tinh ngân
+# 2x2 (cột 2, núi tuyết), bụi Trường sinh thảo 1x1 (cột 4, núi tuyết). Bụi hoa cho Mật hoa
+# dùng hình bụi hoa 2x2 cũ (hàng 24 cột 2).
+const PALM_TILE := Vector2i(0, 31)
+const SILVER_TILE := Vector2i(2, 31)
+const SNOW_HERB_TILE := Vector2i(4, 31)
+# Bụi hoa hái ra Mật hoa 2x2 (cột 5, hàng 31-32).
+const NECTAR_TILE := Vector2i(5, 31)
+# Cánh đồng hoa cuối đường mòn "chỗ xuất phát" (cột mốc (40, 22)), 12x8 ô, đường dừng ở mép đông.
+const FLOWER_FIELD := Rect2i(28, 18, 12, 8)
 # Đường mòn dẫn vào rừng không có địa danh: cuối đường đặt cột mốc.
 const SIGNPOST_ENDS: Array[Vector2i] = [Vector2i(40, 70), Vector2i(85, 80), Vector2i(40, 22)]
 # (2026-11-24) Cầu đã bỏ (ô theo metadata "bridges"): cầu đông nam Trại.
@@ -210,6 +220,10 @@ func _make_tiles() -> void:
 	for kind in BIG_SHADES:
 		_big_tree(_cell(kind, ROW_BIGTREE), BIG_SHADES[kind], 50 + kind)
 	_props()
+	_palm(_cell(PALM_TILE.x, PALM_TILE.y))
+	_ore_cluster(_cell(SILVER_TILE.x, SILVER_TILE.y), [Color(0.36, 0.40, 0.50), Color(0.44, 0.48, 0.58), Color(0.52, 0.56, 0.66)], [Color(0.55, 0.70, 0.88), Color(0.80, 0.90, 1.0), Color(1.0, 1.0, 1.0)], 44)
+	_snow_herb(_cell(SNOW_HERB_TILE.x, SNOW_HERB_TILE.y))
+	_nectar_bush(_cell(NECTAR_TILE.x, NECTAR_TILE.y))
 	_bridge(_cell(0, ROW_BRIDGE), true)
 	_bridge(_cell(1, ROW_BRIDGE), false)
 	# Hình do công cụ AI vẽ (assets/tiles/source/) đè lên cây, vật thể, quặng, cầu.
@@ -750,7 +764,8 @@ func _land_color(e: float, h: float, m: float, water: bool) -> Color:
 # Loại nền theo dải: cát ven biển, rồi theo độ cao từ sống núi ra, dưới cùng là rừng/cỏ theo độ ẩm.
 func _band_type(e: float, h: float, m: float) -> int:
 	if e < 0.385:
-		return G.SAND
+		# (2026-11-24, sửa) Núi sát biển: bờ đá/sỏi thay cho bãi cát (giữ dải rừng thông, đá).
+		return G.STONE if h > BAND_PINE else G.SAND
 	if h > BAND_SNOW:
 		return G.SNOW
 	if h > BAND_ROCK:
@@ -834,18 +849,37 @@ const MOIST_FOREST := 0.5
 # Sông trên lục địa (điểm ảnh continent.png), vẽ sẵn theo quy luật: nguồn ở chân sống núi,
 # đi theo thung lũng giữa các nhánh núi, đổ ra biển hoặc hồ. Sông 0 chảy từ hồ trên núi
 # vào đúng đầu sông trong Rừng Nguyệt Ảnh (x ≈ 1300 px).
-const RIVER_INTO_FOREST := [Vector2(300, 52), Vector2(292, 80), Vector2(312, 96), Vector2(322, 118), Vector2(322, 146)]
+const RIVER_INTO_FOREST := [Vector2(300, 66), Vector2(294, 80), Vector2(312, 96), Vector2(322, 118), Vector2(322, 146)]
+# (2026-11-24, sửa) Mỗi sông bắt đầu ở một hồ tuyết tan nhỏ (SOURCE_LAKE_R điểm ảnh) trong
+# lòng chảo dưới đỉnh núi, chảy thành suối hẹp 1 ô rồi rộng dần (_draw_river). Nguồn phải
+# nằm trong dải đồi trở lên và cách biển ít nhất SOURCE_MIN_COAST, sai thì báo lỗi khi sinh.
 const RIVERS := [
 	RIVER_INTO_FOREST,
-	# Phía tây: giữa dãy bắc và nhánh tây, xuống vịnh tây.
-	[Vector2(88, 70), Vector2(80, 100), Vector2(72, 135), Vector2(74, 170), Vector2(84, 205), Vector2(92, 222)],
-	# Giữa Rừng Nguyệt Ảnh và nhánh đông, xuống biển phía nam (cắt qua đất chơi được: có cầu).
-	[Vector2(470, 78), Vector2(488, 120), Vector2(497, 170), Vector2(500, 220), Vector2(505, 270), Vector2(508, 330)],
-	# Phía đông nhánh đông, xuống hồ đông.
-	[Vector2(566, 82), Vector2(584, 118), Vector2(588, 160), Vector2(576, 195), Vector2(564, 212)],
+	# (2026-11-24) Bỏ sông phía tây cũ (88, 70)..(92, 222): nằm hẳn trong lạch biển phía tây nên
+	# chưa bao giờ hiện thành sông; kiểm tra nguồn mới phát hiện.
+	# Sông (a): từ dãy bắc chảy xéo sang trái, xuyên qua hồ phía trên Rừng Nguyệt Ảnh (cắt
+	# sông chính ở hồ), vòng qua chân nhánh tây ra vịnh tây.
+	[Vector2(408, 70), Vector2(386, 81), Vector2(360, 92), Vector2(330, 95), Vector2(300, 101), Vector2(262, 112), Vector2(222, 124), Vector2(186, 132), Vector2(158, 140), Vector2(136, 156), Vector2(118, 175), Vector2(102, 198), Vector2(94, 214)],
+	# Phía đông nhánh đông, xuống hồ đông rồi ra biển phía đông.
+	[Vector2(562, 76), Vector2(582, 112), Vector2(588, 160), Vector2(576, 195), Vector2(564, 215), Vector2(590, 228), Vector2(612, 232), Vector2(636, 236)],
 ]
+const SOURCE_LAKE_R := 4.5
+const SOURCE_MIN_COAST := 16.0
 
 var _fields: Dictionary = {}
+# Độ cao từng ô do bước -- expand ghi (metadata "heights", 0..250 ứng 0..1; 0 trong khung cũ).
+var _heights := PackedByteArray()
+var _hcells := Vector2i.ZERO
+
+func _hgt(c: Vector2i) -> float:
+	var rel := c - _o
+	if _heights.is_empty() or rel.x < 0 or rel.y < 0 or rel.x >= _hcells.x or rel.y >= _hcells.y:
+		return 0.0
+	return _heights[rel.y * _hcells.x + rel.x] / 250.0
+
+# Rừng thông: nền rừng ở dải độ cao trên BAND_PINE (ngoài khung Rừng Nguyệt Ảnh cũ).
+func _is_pine(c: Vector2i, t: int) -> bool:
+	return t == G.FOREST and _hgt(c) > BAND_PINE
 
 func _ridge_height(p: Vector2) -> float:
 	var best := 0.0
@@ -905,6 +939,17 @@ func _continent_fields() -> Dictionary:
 	for r in RIVERS:
 		rivers.append(PackedVector2Array(r))
 		_draw_river(mask, r)
+	# Nguồn sông: kiểm tra vị trí, đào hồ tuyết tan nhỏ ở nguồn.
+	for ri in RIVERS.size():
+		var src: Vector2 = RIVERS[ri][0]
+		var si := int(src.y) * w + int(src.x)
+		if height[si] <= BAND_HILL or coast[si] < SOURCE_MIN_COAST:
+			printerr("LỖI: nguồn sông %d ở %s không nằm trong dải đồi trở lên hoặc sát biển (độ cao %.2f, cách biển %.0f)." % [ri, src, height[si], coast[si]])
+		for dy in range(-6, 7):
+			for dx in range(-6, 7):
+				var q := Vector2i(src) + Vector2i(dx, dy)
+				if Vector2(dx, dy * 1.3).length() <= SOURCE_LAKE_R and q.x >= 0 and q.y >= 0 and q.x < w and q.y < hgt:
+					water[q.y * w + q.x] = 1
 	# Nước đứng (biển, hồ, cả hồ nhỏ do sông đọng), chưa tính sông.
 	var still_water := water.duplicate()
 	# Độ ẩm: gần nước (biển, hồ, sông) thì ẩm.
@@ -933,6 +978,13 @@ func _carve_lake(elev: PackedFloat32Array, w: int, center: Vector2, radius: Vect
 				elev[y * w + x] = minf(elev[y * w + x], 0.33)
 
 func _draw_river(image: Image, points: Array) -> void:
+	# (2026-11-24, sửa) Bề rộng theo quãng đường đã chảy: đầu nguồn là suối 1 điểm ảnh (1 ô),
+	# rộng dần tới bán kính ~2,6 điểm ảnh ở hạ lưu. Suối nối liền theo cạnh (không chéo góc).
+	var total := 0.0
+	for i in points.size() - 1:
+		total += (points[i] as Vector2).distance_to(points[i + 1])
+	var done := 0.0
+	var prev := Vector2i(-1, -1)
 	for i in points.size() - 1:
 		var a: Vector2 = points[i]
 		var b: Vector2 = points[i + 1]
@@ -940,12 +992,20 @@ func _draw_river(image: Image, points: Array) -> void:
 		for k in steps:
 			var p := a.lerp(b, float(k) / steps)
 			p += Vector2(sin(p.y * 0.2) * 2.0, cos(p.x * 0.2) * 2.0)
-			var width := 1 + int(float(i) / points.size() * 2.5)
-			for dy in range(-width, width + 1):
-				for dx in range(-width, width + 1):
-					var q := Vector2i(p) + Vector2i(dx, dy)
-					if q.x >= 0 and q.y >= 0 and q.x < CONT_SIZE.x and q.y < CONT_SIZE.y and dx * dx + dy * dy <= width * width:
-						image.set_pixelv(q, Color(0.20, 0.50, 0.62))
+			var width := (done + k) / total * 2.6
+			var r := int(ceil(width))
+			var pc := Vector2i(p)
+			var stamps: Array[Vector2i] = [pc]
+			if prev.x >= 0 and prev.x != pc.x and prev.y != pc.y:
+				stamps.append(Vector2i(pc.x, prev.y))
+			prev = pc
+			for s in stamps:
+				for dy in range(-r, r + 1):
+					for dx in range(-r, r + 1):
+						var q := s + Vector2i(dx, dy)
+						if q.x >= 0 and q.y >= 0 and q.x < CONT_SIZE.x and q.y < CONT_SIZE.y and dx * dx + dy * dy <= width * width:
+							image.set_pixelv(q, Color(0.20, 0.50, 0.62))
+		done += steps
 
 # ---------------------------------------------------------------- tô bản đồ
 
@@ -956,6 +1016,8 @@ func _paint() -> void:
 	var obstacles := map_root.get_node("Obstacles") as TileMapLayer
 	var cells: Vector2i = map_root.MAP_CELLS
 	_o = map_root.MAP_ORIGIN
+	_heights = map_root.get_meta("heights", PackedByteArray())
+	_hcells = cells
 	# Đọc loại nền hiện có từ custom data trước khi đổi tileset.
 	var types := {}
 	var solid := {}
@@ -1019,7 +1081,6 @@ func _paint() -> void:
 	_straighten_bridges(types, solid, map_root, avoid_set)
 	_connect_lake_to_sea(types, solid, map_root, avoid_set)
 	_drop_stray_islands(types, solid, map_root, avoid)
-	_merge_small_ground_patches(types, solid, map_root)
 	# Chỉ bo hồ một lần, chạy lại script không ăn mòn thêm.
 	if not map_root.has_meta("water_rounded"):
 		_round_water(solid, cells)
@@ -1028,6 +1089,9 @@ func _paint() -> void:
 	# (2026-11-19) Giáp biển là bãi cát; bờ sông, hồ là cỏ rậm (nền rừng).
 	var sea := _sea_water(solid, cells)
 	_shore_types(types, solid, sea, cells)
+	# (2026-11-24, sửa) Gộp mảng nền nhỏ chạy sau cùng: trước đây chạy trước bước đổi nền ven
+	# nước nên bước đó cắt ra mảng nhỏ mới (~45 mảng dưới 30 ô).
+	_merge_small_ground_patches(types, solid, map_root)
 	map_root.remove_meta("highlands_added")
 	var tileset := _build_tileset()
 	# Chiếm đường dẫn của tileset cũ đang nạp để scene trỏ tới file .tres, không nhúng.
@@ -1055,9 +1119,29 @@ func _paint() -> void:
 	var trail := _trails(cells, trail_block, types)
 	_widen_trail_at_bridges(trail, solid, types, map_root)
 	var patches := _patches(cells, solid, types, trail)
+	# (2026-11-24) Cánh đồng hoa có chủ đích ở cuối đường mòn "chỗ xuất phát": mảng đồng hoa
+	# 12x8 ô mép lượn, không cây; đường mòn dừng ở mép đông (cột mốc (40, 22)).
+	var field := _flower_field(solid, types, trail)
+	for c in field:
+		patches[c] = ROW_MEADOW
+	var keep_clear := {}
+	for c in field:
+		for dx in range(-2, 3):
+			for dy in range(-1, 3):
+				keep_clear[c + Vector2i(dx, dy)] = true
 	var green := [G.GRASS, G.FOREST]
+	var planned := _plan_trees(cells, solid, trail, avoid, types, keep_clear)
 	var trees := {}
+	for c in planned:
+		trees[c] = true
 	var props := {}
+	var pine_trees := {}
+	var irons := {}
+	var golds := {}
+	var silvers := {}
+	var snow_herbs := {}
+	var mountain := {}
+	var palms := {}
 	var pebbles := {}
 	var shells := {}
 	var herbs := {}
@@ -1116,27 +1200,51 @@ func _paint() -> void:
 				deco.set_cell(c, 0, Vector2i(item, ROW_DECO))
 			elif t == G.SAND and _h(x, y, 381) < 0.09:
 				deco.set_cell(c, 0, GRAVEL_TILE)
-			# Tán cây to 3x3 ô che xuống vật quanh gốc: cách mọi vật nhặt được và vật thể 2 ô.
-			var crowded := _near_any(pebbles, c, 2) or _near_any(herbs, c, 2) or _near_any(stumps, c, 2) or _near_any(props, c, 2)
-			var kind_tree := -1 if crowded else _pick_tree(c, t, cells, solid, trail, avoid, trees, types)
-			if kind_tree >= 0:
-				trees[c] = true
+			if field.has(c) and _h(x, y, 391) < 0.55:
+				deco.set_cell(c, 0, Vector2i([D.FLOWER_RED, D.FLOWER_YELLOW, D.FLOWER_PURPLE, D.FLOWER_MOON][int(_h(x, y, 392) * 4)], ROW_DECO))
+			# Cây đã chọn trước (_plan_trees); vật nhặt được, vật thể tránh tán cây 2 ô.
+			if planned.has(c):
 				deco.erase_cell(c)
-				var coords := _tree_coords(kind_tree, x, y)
+				var coords: Vector2i = planned[c][0]
+				var alt: int = planned[c][1]
 				# (2026-11-17) Cây tán trơn sẫm (cột 0) chặt được 3 gỗ; trong Trại hay sát mây thì
-				# dùng cây cột 3 trang trí thay.
-				if coords == Vector2i(BIG.OAK, ROW_BIGTREE):
-					if _pickup_spot_ok(c, solid, trail, avoid, {}):
+				# dùng cây cột 3 trang trí thay. (2026-11-24) Thông ở rừng thông: 1/3 chặt được 3 gỗ.
+				var choppable := coords == Vector2i(BIG.OAK, ROW_BIGTREE) or (coords == Vector2i(TREE.PINE, ROW_TREE) and _h(x, y, 236) < 0.33)
+				if choppable and _pickup_spot_ok(c, solid, trail, avoid, {}, locked):
+					if coords.y == ROW_TREE:
+						pine_trees[c] = true
+					else:
 						wood_trees[c] = true
-						continue
+					continue
+				if coords == Vector2i(BIG.OAK, ROW_BIGTREE):
 					coords = Vector2i(BIG.DARK, ROW_BIGTREE)
-				canopy.set_cell(c, 0, coords)
+				canopy.set_cell(c, 0, coords, alt)
+				continue
+			# (2026-11-24) Tài nguyên núi: đồi (tảng đá, thỉnh thoảng mạch sắt), đá núi (sắt, ít
+			# vàng), tuyết (Tinh ngân, Trường sinh thảo); thưa, đặt sẵn cả trong vùng khóa.
+			var mk := _mountain_resource(c, t)
+			if mk != "" and not _near_any(mountain, c, 4) and _pickup_spot_ok(c, solid, trail, avoid, trees, locked):
+				mountain[c] = true
+				props[c] = true
+				deco.erase_cell(c)
+				match mk:
+					"rock": rocks[c] = true
+					"iron": irons[c] = true
+					"gold": golds[c] = true
+					"silver": silvers[c] = true
+					"snow_herb": snow_herbs[c] = true
+				continue
+			# (2026-11-24) Cây dừa thưa dọc bãi cát (trang trí), không ở mũi đất hẹp.
+			if _pick_palm(c, t, solid, sea, trail, avoid, palms, trees):
+				palms[c] = true
+				deco.erase_cell(c)
+				canopy.set_cell(c, 0, PALM_TILE, int(_h(x, y, 237) * (TREE_OFFSETS.size() + 1)))
 				continue
 			if _pick_pebble(c, t, solid, trail, avoid, pebbles, trees):
 				pebbles[c] = true
 				deco.erase_cell(c)
 				continue
-			if _pick_shell(c, t, sea, trail, avoid, shells, trees):
+			if _pick_shell(c, t, sea, trail, avoid, shells, trees) and not _near_any(palms, c, 2):
 				shells[c] = true
 				deco.erase_cell(c)
 				continue
@@ -1176,6 +1284,20 @@ func _paint() -> void:
 	_write_pickups(map_root, "WoodPickups", stumps, "stump", &"wood")
 	_write_pickups(map_root, "TreeNodes", wood_trees, "tree", &"wood", 3)
 	_write_pickups(map_root, "RockNodes", rocks, "rock", &"stone", 3)
+	# (2026-11-24) Thông chặt được, quặng núi, vật phẩm núi tuyết, bụi hoa Mật hoa.
+	_write_pickups(map_root, "PineNodes", pine_trees, "pine", &"wood", 3)
+	_write_pickups(map_root, "IronNodes", irons, "iron", &"iron_ore", 2)
+	_write_pickups(map_root, "GoldNodes", golds, "gold", &"gold_ore", 1)
+	_write_pickups(map_root, "SilverNodes", silvers, "silver", &"tinh_ngan", 1)
+	_write_pickups(map_root, "SnowHerbPickups", snow_herbs, "snow_herb", &"truong_sinh_thao", 1)
+	var nectar := {}
+	var field_cells: Array = field.keys()
+	field_cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _h(a.x, a.y, 393) < _h(b.x, b.y, 393))
+	for c in field_cells:
+		if nectar.size() < 4 and not _near_any(nectar, c, 3) and _pickup_spot_ok(c, solid, trail, avoid, trees):
+			nectar[c] = true
+			deco.erase_cell(c)
+	_write_pickups(map_root, "NectarPickups", nectar, "nectar", &"mat_hoa", 1)
 
 	_write_locked(map_root, ground, locked)
 
@@ -1190,6 +1312,7 @@ func _paint() -> void:
 	scene.pack(map_root)
 	ResourceSaver.save(scene, MAP_SCENE)
 	print("Đã tô lại bản đồ: %d cây, %d ô đường mòn, %d hòn đá, %d bụi thảo dược, %d gốc cây nhặt được; %d cây chặt được, %d tảng đá đập được." % [trees.size(), trail.size(), pebbles.size(), herbs.size(), stumps.size(), wood_trees.size(), rocks.size()])
+	print("Núi: %d thông chặt được, %d sắt, %d vàng, %d Tinh ngân, %d Trường sinh thảo; %d cây dừa; đồng hoa %d ô, %d bụi Mật hoa." % [pine_trees.size(), irons.size(), golds.size(), silvers.size(), snow_herbs.size(), palms.size(), field.size(), nectar.size()])
 
 # (2026-11-17) Nền đá/gỉ sắt/vàng chỉ còn ở 3 bãi mỏ lớn; các bãi nhỏ lạc chỗ (dưới
 # 100 ô) đổi thành cỏ/rừng theo cùng nhiễu với phần còn lại của rừng.
@@ -1202,6 +1325,9 @@ func _drop_stray_rock_patches(types: Dictionary, solid: Dictionary, locked: Dict
 	for c in types.keys():
 		# Đá núi ở vùng chưa mở giữ nguyên.
 		if seen.has(c) or solid.has(c) or locked.has(c) or not types[c] in rocky:
+			continue
+		# (2026-11-24) Đá núi, bờ đá ngoài khung Rừng Nguyệt Ảnh cũ giữ nguyên.
+		if not Rect2i(Vector2i.ZERO, OLD_FOREST_CELLS).has_point(c):
 			continue
 		var patch: Array[Vector2i] = [c]
 		seen[c] = true
@@ -1453,11 +1579,15 @@ func _merge_small_ground_patches(types: Dictionary, solid: Dictionary, map_root:
 	var on_bridge := {}
 	for b in map_root.get_meta("bridges", []):
 		on_bridge[b[0]] = true
-	var mergeable := [G.GRASS, G.FOREST, G.SAND, G.DIRT, G.MUD]
-	for pass_i in 2:
+	var mergeable := [G.GRASS, G.FOREST, G.SAND, G.DIRT, G.MUD, G.SNOW, G.STONE]
+	var old_frame := Rect2i(Vector2i.ZERO, OLD_FOREST_CELLS)
+	for pass_i in 3:
 		var seen := {}
 		for c in types.keys():
 			if seen.has(c) or solid.has(c) or not types[c] in mergeable:
+				continue
+			# Bãi mỏ (nền đá trong khung Rừng Nguyệt Ảnh cũ) không gộp.
+			if types[c] == G.STONE and old_frame.has_point(c):
 				continue
 			var t: int = types[c]
 			var part: Array[Vector2i] = [c]
@@ -1481,10 +1611,13 @@ func _merge_small_ground_patches(types: Dictionary, solid: Dictionary, map_root:
 			# Đất của Trại và cầu là nền thật, không gộp.
 			if t == G.DIRT and part.any(func(p): return Vector2(p).distance_to(CAMP_CELL) < 24.0 or on_bridge.has(p)):
 				continue
+			if part.any(func(p): return on_bridge.has(p)):
+				continue
 			var best_t := -1
 			var best_n := -1
+			# Gộp vào nền bao quanh nhiều nhất, kể cả nền Tàn Tích, bãi mỏ (ô cỏ lạc giữa Tàn Tích).
 			for k in around:
-				if around[k] > best_n and k in mergeable:
+				if around[k] > best_n and k != G.CLIFF and k != G.WATER and k != G.VOID:
 					best_n = around[k]
 					best_t = k
 			if best_t < 0:
@@ -1533,6 +1666,7 @@ func _bits(mask: int) -> int:
 const SEA_SEED := Vector2i(100, 100)
 const SEA_CORE_R := 3
 const SEA_INLET := 40
+const ESTUARY := 6
 func _sea_water(solid: Dictionary, cells: Vector2i) -> Dictionary:
 	var rect := Rect2i(_o, cells)
 	var core := {}
@@ -1589,7 +1723,29 @@ func _sea_water(solid: Dictionary, cells: Vector2i) -> Dictionary:
 			if _near_any(sea, p, 1):
 				sea.merge(part)
 				break
+	# (2026-11-24, sửa) Cửa sông tính là biển: nước ngọt trong ESTUARY bước (theo dòng nước) từ
+	# biển thành biển, để bờ đổi từ bãi cát có bọt sang bờ cỏ ở đoạn sông hẹp phía trong
+	# thay vì đổi đột ngột ngay chỗ sông chạm biển.
+	var front: Array = sea.keys()
+	for step in ESTUARY:
+		var next: Array = []
+		for c in front:
+			for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				var n: Vector2i = c + d
+				if rest.has(n) and not sea.has(n):
+					sea[n] = true
+					next.append(n)
+		front = next
 	return sea
+
+# Có ô đồi trở lên (độ cao > BAND_HILL) trong bán kính r ô: núi sát biển, bờ là đá/sỏi.
+const ROCKY_COAST_R := 7
+func _near_high(c: Vector2i, r: int) -> bool:
+	for dx in range(-r, r + 1, 2):
+		for dy in range(-r, r + 1, 2):
+			if _hgt(c + Vector2i(dx, dy)) > BAND_HILL:
+				return true
+	return false
 
 # Đất trong 3 ô quanh biển thành cát; đất trong 2 ô quanh sông, hồ thành cỏ rậm (rừng).
 # Không đụng bãi mỏ, Tàn Tích và Trại.
@@ -1610,17 +1766,27 @@ func _shore_types(types: Dictionary, solid: Dictionary, sea: Dictionary, cells: 
 					near_sea = true
 				elif maxi(absi(dx), absi(dy)) <= 2:
 					near_fresh = true
-		if near_sea:
+		# (2026-11-24, sửa) Bờ theo dải độ cao: đất cao giáp biển là bờ đá/sỏi, không phải cát;
+		# bờ sông, hồ trên núi (đồi, đá, tuyết, rừng thông) giữ nền của dải, chỉ đất thấp mới cỏ rậm.
+		var hc := _hgt(c)
+		var rocky_coast: bool = (near_sea or types[c] == G.SAND) and _near_high(c, ROCKY_COAST_R)
+		if rocky_coast:
+			changes[c] = G.STONE
+		elif near_sea:
 			changes[c] = G.SAND
-		elif near_fresh:
+		elif near_fresh and hc <= BAND_PINE:
 			changes[c] = G.FOREST
 	for c in changes:
 		types[c] = changes[c]
 
 # Chỗ đặt vật nhặt được: ngoài Trại (tài nguyên trong Trại không hồi), xa mép mây,
 # không sát cây, vật cản, đường mòn, và chỗ có người/quái/tài nguyên.
-func _pickup_spot_ok(c: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], trees: Dictionary) -> bool:
-	if Vector2(c).distance_to(CAMP_CELL) < PEBBLE_CAMP_CLEAR or _edge_value(c) > 0.8:
+# (2026-11-24) locked: nếu có, cho đặt sẵn sâu trong vùng khóa (lớp Locked chặn tới khi mở vùng),
+# vẫn tránh dải sát mép mây ở cả hai phía.
+func _pickup_spot_ok(c: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], trees: Dictionary, locked: Dictionary = {}) -> bool:
+	var ev := _edge_value(c)
+	var deep_locked := locked.has(c) and ev > LOCKED_PICKUP_EDGE
+	if Vector2(c).distance_to(CAMP_CELL) < PEBBLE_CAMP_CLEAR or (ev > 0.8 and not deep_locked):
 		return false
 	if _near_any(trees, c, 2) or _near_any(solid, c, 1) or _near_any(trail, c, 1):
 		return false
@@ -1628,6 +1794,63 @@ func _pickup_spot_ok(c: Vector2i, solid: Dictionary, trail: Dictionary, avoid: A
 		if absi(p.x - c.x) <= 2 and absi(p.y - c.y) <= 2:
 			return false
 	return true
+
+const LOCKED_PICKUP_EDGE := 1.2
+
+# Loại tài nguyên núi ở ô (chỉ ngoài khung Rừng Nguyệt Ảnh cũ), "" nếu không có.
+func _mountain_resource(c: Vector2i, t: int) -> String:
+	if Rect2i(Vector2i.ZERO, OLD_FOREST_CELLS).has_point(c):
+		return ""
+	var r := _h(c.x, c.y, 621)
+	var hc := _hgt(c)
+	match t:
+		G.DIRT:
+			if hc > BAND_HILL:
+				if r < 0.008: return "rock"
+				if r < 0.011: return "iron"
+		G.STONE:
+			if hc > BAND_ROCK:
+				if r < 0.008: return "iron"
+				if r < 0.0105: return "gold"
+		G.SNOW:
+			if r < 0.025: return "silver"
+			if r < 0.09: return "snow_herb"
+	return ""
+
+# Cây dừa: trên cát giáp biển, thưa (cách nhau ≥ 6 ô), không ở mũi đất hẹp (quanh 7x7 ô phải
+# có đủ đất), tránh đường mòn, cây, chỗ có người/quái/tài nguyên.
+func _pick_palm(c: Vector2i, t: int, solid: Dictionary, sea: Dictionary, trail: Dictionary, avoid: Array[Vector2i], palms: Dictionary, trees: Dictionary) -> bool:
+	if t != G.SAND or _h(c.x, c.y, 631) >= 0.035 or _near_any(palms, c, 6):
+		return false
+	if not _near_any(sea, c, 3) or _near_any(solid, c, 1) or _near_any(trail, c, 2) or _near_any(trees, c, 3):
+		return false
+	# Không mọc ở bờ biển dưới chân núi (phía bắc lạnh).
+	if _near_high(c, 14):
+		return false
+	var land := 0
+	for dx in range(-3, 4):
+		for dy in range(-3, 4):
+			if not solid.has(c + Vector2i(dx, dy)):
+				land += 1
+	if land < 30:
+		return false
+	for p in avoid:
+		if absi(p.x - c.x) <= 2 and absi(p.y - c.y) <= 2:
+			return false
+	return true
+
+# Cánh đồng hoa: hình bầu dục mép lượn trong FLOWER_FIELD, chỉ trên đất (không nước, đường).
+func _flower_field(solid: Dictionary, types: Dictionary, trail: Dictionary) -> Dictionary:
+	var out := {}
+	var center := Vector2(FLOWER_FIELD.get_center())
+	var radius := Vector2(FLOWER_FIELD.size) * 0.5
+	for x in range(FLOWER_FIELD.position.x - 1, FLOWER_FIELD.end.x + 1):
+		for y in range(FLOWER_FIELD.position.y - 1, FLOWER_FIELD.end.y + 1):
+			var c := Vector2i(x, y)
+			var d := ((Vector2(c) + Vector2(0.5, 0.5) - center) / radius).length() + (_h(x, y, 641) - 0.5) * 0.25
+			if d < 1.0 and types.has(c) and not solid.has(c) and not trail.has(c) and types[c] in [G.GRASS, G.FOREST]:
+				out[c] = true
+	return out
 
 # Ghi vật nhặt được (hòn đá, bụi thảo dược) thành điểm tài nguyên (resource_node.tscn)
 # dưới một node của world_map.tscn. node_id theo ô nên save giữ đúng cái đã nhặt.
@@ -1733,6 +1956,7 @@ func _build_tileset() -> TileSet:
 		td.set_custom_data("ground", -1)
 		# Gốc cây nằm ở mép dưới ô được đặt.
 		td.texture_origin = Vector2i(0, 8)
+		_tree_offsets(src, coords, Vector2i(0, 8))
 	for col in 16:
 		_tile(src, Vector2i(col, ROW_TALL), -1, false, full)
 		_tile(src, Vector2i(col, ROW_BARE), -1, false, full)
@@ -1740,6 +1964,9 @@ func _build_tileset() -> TileSet:
 		_tile(src, Vector2i(col, ROW_HIGHLAND), G.CLIFF, true, full)
 	for kind in BIG_SHADES:
 		_big_tile(src, Vector2i(kind, ROW_BIGTREE), Vector2i(3, 3), Vector2i(0, 16))
+		_tree_offsets(src, Vector2i(kind, ROW_BIGTREE), Vector2i(0, 16))
+	_big_tile(src, PALM_TILE, Vector2i(2, 3), Vector2i(0, 16))
+	_tree_offsets(src, PALM_TILE, Vector2i(0, 16))
 	_big_tile(src, Vector2i(P.BOULDER, ROW_PROPS), Vector2i(2, 2), Vector2i(0, 8))
 	_big_tile(src, Vector2i(P.BUSH2, ROW_PROPS), Vector2i(2, 2), Vector2i(0, 8))
 	_big_tile(src, Vector2i(P.LOG, ROW_PROPS), Vector2i(2, 1), Vector2i(0, 0))
@@ -1753,6 +1980,14 @@ func _build_tileset() -> TileSet:
 	_tile(src, SHELL_TILE, -1, false, full)
 	_tile(src, GRAVEL_TILE, -1, false, full)
 	return ts
+
+# Ô thay thế 1..4 của cây: cùng hình, lệch vài điểm ảnh (TREE_OFFSETS) để cây không thẳng hàng.
+func _tree_offsets(src: TileSetAtlasSource, coords: Vector2i, origin: Vector2i) -> void:
+	for off in TREE_OFFSETS:
+		var alt := src.create_alternative_tile(coords)
+		var td := src.get_tile_data(coords, alt)
+		td.set_custom_data("ground", -1)
+		td.texture_origin = origin + off
 
 func _big_tile(src: TileSetAtlasSource, coords: Vector2i, size: Vector2i, origin: Vector2i) -> void:
 	src.create_tile(coords, size)
@@ -1866,6 +2101,53 @@ func _pick_deco(t: int, x: int, y: int) -> int:
 			if r < 0.07: return D.CHIP
 	return -1
 
+# (2026-11-24, sửa) Cây không mọc đều như lưới: chọn chỗ ứng viên theo mật độ (cụm cây
+# theo nhiễu, thưa dần ra mép cụm), xét theo thứ tự ngẫu nhiên, mỗi cây cách cây khác
+# 3-5 ô (giữa cụm 3 ô, mép cụm xa hơn); trộn cây to 3x3 với cây nhỏ 2x2 (hàng 16), lệch
+# vài điểm ảnh (ô thay thế có texture_origin khác). Tán vẫn không che nhau (cách nhau ≥ 3 ô).
+# Trả về {ô: [tọa độ atlas, ô thay thế]}.
+const TREE_OFFSETS: Array[Vector2i] = [Vector2i(3, 1), Vector2i(-3, 2), Vector2i(2, -2), Vector2i(-2, -1)]
+func _plan_trees(cells: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], types: Dictionary, keep_clear: Dictionary) -> Dictionary:
+	var candidates: Array[Vector2i] = []
+	for x in range(_o.x, _o.x + cells.x):
+		for y in range(_o.y, _o.y + cells.y):
+			var c := Vector2i(x, y)
+			if solid.has(c) or trail.has(c) or keep_clear.has(c):
+				continue
+			if _pick_tree(c, types[c], cells, solid, trail, avoid, {}, types) >= 0:
+				candidates.append(c)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261124
+	for i in range(candidates.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp := candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = tmp
+	var planned := {}
+	for c in candidates:
+		var g := _grove_strength(c)
+		var spacing := 3 + int(_h(c.x, c.y, 233) * 3.0 * (1.0 - g))
+		if _near_any(planned, c, spacing - 1):
+			continue
+		var t: int = types[c]
+		var kind := _pick_tree(c, t, cells, solid, trail, avoid, {}, types)
+		var coords := _tree_coords(kind, c.x, c.y)
+		var k := _h(c.x, c.y, 234)
+		if kind == TREE.DEAD:
+			pass
+		elif _is_pine(c, t):
+			coords = Vector2i(TREE.PINE, ROW_TREE)
+		elif k < 0.35:
+			coords = Vector2i(TREE.MOON, ROW_TREE)
+		var alt := int(_h(c.x, c.y, 235) * (TREE_OFFSETS.size() + 1))
+		planned[c] = [coords, alt]
+	return planned
+
+func _grove_strength(c: Vector2i) -> float:
+	if not _grove_noise:
+		_grove(c)
+	return smoothstep(-0.25, 0.45, _grove_noise.get_noise_2d(c.x, c.y))
+
 func _pick_tree(c: Vector2i, t: int, cells: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], trees: Dictionary, types_ref: Dictionary) -> int:
 	var border := _border(c, cells)
 	var chance := 0.0
@@ -1874,11 +2156,11 @@ func _pick_tree(c: Vector2i, t: int, cells: Vector2i, solid: Dictionary, trail: 
 	var near_edge := ev > 0.62 and ev < 1.4
 	match t:
 		G.GRASS: chance = 0.32 if near_edge else 0.012
-		G.FOREST: chance = 0.3 if near_edge else 0.16
+		G.FOREST: chance = 0.3 if near_edge else 0.2
 		G.MUD: chance = 0.03
 		G.RUIN: chance = 0.01
 	if t != G.MUD and t != G.RUIN:
-		chance *= _grove(c)
+		chance *= 0.25 + 2.4 * _grove_strength(c)
 	if _h(c.x, c.y, 231) >= chance:
 		return -1
 	# Chừa đường mòn, vật cản, cây khác, nền đất căn cứ và chỗ có người/quái/tài nguyên.
@@ -2204,6 +2486,67 @@ func _props() -> void:
 		for dx in range(-1, 2):
 			_px(o.x, o.y, p.x + dx, p.y, Color(0.62, 0.42, 0.26))
 		_px(o.x, o.y, p.x, p.y - 1, Color(0.70, 0.50, 0.32))
+
+# (2026-11-24) Cây dừa 32x48 (2x3 ô): thân cong có đốt, tán lá xẻ rủ xuống, vài quả dưới tán.
+func _palm(o: Vector2i) -> void:
+	var w := 32
+	var h := 48
+	_ellipse_shadow(o, w, h, Vector2(15, 45), Vector2(9, 2.5), 0.3)
+	var top := Vector2(19, 15)
+	var base := Vector2(14, 46)
+	for k in 32:
+		var t := k / 31.0
+		var p := base.lerp(top, t) + Vector2(sin(t * PI) * 3.0, 0)
+		for dx in range(-2, 2):
+			var c := Color(0.55, 0.40, 0.25) if dx < 0 else Color(0.42, 0.30, 0.19)
+			if dx == -2:
+				c = Color(0.64, 0.50, 0.33)
+			if int(p.y) % 4 == 0:
+				c = c.darkened(0.25)
+			_put(o, w, h, int(p.x) + dx, int(p.y), c)
+	var leaf_dark := Color(0.14, 0.36, 0.17)
+	var leaf := Color(0.24, 0.52, 0.22)
+	var leaf_light := Color(0.42, 0.68, 0.30)
+	for f in 7:
+		var a := -PI + f * (PI / 6.0) + (_h(f, 0, 401) - 0.5) * 0.3
+		var length := 11.0 + _h(f, 1, 401) * 4.0
+		for s in int(length):
+			var t := s / length
+			var p := top + Vector2(cos(a), sin(a) * 0.6) * s + Vector2(0, t * t * 7.0)
+			_put(o, w, h, int(p.x), int(p.y), leaf if t < 0.7 else leaf_dark)
+			_put(o, w, h, int(p.x), int(p.y) - 1, leaf_light if t < 0.5 else leaf)
+			if s % 2 == 0 and t > 0.2:
+				_put(o, w, h, int(p.x), int(p.y) + 1, leaf_dark)
+				_put(o, w, h, int(p.x), int(p.y) + 2, leaf_dark if t > 0.6 else leaf)
+	for p in [Vector2i(17, 17), Vector2i(20, 18), Vector2i(18, 19)]:
+		_put(o, w, h, p.x, p.y, Color(0.40, 0.27, 0.13))
+		_put(o, w, h, p.x + 1, p.y, Color(0.30, 0.20, 0.10))
+		_put(o, w, h, p.x, p.y - 1, Color(0.55, 0.40, 0.20))
+
+# (2026-11-24) Bụi hoa 32x32 cho Mật hoa: bụi lá xanh sáng, nhiều hoa hồng, vàng, tím.
+func _nectar_bush(o: Vector2i) -> void:
+	_ellipse_shadow(o, 32, 32, Vector2(16, 27), Vector2(12, 3.5), 0.3)
+	_crown(o, 32, 32, Vector2(16, 19), Vector2(12, 8), [Color(0.10, 0.28, 0.12), Color(0.20, 0.44, 0.18), Color(0.30, 0.58, 0.24), Color(0.42, 0.70, 0.30), Color(0.58, 0.82, 0.40)], 12, 9)
+	var petals := [Color(1.0, 0.55, 0.70), Color(1.0, 0.86, 0.30), Color(0.78, 0.55, 0.95), Color(1.0, 0.95, 0.95)]
+	for i in 11:
+		var p := Vector2i(7 + int(_h(i, 0, 411) * 18), 12 + int(_h(i, 1, 411) * 12))
+		var col: Color = petals[i % petals.size()]
+		for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+			_put(o, 32, 32, p.x + d.x, p.y + d.y, col)
+		_put(o, 32, 32, p.x, p.y, Color(1.0, 0.95, 0.55))
+
+# (2026-11-24) Bụi Trường sinh thảo trên tuyết: lá xanh ngả bạc, hoa trắng xanh phát sáng nhẹ.
+func _snow_herb(o: Vector2i) -> void:
+	_ellipse_shadow(o, 16, 16, Vector2(8, 14), Vector2(6, 1.5), 0.25)
+	for k in 6:
+		var a := -PI * 0.92 + k * PI * 0.17
+		for t in 7:
+			var p := Vector2(8, 14) + Vector2(cos(a), sin(a)) * t
+			_put(o, 16, 16, int(p.x), int(p.y), Color(0.30, 0.55, 0.50) if t < 4 else Color(0.55, 0.78, 0.74))
+	for p in [Vector2i(5, 6), Vector2i(10, 5), Vector2i(8, 3)]:
+		for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+			_put(o, 16, 16, p.x + d.x, p.y + d.y, Color(0.82, 0.92, 1.0))
+		_put(o, 16, 16, p.x, p.y, Color(0.55, 0.85, 1.0))
 
 # Một cụm đá 32x32: các khối đá chia mặt theo điểm hạt (mỗi mặt một sắc, khe giữa các mặt
 # tối), viền đậm, sáng phía trên trái; rải tinh thể quặng khối vuông có mặt sáng, mặt tối.
@@ -2625,6 +2968,7 @@ func _expand() -> void:
 	var types := {}
 	var solid := {}
 	var locked := {}
+	var heights := {}
 	var kept := 0
 	for x in range(_o.x, _o.x + cells.x):
 		for y in range(_o.y, _o.y + cells.y):
@@ -2645,6 +2989,10 @@ func _expand() -> void:
 					types[c] = G.FOREST if forest_noise.get_noise_2d(x, y) > 0.05 else G.GRASS
 				if old_border < 8 and not solid.has(c) and old_types[c] in [G.GRASS, G.FOREST]:
 					types[c] = G.FOREST if forest_noise.get_noise_2d(x, y) > 0.05 else G.GRASS
+				# (2026-11-24, sửa) Trong vòng vách Tàn Tích là nền đá cổ tới sát tường (trước có
+				# dải rừng mỏng giữa nền và tường, bị gộp ô thành nhiều mẩu rừng vụn).
+				if not solid.has(c) and ((Vector2(c) * T + Vector2(8, 8) - RUINS_CENTER) / RUINS_RADIUS).length() <= 1.0:
+					types[c] = G.RUIN
 				kept += 1
 				continue
 			# Vòng vách Tàn Tích từng bị hình bầu dục cũ cắt (phần đó là mây): đắp lại vách
@@ -2652,7 +3000,7 @@ func _expand() -> void:
 			var cell_px := Vector2(c) * T + Vector2(8, 8)
 			var ruins_rd := ((cell_px - RUINS_CENTER) / RUINS_RADIUS).length()
 			if old_types.has(c) and ruins_rd <= 1.0:
-				types[c] = G.RUIN if ruins_rd < 0.82 else G.FOREST
+				types[c] = G.RUIN
 				if ruins_rd >= 1.0 - RUINS_WALL / RUINS_RADIUS.y:
 					solid[c] = G.CLIFF
 				continue
@@ -2680,12 +3028,22 @@ func _expand() -> void:
 				if river_mask.get_pixelv(p).a > 0.5:
 					river = true
 			types[c] = _band_type(e, hh, m)
+			heights[c] = hh
 			# (2026-11-15) Lục địa không có vách; cát chỉ ven nước.
 			if river or wet >= 2:
 				solid[c] = G.WATER
 	_bridge_rivers(map_root, types, solid, locked, f["rivers"], region, old_rect)
+	_tier_cliffs(types, solid, heights, map_root, old_rect)
 	_report_reachable(types, solid, locked)
 	_save_play_mask(types, locked, cells)
+	# Độ cao từng ô (0 trong khung Rừng Nguyệt Ảnh cũ) cho bước -- paint (bờ nước theo độ cao,
+	# rừng thông, tài nguyên núi) và cho game (tầng địa hình, nhảy xuống vách).
+	var hbytes := PackedByteArray()
+	hbytes.resize(cells.x * cells.y)
+	for c in heights:
+		var rel: Vector2i = c - _o
+		hbytes[rel.y * cells.x + rel.x] = clampi(int(heights[c] * 250.0), 0, 255)
+	map_root.set_meta("heights", hbytes)
 	ground.clear()
 	obstacles.clear()
 	for c in types:
@@ -2702,11 +3060,18 @@ func _expand() -> void:
 	ResourceSaver.save(scene, MAP_SCENE)
 	print("Đã nối bản đồ ra lục địa: %d ô, giữ %d ô Rừng Nguyệt Ảnh cũ." % [types.size(), kept])
 
-# (2026-11-24) Sông tự sinh cắt qua đất chơi được (ngoài khung Rừng Nguyệt Ảnh cũ, ngoài vùng
-# khóa): mỗi đoạn như vậy một cây cầu rộng 3 ô ở giữa đoạn, vuông góc dòng chảy. Cầu ghi vào
-# metadata "bridges" như cầu cũ (bước -- paint tô, nắn sông thẳng ở chỗ cầu); danh sách
-# "river_bridges" để chạy lại -- expand thì thay chứ không cộng dồn.
+# (2026-11-24, sửa) Cầu trên sông tự sinh (ngoài khung Rừng Nguyệt Ảnh cũ, cả vùng khóa):
+# - bắt buộc ở nơi sông chia cắt đất (đất bên kia sông không đi tới được từ Trại);
+# - sông dài thêm cầu khoảng mỗi BRIDGE_EVERY..+BRIDGE_EVERY_JITTER ô dọc dòng chảy;
+# - không đặt ở cửa sông (BRIDGE_MOUTH_SKIP ô cuối) và nguồn sông, không chỗ nước rộng.
+# Cầu rộng 3 ô, vuông góc dòng chảy, ghi vào metadata "bridges" như cầu cũ (bước -- paint tô,
+# nắn sông thẳng ở chỗ cầu); "river_bridges" để chạy lại -- expand thì thay chứ không cộng dồn.
 const BRIDGE_MAX_SPAN := 6
+const BRIDGE_EVERY := 60
+const BRIDGE_EVERY_JITTER := 20
+const BRIDGE_MOUTH_SKIP := 6
+const BRIDGE_SOURCE_SKIP := 6
+const BRIDGE_WIDE_GAP := 8
 func _bridge_rivers(map_root: Node, types: Dictionary, solid: Dictionary, locked: Dictionary, rivers: Array, region: Vector2i, old_rect: Rect2i) -> void:
 	var old_made: Array = map_root.get_meta("river_bridges", [])
 	var bridges: Array = []
@@ -2716,8 +3081,9 @@ func _bridge_rivers(map_root: Node, types: Dictionary, solid: Dictionary, locked
 		if not old_made.has(b[0]) and old_rect.has_point(b[0]):
 			bridges.append(b)
 	var made: Array = []
-	for ri in range(1, rivers.size()): # sông 0 là sông vẽ tay vào rừng
-		# Lấy mẫu dọc đường sông từng điểm ảnh (đường sông chỉ ghi các điểm gãy).
+	# Đường sông theo ô (lấy mẫu từng điểm ảnh giữa các điểm gãy).
+	var paths: Array = []
+	for ri in rivers.size():
 		var cells_path: Array[Vector2i] = []
 		var pts: PackedVector2Array = rivers[ri]
 		for k in pts.size() - 1:
@@ -2726,59 +3092,264 @@ func _bridge_rivers(map_root: Node, types: Dictionary, solid: Dictionary, locked
 				var c := Vector2i(pts[k].lerp(pts[k + 1], float(s) / steps) / 2.0) - region
 				if cells_path.is_empty() or cells_path[-1] != c:
 					cells_path.append(c)
-		# Các đoạn liên tiếp nằm trên đất chơi được.
-		var runs: Array = []
-		var run: Array[int] = []
-		for i in cells_path.size():
-			var c := cells_path[i]
-			# Sông vẽ có lượn ±1 ô quanh đường giữa: tính ô gần nước.
-			var open: bool = _near_any_water(solid, c) and not locked.has(c) and not old_rect.has_point(c)
-			if open:
-				run.append(i)
-			elif not run.is_empty():
-				runs.append(run)
-				run = []
-		if not run.is_empty():
-			runs.append(run)
-		for r in runs:
-			if r.size() < 6:
+		paths.append(cells_path)
+	# Cửa sông: điểm cuối cùng của đường sông còn sát đất (sau đó là biển/hồ mở).
+	var mouth_of: Array[int] = []
+	for path in paths:
+		var m: int = path.size() - 1
+		while m > 0 and not _near_land(solid, types, path[m], 3):
+			m -= 1
+		mouth_of.append(m)
+	# Chỗ nước rộng dọc đường sông (hồ, biển: quanh 9x9 ô nhiều nước).
+	var wide_of: Array = []
+	for path in paths:
+		var wide := {}
+		for i in path.size():
+			var wet := 0
+			for dx in range(-4, 5):
+				for dy in range(-4, 5):
+					if solid.get(path[i] + Vector2i(dx, dy), -1) == G.WATER:
+						wet += 1
+			if wet > 30:
+				wide[i] = true
+		wide_of.append(wide)
+	# gap: số ô dọc dòng phải cách nước rộng (cầu định kỳ BRIDGE_WIDE_GAP; cầu bắt buộc 0 để đoạn
+	# sông ngắn giữa hồ và biển vẫn bắc được). Cả hai đều cách cửa sông BRIDGE_MOUTH_SKIP ô.
+	var usable := func(ri: int, i: int, gap: int) -> bool:
+		var path: Array[Vector2i] = paths[ri]
+		if i < BRIDGE_SOURCE_SKIP or i >= mouth_of[ri] - BRIDGE_MOUTH_SKIP or old_rect.has_point(path[i]) or not _near_any_water(solid, path[i]):
+			return false
+		# Không bắc ở cửa sông, chỗ sông vào/ra hồ (trong BRIDGE_WIDE_GAP ô dọc dòng tới nước rộng).
+		for k in range(i - gap, i + gap + 1):
+			if wide_of[ri].has(k):
+				return false
+		return true
+	# Cầu định kỳ dọc sông dài.
+	for ri in paths.size():
+		var path: Array[Vector2i] = paths[ri]
+		var next_gap := BRIDGE_EVERY + int(_h(ri, 0, 611) * BRIDGE_EVERY_JITTER)
+		var run := 0
+		for i in path.size():
+			run += 1
+			if run < next_gap or not usable.call(ri, i, BRIDGE_WIDE_GAP):
 				continue
-			var mid: int = r[r.size() / 2]
-			var a := cells_path[maxi(mid - 2, 0)]
-			var b := cells_path[mini(mid + 2, cells_path.size() - 1)]
-			var flow := b - a
-			var ew := absi(flow.y) >= absi(flow.x) # sông chảy dọc thì cầu đi đông-tây
-			var across := Vector2i.RIGHT if ew else Vector2i.DOWN
-			var along := Vector2i.DOWN if ew else Vector2i.RIGHT
-			var center := cells_path[mid]
-			for d in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				if solid.get(center + d, -1) == G.WATER:
-					center += d
+			if _place_bridge(path, i, types, solid, bridges, made):
+				run = 0
+				next_gap = BRIDGE_EVERY + int(_h(ri, i, 611) * BRIDGE_EVERY_JITTER)
+	# Cầu bắt buộc: còn mảng đất (từ 30 ô) bị sông cắt khỏi phần đất nối với Trại thì bắc cầu ở
+	# chỗ sông ngăn giữa hai bên, lặp tới khi hết.
+	# Xét hai lượt: đất chơi được (ngoài vùng khóa: vùng khóa ngăn như tường) rồi cả lục địa.
+	var attempt := 0
+	while attempt < 80:
+		var play_only := attempt < 40
+		attempt += 1
+		var land := {}
+		for c in types:
+			if not solid.has(c) and not (play_only and locked.has(c)):
+				land[c] = true
+		var reach := _flood(Vector2i(CAMP_CELL), land)
+		var placed := false
+		for ri in paths.size():
+			var path: Array[Vector2i] = paths[ri]
+			var found: Array = [] # [điểm, ô bên kia sông]
+			for i in path.size():
+				if not usable.call(ri, i, 0):
+					continue
+				var sides := _river_banks(path, i, solid)
+				if sides.is_empty():
+					continue
+				var a: Vector2i = sides[0]
+				var b: Vector2i = sides[1]
+				if reach.has(a) == reach.has(b) or not land.has(a) or not land.has(b):
+					continue
+				found.append([i, b if reach.has(a) else a])
+			if found.is_empty() or _flood(found[0][1], land).size() < 30:
+				continue
+			# Thử từ giữa đoạn sông ngăn cách ra hai đầu.
+			var mid := found.size() / 2
+			var order: Array[int] = []
+			for k in found.size():
+				order.append(k)
+			order.sort_custom(func(p: int, q: int) -> bool: return absi(p - mid) < absi(q - mid))
+			for k in order:
+				if _place_bridge(path, found[k][0], types, solid, bridges, made):
+					placed = true
 					break
-			var spans: Array = []
-			var too_wide := false
-			for k in range(-1, 2):
-				var row := center + along * k
-				var span: Array[Vector2i] = []
-				for dir in [-1, 1]:
-					var q := row if dir == 1 else row - across
-					while solid.get(q, -1) == G.WATER and span.size() < 12:
-						span.append(q)
-						q += across * dir
-				too_wide = too_wide or span.size() > BRIDGE_MAX_SPAN
-				spans.append(span)
-			# Chỗ sông đổ vào hồ/biển (nước rộng) thì không bắc cầu.
-			if too_wide:
-				continue
-			for span in spans:
-				for q in span:
-					solid.erase(q)
-					types[q] = G.DIRT
-					bridges.append([q, ew])
-					made.append(q)
+			if placed:
+				break
+		if not placed:
+			if not play_only:
+				break
+			attempt = 40
 	map_root.set_meta("bridges", bridges)
 	map_root.set_meta("river_bridges", made)
-	print("Cầu trên sông tự sinh: %d ô." % made.size())
+	var at: Array = []
+	for k in range(0, made.size(), 3):
+		at.append(made[k])
+	print("Cầu trên sông tự sinh: %d ô, ở %s." % [made.size(), at])
+
+# Hai ô đất hai bên sông ở điểm i (đi ngang dòng chảy tới ô đầu tiên không phải nước).
+func _river_banks(path: Array[Vector2i], i: int, solid: Dictionary) -> Array:
+	var flow := path[mini(i + 2, path.size() - 1)] - path[maxi(i - 2, 0)]
+	var across := Vector2i.RIGHT if absi(flow.y) >= absi(flow.x) else Vector2i.DOWN
+	# Đường giữa sông có lượn ±1 ô: lấy ô nước gần nhất.
+	var center := path[i]
+	if solid.get(center, -1) != G.WATER:
+		var found := false
+		for r in range(1, 3):
+			for d in [across * r, -across * r, Vector2i(across.y, across.x) * r, -Vector2i(across.y, across.x) * r]:
+				if not found and solid.get(center + d, -1) == G.WATER:
+					center += d
+					found = true
+		if not found:
+			return []
+	var out: Array = []
+	for dir in [-1, 1]:
+		var q := center
+		var n := 0
+		while solid.get(q, -1) == G.WATER and n < 12:
+			q += across * dir
+			n += 1
+		if solid.has(q) or n >= 12:
+			return []
+		out.append(q)
+	return out
+
+# Bắc một cầu 3 ô ngang sông ở điểm i; trả false nếu nước quá rộng (cửa sông, hồ).
+func _place_bridge(path: Array[Vector2i], i: int, types: Dictionary, solid: Dictionary, bridges: Array, made: Array) -> bool:
+	var a := path[maxi(i - 2, 0)]
+	var b := path[mini(i + 2, path.size() - 1)]
+	var flow := b - a
+	var ew := absi(flow.y) >= absi(flow.x) # sông chảy dọc thì cầu đi đông-tây
+	var across := Vector2i.RIGHT if ew else Vector2i.DOWN
+	var along := Vector2i.DOWN if ew else Vector2i.RIGHT
+	var center := path[i]
+	for d in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if solid.get(center + d, -1) == G.WATER:
+			center += d
+			break
+	if solid.get(center, -1) != G.WATER:
+		return false
+	var spans: Array = []
+	for k in range(-1, 2):
+		var row := center + along * k
+		var span: Array[Vector2i] = []
+		for dir in [-1, 1]:
+			var q := row if dir == 1 else row - across
+			while solid.get(q, -1) == G.WATER and span.size() < 12:
+				span.append(q)
+				q += across * dir
+			# Hai đầu cầu phải là đất.
+			if not types.has(q) or solid.has(q):
+				return false
+		if span.size() > BRIDGE_MAX_SPAN:
+			return false
+		spans.append(span)
+	for span in spans:
+		for q in span:
+			solid.erase(q)
+			types[q] = G.DIRT
+			bridges.append([q, ew])
+			made.append(q)
+	return true
+
+# (2026-11-24) Tầng địa hình theo độ cao: 0 thấp (rừng, cỏ, rừng thông), 1 đồi, 2 đá núi, 3 tuyết.
+func _tier(h: float) -> int:
+	if h > BAND_SNOW:
+		return 3
+	if h > BAND_ROCK:
+		return 2
+	if h > BAND_HILL:
+		return 1
+	return 0
+
+# (2026-11-24) Vách giữa các tầng (chủ dự án chốt "vách chặn có đèo"): ô tầng cao giáp ô đất
+# tầng thấp hơn thành vách (CLIFF). Đèo là chỗ hở trên vách theo nhiễu tần số thấp (đoạn hở
+# vài ô, cách nhau khoảng vài chục ô); sau đó mảng đất nào còn bị vách nhốt (không tới được
+# từ Trại, kể cả qua vùng khóa) thì mở thêm đèo 3 ô ở chỗ giáp. Khung Rừng Nguyệt Ảnh cũ phẳng,
+# không có vách; không đặt vách sát cầu.
+const PASS_NOISE_CUT := 0.42
+func _tier_cliffs(types: Dictionary, solid: Dictionary, heights: Dictionary, map_root: Node, old_rect: Rect2i) -> void:
+	var pass_noise := FastNoiseLite.new()
+	pass_noise.seed = 9311
+	pass_noise.frequency = 0.045
+	var near_bridge := {}
+	for b in map_root.get_meta("bridges", []):
+		for dx in range(-4, 5):
+			for dy in range(-4, 5):
+				near_bridge[(b[0] as Vector2i) + Vector2i(dx, dy)] = true
+	var tier_of := func(c: Vector2i) -> int:
+		return _tier(heights.get(c, 0.0))
+	var cliffs := {}
+	for c in heights:
+		if solid.has(c) or old_rect.has_point(c) or near_bridge.has(c):
+			continue
+		var t: int = tier_of.call(c)
+		if t == 0:
+			continue
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = c + d
+			if types.has(n) and not solid.has(n) and tier_of.call(n) < t:
+				cliffs[c] = true
+				break
+	var opened := 0
+	for c in cliffs.keys():
+		if pass_noise.get_noise_2d(c.x, c.y) > PASS_NOISE_CUT:
+			cliffs.erase(c)
+			opened += 1
+	for c in cliffs:
+		solid[c] = G.CLIFF
+	# Mở đèo cho mảng đất bị vách nhốt.
+	var extra := 0
+	for attempt in 300:
+		var land := {}
+		for c in types:
+			if not solid.has(c):
+				land[c] = true
+		var reach := _flood(Vector2i(CAMP_CELL), land)
+		var fixed := false
+		var seen := {}
+		for c in land:
+			if reach.has(c) or seen.has(c):
+				continue
+			var part := _flood(c, land)
+			seen.merge(part)
+			if part.size() < 30:
+				continue
+			# Vách (dày 1-3 ô) ngăn giữa mảng này và phần đã tới được: mở đèo rộng 3 ô.
+			var door: Array[Vector2i] = []
+			for p in part:
+				for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					var wall: Array[Vector2i] = []
+					var q: Vector2i = p + d
+					while solid.get(q, -1) == G.CLIFF and wall.size() < 3:
+						wall.append(q)
+						q += d
+					if not wall.is_empty() and reach.has(q):
+						door = wall
+						break
+				if not door.is_empty():
+					break
+			if door.is_empty():
+				continue
+			for w in door:
+				for k in range(-1, 2):
+					for dd in [Vector2i(k, 0), Vector2i(0, k)]:
+						if solid.get(w + dd, -1) == G.CLIFF:
+							solid.erase(w + dd)
+			extra += 1
+			fixed = true
+		if not fixed:
+			break
+	print("Vách tầng: %d ô, đèo tự nhiên %d ô, mở thêm %d đèo cho chỗ bị nhốt." % [cliffs.size(), opened, extra])
+
+func _near_land(solid: Dictionary, types: Dictionary, c: Vector2i, r: int) -> bool:
+	for dx in range(-r, r + 1):
+		for dy in range(-r, r + 1):
+			var n := c + Vector2i(dx, dy)
+			if types.has(n) and not solid.has(n):
+				return true
+	return false
 
 func _near_any_water(solid: Dictionary, c: Vector2i) -> bool:
 	for dx in range(-1, 2):
@@ -2797,6 +3368,17 @@ func _report_reachable(types: Dictionary, solid: Dictionary, locked: Dictionary)
 	var reach := _flood(start, open) if open.has(start) else {}
 	var lost := open.size() - reach.size()
 	print("Đất chơi được: %d ô, không tới được từ Trại: %d ô." % [open.size(), lost])
+	# Liệt kê các mảng bị cô lập (để sửa cầu/đèo).
+	var seen := {}
+	for c in open:
+		if reach.has(c) or seen.has(c):
+			continue
+		var part := _flood(c, open)
+		seen.merge(part)
+		var box := Rect2i(c, Vector2i.ONE)
+		for p in part:
+			box = box.expand(p)
+		print("  mảng cô lập %d ô, khung %s" % [part.size(), box])
 
 # Ảnh mặt nạ vùng chơi: mỗi ô một điểm ảnh, khoảng cách có dấu tới mép (xem world_terrain.gd).
 func _save_play_mask(types: Dictionary, locked: Dictionary, cells: Vector2i) -> void:

@@ -18,6 +18,16 @@ signal player_died
 @export var dodge_cooldown: float = 0.7
 @export var dodge_stamina_cost: float = 25.0
 
+# (2026-11-24) Chuột phải: nhấn nhanh (nhả trước SPRINT_HOLD_DELAY) là lướt né, giữ là chạy.
+const SPRINT_HOLD_DELAY: float = 0.18
+
+# (2026-11-24) Nhảy (Space): đứng ở mép vách, quay mặt ra vách thì nhảy xuống tầng thấp hơn
+# (lên tầng cao phải đi đèo); chỗ khác chỉ bật lên tại chỗ.
+@export_group("Nhảy")
+@export var jump_duration: float = 0.32
+@export var jump_height: float = 10.0
+const JUMP_PROBE_CELLS: float = 3.5
+
 # Cơ chế Thể lực (Stamina)
 @export_group("Thể lực")
 @export var max_stamina: float = 100.0
@@ -42,6 +52,12 @@ var dodge_timer: float = 0.0
 var dodge_cooldown_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.DOWN
 var last_move_direction: Vector2 = Vector2.DOWN
+
+var is_jumping: bool = false
+var _sprint_hold: float = 0.0
+var _rmb_tap: bool = false
+var _jump_tween: Tween = null
+var _jump_over_cliff: bool = false
 
 var attack_cooldown_timer: float = 0.0
 var is_dead: bool = false
@@ -135,13 +151,20 @@ func _physics_process(delta: float) -> void:
 	if not _is_ui_modal_open() and _is_attack_triggered() and attack_cooldown_timer <= 0.0 and not is_dodging:
 		_perform_attack()
 
-	# Kiểm tra kích hoạt né tránh (Phím Space)
-	if not _is_ui_modal_open() and _is_dodge_triggered():
+	# Chuột phải: nhấn nhanh là lướt né, giữ là chạy (2026-11-24; trước đây Space là lướt).
+	_update_right_mouse(delta)
+	if not _is_ui_modal_open() and _is_dodge_triggered() and not is_jumping:
 		_start_dodge(input_direction)
+	# Space: nhảy (xuống tầng thấp ở mép vách, hoặc bật tại chỗ).
+	if not _is_ui_modal_open() and Input.is_action_just_pressed("jump") and not is_dodging:
+		_start_jump(input_direction)
 
 	var stamina_consumed := false
 
-	if is_dodging:
+	if is_jumping and _jump_over_cliff:
+		# Đang bay qua vách: vị trí do tween điều khiển, không va chạm.
+		velocity = Vector2.ZERO
+	elif is_dodging:
 		# Đang thực hiện hành động né: di chuyển nhanh và miễn sát thương
 		dodge_timer -= delta
 		velocity = dodge_direction * dodge_speed
@@ -358,9 +381,95 @@ func _end_dodge() -> void:
 	elif sprite_2d and not is_dead:
 		sprite_2d.modulate.a = 1.0
 
-# Kiểm tra người chơi có bấm nút né không
+# Kiểm tra người chơi có bấm nút né không: nhấn nhanh chuột phải (hoặc hành động "dodge").
 func _is_dodge_triggered() -> bool:
+	if _rmb_tap:
+		_rmb_tap = false
+		return true
 	return Input.is_action_just_pressed("dodge")
+
+# Đếm thời gian giữ chuột phải; nhả trước SPRINT_HOLD_DELAY thì tính là một lần nhấn (lướt).
+func _update_right_mouse(delta: float) -> void:
+	var held := not _is_ui_modal_open() and (Input.is_action_pressed("sprint") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	if held:
+		_sprint_hold += delta
+		return
+	if _sprint_hold > 0.0 and _sprint_hold < SPRINT_HOLD_DELAY:
+		_rmb_tap = true
+	_sprint_hold = 0.0
+
+# ---------------------------------------------------------------- nhảy (2026-11-24)
+
+func _get_terrain() -> Node:
+	var scene := get_tree().current_scene
+	return scene.get_node_or_null("Environment/Terrain") if scene else null
+
+# Bắt đầu nhảy. Quay mặt ra vách (theo hướng đang đi, hoặc hướng cuối) mà bên kia là tầng thấp
+# hơn thì bay qua vách xuống đó; không thì bật lên tại chỗ.
+func _start_jump(input_direction: Vector2) -> void:
+	if is_jumping or is_dead:
+		return
+	var dir := input_direction if input_direction != Vector2.ZERO else last_move_direction
+	var landing: Variant = find_jump_landing(global_position, dir)
+	is_jumping = true
+	_jump_over_cliff = landing != null
+	if _jump_tween and _jump_tween.is_valid():
+		_jump_tween.kill()
+	_jump_tween = create_tween()
+	_jump_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var duration := jump_duration * (1.4 if _jump_over_cliff else 1.0)
+	if _jump_over_cliff:
+		set_collision_mask_value(1, false)
+		_jump_tween.tween_property(self, "global_position", landing, duration)
+	else:
+		_jump_tween.tween_interval(duration)
+	if sprite_2d:
+		var arc := create_tween()
+		arc.tween_property(sprite_2d, "offset:y", -jump_height * (1.5 if _jump_over_cliff else 1.0), duration * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		arc.tween_property(sprite_2d, "offset:y", 0.0, duration * 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_jump_tween.tween_callback(_end_jump)
+
+func _end_jump() -> void:
+	is_jumping = false
+	if _jump_over_cliff:
+		set_collision_mask_value(1, true)
+		reset_physics_interpolation()
+	_jump_over_cliff = false
+	if sprite_2d:
+		sprite_2d.offset.y = 0.0
+
+# Chỗ đáp khi nhảy từ from theo hướng dir (làm tròn về 4 hướng): phải gặp vách (CLIFF) ngay
+# trước mặt, bên kia vách là đất đi được, tầng thấp hơn chỗ đang đứng. Không có thì trả null.
+func find_jump_landing(from: Vector2, dir: Vector2) -> Variant:
+	var terrain := _get_terrain()
+	if terrain == null or not terrain.has_method("get_tier_at") or dir == Vector2.ZERO:
+		return null
+	var step := Vector2(signf(dir.x), 0.0) if absf(dir.x) >= absf(dir.y) else Vector2(0.0, signf(dir.y))
+	var tile := float(terrain.TILE_SIZE)
+	var start_tier: int = terrain.get_tier_at(from)
+	var crossed := false
+	var d := 4.0
+	while d <= JUMP_PROBE_CELLS * tile:
+		var p := from + step * d
+		var g: int = terrain.get_terrain_at(p)
+		if g == terrain.Ground.CLIFF:
+			crossed = true
+		elif crossed:
+			# Qua hết vách: đáp vào giữa ô kế tiếp để thân không chạm vách.
+			var cell := Vector2i((p / tile).floor())
+			var landing := (Vector2(cell) + Vector2(0.5, 0.5)) * tile + step * tile * 0.25
+			var landing_ground: int = terrain.get_terrain_at(landing)
+			if landing_ground in terrain.SOLID_GROUNDS or landing_ground < 0:
+				return null
+			if terrain.is_locked_at(landing) and not terrain.world_open:
+				return null
+			if terrain.get_tier_at(landing) >= start_tier:
+				return null
+			return landing
+		elif d > tile * 1.25:
+			return null # trước mặt không có vách
+		d += 4.0
+	return null
 
 # Kiểm tra người chơi có bấm tấn công không (Chuột trái)
 func _is_attack_triggered() -> bool:
@@ -391,7 +500,8 @@ func _get_input_direction() -> Vector2:
 func _is_sprint_active() -> bool:
 	if _is_ui_modal_open():
 		return false
-	return Input.is_action_pressed("sprint") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	# (2026-11-24) Chỉ tính là chạy khi đã giữ quá SPRINT_HOLD_DELAY (nhấn nhanh là lướt).
+	return _sprint_hold >= SPRINT_HOLD_DELAY
 
 # Kiểm tra xem có bảng giao diện toàn màn hình nào đang mở không (chặn thao tác chiến đấu xuyên UI)
 func _is_ui_modal_open() -> bool:
@@ -428,7 +538,10 @@ func _setup_fallback_input_actions() -> void:
 	_ensure_action_with_key("move_up", [KEY_W, KEY_UP])
 	_ensure_action_with_key("move_down", [KEY_S, KEY_DOWN])
 	_ensure_action_with_mouse_button("sprint", MOUSE_BUTTON_RIGHT)
-	_ensure_action_with_key("dodge", [KEY_SPACE])
+	# (2026-11-24) Space là nhảy; lướt né chuyển sang nhấn nhanh chuột phải ("dodge" không gán phím).
+	_ensure_action_with_key("jump", [KEY_SPACE])
+	if not InputMap.has_action("dodge"):
+		InputMap.add_action("dodge")
 	_ensure_action_with_mouse_button("attack", MOUSE_BUTTON_LEFT)
 	_ensure_action_with_key("skill_e", [KEY_E])
 	_ensure_action_with_key("skill_r", [KEY_R])

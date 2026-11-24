@@ -7,7 +7,7 @@ extends Area2D
 @export var yield_amount: int = 3
 @export var respawn_seconds: float = 0.0 # 0 = dùng mặc định theo loại tài nguyên
 
-const DEFAULT_RESPAWN_SECONDS: Dictionary = {&"wood": 60.0, &"stone": 90.0, &"herb": 45.0, &"iron_ore": 120.0, &"gold_ore": 180.0, &"seashell": 90.0}
+const DEFAULT_RESPAWN_SECONDS: Dictionary = {&"wood": 60.0, &"stone": 90.0, &"herb": 45.0, &"iron_ore": 120.0, &"gold_ore": 180.0, &"seashell": 90.0, &"mat_hoa": 60.0, &"tinh_ngan": 240.0, &"truong_sinh_thao": 180.0}
 const FALLBACK_RESPAWN_SECONDS: float = 60.0
 
 @onready var prompt_label: Label = $PromptLabel
@@ -53,7 +53,7 @@ func _ready() -> void:
 	if prompt_label:
 		prompt_label.visible = false
 		prompt_label.text = _get_prompt_text()
-		if node_type == "tree":
+		if node_type in ["tree", "pine"]:
 			prompt_label.position.y -= 16.0 # cây cao, đẩy chữ lên trên tán
 
 	# Kiểm tra xem tài nguyên này đã từng thu thập trước đó chưa (từ WorldState)
@@ -260,6 +260,12 @@ const ART_ROCK := Rect2(160, 24 * 16, 32, 32) # cụm đá mỏ 2x2 ô
 const ART_IRON := Rect2(192, 24 * 16, 32, 32) # cụm quặng sắt 2x2 ô
 const ART_GOLD := Rect2(224, 24 * 16, 32, 32) # cụm quặng vàng 2x2 ô
 const ART_HERB: Texture2D = preload("res://assets/art_ai/herb_bush.png") # bụi thảo dược quả xanh
+# (2026-11-24) Thông chặt được (cây nhỏ 2x2 hàng 16 cột 2), bụi hoa cho Mật hoa (hàng 31 cột 5),
+# cụm Tinh ngân (hàng 31 cột 2), bụi Trường sinh thảo (hàng 31 cột 4).
+const ART_PINE := Rect2(32, 16 * 16, 32, 32)
+const ART_NECTAR := Rect2(80, 31 * 16, 32, 32)
+const ART_SILVER := Rect2(32, 31 * 16, 32, 32)
+const ART_SNOW_HERB := Rect2(64, 31 * 16, 16, 16)
 
 func _draw() -> void:
 	match node_type:
@@ -277,5 +283,13 @@ func _draw() -> void:
 			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_IRON)
 		"gold":
 			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_GOLD)
+		"pine":
+			draw_texture_rect_region(ART, Rect2(-16, -26, 32, 32), ART_PINE)
+		"nectar":
+			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_NECTAR)
+		"silver":
+			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_SILVER)
+		"snow_herb":
+			draw_texture_rect_region(ART, Rect2(-8, -10, 16, 16), ART_SNOW_HERB)
 		"herb":
 			draw_texture(ART_HERB, Vector2(-ART_HERB.get_width() * 0.5, 8 - ART_HERB.get_height()))
