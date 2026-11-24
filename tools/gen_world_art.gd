@@ -68,7 +68,9 @@ const SHELL_TILE := Vector2i(5, 25)
 # (2026-11-21) Sỏi rải trên bãi cát (trang trí, không nhặt được).
 const GRAVEL_TILE := Vector2i(6, 25)
 # Đường mòn dẫn vào rừng không có địa danh: cuối đường đặt cột mốc.
-const SIGNPOST_ENDS: Array[Vector2i] = [Vector2i(40, 70), Vector2i(85, 80)]
+const SIGNPOST_ENDS: Array[Vector2i] = [Vector2i(40, 70), Vector2i(85, 80), Vector2i(40, 22)]
+# Nền mà đường mòn nối liền sang (không chừa viền cỏ ở chỗ giáp).
+const TRAIL_JOIN_GROUNDS := [G.DIRT, G.STONE, G.RUST, G.GOLD, G.RUIN]
 enum BIG { OAK = 0, DARK = 3, AUTUMN = 6, BLOSSOM = 9, MOON = 12 }
 enum P { BOULDER = 0, BUSH2 = 2, STUMP = 4, LOG = 5, FERN = 7, MOSSROCK = 8, SHROOMS = 9, ORE_STONE = 10, ORE_IRON = 12, ORE_GOLD = 14 }
 const BIG_SHADES := {
@@ -862,6 +864,9 @@ func _paint() -> void:
 	tileset.take_over_path(TILESET_PATH)
 	ResourceSaver.save(tileset, TILESET_PATH)
 
+	var bridge_cells := {}
+	for b in map_root.get_meta("bridges", []):
+		bridge_cells[b[0]] = true
 	var blend := _ensure_layer(map_root, "Blend", ground.get_index() + 1, 0)
 	var deco := _ensure_layer(map_root, "Decoration", -1, 0)
 	var canopy := _ensure_layer(map_root, "Canopy", -1, 3)
@@ -912,7 +917,11 @@ func _paint() -> void:
 					deco.set_cell(c, 0, Vector2i(D.LILY, ROW_DECO))
 				continue
 			if trail.has(c):
-				blend.set_cell(c, 0, Vector2i(_mask(c, func(n): return trail.has(n)), ROW_TRAIL))
+				# (2026-11-24) Đường mòn nối liền sang nền đất (bãi Trại), bãi mỏ, Tàn Tích và cầu,
+				# không chừa viền cỏ ở chỗ giáp (trước đây trông như đường bị hở).
+				var joins := func(n: Vector2i) -> bool:
+					return trail.has(n) or bridge_cells.has(n) or (types.get(n, -1) in TRAIL_JOIN_GROUNDS and not solid.has(n))
+				blend.set_cell(c, 0, Vector2i(_mask(c, joins), ROW_TRAIL))
 				continue
 			if patches.has(c):
 				var prow: int = patches[c]
@@ -1605,8 +1614,11 @@ func _trails(cells: Vector2i, solid: Dictionary, types: Dictionary) -> Dictionar
 		[hub, Vector2i(100, 33)],   # Mỏ Sắt
 		[Vector2i(100, 33), Vector2i(137, 31)],  # Mỏ Vàng
 		[Vector2i(95, 12), Vector2i(135, 10)],   # Mỏ Đá
-		[Vector2i(100, 33), Vector2i(133, 43)],  # Cổng Tàn Tích
+		# (2026-11-24) Tới tận nền Tàn Tích qua khe cổng (trước dừng giữa rừng ở (133, 43)).
+		[Vector2i(100, 33), Vector2i(133, 51)],  # Cổng Tàn Tích
 		[hub, Vector2i(40, 22)],    # chỗ người chơi xuất phát
+		# (2026-11-24) Cầu phía đông nam Trại (ô 73..75, 51..54) trước không có đường qua.
+		[hub, Vector2i(74, 56), Vector2i(84, 56)],
 	]
 	var trail := {}
 	for route in routes:
@@ -1620,6 +1632,17 @@ func _trails(cells: Vector2i, solid: Dictionary, types: Dictionary) -> Dictionar
 					var q: Vector2i = p + d
 					if types.has(q) and not solid.has(q) and types[q] in [G.GRASS, G.FOREST]:
 						trail[q] = true
+	# (2026-11-24) Đường cắt ngang góc bãi mỏ để lại mẩu lẻ 1-2 ô (trông như đường nối chéo,
+	# hở góc): bỏ các mẩu đó.
+	var seen := {}
+	for c in trail.keys():
+		if seen.has(c):
+			continue
+		var part := _flood(c, trail)
+		seen.merge(part)
+		if part.size() <= 2:
+			for p in part:
+				trail.erase(p)
 	return trail
 
 func _pick_deco(t: int, x: int, y: int) -> int:

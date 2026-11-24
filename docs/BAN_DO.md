@@ -121,3 +121,8 @@ Chủ dự án yêu cầu (ảnh có cây trên cát, vệt bờ cỏ sẫm gi�
 - Bờ biển vì vậy dài hơn: đất trong 3 ô quanh biển thành cát như cũ (`_shore_types`). Lá súng chỉ ở nước ngọt.
 - **Bãi cát không có cây**: `_pick_tree` bỏ cây nếu tán 3x3 chạm ô cát. Trên cát rải **sỏi** (ô `GRAVEL_TILE` hàng 25 cột 6, 9%), hòn sỏi nhỏ (3%) và đá nhỏ (1,5%), đều chỉ để trang trí. Vỏ sò: 68.
 - Ảnh: `docs/screenshots/bien_bai_cat.png`, `cat_soi.png`.
+
+## Đường mòn nối liền (2026-11-24)
+
+Chủ dự án báo đường bị hở ở chỗ vào Trại và đầu cầu. Nguyên nhân: ô đường mòn chỉ coi ô đường mòn bên cạnh là nối, nên chỗ giáp nền đất (bãi Trại) hay cầu vẫn chừa viền cỏ 2 px. Bước `-- paint` giờ coi ô cầu và ô nền đất (không vật cản) bên cạnh cũng là nối. Ảnh: `docs/screenshots/duong_noi_trai.png`, `duong_noi_cau.png`. Một số cầu vẫn chưa có đường mòn đi qua (việc cũ chưa làm).
+- (sau, cùng ngày) Kiểm hết đường mòn và 4 cầu: đường giờ nối liền cả sang bãi mỏ đá/sắt/vàng và nền Tàn Tích (`TRAIL_JOIN_GROUNDS`); bỏ mẩu đường lẻ 1–2 ô sót lại khi đường cắt góc bãi mỏ (trước trông như nối chéo, hở góc); tuyến Cổng Tàn Tích đi tới nền Tàn Tích (133, 51) qua khe cổng thay vì dừng giữa rừng; thêm tuyến Trại → cầu đông nam (73..75, 51..54) → đường phía đông, nên cả 4 cầu đều có đường qua; thêm cột mốc ở đầu đường chỗ xuất phát (40, 22). Chỉ còn 3 đầu cụt, đều có cột mốc. Ảnh: `cau_dong_nam.png`, `duong_tan_tich.png`, `duong_mo_vang.png`.
