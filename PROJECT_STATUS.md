@@ -2,7 +2,7 @@
 
 Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScript. Scene chính `main.tscn`, script trong `scripts/`. Đồ án 10 tuần (2026-11-09 là tuần 5); đề tài nhấn mạnh gacha, khám phá, căn cứ sinh tồn.
 
-- Kế hoạch: `docs/KE_HOACH.md` (8 lớp, 12 mảng). **Lớp 1 xong** (thử tay ổn, `week5-foundation` đã merge vào `main` 2026-11-17); **đang ở lớp 3** (vòng tiến trình): cấp độ và vũ khí đã làm, còn cửa hàng → nâng cấp công trình.
+- Kế hoạch: `docs/KE_HOACH.md` (8 lớp, 12 mảng). **Lớp 1 xong**; `level-system` (cấp độ, vũ khí, bảng Nhân vật) merge vào `main` 2026-12-01 (thử tay ổn, `week5-foundation` đã merge vào `main` 2026-11-17); **đang ở lớp 3** (vòng tiến trình): cấp độ và vũ khí đã làm, còn cửa hàng → nâng cấp công trình.
 - Lịch sử kiểm thử và mô tả chi tiết cũ: `docs/NHAT_KY_KIEM_THU.md`. Chỉ đọc khi cần tra.
 - Thiết kế từng mảng: xem tài liệu của mảng trong `docs/`.
 
@@ -65,7 +65,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
-- 2026-12-01: commit `88239ae` trên nhánh `level-system` gồm toàn bộ phần đang dở (8 hướng, Tổ đội, túi đồ, bản đồ), vũ khí, nhặt hết bằng F, bảng Nhân vật. Chưa push, chưa merge vào `main`.
+- 2026-12-01: commit `88239ae` trên nhánh `level-system` gồm toàn bộ phần đang dở (8 hướng, Tổ đội, túi đồ, bản đồ), vũ khí, nhặt hết bằng F, bảng Nhân vật. Đã merge vào `main` (merge commit, nội dung giống hệt `level-system`); chưa push.
 
 - 2026-12-01 (nhánh `level-system`, mảng 2 + giao diện): **bảng Nhân vật** (`character_ui.gd`) theo bố cục chủ dự án gửi: phím C / nút "Nhân vật" ở bảng Hệ thống / bấm thẻ ở Tổ đội; 3 tab Nhân vật (chỉ số + Nâng cấp), Vũ khí (đổi/tháo), Cung mệnh (5 nút tròn ảnh đầu, kích hoạt bằng bản trùng, dùng bậc Tinh Hồn có sẵn). **Bình kinh nghiệm** (+50 KN) thưởng ở 10 nhiệm vụ (`rewards.items`). Chi tiết `docs/NHAN_VAT.md`. Test mới `test_character_ui.gd` 22/22; `test_system_menu.gd` thêm ô Nhân vật 32/32. Chạy toàn bộ 32 file: 31 PASS, `test_week8_world.gd` trượt mục đo tốc độ lưới đường (180,9 ms, lúc đó đang chạy song song Godot chụp màn hình); chạy riêng 3 lần: 124,8 ms trượt, 118,1 ms trượt, lần 3 PASS 62/62. Mục này vốn lúc qua lúc không, phần mới không đụng lưới đường. Chụp `docs/screenshots/nhan_vat_chi_so.png`, `nhan_vat_vu_khi.png`, `nhan_vat_cung_menh.png`, `nhan_vat_tieu_mong.png`. Chưa thử tay, chưa commit.
 
