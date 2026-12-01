@@ -65,6 +65,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-01: commit `88239ae` trên nhánh `level-system` gồm toàn bộ phần đang dở (8 hướng, Tổ đội, túi đồ, bản đồ), vũ khí, nhặt hết bằng F, bảng Nhân vật. Chưa push, chưa merge vào `main`.
+
 - 2026-12-01 (nhánh `level-system`, mảng 2 + giao diện): **bảng Nhân vật** (`character_ui.gd`) theo bố cục chủ dự án gửi: phím C / nút "Nhân vật" ở bảng Hệ thống / bấm thẻ ở Tổ đội; 3 tab Nhân vật (chỉ số + Nâng cấp), Vũ khí (đổi/tháo), Cung mệnh (5 nút tròn ảnh đầu, kích hoạt bằng bản trùng, dùng bậc Tinh Hồn có sẵn). **Bình kinh nghiệm** (+50 KN) thưởng ở 10 nhiệm vụ (`rewards.items`). Chi tiết `docs/NHAN_VAT.md`. Test mới `test_character_ui.gd` 22/22; `test_system_menu.gd` thêm ô Nhân vật 32/32. Chạy toàn bộ 32 file: 31 PASS, `test_week8_world.gd` trượt mục đo tốc độ lưới đường (180,9 ms, lúc đó đang chạy song song Godot chụp màn hình); chạy riêng 3 lần: 124,8 ms trượt, 118,1 ms trượt, lần 3 PASS 62/62. Mục này vốn lúc qua lúc không, phần mới không đụng lưới đường. Chụp `docs/screenshots/nhan_vat_chi_so.png`, `nhan_vat_vu_khi.png`, `nhan_vat_cung_menh.png`, `nhan_vat_tieu_mong.png`. Chưa thử tay, chưa commit.
 
 - 2026-12-01 (nhánh `level-system`, mảng 7): theo yêu cầu chủ dự án, nhấn F ở đồ rơi thì nhặt hết đồ rơi trong bán kính 96 quanh người chơi (`pickup_item.gd`, `pickup_all_nearby`); thông báo gộp theo loại, túi đầy thì nhặt phần vừa và báo một lần. Test mới `test_pickup_all.gd` 5/5. Chạy toàn bộ 31 file: tất cả PASS (gồm cả bản sửa `crafting_manager.gd` ở mục vũ khí). Chưa thử tay, chưa commit.
