@@ -1,10 +1,19 @@
 # Tài nguyên và kinh tế
 
-Mảng 7. **Chưa triển khai.** Đã chốt hướng: mỗi nhân vật một ô vũ khí chế tạo, vàng dùng cho cửa hàng và nâng cấp công trình. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
+Mảng 7. **Vũ khí đã triển khai (2026-12-01)**; cửa hàng và nâng cấp công trình chưa làm. Vàng dùng cho cửa hàng và nâng cấp công trình. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
 
 ## Vũ khí
 
-Chủ dự án chốt (2026-11-19) có 4 loại: **kiếm, búa, cung, phép** (gậy hoặc sách, chung một kiểu đánh). Mỗi nhân vật dùng một loại cố định và chỉ trang bị được vũ khí đúng loại đó. **Chưa chốt** nhân vật nào dùng loại nào; nhân vật chính hiện dùng kiếm.
+Chủ dự án chốt (2026-11-19) có 4 loại: **kiếm, búa, cung, phép** (gậy hoặc sách, chung một kiểu đánh). Mỗi nhân vật dùng một loại cố định và chỉ trang bị được vũ khí đúng loại đó. Chốt 2026-12-01 chia theo nghề: nhân vật chính và Lính canh kiếm; Thợ rèn và Thợ mỏ búa; Tiều phu cung; Tiểu Mộng (Dược sư) gậy phép (khóa `weapon_type` trong `gacha_manager.gd`).
+
+**Đã làm (2026-12-01):**
+- Vật phẩm `weapon_<loại>_<bậc>` (loại `sword`/`hammer`/`bow`/`magic`), nhóm Trang bị, mỗi ô 1 cái; tên "Kiếm Thô", "Búa Tốt", "Gậy phép Tinh Luyện"... Icon tạm vẽ bằng code (16×16, màu theo bậc).
+- Vàng khối (`gold_bar`): bàn chế tạo, 3 quặng vàng → 1.
+- 12 công thức vũ khí ở bàn chế tạo, nguyên liệu như bảng dưới.
+- Ô vũ khí từng nhân vật nằm ở `PartyManager` (`equip_weapon`, `unequip_weapon`), lưu trong save tổ đội khóa `weapons`; save cũ không có thì tay không. Sát thương cộng thêm cộng vào `attack_damage`, nên E/R cũng mạnh lên.
+- Đổi vũ khí: bảng Tổ đội (P), nút vũ khí trên mỗi thẻ mở danh sách vũ khí đúng loại trong túi, có "Tháo vũ khí". Vũ khí cũ trả về túi.
+- Kiểu đánh trong `player.gd` (`WEAPON_STYLES`); cung và phép dùng `weapon_projectile.gd`, đạn dừng khi gặp vật cản ở lớp va chạm 1 (chưa thử xem nước có chặn đạn không). Cả 4 loại đều nạp Năng lượng khi trúng như kiếm.
+- **Chưa làm:** giảm 20% quặng khi có Thợ rèn làm ở căn cứ; hình vũ khí trên tay; phép chưa gây hiệu ứng nguyên tố (chỉ mang màu).
 
 Không vẽ hoạt ảnh đánh riêng. Kiểu đánh khác nhau nằm ở chỉ số và hiệu ứng vẽ bằng code; sprite nhân vật chỉ nhích như cú chém hiện có. Phần đánh thuộc mảng 3 (`player.gd`, `slash_effect.gd`).
 
@@ -24,7 +33,7 @@ Ba bậc cho mỗi loại, sát thương cộng thêm +3 / +7 / +12:
 | Cung | 8 gỗ, 2 quặng sắt | 10 ván gỗ, 5 quặng sắt | 15 ván gỗ, 8 quặng sắt, 2 tinh thể Phong |
 | Phép | 6 gỗ, 3 thảo dược | 8 ván gỗ, 6 thảo dược, 1 tinh thể Phong | 12 ván gỗ, 3 tinh thể Phong, 2 vàng khối* |
 
-\* "vàng khối" là chỗ dùng quặng vàng, chưa có vật phẩm này; chốt khi làm.
+\* Vàng khối luyện từ 3 quặng vàng (chốt 2026-12-01).
 
 Chế tạo ở trạm hiện có, đổi vũ khí trong bảng tổ đội (phím P). Có Thợ rèn đang làm ở căn cứ thì giảm 20% quặng. Nếu chỉ thấy đổi vũ khí qua hiệu ứng là chưa đủ, có thể vẽ thêm 1 hình vũ khí gắn trên tay cho code xoay theo hướng đánh (mảng 9).
 

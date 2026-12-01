@@ -92,25 +92,18 @@ func set_world_open(open: bool) -> void:
 static func is_cell_in_map(cell: Vector2i) -> bool:
 	return Rect2i(MAP_ORIGIN, MAP_CELLS).has_point(cell)
 
-# (2026-11-24) Tầng địa hình theo độ cao (metadata "heights" do tools/gen_world_art.gd -- expand
-# ghi, 0..250 ứng 0..1): 0 đất thấp, 1 đồi, 2 đá núi, 3 tuyết. Ngưỡng khớp BAND_HILL, BAND_ROCK,
-# BAND_SNOW trong tools/gen_world_art.gd. Giữa các tầng là vách (CLIFF), có đèo; nhảy (Space) chỉ
-# xuống được tầng thấp hơn.
-const TIER_BANDS: Array[float] = [0.63, 0.74, 0.86]
-var _heights := PackedByteArray()
+# (2026-11-24) Tầng địa hình từng ô (metadata "tiers" do tools/gen_world_art.gd -- expand ghi):
+# 0 đất thấp, 1 đồi, 2 đá núi, 3 tuyết. Giữa các tầng là sườn vách (CLIFF, dày 2 ô), có đèo;
+# nhảy (Space) chỉ xuống được tầng thấp hơn.
+var _tiers := PackedByteArray()
 
 func get_tier_at(world_position: Vector2) -> int:
-	if _heights.is_empty():
-		_heights = get_meta("heights", PackedByteArray())
+	if _tiers.is_empty():
+		_tiers = get_meta("tiers", PackedByteArray())
 	var rel := Vector2i((world_position / float(TILE_SIZE)).floor()) - MAP_ORIGIN
-	if _heights.is_empty() or rel.x < 0 or rel.y < 0 or rel.x >= MAP_CELLS.x or rel.y >= MAP_CELLS.y:
+	if _tiers.is_empty() or rel.x < 0 or rel.y < 0 or rel.x >= MAP_CELLS.x or rel.y >= MAP_CELLS.y:
 		return 0
-	var h := _heights[rel.y * MAP_CELLS.x + rel.x] / 250.0
-	var tier := 0
-	for band in TIER_BANDS:
-		if h > band:
-			tier += 1
-	return tier
+	return _tiers[rel.y * MAP_CELLS.x + rel.x]
 
 # Loại địa hình thật tại một điểm, bỏ qua lớp khóa (vật cản đè nền). Ngoài bản đồ trả -1.
 func get_terrain_at(world_position: Vector2) -> int:

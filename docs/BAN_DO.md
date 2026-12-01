@@ -171,4 +171,7 @@ Chủ dự án báo 15 lỗi và chốt: ngưỡng gộp 30 ô; trong vòng tư�
 - **Cây dừa** (hàng 31 cột 0, 2x3, lớp Canopy): thưa trên cát giáp biển, cách nhau ≥ 6 ô, không ở mũi đất hẹp, không dưới chân núi. Ảnh `cay_dua.png`.
 - **Nhảy** (Space, `player.gd`): đứng mép vách quay ra vách thì nhảy qua xuống tầng thấp hơn (`find_jump_landing`, `world_terrain.gd` `get_tier_at`); lên tầng cao phải đi đèo; chỗ khác chỉ bật tại chỗ. Lướt né chuyển sang nhấn nhanh chuột phải, giữ chuột phải là chạy.
 - Ảnh tile cao thêm 3 hàng (`ROWS` 34): hàng 31 cột 0 dừa, cột 2 Tinh ngân, cột 4 Trường sinh thảo, cột 5 bụi hoa.
-- Chưa làm: viền chuyển tiếp giữa các nền đồi/đá/tuyết ở chỗ đèo (vẫn giáp cứng); mặt vách chỉ vẽ rõ ở cạnh nam.
+- Chưa làm: viền chuyển tiếp giữa các nền đồi/đá/tuyết ở chỗ đèo (vẫn giáp cứng).
+- (sau, cùng ngày, chủ dự án thử tay báo) **Cầu nhỏ hơn người**: cầu tự đặt dài tối thiểu 5 ô (`BRIDGE_MIN_LEN`), suối hẹp thì cầu gác lên bờ hai bên và khúc sông ở chỗ cầu rộng ra bằng cầu. Ảnh `cau_dai.png`.
+- **Vách trông như thanh đá lơ lửng**: vách tầng thành sườn đá dày 2 ô (`CLIFF_THICK`), vẽ bằng ô riêng hàng 34 (ô ngoài) và 35 (ô trong) theo hướng xuống thấp: tầng thấp ở phía nam thì mặt đá dựng chia khối tảng (cao ~1,5 ô, chân đổ bóng); phía bắc/đông/tây là viền đá lởm chởm thưa dần, phần còn lại trong suốt để nền tầng trên (đất đồi, đá, tuyết) lộ ra. Độ cao được làm mượt trước khi chia tầng nên ranh tầng uốn theo đường đồng mức. Tầng từng ô ghi riêng ở metadata `tiers` (tránh lệch tầng do làm tròn độ cao). Ảnh `vach_suon_da.png`, `vach_tang_deo.png`.
+- **Nhảy qua suối hẹp 1 ô** (Space, quay mặt ra suối); nước rộng 2 ô trở lên không qua được; qua suối không lên tầng cao hơn. Suối 1 ô chủ yếu ở gần nguồn (vùng khóa); sông trong vùng chơi phần lớn rộng hơn.

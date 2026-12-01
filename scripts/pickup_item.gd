@@ -53,21 +53,47 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not player_inside or is_being_picked:
 		return
 
-	# Nhấn F để nhặt chiến lợi phẩm
+	# Nhấn F để nhặt chiến lợi phẩm: một lần nhặt hết đồ rơi quanh người chơi.
 	if event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F):
-		_try_pickup()
+		pickup_all_nearby()
 		get_viewport().set_input_as_handled()
 
-func _try_pickup() -> void:
+# (2026-12-01) Nhặt mọi vật rơi trong bán kính GATHER_RADIUS quanh người chơi (gồm cả vật này).
+# Thông báo gộp theo loại; túi đầy thì nhặt phần vừa, báo một lần.
+const GATHER_RADIUS: float = 96.0
+
+func pickup_all_nearby() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var center: Vector2 = player.global_position if player else global_position
+	var totals: Dictionary = {}
+	var full := false
+	for node in get_tree().get_nodes_in_group("pickup_items"):
+		var pickup := node as PickupItem
+		if not pickup or pickup.is_being_picked:
+			continue
+		if pickup != self and pickup.global_position.distance_to(center) > GATHER_RADIUS:
+			continue
+		if pickup._try_pickup(false):
+			totals[pickup.item_id] = int(totals.get(pickup.item_id, 0)) + pickup.amount
+		else:
+			full = true
+	var notif_mgr = get_node_or_null("/root/NotificationManager")
+	if notif_mgr:
+		for collected_id in totals:
+			notif_mgr.show_item_pickup(collected_id, totals[collected_id])
+		if full:
+			notif_mgr.show_warning("Túi đồ đã đầy!")
+
+func _try_pickup(notify: bool = true) -> bool:
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
 	if not inv_mgr:
-		return
+		return false
 
 	if not inv_mgr.can_add_item(item_id, amount):
 		var notif_mgr = get_node_or_null("/root/NotificationManager")
-		if notif_mgr:
+		if notif_mgr and notify:
 			notif_mgr.show_warning("Túi đồ đã đầy!")
-		return
+		return false
 
 	# Nhặt thành công
 	is_being_picked = true
@@ -83,7 +109,7 @@ func _try_pickup() -> void:
 		event_bus.item_collected.emit(item_id, amount)
 
 	var notif_mgr = get_node_or_null("/root/NotificationManager")
-	if notif_mgr:
+	if notif_mgr and notify:
 		notif_mgr.show_item_pickup(item_id, amount)
 
 	# Hiệu ứng bay lên và tan biến khi nhặt
@@ -92,6 +118,7 @@ func _try_pickup() -> void:
 	tween.tween_property(self, "position:y", position.y - 12.0, 0.2)
 	tween.tween_property(self, "modulate:a", 0.0, 0.2)
 	tween.tween_callback(queue_free)
+	return true
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") and not is_being_picked:

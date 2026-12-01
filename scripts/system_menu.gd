@@ -12,6 +12,7 @@ const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.p
 const ITEMS := [
 	["Túi đồ", KEY_B, &"bag"], ["Nhiệm vụ", KEY_J, &"quest"], ["Xây dựng", KEY_G, &"build"],
 	["Triệu hồi", KEY_H, &"summon"], ["Tổ đội", KEY_P, &"party"], ["Bản đồ", KEY_M, &"map"],
+	["Nhân vật", KEY_C, &"character"],
 ]
 const COLUMNS := 4
 

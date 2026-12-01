@@ -64,9 +64,10 @@ func _run() -> void:
 		["Triệu hồi", func() -> bool: return scene.get_node("GachaUI").visible],
 		["Tổ đội", func() -> bool: return bool(party_ui.call("is_open"))],
 		["Bản đồ", func() -> bool: return bool(minimap.call("is_world_map_open"))],
+		["Nhân vật", func() -> bool: return bool(scene.get_node("CharacterUI").call("is_open"))],
 	]
 	var items: Node = menu.find_child("Items", true, false)
-	_check(items != null and items.get_child_count() == cases.size(), "Bảng có 6 chức năng")
+	_check(items != null and items.get_child_count() == cases.size(), "Bảng có 7 chức năng")
 	for i in cases.size():
 		var is_open: Callable = cases[i][1]
 		var item := items.get_child(i) as Button

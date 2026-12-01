@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://bnf1st8syydh3" path="res://scripts/npc_manager.gd" id="14_npc_manager"]
 [ext_resource type="Script" uid="uid://2cg6lgr8sch5" path="res://scripts/gacha_ui.gd" id="15_gacha_ui"]
 [ext_resource type="Script" uid="uid://bpoxsscqh7pjx" path="res://scripts/party_ui.gd" id="16_party_ui"]
+[ext_resource type="Script" path="res://scripts/character_ui.gd" id="17_character_ui"]
 [ext_resource type="Script" uid="uid://ddlrt0wy3eiag" path="res://scripts/map_zone.gd" id="17_map_zone"]
 [ext_resource type="Script" uid="uid://bnamq1hm8di5g" path="res://scripts/worker_manager.gd" id="18_worker_manager"]
 [ext_resource type="Script" uid="uid://c06urtxpoyud7" path="res://scripts/base_raid_manager.gd" id="19_base_raid"]
@@ -315,6 +316,9 @@ script = ExtResource("15_gacha_ui")
 
 [node name="PartyUI" type="Node" parent="." unique_id=104281554]
 script = ExtResource("16_party_ui")
+
+[node name="CharacterUI" type="Node" parent="."]
+script = ExtResource("17_character_ui")
 
 [node name="ResourceNodes" type="Node2D" parent="." unique_id=88645186]
 
@@ -620,7 +624,7 @@ offset_top = 120.0
 offset_right = 626.0
 offset_bottom = 140.0
 theme_override_font_sizes/font_size = 8
-text = "WASD: Di chuyển | Chuột phải: Tăng tốc | Space: Né | Chuột trái: Chém | E/R: Kỹ năng | F: Tương tác | B: Balo/Túi đồ | J: Nhiệm vụ | Esc: Tạm dừng | F5/F9: Lưu/Tải"
+text = "WASD: Di chuyển | Chuột phải: Tăng tốc | Space: Né | Chuột trái: Chém | E/R: Kỹ năng | F: Tương tác | B: Túi đồ | J: Nhiệm vụ | Esc: Tạm dừng | F5/F9: Lưu/Tải"
 
 [node name="SkillFeedbackLabel" type="Label" parent="UI" unique_id=1289509794]
 anchors_preset = 5

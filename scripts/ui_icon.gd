@@ -46,6 +46,20 @@ func _draw() -> void:
 			draw_line(_p(3.5, 3.5), _p(12.5, 12.5), color, _w(1.6), true)
 			draw_line(_p(12.5, 3.5), _p(3.5, 12.5), color, _w(1.6), true)
 			return
+		# (2026-12-01) Ba tab bảng Nhân vật, vẽ bằng code.
+		&"character":
+			draw_circle(_p(8, 5), _w(2.6), color)
+			draw_colored_polygon(PackedVector2Array([_p(3, 14.5), _p(4.2, 10), _p(8, 8.6), _p(11.8, 10), _p(13, 14.5)]), color)
+			return
+		&"weapon":
+			draw_line(_p(3.5, 12.5), _p(12.8, 3.2), color, _w(1.5), true)
+			draw_line(_p(3, 9.5), _p(6.5, 13), color, _w(1.4), true)
+			draw_line(_p(2.2, 13.8), _p(4.2, 11.8), color, _w(1.8), true)
+			return
+		&"constellation":
+			draw_colored_polygon(PackedVector2Array([_p(8, 1.5), _p(9.3, 6.7), _p(14.5, 8), _p(9.3, 9.3), _p(8, 14.5), _p(6.7, 9.3), _p(1.5, 8), _p(6.7, 6.7)]), color)
+			draw_circle(_p(8, 8), _w(1.2), Color(0.55, 0.9, 1.0))
+			return
 	var texture: Texture2D = TEXTURES.get(kind)
 	if not texture:
 		return

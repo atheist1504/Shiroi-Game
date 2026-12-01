@@ -11,6 +11,7 @@ signal level_up(character_id: StringName, level: int)
 const SCHEMA_VERSION: int = 1
 const MAX_PARTY_SIZE: int = 3
 const PROTAGONIST_ID: StringName = &"protagonist"
+const INVENTORY_SCRIPT := preload("res://scripts/inventory_manager.gd")
 const BASE_ATTACK: float = 20.0
 const SWITCH_COOLDOWN: float = 1.5
 const COMBO_WINDOW: float = 4.0
@@ -34,7 +35,7 @@ const FLAG_PLAYER_NAME: StringName = &"player_name"
 const PLAYER_NAME_MAX_LENGTH: int = 16
 
 const PROTAGONIST_PROFILE: Dictionary = {
-	"id": PROTAGONIST_ID, "name": "Nhân vật chính", "job_name": "", "element": &"wind",
+	"id": PROTAGONIST_ID, "name": "Nhân vật chính", "job_name": "", "element": &"wind", "weapon_type": &"sword",
 	"max_health": 100.0, "attack_damage": 20.0, "color": Color(1.0, 1.0, 1.0)
 }
 
@@ -65,6 +66,7 @@ var _combat_window: float = 0.0
 var _wiped: bool = false
 var _player: Node = null
 var _levels: Dictionary = {} # character_id -> {"level": int, "xp": int}; thiếu thì cấp 1
+var _weapons: Dictionary = {} # character_id -> mã vũ khí đang cầm; thiếu thì tay không
 
 func _ready() -> void:
 	_gacha().roster_changed.connect(_on_roster_changed)
@@ -107,20 +109,83 @@ func get_active_id() -> StringName:
 	return _party[_active_index]
 
 func get_profile(character_id: StringName) -> Dictionary:
+	var profile: Dictionary
 	if character_id == PROTAGONIST_ID:
-		var protagonist := PROTAGONIST_PROFILE.duplicate()
-		protagonist["name"] = get_player_name()
-		protagonist["max_health"] = float(PROTAGONIST_PROFILE["max_health"]) * level_multiplier(character_id)
-		protagonist["attack_damage"] = float(PROTAGONIST_PROFILE["attack_damage"]) * level_multiplier(character_id)
-		return protagonist
-	var character: Dictionary = _gacha().get_character(character_id)
-	if character.is_empty():
-		return {}
-	var profile := character.duplicate()
-	var multiplier: float = _gacha().get_combat_multiplier(character_id) * level_multiplier(character_id)
-	profile["max_health"] = float(character["max_health"]) * multiplier
-	profile["attack_damage"] = float(character["attack_damage"]) * multiplier
+		profile = PROTAGONIST_PROFILE.duplicate()
+		profile["name"] = get_player_name()
+		profile["max_health"] = float(PROTAGONIST_PROFILE["max_health"]) * level_multiplier(character_id)
+		profile["attack_damage"] = float(PROTAGONIST_PROFILE["attack_damage"]) * level_multiplier(character_id)
+	else:
+		var character: Dictionary = _gacha().get_character(character_id)
+		if character.is_empty():
+			return {}
+		profile = character.duplicate()
+		var multiplier: float = _gacha().get_combat_multiplier(character_id) * level_multiplier(character_id)
+		profile["max_health"] = float(character["max_health"]) * multiplier
+		profile["attack_damage"] = float(character["attack_damage"]) * multiplier
+	# Vũ khí cộng thẳng vào sát thương (cả đánh thường lẫn kỹ năng E/R).
+	profile["weapon_type"] = StringName(profile.get("weapon_type", &"sword"))
+	var weapon_id := get_weapon(character_id)
+	profile["weapon_id"] = weapon_id
+	if weapon_id != &"":
+		profile["attack_damage"] = float(profile["attack_damage"]) + float(INVENTORY_SCRIPT.get_weapon_info(weapon_id)["bonus"])
 	return profile
+
+# --- Vũ khí (docs/KINH_TE.md) ---
+
+func get_weapon(character_id: StringName) -> StringName:
+	return StringName(_weapons.get(character_id, &""))
+
+# Vũ khí đúng loại của nhân vật đang nằm trong túi đồ, bậc thấp trước.
+func get_equippable_weapons(character_id: StringName) -> Array[StringName]:
+	var result: Array[StringName] = []
+	var profile := get_profile(character_id)
+	if profile.is_empty():
+		return result
+	for tier in range(1, 4):
+		var weapon_id: StringName = INVENTORY_SCRIPT.weapon_item_id(profile["weapon_type"], tier)
+		if _inventory().get_item_count(weapon_id) > 0:
+			result.append(weapon_id)
+	return result
+
+# Lấy vũ khí trong túi đồ trao cho nhân vật; vũ khí cũ trả về túi. Trả về lý do lỗi, rỗng là thành công.
+func equip_weapon(character_id: StringName, weapon_id: StringName) -> String:
+	var inventory := _inventory()
+	var profile := get_profile(character_id)
+	var info: Dictionary = INVENTORY_SCRIPT.get_weapon_info(weapon_id)
+	if profile.is_empty() or info.is_empty():
+		return "Không phải vũ khí."
+	if info["type"] != profile["weapon_type"]:
+		return "%s chỉ dùng được %s." % [profile["name"], str(INVENTORY_SCRIPT.WEAPON_TYPE_NAMES[profile["weapon_type"]]).to_lower()]
+	if get_weapon(character_id) == weapon_id:
+		return ""
+	if not inventory.remove_item(weapon_id, 1):
+		return "Không có vũ khí này trong túi đồ."
+	var old_weapon := get_weapon(character_id)
+	# Vũ khí mới vừa rời túi nên luôn còn chỗ cho vũ khí cũ; vẫn hoàn lại nếu lỡ không cất được.
+	if old_weapon != &"" and inventory.add_item(old_weapon, 1) > 0:
+		inventory.add_item(weapon_id, 1)
+		return "Túi đồ đầy, không cất được vũ khí cũ."
+	_set_weapon(character_id, weapon_id)
+	return ""
+
+func unequip_weapon(character_id: StringName) -> String:
+	var old_weapon := get_weapon(character_id)
+	if old_weapon == &"":
+		return ""
+	if _inventory().add_item(old_weapon, 1) > 0:
+		return "Túi đồ đầy, không tháo được vũ khí."
+	_set_weapon(character_id, &"")
+	return ""
+
+func _set_weapon(character_id: StringName, weapon_id: StringName) -> void:
+	_sync_active_from_player()
+	if weapon_id == &"":
+		_weapons.erase(character_id)
+	else:
+		_weapons[character_id] = weapon_id
+	_apply_active_to_player()
+	party_changed.emit()
 
 # --- Cấp độ ---
 
@@ -144,6 +209,18 @@ func grant_xp(amount: int) -> void:
 	var active_id := get_active_id()
 	for character_id in _party.duplicate():
 		_add_xp(character_id, amount if character_id == active_id else int(amount * BENCH_XP_SHARE))
+
+# (2026-12-01) Dùng một bình kinh nghiệm cho một nhân vật (bảng Nhân vật). Trả về lý do lỗi, rỗng là thành công.
+func use_exp_potion(character_id: StringName) -> String:
+	if get_profile(character_id).is_empty():
+		return "Không có nhân vật này."
+	if get_level(character_id) >= MAX_LEVEL:
+		return "Đã đạt cấp tối đa."
+	if not _inventory().remove_item(&"exp_potion", 1):
+		return "Không có Bình kinh nghiệm (nhận khi hoàn thành nhiệm vụ)."
+	_add_xp(character_id, INVENTORY_SCRIPT.EXP_POTION_XP)
+	party_changed.emit()
+	return ""
 
 func _add_xp(character_id: StringName, amount: int) -> void:
 	var level := get_level(character_id)
@@ -301,7 +378,10 @@ func to_dict() -> Dictionary:
 	var levels: Dictionary = {}
 	for character_id in _levels:
 		levels[str(character_id)] = _levels[character_id].duplicate()
-	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels}
+	var weapons: Dictionary = {}
+	for character_id in _weapons:
+		weapons[str(character_id)] = str(_weapons[character_id])
+	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels, "weapons": weapons}
 
 static func is_valid_snapshot(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("schema_version", 0)) > SCHEMA_VERSION:
@@ -331,6 +411,12 @@ static func is_valid_snapshot(data: Variant) -> bool:
 	for entry in levels.values():
 		if not entry is Dictionary or int(entry.get("level", 1)) < 1 or int(entry.get("xp", 0)) < 0:
 			return false
+	var weapons: Variant = data.get("weapons", {})
+	if not weapons is Dictionary:
+		return false
+	for weapon_id in weapons.values():
+		if not weapon_id is String or INVENTORY_SCRIPT.get_weapon_info(StringName(weapon_id)).is_empty():
+			return false
 	return true
 
 # Save cũ không có dữ liệu tổ đội sẽ trở về đội chỉ có nhân vật chính.
@@ -346,6 +432,16 @@ func load_from_dict(data: Dictionary) -> bool:
 		var level := mini(int(saved_levels[raw_id].get("level", 1)), MAX_LEVEL)
 		var xp := 0 if level >= MAX_LEVEL else mini(int(saved_levels[raw_id].get("xp", 0)), xp_to_next(level) - 1)
 		_levels[StringName(str(raw_id))] = {"level": level, "xp": xp}
+	# Nạp vũ khí trước máu vì cũng đổi chỉ số. Save cũ không có vũ khí thì mọi người tay không;
+	# vũ khí sai loại với nhân vật bị bỏ qua.
+	_weapons.clear()
+	var saved_weapons: Dictionary = data.get("weapons", {})
+	for raw_id in saved_weapons:
+		var character_id := StringName(str(raw_id))
+		var weapon_id := StringName(str(saved_weapons[raw_id]))
+		var profile := get_profile(character_id)
+		if not profile.is_empty() and INVENTORY_SCRIPT.get_weapon_info(weapon_id)["type"] == profile["weapon_type"]:
+			_weapons[character_id] = weapon_id
 	_party.clear()
 	for raw_id in saved_party:
 		var character_id := StringName(str(raw_id))
@@ -380,6 +476,9 @@ func load_from_dict(data: Dictionary) -> bool:
 	_apply_active_to_player()
 	party_changed.emit()
 	return true
+
+func _inventory() -> Node:
+	return get_node("/root/InventoryManager")
 
 func _gacha() -> Node:
 	return get_node("/root/GachaManager")

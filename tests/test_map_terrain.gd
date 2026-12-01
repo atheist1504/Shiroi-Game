@@ -272,7 +272,11 @@ func _run() -> void:
 		if int(obst.get_cell_tile_data(cell).get_custom_data("ground")) != terrain.Ground.CLIFF or Rect2i(0, 0, 160, 90).has_point(cell):
 			continue
 		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var hi: Vector2 = Vector2(cell - d) * 16.0 + Vector2(8, 8)
+			# Sườn vách dày 1-3 ô: đi ngược về phía tầng cao tới ô đầu tiên không phải vách.
+			var back: Vector2i = cell - d
+			while obst.get_cell_tile_data(back) != null and int(obst.get_cell_tile_data(back).get_custom_data("ground")) == terrain.Ground.CLIFF and (back - cell).length() < 3:
+				back -= d
+			var hi: Vector2 = Vector2(back) * 16.0 + Vector2(8, 8)
 			var lo: Vector2 = Vector2(cell + d) * 16.0 + Vector2(8, 8)
 			if terrain.get_terrain_at(hi) in terrain.SOLID_GROUNDS or terrain.get_terrain_at(lo) in terrain.SOLID_GROUNDS:
 				continue
@@ -290,6 +294,29 @@ func _run() -> void:
 	_check(landing != null and terrain.get_tier_at(landing) < terrain.get_tier_at(jump_from), "Đứng mép vách tầng cao nhảy xuống được tầng thấp")
 	_check(player.call("find_jump_landing", low_side, -jump_dir) == null, "Không nhảy lên được tầng cao (phải đi đèo)")
 	_check(player.call("find_jump_landing", Vector2(944, 600), Vector2.RIGHT) == null, "Đất bằng không có vách: chỉ bật tại chỗ")
+	# (2026-11-24) Suối hẹp 1 ô nhảy qua được, nước rộng 2 ô thì không.
+	var stream_ok := false
+	var wide_ok := false
+	for cell in obst.get_used_cells():
+		if stream_ok and wide_ok:
+			break
+		if int(obst.get_cell_tile_data(cell).get_custom_data("ground")) != terrain.Ground.WATER:
+			continue
+		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var a: Vector2 = Vector2(cell - d) * 16.0 + Vector2(8, 8)
+			var b1: Vector2 = Vector2(cell + d) * 16.0 + Vector2(8, 8)
+			var b2: Vector2 = Vector2(cell + d * 2) * 16.0 + Vector2(8, 8)
+			var land := func(p: Vector2) -> bool:
+				var g: int = terrain.get_terrain_at(p)
+				return g >= 0 and not g in terrain.SOLID_GROUNDS and terrain.get_tier_at(p) == terrain.get_tier_at(a)
+			if not land.call(a):
+				continue
+			if not stream_ok and land.call(b1) and land.call(b1 + Vector2(d) * 16.0):
+				stream_ok = player.call("find_jump_landing", a, Vector2(d)) != null
+			elif not wide_ok and terrain.get_terrain_at(b1) == terrain.Ground.WATER and land.call(b2) and land.call(b2 + Vector2(d) * 16.0):
+				wide_ok = player.call("find_jump_landing", a, Vector2(d)) == null
+	_check(stream_ok, "Nhảy qua được suối hẹp 1 ô")
+	_check(wide_ok, "Không nhảy qua được nước rộng 2 ô")
 	player.global_position = jump_from
 	player.reset_physics_interpolation()
 	player.call("_start_jump", jump_dir)

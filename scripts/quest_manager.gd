@@ -315,6 +315,15 @@ func complete_quest(quest_id: StringName) -> bool:
 	if party:
 		party.grant_xp(int(rewards.get("xp", 0)))
 
+	# (2026-12-01) Vật phẩm thưởng, ví dụ {"exp_potion": 1}. Túi đầy thì phần dư bị mất, có báo.
+	var inventory = get_node_or_null("/root/InventoryManager")
+	if inventory:
+		for item_id in rewards.get("items", {}):
+			var excess: int = inventory.add_item(StringName(str(item_id)), int(rewards["items"][item_id]))
+			var notif_mgr = get_node_or_null("/root/NotificationManager")
+			if excess > 0 and notif_mgr:
+				notif_mgr.show_warning("Túi đồ đầy, mất %d phần thưởng." % excess)
+
 	# Ghi nhận sổ cái phần thưởng (Reward Ledger)
 	var timestamp := Time.get_time_string_from_system()
 	for item in rewards.get("ledger", []):

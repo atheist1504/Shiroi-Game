@@ -9,6 +9,15 @@ var _recipes: Dictionary = {}
 
 # Khóa chống spam click liên tục gây lỗi race condition / nhân đôi vật phẩm
 var _is_crafting: bool = false
+const INVENTORY_SCRIPT := preload("res://scripts/inventory_manager.gd")
+
+# Nguyên liệu vũ khí theo bậc 1/2/3 (docs/KINH_TE.md).
+const WEAPON_RECIPES: Dictionary = {
+	&"sword": [{&"iron_ore": 5, &"wood": 3}, {&"iron_ore": 12, &"wooden_plank": 5}, {&"iron_ore": 20, &"wind_crystal": 2}],
+	&"hammer": [{&"iron_ore": 8, &"wood": 4}, {&"iron_ore": 18, &"wooden_plank": 6}, {&"iron_ore": 28, &"wind_crystal": 2}],
+	&"bow": [{&"wood": 8, &"iron_ore": 2}, {&"wooden_plank": 10, &"iron_ore": 5}, {&"wooden_plank": 15, &"iron_ore": 8, &"wind_crystal": 2}],
+	&"magic": [{&"wood": 6, &"herb": 3}, {&"wooden_plank": 8, &"herb": 6, &"wind_crystal": 1}, {&"wooden_plank": 12, &"wind_crystal": 3, &"gold_bar": 2}],
+}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -83,6 +92,33 @@ func _init_default_recipes() -> void:
 		1,
 		"workbench"
 	))
+
+	# (2026-12-01) Vàng khối và 12 vũ khí (docs/KINH_TE.md).
+	register_recipe(CraftingRecipe.new(
+		&"gold_bar",
+		"Vàng khối",
+		"Luyện 3 quặng vàng thành 1 khối vàng dùng rèn vũ khí bậc cao.",
+		{ &"gold_ore": 3 },
+		&"gold_bar",
+		1,
+		"workbench"
+	))
+	var inv_mgr := get_node_or_null("/root/InventoryManager")
+	for weapon_type in WEAPON_RECIPES:
+		var tiers: Array = WEAPON_RECIPES[weapon_type]
+		for tier in range(1, 4):
+			var weapon_id: StringName = INVENTORY_SCRIPT.weapon_item_id(weapon_type, tier)
+			var weapon_def = inv_mgr.get_item_def(weapon_id) if inv_mgr else null
+			var weapon_name: String = weapon_def.name if weapon_def else str(weapon_id)
+			register_recipe(CraftingRecipe.new(
+				weapon_id,
+				weapon_name,
+				"Rèn %s (+%d sát thương)." % [weapon_name, int(INVENTORY_SCRIPT.WEAPON_TIER_BONUS[tier - 1])],
+				tiers[tier - 1],
+				weapon_id,
+				1,
+				"workbench"
+			))
 
 	recipe_list_changed.emit()
 

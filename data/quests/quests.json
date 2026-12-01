@@ -34,8 +34,12 @@
 					"Mở khóa khu vực: deep_forest_plot",
 					"Cờ: forest_slimes_cleared = true",
 					"50 KN",
+					"2 Bình kinh nghiệm",
 					"100 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 2
+				}
 			}
 		},
 		{
@@ -64,8 +68,12 @@
 				"ledger": [
 					"Cờ: forest_traces_found = true",
 					"30 KN",
+					"1 Bình kinh nghiệm",
 					"50 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -90,8 +98,12 @@
 				"tinh_van": 10,
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"10 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -119,9 +131,13 @@
 				},
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"30 Tinh Vẫn",
 					"Mở Trại"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -154,8 +170,12 @@
 				"tinh_van": 50,
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"50 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -180,8 +200,12 @@
 				"tinh_van": 50,
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"50 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -206,8 +230,12 @@
 				"tinh_van": 50,
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"50 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -268,8 +296,12 @@
 				"tinh_van": 100,
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"100 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -297,9 +329,13 @@
 				],
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"100 Tinh Vẫn",
 					"Mở cổng vào Tàn Tích"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		},
 		{
@@ -327,8 +363,12 @@
 				},
 				"ledger": [
 					"20 KN",
+					"1 Bình kinh nghiệm",
 					"150 Tinh Vẫn"
-				]
+				],
+				"items": {
+					"exp_potion": 1
+				}
 			}
 		}
 	]
