@@ -66,9 +66,10 @@ Chủ dự án yêu cầu, làm ở bước `-- paint`:
 - (sau nữa) **Cây tán trơn sẫm** (cột 0 hàng 21) bớt còn khoảng 1/4 số cây rừng, cây nào cũng chặt được 3 Gỗ (node `TreeNodes`, `node_type = "tree"`); trong Trại hay sát mây thì dùng cây cột 3 trang trí. **Tảng đá 2x2** bớt một nửa, đập được 3 Đá (node `RockNodes`, `node_type = "rock"`). Hiện 47 cây, 26 tảng.
 - **Không che nhau:** cây cách cây 3 ô (tán 3x3), cách mọi vật nhặt được và vật thể 2 ô; mọi vật thể tránh điểm đặt sẵn 2 ô. Test kiểm tán cây không chồng nhau.
 - (sau nữa) **Sông thẳng ở chỗ cầu:** 3 ô trước và sau mỗi cầu, sông là dải thẳng đúng bề rộng cầu, vuông góc với cầu; nước lệch hai bên thành đất; nhánh sông đổ vào từ bên hông (cầu ở khúc rẽ) nối thẳng vào dải. Cầu thành hình chữ nhật. (`_straighten_bridges`)
-- **Đường mòn tới cầu** nở rộng bằng cầu (3 ô) trong 4 ô cuối. (`_widen_trail_at_bridges`)
+- **Đường mòn tới cầu** nở rộng bằng cầu (3 ô) trong 4 ô cuối. (`_widen_trail_at_bridges`) Góc ô đường mòn lấp khi hai cạnh kề đều nối (`_trail_inside`), nên chỗ đường rộng không còn lộ chấm cỏ ở góc ô (ảnh `docs/screenshots/duong_mon_rong.png`).
 - **Hồ tây nam thông ra biển** bằng kênh rộng 2 ô ở chỗ hồ gần biển nhất. (`_connect_lake_to_sea`)
 - **Không còn ô lẻ:** mảng nền cỏ/rừng/cát/đất/bùn dưới 30 ô đổi theo nền bao quanh (trừ đất Trại, cầu); mảng cỏ cao/đất trống/đồng hoa dưới 24 ô bỏ. (`_merge_small_ground_patches`, `_patches`)
+- (sau nữa) **Hình hòn đá nhặt được** (ô `MOSSROCK`, cột 8 hàng 24, `ART_PEBBLE`) thay bằng đống đá chủ dự án gửi (`assets/tiles/source/ai_pebble.png`, nền trong suốt), thu về 14×12 và căn giữa ô; dán ở bước `-- images`. `ai_art.gd` đọc được ảnh gốc `.png` khi không có `.webp`. Đá trang trí nền (cột 5 hàng 15) giữ cụm đá xám cũ. Ảnh: `docs/screenshots/hon_da_moi.png`.
 
 ## Sửa bản đồ
 
@@ -99,3 +100,78 @@ Khác:
 - Tên các khu trong map, ví dụ "Khu Rừng" hiện tại dễ trùng ý với Rừng Nguyệt Ảnh.
 - Bốn khối chướng ngại thử nghiệm cũ (Box1–4) đã xóa khỏi main.tscn.
 - Cây hiện đè lên nhân vật khi đi qua (lớp Canopy ở trên); chưa có sắp xếp theo chiều sâu.
+
+## Bờ nước, đường mòn, cột mốc (2026-11-19)
+
+Chủ dự án yêu cầu (sau khi xem ảnh đường không khớp cầu, đường cụt, dải màu lạ giữa các nền): giáp biển thì thành bãi cát, gần sông thì cỏ rậm; bãi cát nhặt được vỏ sò. Làm ở bước `-- paint` (`tools/gen_world_art.gd`):
+- **Biển hay nước ngọt** (`_sea_water`): nước ngọt là nước trong khung Rừng Nguyệt Ảnh 160x90 cũ và sông vẽ trên ảnh lục địa (`RIVER_COLOR`); biển là nước còn lại nối với ô biển `SEA_SEED` (100, 100), không loang qua nước ngọt (hồ nối biển bằng kênh vẫn là hồ).
+- **Nền bờ** (`_shore_types`): đất trong 3 ô quanh biển thành cát; đất trong 2 ô quanh sông/hồ thành rừng (cỏ rậm). Không đụng bãi mỏ, Tàn Tích, Trại (24 ô quanh đống lửa).
+- **Ô nước ngọt** dùng hàng 28 mới: mép cỏ rậm sẫm, nước sát bờ tối hơn, không bọt trắng. Biển giữ hàng 11 (cát ướt + bọt).
+- **Viền chuyển tiếp** lấy màu theo ô bên cạnh: giáp rừng dùng hàng 29 mới (cỏ rậm), giáp cỏ dùng hàng 13 như cũ. Trước đây luôn là cỏ sáng nên giữa đất và rừng có vạch xanh lạ.
+- **Đường mòn** dùng đúng màu nền đất (`DIRT_C`), nên nối vào bãi đất và đầu cầu không lệch màu.
+- **Cột mốc gỗ** (ô hàng 25 cột 4) ở cuối 2 tuyến đường vào rừng không có địa danh: (40, 70) và (85, 80). Các tuyến khác dẫn tới khu mỏ, rừng, Tàn Tích, chỗ xuất phát.
+- **Vỏ sò** (ô hàng 25 cột 5): vật nhặt được trên cát trong 4 ô quanh biển, thưa, node `ShellPickups`, `node_type = "shell"`, 1 Vỏ sò, hồi sau 90 giây. Hiện 22 vỏ sò.
+- Ảnh tile cao thêm 2 hàng (`ROWS` 30). Ảnh: `docs/screenshots/bai_bien_vo_so.png`, `bo_ho_co_ram.png`, `duong_vao_cau.png`, `cot_moc.png`.
+- Còn lại: nhiều cầu trên sông không có đường mòn nào đi qua (39 ô cầu, đường chỉ đi theo 8 tuyến cố định).
+
+## Biển ngoài, sông trong; bãi cát có sỏi (2026-11-21)
+
+Chủ dự án yêu cầu (ảnh có cây trên cát, vệt bờ cỏ sẫm giữa biển): ngoài đất liền là biển hết, vào sâu mới là sông; cây trên cát bỏ, thay bằng sỏi và ít đá nhỏ.
+- **Biển** (`_sea_water`): không còn coi mọi nước trong khung 160x90 cũ là nước ngọt. "Lõi" là ô nước có cả khối 7x7 quanh nó là nước (ô mây ở mép khung tính như nước); biển là lõi nối với mép khung (hoặc gần `SEA_SEED`) cộng 3 ô quanh lõi, thêm vịnh hẹp dưới 40 ô dính biển. Sông, kênh hẹp không có lõi; hồ tây nam, hồ phía đông có lõi nhưng không nối biển nên vẫn là nước ngọt.
+- Bờ biển vì vậy dài hơn: đất trong 3 ô quanh biển thành cát như cũ (`_shore_types`). Lá súng chỉ ở nước ngọt.
+- **Bãi cát không có cây**: `_pick_tree` bỏ cây nếu tán 3x3 chạm ô cát. Trên cát rải **sỏi** (ô `GRAVEL_TILE` hàng 25 cột 6, 9%), hòn sỏi nhỏ (3%) và đá nhỏ (1,5%), đều chỉ để trang trí. Vỏ sò: 68.
+- Ảnh: `docs/screenshots/bien_bai_cat.png`, `cat_soi.png`.
+
+## Đường mòn nối liền (2026-11-24)
+
+Chủ dự án báo đường bị hở ở chỗ vào Trại và đầu cầu. Nguyên nhân: ô đường mòn chỉ coi ô đường mòn bên cạnh là nối, nên chỗ giáp nền đất (bãi Trại) hay cầu vẫn chừa viền cỏ 2 px. Bước `-- paint` giờ coi ô cầu và ô nền đất (không vật cản) bên cạnh cũng là nối. Ảnh: `docs/screenshots/duong_noi_trai.png`, `duong_noi_cau.png`. Một số cầu vẫn chưa có đường mòn đi qua (việc cũ chưa làm).
+- (sau, cùng ngày) Kiểm hết đường mòn và 4 cầu: đường giờ nối liền cả sang bãi mỏ đá/sắt/vàng và nền Tàn Tích (`TRAIL_JOIN_GROUNDS`); bỏ mẩu đường lẻ 1–2 ô sót lại khi đường cắt góc bãi mỏ (trước trông như nối chéo, hở góc); tuyến Cổng Tàn Tích đi tới nền Tàn Tích (133, 51) qua khe cổng thay vì dừng giữa rừng; thêm tuyến Trại → cầu đông nam (73..75, 51..54) → đường phía đông, nên cả 4 cầu đều có đường qua; thêm cột mốc ở đầu đường chỗ xuất phát (40, 22). Chỉ còn 3 đầu cụt, đều có cột mốc. Ảnh: `cau_dong_nam.png`, `duong_tan_tich.png`, `duong_mo_vang.png`.
+- (sau nữa, cùng ngày) Chủ dự án thấy cầu đông nam Trại (ô 73..75, 51..54, cầu (1180, 860) trong `BRIDGES`) không cần: bỏ cầu (ô cầu thành nước, `REMOVED_BRIDGES`) và bỏ tuyến đường vừa thêm qua nó. Còn 3 cầu, đều có đường qua; phía nam sông vẫn tới được qua cầu tây nam (800, 1000). Ảnh: `bo_cau_dong_nam.png`.
+
+## Vẽ cả lục địa, chỉ mở vùng chơi (2026-11-24)
+
+Chủ dự án chốt: vẽ ô tile cho cả lục địa; vùng đi được giữ như cũ (Rừng Nguyệt Ảnh và phần đất phía nam tới bờ biển); phần còn lại phủ mây đen như trước.
+- Khung bản đồ thành **320x180 ô** (`MAP_ORIGIN` (-80, -70), `MAP_CELLS` (320, 180) trong `scripts/world_terrain.gd`), trùng với lục địa (`WORLD_CELLS`). Tọa độ Rừng Nguyệt Ảnh, Trại, vật thể không đổi.
+- **Lớp `Locked`** (sau Obstacles trong `world_map.tscn`): ô chưa mở, tile VOID trong suốt có va chạm. Ô bên dưới có địa hình thật (nền, nước có bờ, cây). Trước đây ô ngoài vùng chơi là VOID ở lớp Obstacles, không có địa hình. `get_ground_at` đọc lớp Locked trước. Mở vùng mới: đổi đường ranh `NORTH_EDGE` rồi chạy `-- expand`, `--import`, `-- paint` (hoặc xóa ô ở lớp Locked trong editor và sửa `play_mask.png`).
+- **Phía bắc** (chỉ trong vùng chưa mở): nền **tuyết** mới (loại nền `SNOW` = 12, hàng tile 30), đá núi (nền STONE), đất cao, rừng, cỏ theo độ cao/độ ẩm của ảnh lục địa như `_biome`. Đá núi vùng chưa mở không bị đổi thành cỏ (`_drop_stray_rock_patches` bỏ qua ô khóa).
+- **Sông trên ảnh lục địa** giờ mới lên bản đồ: trước đây so màu bằng `is_equal_approx` nên không bao giờ khớp (PNG làm tròn màu). Chỉ vẽ ở vùng chưa mở để vùng chơi không bị sông mới cắt; sông từ hồ trên núi chảy liền xuống sông trong rừng.
+- Rừng dày chỉ ở dải sát mép mây (`near_edge` trong `_pick_tree`), không phủ kín cả vùng chưa mở. Vật nhặt được, đường mòn không vào vùng chưa mở.
+- Bản đồ nhỏ, bản đồ M: ô khóa để trong suốt nên vẫn thấy ảnh lục địa dưới mây như trước. Lưới "đã đi qua" vẫn theo khung cũ (`PLAY_FRAME_ORIGIN` (-80, -24), 320x134) để save cũ đúng chỗ. Lưới đường đi NPC vẫn theo `FloorBackground` (phần phía nam), không chậm thêm.
+- Ảnh: `docs/screenshots/ca_luc_dia.png` (không mây), `ca_luc_dia_may.png` (trong game), `song_nui_bac.png`.
+- (sau, cùng ngày) **Nút F3 "Mở thế giới (đi xem thử)"** (tab EventBus & Thao tác, dưới "Gọi đợt quái ngay"): bật thì tắt va chạm lớp `Locked` và ẩn mây để đi xem phần chưa mở; bấm lại ("Khóa lại thế giới") thì chặn lại. Chỉ trong phiên chơi, không lưu vào save (`world_terrain.gd` `set_world_open`). Bản đồ nhỏ và bản đồ M cũng hiện hết (không che ô khóa, không mây, không lớp "chưa đi qua"; `minimap.gd` `rebuild_map_texture`), khóa lại thì che như cũ.
+
+## Địa hình theo dãy núi (2026-11-24)
+
+Chủ dự án thấy địa hình (ngưỡng trên nhiễu) phân bố bừa, chốt làm theo quy luật dãy núi, áp cho cả lục địa trừ khung Rừng Nguyệt Ảnh cũ 160x90. Code ở `_continent_fields` (dùng chung cho ảnh lục địa bước `-- images` và bản đồ ô bước `-- expand`):
+- **Hình lục địa** (bờ biển, hồ) giữ như cũ (`_continent_elevation`).
+- **Độ cao** = nền cao dần trong 40 điểm ảnh tính từ bờ biển + sống núi vẽ sẵn (`RIDGES`: dãy bắc dọc bờ bắc, nhánh đông chạy xuống nam thấp dần, nhánh tây ngắn; mỗi điểm có độ cao đỉnh, giảm theo `exp(-(d/w)^2)`). Trong khung rừng cũ bỏ phần núi.
+- **Dải** (`_band_type`, ngưỡng `BAND_*`): cát ven biển → (từ sống núi ra) tuyết → đá → đồi đất → rừng thông → rừng hoặc cỏ theo độ ẩm. Đỉnh thấp thì không có tuyết.
+- **Độ ẩm** theo khoảng cách tới nước (biển, hồ, sông): rừng dày dọc sông, hồ, bờ biển; đồng cỏ ở chỗ khô.
+- **Sông** vẽ sẵn (`RIVERS`): nguồn ở chân sống núi, theo thung lũng xuống biển hoặc hồ, rộng dần về hạ lưu. Thử cho sông tự dò dốc nhưng đồng bằng phẳng nên sông kẹt thành nhiều hồ, đã bỏ.
+- **Cầu tự đặt** (`_bridge_rivers`): sông cắt qua đất chơi được thì đặt cầu 3 ô ở giữa đoạn, vuông góc dòng chảy; chỗ nước rộng hơn 6 ô (cửa sông vào hồ) không bắc. Hiện có 1 cầu mới trên sông phía đông Tàn Tích (ô 170..172, 54..56). Bước `-- expand` in số ô đất chơi được không tới được từ Trại (hiện 4 ô, đảo nhỏ).
+- Đất cao sót dọc mép khung rừng cũ (trong 12 ô) đổi thành rừng/cỏ để không lộ dải cắt thẳng.
+- Ảnh: `ca_luc_dia.png`, `ca_luc_dia_may.png`, `song_nui_bac.png`, `cau_song_dong.png`.
+
+## Sửa gộp 15 lỗi bản đồ, tầng địa hình, nhảy (2026-11-24)
+
+Chủ dự án báo 15 lỗi và chốt: ngưỡng gộp 30 ô; trong vòng tường Tàn Tích là nền đá cổ; đồi/đá/tuyết là **tầng có vách chặn, có đèo**, áp cả lục địa (khung Rừng Nguyệt Ảnh cũ vẫn phẳng); sông (a) xuyên qua hồ; dừa vẽ bằng code, chỉ trang trí; đồng hoa 12x8, đường dừng ở mép, có bụi hái ra **Mật hoa**; núi tuyết có quặng hiếm **Tinh ngân** và thảo dược **Trường sinh thảo** (tên do chủ dự án đặt). Ảnh trong `docs/screenshots/`.
+- **Gộp mảng nhỏ** (`_merge_small_ground_patches`) chạy sau cùng ở `-- paint` (sau đổi nền ven nước), xét cả tuyết/đá ngoài khung cũ; không đụng Trại, bãi mỏ, cầu.
+- **Tàn Tích** (`-- expand`): mọi ô không phải vách trong vòng tường là nền Tàn Tích. Ảnh `tan_tich_nen_da.png`.
+- **Bờ đá chỗ núi sát biển**: có ô đồi trở lên trong 7 ô thì bờ biển (và cát) thành nền đá thay bãi cát (`_near_high`, `_band_type`). Ảnh `bo_da_nui.png`.
+- **Bờ sông theo độ cao**: chỉ đất thấp ven sông/hồ mới thành cỏ rậm; trên núi giữ nền của dải. `-- expand` ghi độ cao từng ô vào metadata `heights` của `world_map.tscn` (0..250).
+- **Nguồn sông**: mỗi sông bắt đầu từ hồ tuyết tan nhỏ (`SOURCE_LAKE_R`) dưới đỉnh, suối 1 ô rộng dần; nguồn không ở dải đồi trở lên hoặc sát biển thì báo `LỖI` khi chạy `-- images`. Sông phía tây cũ bỏ (nằm hẳn trong lạch biển, kiểm tra nguồn phát hiện). Ảnh `nguon_song.png`.
+- **Sông (a)** (`RIVERS[1]`): từ dãy bắc chảy xéo sang tây, xuyên hồ phía trên Rừng Nguyệt Ảnh (gặp sông chính ở hồ), ra vịnh tây; bỏ đoạn dọc cũ và cầu phía đông Tàn Tích. Ảnh `song_a_qua_ho.png`.
+- **Sông đông** (`RIVERS[2]`) qua hồ đông rồi ra biển phía đông. Ảnh `song_dong_ra_bien.png`.
+- **Cầu tự đặt** (`_bridge_rivers`): khoảng mỗi 60–80 ô dọc sông dài (tránh 8 ô quanh hồ/biển), và bắt buộc nơi sông cắt đất (xét đất chơi được trước, rồi cả lục địa), cách cửa sông ≥ 6 ô; áp cả vùng khóa; 3 cầu cũ giữ. Hiện 6 cầu mới; cầu ra biển phía đông nằm sát hồ đông (đoạn sông chỉ vài ô, bắt buộc để không cô lập đất). `-- expand` liệt kê mảng đất cô lập: chỉ còn 2 đảo nhỏ (4 ô). Ảnh `cau_tu_sinh.png`.
+- **Cửa sông** (`_sea_water`): 6 ô nước ngọt tính từ biển là biển (bờ cát có bọt), nên đổi kiểu bờ ở đoạn sông hẹp bên trong. Ảnh `cua_song.png`.
+- **Tầng, vách, đèo** (`_tier_cliffs`): tầng 0 thấp, 1 đồi, 2 đá, 3 tuyết theo độ cao; ô tầng cao giáp đất tầng thấp là vách (CLIFF). Đèo hở theo nhiễu, rồi mảng nào bị nhốt thì mở thêm đèo 3 ô. Không vách trong khung cũ và quanh cầu. Ảnh `vach_tang_deo.png`.
+- **Cây** (`_plan_trees`): chọn chỗ theo thứ tự ngẫu nhiên, cách nhau 3–5 ô (giữa cụm 3, mép cụm xa hơn), trộn cây to 3x3 và cây nhỏ 2x2, lệch vài điểm ảnh (ô thay thế 1–4 trong tileset); rừng thông dùng thông. Tán vẫn không che nhau. Ảnh `cay_ngau_nhien.png`.
+- **Đồng hoa** (`FLOWER_FIELD` (28, 18) 12x8) cạnh cột mốc (40, 22), không cây, 4 bụi hoa nhặt được 1 Mật hoa (`NectarPickups`, hình hàng 31 cột 5). Ảnh `dong_hoa.png`.
+- **Tài nguyên núi** (`_mountain_resource`, thưa, đặt sẵn sâu trong vùng khóa): đồi có tảng đá (`RockNodes`), mạch sắt; đá núi có sắt (`IronNodes`), ít vàng (`GoldNodes`); rừng thông 1/3 cây chặt được 3 Gỗ (`PineNodes`); tuyết có Tinh ngân (`SilverNodes`, `tinh_ngan`) và Trường sinh thảo (`SnowHerbPickups`, `truong_sinh_thao`). Ảnh `tai_nguyen_nui.png`. Chưa có công thức dùng 3 vật phẩm mới.
+- **Cây dừa** (hàng 31 cột 0, 2x3, lớp Canopy): thưa trên cát giáp biển, cách nhau ≥ 6 ô, không ở mũi đất hẹp, không dưới chân núi. Ảnh `cay_dua.png`.
+- **Nhảy** (Space, `player.gd`): đứng mép vách quay ra vách thì nhảy qua xuống tầng thấp hơn (`find_jump_landing`, `world_terrain.gd` `get_tier_at`); lên tầng cao phải đi đèo; chỗ khác chỉ bật tại chỗ. Lướt né chuyển sang nhấn nhanh chuột phải, giữ chuột phải là chạy.
+- Ảnh tile cao thêm 3 hàng (`ROWS` 34): hàng 31 cột 0 dừa, cột 2 Tinh ngân, cột 4 Trường sinh thảo, cột 5 bụi hoa.
+- Chưa làm: viền chuyển tiếp giữa các nền đồi/đá/tuyết ở chỗ đèo (vẫn giáp cứng).
+- (sau, cùng ngày, chủ dự án thử tay báo) **Cầu nhỏ hơn người**: cầu tự đặt dài tối thiểu 5 ô (`BRIDGE_MIN_LEN`), suối hẹp thì cầu gác lên bờ hai bên và khúc sông ở chỗ cầu rộng ra bằng cầu. Ảnh `cau_dai.png`.
+- **Vách trông như thanh đá lơ lửng**: vách tầng thành sườn đá dày 2 ô (`CLIFF_THICK`), vẽ bằng ô riêng hàng 34 (ô ngoài) và 35 (ô trong) theo hướng xuống thấp: tầng thấp ở phía nam thì mặt đá dựng chia khối tảng (cao ~1,5 ô, chân đổ bóng); phía bắc/đông/tây là viền đá lởm chởm thưa dần, phần còn lại trong suốt để nền tầng trên (đất đồi, đá, tuyết) lộ ra. Độ cao được làm mượt trước khi chia tầng nên ranh tầng uốn theo đường đồng mức. Tầng từng ô ghi riêng ở metadata `tiers` (tránh lệch tầng do làm tròn độ cao). Ảnh `vach_suon_da.png`, `vach_tang_deo.png`.
+- **Nhảy qua suối hẹp 1 ô** (Space, quay mặt ra suối); nước rộng 2 ô trở lên không qua được; qua suối không lên tầng cao hơn. Suối 1 ô chủ yếu ở gần nguồn (vùng khóa); sông trong vùng chơi phần lớn rộng hơn.

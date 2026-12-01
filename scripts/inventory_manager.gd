@@ -8,6 +8,14 @@ signal inventory_full(item_id: StringName, excess_amount: int)
 
 const MAX_SLOTS: int = 24
 const DEFAULT_MAX_STACK: int = 99
+const MANA_POTION_ENERGY: int = 40 # (2026-11-19) Bình mana hồi 40 Năng lượng
+const EXP_POTION_XP: int = 50 # (2026-12-01) Bình kinh nghiệm +50 KN
+
+# (2026-12-01) Vũ khí: 4 loại x 3 bậc, mã `weapon_<loại>_<bậc>`. Chi tiết docs/KINH_TE.md.
+const WEAPON_TYPE_NAMES: Dictionary = {&"sword": "Kiếm", &"hammer": "Búa", &"bow": "Cung", &"magic": "Gậy phép"}
+const WEAPON_TIER_NAMES: Array[String] = ["Thô", "Tốt", "Tinh Luyện"]
+const WEAPON_TIER_BONUS: Array[float] = [3.0, 7.0, 12.0]
+const WEAPON_TIER_COLORS: Array[Color] = [Color(0.7, 0.62, 0.52), Color(0.72, 0.85, 0.95), Color(1.0, 0.82, 0.35)]
 
 # Danh mục định nghĩa vật phẩm chuẩn toàn game
 var _catalog: Dictionary = {}
@@ -85,6 +93,39 @@ func _init_catalog() -> void:
 		_tinted_icon(crystal_tex, Color(0.95, 0.9, 0.78)), ItemDefinition.Category.MATERIAL, 99
 	)
 
+	# (2026-11-19) Vỏ sò nhặt trên bãi cát giáp biển; icon cắt từ ô vỏ sò trong ảnh tile bản đồ.
+	var shell_icon := AtlasTexture.new()
+	shell_icon.atlas = load("res://assets/tiles/terrain_tiles.png") as Texture2D
+	shell_icon.region = Rect2(5 * 16, 25 * 16, 16, 16)
+	_catalog[&"seashell"] = ItemDefinition.new(
+		&"seashell", "Vỏ sò",
+		"Vỏ sò nhặt trên bãi cát ven biển, nguyên liệu pha bình mana.",
+		shell_icon, ItemDefinition.Category.MATERIAL, 99
+	)
+	# (2026-11-24) Vật phẩm mới do chủ dự án đặt tên: Mật hoa (bụi hoa ở cánh đồng hoa),
+	# Tinh ngân (quặng hiếm núi tuyết), Trường sinh thảo (thảo dược núi tuyết). Icon cắt từ ảnh
+	# tile bản đồ; chưa có công thức dùng.
+	_catalog[&"mat_hoa"] = ItemDefinition.new(
+		&"mat_hoa", "Mật hoa",
+		"Mật ngọt hái từ bụi hoa ở cánh đồng hoa.",
+		_tile_icon(Rect2(5 * 16, 31 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
+	)
+	_catalog[&"tinh_ngan"] = ItemDefinition.new(
+		&"tinh_ngan", "Tinh ngân",
+		"Quặng hiếm ánh bạc xanh, chỉ gặp trên núi tuyết.",
+		_tile_icon(Rect2(2 * 16, 31 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
+	)
+	_catalog[&"truong_sinh_thao"] = ItemDefinition.new(
+		&"truong_sinh_thao", "Trường sinh thảo",
+		"Thảo dược hiếm mọc giữa tuyết trên núi cao.",
+		_tile_icon(Rect2(4 * 16, 31 * 16, 16, 16)), ItemDefinition.Category.MATERIAL, 99
+	)
+	_catalog[&"mana_potion"] = ItemDefinition.new(
+		&"mana_potion", "Bình mana",
+		"Dịch pha từ vỏ sò và thảo dược, hồi %d Năng lượng khi uống." % MANA_POTION_ENERGY,
+		_tinted_icon(potion_tex, Color(0.45, 0.65, 1.3)), ItemDefinition.Category.CONSUMABLE, 99
+	)
+
 	# 5 vật phẩm chế tạo và tiêu hao mới (Bước 18)
 	_catalog[&"wooden_plank"] = ItemDefinition.new(
 		&"wooden_plank", "Ván gỗ",
@@ -95,6 +136,12 @@ func _init_catalog() -> void:
 		&"processed_stone", "Đá chế biến",
 		"Khối đá được mài phẳng góc cạnh, sẵn sàng cho việc xây dựng cơ bản.",
 		proc_stone_tex, ItemDefinition.Category.MATERIAL, 99
+	)
+	# (2026-12-01) Bình kinh nghiệm: thưởng nhiệm vụ, dùng ở bảng Nhân vật (C) để nâng cấp.
+	_catalog[&"exp_potion"] = ItemDefinition.new(
+		&"exp_potion", "Bình kinh nghiệm",
+		"Nhận khi hoàn thành nhiệm vụ. Dùng ở bảng Nhân vật (C), mỗi bình +%d KN cho một nhân vật." % EXP_POTION_XP,
+		_tinted_icon(potion_tex, Color(1.25, 1.05, 0.45)), ItemDefinition.Category.MATERIAL, 99
 	)
 	_catalog[&"small_health_potion"] = ItemDefinition.new(
 		&"small_health_potion", "Bình hồi phục nhỏ",
@@ -112,6 +159,76 @@ func _init_catalog() -> void:
 		kit_tex, ItemDefinition.Category.MATERIAL, 99
 	)
 
+	# (2026-12-01) Vàng khối: luyện từ quặng vàng, dùng cho gậy phép bậc 3.
+	_catalog[&"gold_bar"] = ItemDefinition.new(
+		&"gold_bar", "Vàng khối",
+		"Khối vàng luyện từ quặng vàng, dùng rèn vũ khí bậc cao.",
+		_tinted_icon(proc_stone_tex, Color(1.0, 0.82, 0.3)), ItemDefinition.Category.MATERIAL, 99
+	)
+	for weapon_type in WEAPON_TYPE_NAMES:
+		for tier in range(1, 4):
+			var weapon_id := weapon_item_id(weapon_type, tier)
+			_catalog[weapon_id] = ItemDefinition.new(
+				weapon_id, "%s %s" % [WEAPON_TYPE_NAMES[weapon_type], WEAPON_TIER_NAMES[tier - 1]],
+				"Vũ khí loại %s, +%d sát thương. Trang bị trong bảng Tổ đội (P) cho nhân vật dùng %s." % [
+					WEAPON_TYPE_NAMES[weapon_type].to_lower(), int(WEAPON_TIER_BONUS[tier - 1]), WEAPON_TYPE_NAMES[weapon_type].to_lower()],
+				_weapon_icon(weapon_type, tier), ItemDefinition.Category.EQUIPMENT, 1
+			)
+
+# --- Vũ khí ---
+
+static func weapon_item_id(weapon_type: StringName, tier: int) -> StringName:
+	return StringName("weapon_%s_%d" % [weapon_type, tier])
+
+# {"type", "tier", "bonus"} của một vũ khí; rỗng nếu không phải vũ khí.
+static func get_weapon_info(item_id: StringName) -> Dictionary:
+	var parts := str(item_id).split("_")
+	if parts.size() != 3 or parts[0] != "weapon" or not WEAPON_TYPE_NAMES.has(StringName(parts[1])):
+		return {}
+	var tier := int(parts[2])
+	if tier < 1 or tier > 3 or str(tier) != parts[2]:
+		return {}
+	return {"type": StringName(parts[1]), "tier": tier, "bonus": WEAPON_TIER_BONUS[tier - 1]}
+
+# Icon tạm vẽ bằng code (16x16), màu theo bậc, cho tới khi có hình thật.
+func _weapon_icon(weapon_type: StringName, tier: int) -> Texture2D:
+	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var metal: Color = WEAPON_TIER_COLORS[tier - 1]
+	var wood := Color(0.55, 0.36, 0.2)
+	var dark := Color(0.15, 0.12, 0.1)
+	match weapon_type:
+		&"sword":
+			for i in range(6, 14): # lưỡi chéo
+				image.set_pixel(i, 15 - i, metal)
+				image.set_pixel(i, 16 - i, metal.darkened(0.3))
+			for p in [Vector2i(3, 8), Vector2i(4, 9), Vector2i(5, 10), Vector2i(6, 11), Vector2i(7, 12)]:
+				image.set_pixel(p.x, p.y, dark) # chắn tay
+			for p in [Vector2i(4, 11), Vector2i(3, 12), Vector2i(2, 13)]:
+				image.set_pixel(p.x, p.y, wood) # chuôi
+		&"hammer":
+			for y in range(5, 15):
+				image.set_pixel(8, y, wood)
+			for y in range(1, 6):
+				for x in range(3, 13):
+					image.set_pixel(x, y, metal if y > 1 else metal.lightened(0.3))
+			for x in range(3, 13):
+				image.set_pixel(x, 6, metal.darkened(0.35))
+		&"bow":
+			for y in range(1, 15):
+				var bend := int(round(4.0 * sin(PI * float(y - 1) / 13.0)))
+				image.set_pixel(4 + bend, y, wood)
+				image.set_pixel(5 + bend, y, wood.darkened(0.3))
+			for y in range(2, 14):
+				image.set_pixel(4, y, metal.lightened(0.2)) # dây cung
+		&"magic":
+			for i in range(0, 11):
+				image.set_pixel(3 + i, 15 - i, wood)
+			for y in range(1, 6):
+				for x in range(10, 15):
+					if Vector2(x, y).distance_to(Vector2(12, 3)) <= 2.3:
+						image.set_pixel(x, y, metal.lightened(0.2))
+	return ImageTexture.create_from_image(image)
+
 func _init_empty_slots() -> void:
 	_slots.clear()
 	for i in range(MAX_SLOTS):
@@ -121,6 +238,13 @@ func _init_empty_slots() -> void:
 		})
 
 # Lấy định nghĩa vật phẩm từ catalog
+# Icon cắt từ ảnh tile bản đồ (vật nhặt được vẽ trong tools/gen_world_art.gd).
+func _tile_icon(region: Rect2) -> Texture2D:
+	var icon := AtlasTexture.new()
+	icon.atlas = load("res://assets/tiles/terrain_tiles.png") as Texture2D
+	icon.region = region
+	return icon
+
 func _tinted_icon(source: Texture2D, tint: Color) -> Texture2D:
 	var image: Image = source.get_image() if source else null
 	if not image:
@@ -359,6 +483,9 @@ func use_item_at_slot(slot_idx: int) -> bool:
 			notif_mgr.show_warning("Vật phẩm này không thể sử dụng!")
 		return false
 
+	if item_id == &"mana_potion":
+		return _use_mana_potion(slot)
+
 	if item_id == &"small_health_potion":
 		var player = get_tree().get_first_node_in_group("player")
 		if not player:
@@ -407,6 +534,30 @@ func use_item_at_slot(slot_idx: int) -> bool:
 		return true
 
 	return false
+
+# Bình mana: hồi MANA_POTION_ENERGY Năng lượng cho người đang ra sân.
+func _use_mana_potion(slot: Dictionary) -> bool:
+	var player = get_tree().get_first_node_in_group("player")
+	var notif_mgr = get_node_or_null("/root/NotificationManager")
+	var skill: Node = player.get_node_or_null("SkillComponent") if player else null
+	if not skill or player.get("is_dead") == true:
+		if notif_mgr:
+			notif_mgr.show_warning("Không dùng được bình mana lúc này!")
+		return false
+	if float(skill.get("current_energy")) >= float(skill.get("max_energy")):
+		if notif_mgr:
+			notif_mgr.show_warning("Năng lượng đã đầy")
+		return false
+	skill.call("add_energy", float(MANA_POTION_ENERGY))
+	slot["amount"] -= 1
+	if slot["amount"] <= 0:
+		slot["item_id"] = StringName()
+		slot["amount"] = 0
+	item_removed.emit(&"mana_potion", 1)
+	inventory_changed.emit()
+	if notif_mgr:
+		notif_mgr.show_success("Đã dùng Bình mana (+%d Năng lượng)" % MANA_POTION_ENERGY)
+	return true
 
 # Sử dụng vật phẩm tiêu hao theo ID (tìm ô đầu tiên có chứa vật phẩm)
 func use_item(item_id: StringName) -> bool:

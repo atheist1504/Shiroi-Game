@@ -54,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause_game"):
 		finish()
-	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("interact") or event.is_action_pressed("dodge"):
+	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("interact") or event.is_action_pressed("jump"):
 		advance()
 	if event is InputEventKey:
 		get_viewport().set_input_as_handled()

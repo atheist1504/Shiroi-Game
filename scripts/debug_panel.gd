@@ -75,6 +75,21 @@ func _ready() -> void:
 		call_raid.text = "Gọi đợt quái ngay"
 		call_raid.pressed.connect(func(): get_tree().current_scene.get_node("BaseRaid").start_raid())
 		unlock_characters.add_sibling(call_raid)
+		# (2026-11-24) Mở cả thế giới để đi xem thử phần dưới mây (chỉ phiên này, không lưu).
+		var open_world := Button.new()
+		open_world.name = "BtnOpenWorld"
+		open_world.toggle_mode = true
+		open_world.text = "Mở thế giới (đi xem thử)"
+		open_world.toggled.connect(func(on: bool):
+			var terrain := get_tree().current_scene.get_node_or_null("Environment/Terrain")
+			if terrain:
+				terrain.set_world_open(on)
+			# Bản đồ nhỏ và bản đồ M hiện / che theo.
+			var minimap := get_tree().current_scene.get_node_or_null("Minimap")
+			if minimap:
+				minimap.rebuild_map_texture()
+			open_world.text = "Khóa lại thế giới" if on else "Mở thế giới (đi xem thử)")
+		call_raid.add_sibling(open_world)
 	if spawn_npc_button:
 		spawn_npc_button.pressed.connect(_on_spawn_npc_pressed)
 	if destination_west_button:

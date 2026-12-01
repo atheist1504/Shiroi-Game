@@ -423,7 +423,7 @@ func _update_hint() -> void:
 		Stage.MOVE:
 			step = 1
 			heading = "Di chuyển"
-			text = "WASD: đi lại\n[%s] Giữ chuột phải: chạy\n[%s] Space: lướt né" % ["x" if _sprint_time >= 0.4 else " ", "x" if _dodged else " "]
+			text = "WASD: đi lại\n[%s] Giữ chuột phải: chạy\n[%s] Nhấn chuột phải: lướt né" % ["x" if _sprint_time >= 0.4 else " ", "x" if _dodged else " "]
 		Stage.SWORD:
 			step = 2
 			heading = "Đánh thường"

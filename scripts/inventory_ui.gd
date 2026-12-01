@@ -35,7 +35,7 @@ func _ready() -> void:
 			inv_mgr.inventory_changed.connect(_refresh_ui)
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Nhấn phím B để mở/đóng túi đồ (Balo)
+	# Nhấn phím B để mở/đóng túi đồ
 	if event.is_action_pressed("toggle_inventory") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B):
 		set_inventory_visible(not visible)
 		get_viewport().set_input_as_handled()
@@ -51,7 +51,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_inventory_visible(is_vis: bool) -> void:
 	visible = is_vis
 	if visible:
-		# Đóng băng thế giới/quái để người chơi không bị tấn công khi đang mở Balo
+		# Đóng băng thế giới/quái để người chơi không bị tấn công khi đang mở túi đồ
 		get_tree().paused = true
 
 		# Đóng nhật ký nhiệm vụ nếu đang mở để tránh đè giao diện
@@ -90,7 +90,7 @@ func _build_slot_grid() -> void:
 
 	for i in range(24):
 		var slot_p := PanelContainer.new()
-		slot_p.custom_minimum_size = Vector2(30, 30)
+		slot_p.custom_minimum_size = Vector2(42, 42)
 
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.12, 0.14, 0.18, 0.95)
@@ -110,7 +110,7 @@ func _build_slot_grid() -> void:
 		icon_rect.name = "Icon"
 		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon_rect.custom_minimum_size = Vector2(22, 22)
+		icon_rect.custom_minimum_size = Vector2(34, 34)
 		icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_p.add_child(icon_rect)
@@ -120,7 +120,7 @@ func _build_slot_grid() -> void:
 		amt_label.name = "AmountLabel"
 		amt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		amt_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		amt_label.add_theme_font_size_override("font_size", 8)
+		amt_label.add_theme_font_size_override("font_size", 10)
 		amt_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
 		amt_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		amt_label.offset_right = -2

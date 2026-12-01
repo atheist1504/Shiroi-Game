@@ -33,7 +33,10 @@ func _run() -> void:
 
 	# Bản đồ nhỏ.
 	var image: Image = minimap.build_map_image()
-	_check(image.get_size() == Vector2i(320, 134), "Bản đồ nhỏ mỗi ô tile một điểm ảnh (cả bản đồ nối ra lục địa)")
+	_check(image.get_size() == Vector2i(320, 180), "Bản đồ nhỏ mỗi ô tile một điểm ảnh (cả lục địa)")
+	# (2026-11-24) Vùng chưa mở để trong suốt (dưới là ảnh lục địa có mây), không lộ địa hình.
+	var north_pixel: Vector2i = Vector2i(1000 / 16, -300 / 16) - scene.get_node("Environment/Terrain").MAP_ORIGIN
+	_check(image.get_pixelv(north_pixel).a == 0.0, "Bản đồ nhỏ không lộ địa hình vùng chưa mở")
 	var origin: Vector2i = scene.get_node("Environment/Terrain").MAP_ORIGIN
 	var water := image.get_pixelv(Vector2i(Vector2(260, 1040) / 16.0) - origin)
 	var grass := image.get_pixelv(Vector2i(Vector2(640, 330) / 16.0) - origin)

@@ -83,9 +83,9 @@ func _run() -> void:
 	workers.sync_workers()
 	_check(workers.get_worker_body(MINER) == first_body, "Đồng bộ lại không tạo thợ trùng")
 
-	# Thợ không còn tự đi khai thác: chưa có trạm hợp nghề thì đứng chờ.
+	# Thợ không tự đi khai thác hay tự vào trạm: chưa được giao thì đứng chờ.
 	for character_id in [BLACKSMITH, ALCHEMIST, LUMBERJACK, MINER, GUARD]:
-		_check(workers.call("_assign_station", workers.get("_workers")[character_id]) == false, "Chưa có trạm thì thợ %s không đi khai thác" % str(character_id))
+		_check(workers.get_assignment(character_id) == &"", "Chưa giao việc thì thợ %s đứng chờ" % str(character_id))
 
 	# Trạm khai thác: đặt trong khu đã khám phá, ngoài Trại.
 	base_manager.unlock_base_for_debug()
@@ -117,19 +117,20 @@ func _run() -> void:
 	var storage_id := StringName(str(storage.get("instance_id")))
 	mine.set_physics_process(false) # tính sản lượng bằng tay cho chắc
 
-	# Thợ rèn tới mỏ sắt làm việc; người khác nghề không tới.
+	# Giao Thợ rèn vào mỏ sắt: tới nơi thì vào trong (ẩn); người khác nghề không vào được.
 	var smith = workers.get("_workers")[BLACKSMITH]
 	var smith_body: Node2D = smith.body
 	smith_body.set("move_speed", 160.0)
 	smith_body.global_position = mine.global_position + Vector2(0, 80)
-	_check(workers.call("_assign_station", workers.get("_workers")[LUMBERJACK]) == false, "Tiều phu không tới mỏ sắt")
+	_check(not workers.assign(LUMBERJACK, mine), "Tiều phu không vào được mỏ sắt")
+	_check(workers.assign(BLACKSMITH, mine), "Giao được Thợ rèn vào mỏ sắt")
 	for character_id in [ALCHEMIST, LUMBERJACK, MINER, GUARD]:
 		workers.get_worker_body(character_id).set_physics_process(false)
 		workers.get("_workers")[character_id].idle_retry = 9999.0
 	smith.idle_retry = 0.0
 	workers.set_process(true)
 	await _wait_until(func() -> bool: return workers.count_station_workers(mine.instance_id) == 1, 900)
-	_check(workers.count_station_workers(mine.instance_id) == 1, "Thợ rèn tới mỏ sắt và làm việc ở đó")
+	_check(workers.count_station_workers(mine.instance_id) == 1 and not smith_body.visible, "Thợ rèn tới mỏ sắt, vào trong làm việc (ẩn đi)")
 	workers.set_process(false)
 
 	# Thuê NPC bằng vàng, tối đa 3.
@@ -249,7 +250,7 @@ func _run() -> void:
 	workers.sync_workers()
 	_check(workers.get_worker_ids().size() == 5, "Save cũ: tạo thợ theo danh sách nhân vật")
 
-	# Lính canh và kết thúc đợt.
+	# Lính canh chưa giao việc (ẩn) và kết thúc đợt.
 	for raider in get_nodes_in_group("raiders"):
 		raider.process_mode = Node.PROCESS_MODE_DISABLED
 		raider.set("current_health", 15.0)
@@ -264,8 +265,10 @@ func _run() -> void:
 	workers.set_process(true)
 	for character_id in [BLACKSMITH, ALCHEMIST, LUMBERJACK, MINER]:
 		workers.get("_workers")[character_id].idle_retry = 9999.0
-	await _wait_until(func() -> bool: return bool(target.get("is_dead")) , 400)
-	_check(bool(target.get("is_dead")), "Lính canh tự tới đánh chết quái đột kích")
+	for _i in 120:
+		await physics_frame
+	_check(not bool(target.get("is_dead")) and not guard.body.visible, "Lính canh chưa giao việc thì ẩn, không tự đánh quái")
+	target.call("take_damage", 9999.0, Vector2.ZERO)
 	workers.set_process(false)
 	storage.set("current_health", 200.0)
 	var tinh_van_before := int(wallet.get_tinh_van())

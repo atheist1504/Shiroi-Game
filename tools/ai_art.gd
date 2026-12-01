@@ -28,7 +28,10 @@ func has_sources() -> bool:
 func _sheet(name: String) -> Image:
 	if _sheets.has(name):
 		return _sheets[name]
-	var img := Image.load_from_file(ProjectSettings.globalize_path(SRC_DIR + name + ".webp"))
+	var path := ProjectSettings.globalize_path(SRC_DIR + name + ".webp")
+	if not FileAccess.file_exists(path):
+		path = ProjectSettings.globalize_path(SRC_DIR + name + ".png")
+	var img := Image.load_from_file(path)
 	img.convert(Image.FORMAT_RGBA8)
 	_sheets[name] = img
 	var w := img.get_width()
@@ -290,10 +293,15 @@ func apply_tiles(img: Image) -> void:
 	_put(img, 4, 24, Vector2i(1, 1), "ai_trees", Rect2i(108, 350, 54, 47))
 	_put(img, 5, 24, Vector2i(2, 1), "ai_trees", Rect2i(291, 344, 119, 44))
 	_put(img, 7, 24, Vector2i(1, 1), "ai_trees", Rect2i(363, 416, 57, 46))
-	# Cụm đá xám giữ nguyên hình AI (chủ dự án thấy hợp), dùng cả cho tảng đá (cột 0) và hòn đá nhỏ (hàng 15 cột 5).
+	# Cụm đá xám giữ nguyên hình AI (chủ dự án thấy hợp), dùng cả cho tảng đá (cột 0) và đá trang trí nền (hàng 15 cột 5).
 	_put(img, 10, 24, Vector2i(2, 2), "ai_resources", Rect2i(532, 43, 121, 90), {"keep": true})
 	_put(img, 0, 24, Vector2i(2, 2), "ai_resources", Rect2i(532, 43, 121, 90), {"keep": true}, Vector2i(26, 20))
 	_put(img, 5, 15, Vector2i(1, 1), "ai_resources", Rect2i(532, 43, 121, 90), {"keep": true}, Vector2i(14, 11))
+	# (2026-11-17) Hòn đá nhỏ nhặt được (hàng 24 cột 8, ART_PEBBLE): đống đá chủ dự án gửi, căn giữa ô.
+	var pebble := fit(cut("ai_pebble", Rect2i(378, 404, 573, 505)), 14, 13)
+	var cell := Rect2i(8 * T, 24 * T, T, T)
+	img.fill_rect(cell, Color(0, 0, 0, 0))
+	img.blend_rect(pebble, Rect2i(Vector2i.ZERO, pebble.get_size()), cell.position + (cell.size - pebble.get_size()) / 2)
 	# Quặng sắt, vàng: cùng cụm đá xám (chủ dự án chọn kiểu này), lộ vân quặng trên các mặt sáng.
 	var rock := fit(cut("ai_resources", Rect2i(532, 43, 121, 90)), 32, 32)
 	_paste(img, 12, 24, Vector2i(2, 2), ore_tint(rock, Color(0.80, 0.46, 0.26), Color(0.55, 0.31, 0.21), 11))

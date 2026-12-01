@@ -6,8 +6,8 @@ signal player_died
 
 # Tốc độ di chuyển cơ bản và chạy nhanh
 @export_group("Di chuyển")
-@export var walk_speed: float = 130.0
-@export var run_speed: float = 230.0
+@export var walk_speed: float = 110.0 # (2026-11-17) giảm từ 130 / 230 theo yêu cầu, đi khắp bản đồ quá nhanh
+@export var run_speed: float = 195.0
 @export var acceleration: float = 1200.0
 @export var friction: float = 1200.0
 
@@ -17,6 +17,16 @@ signal player_died
 @export var dodge_duration: float = 0.22
 @export var dodge_cooldown: float = 0.7
 @export var dodge_stamina_cost: float = 25.0
+
+# (2026-11-24) Chuột phải: nhấn nhanh (nhả trước SPRINT_HOLD_DELAY) là lướt né, giữ là chạy.
+const SPRINT_HOLD_DELAY: float = 0.18
+
+# (2026-11-24) Nhảy (Space): đứng ở mép vách, quay mặt ra vách thì nhảy xuống tầng thấp hơn
+# (lên tầng cao phải đi đèo); đứng sát suối hẹp 1 ô thì nhảy qua; chỗ khác chỉ bật tại chỗ.
+@export_group("Nhảy")
+@export var jump_duration: float = 0.32
+@export var jump_height: float = 10.0
+const JUMP_PROBE_CELLS: float = 3.5
 
 # Cơ chế Thể lực (Stamina)
 @export_group("Thể lực")
@@ -33,6 +43,18 @@ signal player_died
 @export var attack_damage: float = 20.0
 @export var attack_cooldown: float = 0.45
 
+# (2026-12-01) Kiểu đánh thường theo loại vũ khí của người đang ra sân (docs/KINH_TE.md).
+# scale nhân với attack_damage; hồi chiêu tính bằng giây.
+const WEAPON_STYLES: Dictionary = {
+	&"sword": {"cooldown": 0.45, "scale": 1.0},
+	&"hammer": {"cooldown": 0.9, "scale": 1.8, "radius": 40.0, "reach": 22.0, "knockback": 260.0},
+	&"bow": {"cooldown": 0.6, "scale": 0.8, "range": 220.0, "speed": 360.0},
+	&"magic": {"cooldown": 0.8, "scale": 1.0, "range": 200.0, "speed": 170.0, "radius": 24.0},
+}
+const HAMMER_COLOR := Color(0.95, 0.8, 0.5)
+var weapon_type: StringName = &"sword"
+var element_color: Color = Color(0.25, 0.95, 0.82)
+
 var current_health: float = 100.0
 var stamina: float = 100.0
 var stamina_regen_timer: float = 0.0
@@ -42,6 +64,12 @@ var dodge_timer: float = 0.0
 var dodge_cooldown_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.DOWN
 var last_move_direction: Vector2 = Vector2.DOWN
+
+var is_jumping: bool = false
+var _sprint_hold: float = 0.0
+var _rmb_tap: bool = false
+var _jump_tween: Tween = null
+var _jump_over_cliff: bool = false
 
 var attack_cooldown_timer: float = 0.0
 var is_dead: bool = false
@@ -94,6 +122,13 @@ func _request_party_switch(slot: int) -> void:
 func apply_party_member(profile: Dictionary, health: float) -> void:
 	max_health = float(profile["max_health"])
 	attack_damage = float(profile["attack_damage"])
+	weapon_type = StringName(profile.get("weapon_type", &"sword"))
+	if not WEAPON_STYLES.has(weapon_type):
+		weapon_type = &"sword"
+	attack_cooldown = float(WEAPON_STYLES[weapon_type]["cooldown"])
+	var party := get_node_or_null("/root/PartyManager")
+	if party and party.ELEMENTS.has(profile.get("element", &"")):
+		element_color = party.ELEMENTS[profile["element"]]["color"]
 	current_health = clampf(health, 0.0, max_health)
 	if sprite_2d:
 		if _default_sheet == null:
@@ -102,6 +137,9 @@ func apply_party_member(profile: Dictionary, health: float) -> void:
 		var sheet_path := str(profile.get("sprite_sheet", ""))
 		var own_sheet: Texture2D = load(sheet_path) as Texture2D if not sheet_path.is_empty() else null
 		sprite_2d.texture = own_sheet if own_sheet else _default_sheet
+		# Sheet 8 hướng cao gấp đôi sheet 4 hướng (4 cột x 8 hàng khung 160x170).
+		sprite_2d.frame = 0
+		sprite_2d.vframes = 8 if sprite_2d.texture.get_height() > sprite_2d.texture.get_width() * 1.5 else 4
 		# self_modulate không đụng modulate mà animation và hiệu ứng trúng đòn đang dùng.
 		var character_color: Color = profile["color"]
 		sprite_2d.self_modulate = Color.WHITE if own_sheet else character_color.lerp(Color.WHITE, 0.35)
@@ -135,13 +173,20 @@ func _physics_process(delta: float) -> void:
 	if not _is_ui_modal_open() and _is_attack_triggered() and attack_cooldown_timer <= 0.0 and not is_dodging:
 		_perform_attack()
 
-	# Kiểm tra kích hoạt né tránh (Phím Space)
-	if not _is_ui_modal_open() and _is_dodge_triggered():
+	# Chuột phải: nhấn nhanh là lướt né, giữ là chạy (2026-11-24; trước đây Space là lướt).
+	_update_right_mouse(delta)
+	if not _is_ui_modal_open() and _is_dodge_triggered() and not is_jumping:
 		_start_dodge(input_direction)
+	# Space: nhảy (xuống tầng thấp ở mép vách, hoặc bật tại chỗ).
+	if not _is_ui_modal_open() and Input.is_action_just_pressed("jump") and not is_dodging:
+		_start_jump(input_direction)
 
 	var stamina_consumed := false
 
-	if is_dodging:
+	if is_jumping and _jump_over_cliff:
+		# Đang bay qua vách: vị trí do tween điều khiển, không va chạm.
+		velocity = Vector2.ZERO
+	elif is_dodging:
 		# Đang thực hiện hành động né: di chuyển nhanh và miễn sát thương
 		dodge_timer -= delta
 		velocity = dodge_direction * dodge_speed
@@ -195,14 +240,24 @@ func _perform_attack() -> void:
 
 	var attack_angle := attack_dir.angle()
 
-	# Kích hoạt hiệu ứng quét kiếm
-	if slash_effect and slash_effect.has_method("play"):
-		slash_effect.play(attack_angle)
-
 	# Kích hoạt animation tấn công 4 hướng
 	attack_anim_timer = 0.2
 	if anim_ctrl:
 		anim_ctrl.play_attack(attack_dir)
+
+	var style: Dictionary = WEAPON_STYLES[weapon_type]
+	var hit_damage: float = attack_damage * float(style["scale"])
+	match weapon_type:
+		&"hammer":
+			_hammer_attack(attack_dir, hit_damage, style)
+			return
+		&"bow", &"magic":
+			_shoot_projectile(attack_dir, hit_damage, style)
+			return
+
+	# Kích hoạt hiệu ứng quét kiếm
+	if slash_effect and slash_effect.has_method("play"):
+		slash_effect.play(attack_angle)
 
 	# Kiểm tra hình học hitbox: góc quét 90 độ, phạm vi 48px
 	var half_arc_rad: float = deg_to_rad(attack_arc_deg / 2.0)
@@ -231,6 +286,62 @@ func _perform_attack() -> void:
 					# Nạp +5 năng lượng nguyên tố khi chém trúng quái
 					if skill_comp and skill_comp.has_method("on_sword_hit"):
 						skill_comp.on_sword_hit(enemy)
+
+# Búa: đập vòng tròn trước mặt, trúng mọi quái trong vòng, đẩy lùi, rung màn hình nhẹ.
+func _hammer_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -> void:
+	var center := global_position + attack_dir * float(style["reach"])
+	var radius := float(style["radius"])
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(node) or not (node is Node2D) or node.get("is_dead"):
+			continue
+		var enemy := node as Node2D
+		if enemy.global_position.distance_to(center) > radius + 14.0:
+			continue
+		if enemy.has_method("take_damage"):
+			var push := (enemy.global_position - center).normalized()
+			if push == Vector2.ZERO:
+				push = attack_dir
+			enemy.take_damage(hit_damage, push)
+			if "knockback_velocity" in enemy and not enemy.get("is_dead"):
+				enemy.set("knockback_velocity", push * float(style["knockback"]))
+			if skill_comp and skill_comp.has_method("on_sword_hit"):
+				skill_comp.on_sword_hit(enemy)
+	_spawn_ring(center, radius, HAMMER_COLOR)
+	_shake_camera(3.0, 0.18)
+
+# Cung và gậy phép: bắn đạn theo hướng chuột.
+func _shoot_projectile(attack_dir: Vector2, hit_damage: float, style: Dictionary) -> void:
+	var shot: Node2D = preload("res://scripts/weapon_projectile.gd").new()
+	shot.set("direction", attack_dir)
+	shot.set("speed", float(style["speed"]))
+	shot.set("max_distance", float(style["range"]))
+	shot.set("damage", hit_damage)
+	shot.set("explode_radius", float(style.get("radius", 0.0)) if weapon_type == &"magic" else 0.0)
+	shot.set("color", element_color)
+	if skill_comp and skill_comp.has_method("on_sword_hit"):
+		shot.set("on_hit", Callable(skill_comp, "on_sword_hit"))
+	var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
+	parent.add_child(shot)
+	shot.global_position = global_position + attack_dir * 8.0
+
+func _spawn_ring(at: Vector2, radius: float, color: Color) -> void:
+	var ring: Node2D = preload("res://scripts/combo_ring.gd").new()
+	ring.set("radius", radius)
+	ring.set("color", color)
+	var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
+	parent.add_child(ring)
+	ring.global_position = at
+
+func _shake_camera(strength: float, duration: float) -> void:
+	var camera := get_viewport().get_camera_2d()
+	if not camera:
+		return
+	var tween := camera.create_tween()
+	var steps := 4
+	for i in steps:
+		var fade := 1.0 - float(i) / steps
+		tween.tween_property(camera, "offset", Vector2(randf_range(-1, 1), randf_range(-1, 1)) * strength * fade, duration / (steps + 1))
+	tween.tween_property(camera, "offset", Vector2.ZERO, duration / (steps + 1))
 
 # Hồi phục lượng máu (Bước 18 - Consumables)
 func heal(amount: float) -> bool:
@@ -273,6 +384,7 @@ func respawn_at(world_position: Vector2) -> void:
 	is_dodging = false
 	velocity = Vector2.ZERO
 	global_position = world_position
+	reset_physics_interpolation()
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)
 	clear_death_visuals()
@@ -293,7 +405,7 @@ func clear_death_visuals() -> void:
 		sprite_2d.modulate = Color.WHITE
 	if anim_ctrl:
 		anim_ctrl.set("is_locked", false)
-		anim_ctrl.call("_play_anim", "idle_" + str(anim_ctrl.get("current_facing")))
+		anim_ctrl.call("_play_anim", "idle_" + str(anim_ctrl.call("get_anim_facing")))
 
 func _play_damage_flash() -> void:
 	if not sprite_2d:
@@ -357,13 +469,113 @@ func _end_dodge() -> void:
 	elif sprite_2d and not is_dead:
 		sprite_2d.modulate.a = 1.0
 
-# Kiểm tra người chơi có bấm nút né không
+# Kiểm tra người chơi có bấm nút né không: nhấn nhanh chuột phải (hoặc hành động "dodge").
 func _is_dodge_triggered() -> bool:
+	if _rmb_tap:
+		_rmb_tap = false
+		return true
 	return Input.is_action_just_pressed("dodge")
+
+# Đếm thời gian giữ chuột phải; nhả trước SPRINT_HOLD_DELAY thì tính là một lần nhấn (lướt).
+func _update_right_mouse(delta: float) -> void:
+	var held := not _is_ui_modal_open() and (Input.is_action_pressed("sprint") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	if held:
+		_sprint_hold += delta
+		return
+	if _sprint_hold > 0.0 and _sprint_hold < SPRINT_HOLD_DELAY:
+		_rmb_tap = true
+	_sprint_hold = 0.0
+
+# ---------------------------------------------------------------- nhảy (2026-11-24)
+
+func _get_terrain() -> Node:
+	var scene := get_tree().current_scene
+	return scene.get_node_or_null("Environment/Terrain") if scene else null
+
+# Bắt đầu nhảy. Quay mặt ra vách (theo hướng đang đi, hoặc hướng cuối) mà bên kia là tầng thấp
+# hơn thì bay qua vách xuống đó; không thì bật lên tại chỗ.
+func _start_jump(input_direction: Vector2) -> void:
+	if is_jumping or is_dead:
+		return
+	var dir := input_direction if input_direction != Vector2.ZERO else last_move_direction
+	var landing: Variant = find_jump_landing(global_position, dir)
+	is_jumping = true
+	_jump_over_cliff = landing != null
+	if _jump_tween and _jump_tween.is_valid():
+		_jump_tween.kill()
+	_jump_tween = create_tween()
+	_jump_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var duration := jump_duration * (1.4 if _jump_over_cliff else 1.0)
+	if _jump_over_cliff:
+		set_collision_mask_value(1, false)
+		_jump_tween.tween_property(self, "global_position", landing, duration)
+	else:
+		_jump_tween.tween_interval(duration)
+	if sprite_2d:
+		var arc := create_tween()
+		arc.tween_property(sprite_2d, "offset:y", -jump_height * (1.5 if _jump_over_cliff else 1.0), duration * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		arc.tween_property(sprite_2d, "offset:y", 0.0, duration * 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_jump_tween.tween_callback(_end_jump)
+
+func _end_jump() -> void:
+	is_jumping = false
+	if _jump_over_cliff:
+		set_collision_mask_value(1, true)
+		reset_physics_interpolation()
+	_jump_over_cliff = false
+	if sprite_2d:
+		sprite_2d.offset.y = 0.0
+
+# Chỗ đáp khi nhảy từ from theo hướng dir (làm tròn về 4 hướng): phải gặp vách (CLIFF) ngay
+# trước mặt, bên kia vách là đất đi được, tầng thấp hơn chỗ đang đứng. Không có thì trả null.
+func find_jump_landing(from: Vector2, dir: Vector2) -> Variant:
+	var terrain := _get_terrain()
+	if terrain == null or not terrain.has_method("get_tier_at") or dir == Vector2.ZERO:
+		return null
+	var step := Vector2(signf(dir.x), 0.0) if absf(dir.x) >= absf(dir.y) else Vector2(0.0, signf(dir.y))
+	var tile := float(terrain.TILE_SIZE)
+	var start_tier: int = terrain.get_tier_at(from)
+	var cliff := false
+	var water_cells := {}
+	var d := 4.0
+	while d <= JUMP_PROBE_CELLS * tile:
+		var p := from + step * d
+		var g: int = terrain.get_terrain_at(p)
+		if g == terrain.Ground.CLIFF:
+			cliff = true
+		elif g == terrain.Ground.WATER:
+			# (2026-11-24) Suối hẹp 1 ô nhảy qua được; rộng hơn thì không.
+			water_cells[Vector2i((p / tile).floor())] = true
+			if water_cells.size() > 1:
+				return null
+		elif g < 0 or g in terrain.SOLID_GROUNDS:
+			return null
+		elif cliff or not water_cells.is_empty():
+			# Qua hết vật cản: đáp vào giữa ô kế tiếp để thân không chạm vách/nước.
+			var cell := Vector2i((p / tile).floor())
+			var landing := (Vector2(cell) + Vector2(0.5, 0.5)) * tile + step * tile * 0.25
+			var landing_ground: int = terrain.get_terrain_at(landing)
+			if landing_ground in terrain.SOLID_GROUNDS or landing_ground < 0:
+				return null
+			if terrain.is_locked_at(landing) and not terrain.world_open:
+				return null
+			var landing_tier: int = terrain.get_tier_at(landing)
+			# Qua vách chỉ xuống tầng thấp hơn; qua suối thì không lên tầng cao hơn.
+			if (cliff and landing_tier >= start_tier) or landing_tier > start_tier:
+				return null
+			return landing
+		elif d > tile * 1.25:
+			return null # trước mặt không có vách hay suối
+		d += 4.0
+	return null
 
 # Kiểm tra người chơi có bấm tấn công không (Chuột trái)
 func _is_attack_triggered() -> bool:
 	if _is_ui_modal_open():
+		return false
+	# Bấm chuột lên nút giao diện (vd. cột nút cạnh bản đồ nhỏ) thì không chém.
+	# Chỉ xét nút: nền thế giới (FloorBackground) cũng là Control nhận chuột.
+	if get_viewport().gui_get_hovered_control() is BaseButton:
 		return false
 	return Input.is_action_just_pressed("attack")
 
@@ -386,7 +598,8 @@ func _get_input_direction() -> Vector2:
 func _is_sprint_active() -> bool:
 	if _is_ui_modal_open():
 		return false
-	return Input.is_action_pressed("sprint") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	# (2026-11-24) Chỉ tính là chạy khi đã giữ quá SPRINT_HOLD_DELAY (nhấn nhanh là lướt).
+	return _sprint_hold >= SPRINT_HOLD_DELAY
 
 # Kiểm tra xem có bảng giao diện toàn màn hình nào đang mở không (chặn thao tác chiến đấu xuyên UI)
 func _is_ui_modal_open() -> bool:
@@ -423,7 +636,10 @@ func _setup_fallback_input_actions() -> void:
 	_ensure_action_with_key("move_up", [KEY_W, KEY_UP])
 	_ensure_action_with_key("move_down", [KEY_S, KEY_DOWN])
 	_ensure_action_with_mouse_button("sprint", MOUSE_BUTTON_RIGHT)
-	_ensure_action_with_key("dodge", [KEY_SPACE])
+	# (2026-11-24) Space là nhảy; lướt né chuyển sang nhấn nhanh chuột phải ("dodge" không gán phím).
+	_ensure_action_with_key("jump", [KEY_SPACE])
+	if not InputMap.has_action("dodge"):
+		InputMap.add_action("dodge")
 	_ensure_action_with_mouse_button("attack", MOUSE_BUTTON_LEFT)
 	_ensure_action_with_key("skill_e", [KEY_E])
 	_ensure_action_with_key("skill_r", [KEY_R])

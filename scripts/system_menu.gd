@@ -1,0 +1,188 @@
+extends CanvasLayer
+
+# Bảng Hệ thống (docs/GIAO_DIEN.md): mở bằng nút Hệ thống cạnh bản đồ nhỏ.
+# Bên trái ảnh nhân vật chính và tên; bên phải lưới chức năng có icon.
+# Bấm một chức năng thì đóng bảng rồi gửi phím tắt của chức năng đó.
+
+signal item_chosen(keycode: Key)
+
+const UI_ICON := preload("res://scripts/ui_icon.gd")
+const PAUSE_MENU := preload("res://scripts/pause_menu.gd")
+const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.png")
+const ITEMS := [
+	["Túi đồ", KEY_B, &"bag"], ["Nhiệm vụ", KEY_J, &"quest"], ["Xây dựng", KEY_G, &"build"],
+	["Triệu hồi", KEY_H, &"summon"], ["Tổ đội", KEY_P, &"party"], ["Bản đồ", KEY_M, &"map"],
+	["Nhân vật", KEY_C, &"character"],
+]
+const COLUMNS := 4
+
+# Tông xanh hợp với viền bản đồ nhỏ, váy và tóc Shiroi.
+const BACKDROP := Color(0.04, 0.13, 0.26, 0.92)
+const PANEL_BG := Color(0.08, 0.21, 0.36, 0.85)
+const ACCENT := Color(0.45, 0.85, 0.95)
+const LINE := Color(0.45, 0.85, 0.95, 0.35)
+const TEXT := Color(0.9, 0.96, 1.0)
+
+var _name_label: Label
+
+func _ready() -> void:
+	layer = 95
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	_build()
+
+func is_open() -> bool:
+	return visible
+
+func set_open(open: bool) -> void:
+	if open == visible:
+		return
+	visible = open
+	get_tree().paused = open
+	if open:
+		_refresh_name()
+
+# Chạy trước _unhandled_input của các bảng khác: Esc đóng bảng này mà không mở menu tạm dừng,
+# các phím khác bị chặn để không mở bảng chồng lên. F11/Alt+Enter vẫn để toàn màn hình xử lý.
+func _input(event: InputEvent) -> void:
+	if not visible or not event is InputEventKey or PAUSE_MENU.is_fullscreen_key(event):
+		return
+	var key := event as InputEventKey
+	if key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
+		set_open(false)
+	get_viewport().set_input_as_handled()
+
+func choose(index: int) -> void:
+	var keycode: Key = ITEMS[index][1]
+	set_open(false)
+	item_chosen.emit(keycode)
+
+func _refresh_name() -> void:
+	var party := get_node_or_null("/root/PartyManager")
+	var player_name := "Shiroi"
+	if party:
+		player_name = str(party.get_profile(party.PROTAGONIST_ID)["name"])
+	_name_label.text = player_name
+
+func _build() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = BACKDROP
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+
+	# Tiêu đề và đường kẻ trên.
+	var title_icon: Control = UI_ICON.new()
+	title_icon.set("kind", &"system")
+	title_icon.set("color", ACCENT)
+	title_icon.position = Vector2(16, 12)
+	title_icon.size = Vector2(16, 16)
+	add_child(title_icon)
+	var title := _label("Hệ thống", 13, TEXT)
+	title.position = Vector2(38, 9)
+	add_child(title)
+	var top_line := ColorRect.new()
+	top_line.color = LINE
+	top_line.position = Vector2(16, 34)
+	top_line.size = Vector2(608, 1)
+	add_child(top_line)
+
+	var close := Button.new()
+	close.name = "CloseButton"
+	close.focus_mode = Control.FOCUS_NONE
+	close.position = Vector2(600, 10)
+	close.custom_minimum_size = Vector2(20, 20)
+	close.size = Vector2(20, 20)
+	close.tooltip_text = "Đóng (Esc)"
+	for state in ["normal", "hover", "pressed"]:
+		close.add_theme_stylebox_override(state, _box(Color(0, 0, 0, 0) if state == "normal" else Color(ACCENT, 0.2), Color(0, 0, 0, 0), 10))
+	var close_icon: Control = UI_ICON.new()
+	close_icon.set("kind", &"close")
+	close_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	close_icon.offset_left = 4
+	close_icon.offset_top = 4
+	close_icon.offset_right = -4
+	close_icon.offset_bottom = -4
+	close.add_child(close_icon)
+	close.pressed.connect(set_open.bind(false))
+	add_child(close)
+
+	# Bên trái: ảnh nhân vật chính, tên ở dưới.
+	var portrait := Panel.new()
+	portrait.position = Vector2(16, 46)
+	portrait.size = Vector2(176, 298)
+	portrait.clip_contents = true
+	portrait.add_theme_stylebox_override("panel", _box(PANEL_BG, LINE, 8))
+	add_child(portrait)
+	var art := TextureRect.new()
+	art.texture = CHARACTER_ART
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.position = Vector2(1, 1)
+	art.size = portrait.size - Vector2(2, 30)
+	portrait.add_child(art)
+	var name_band := ColorRect.new()
+	name_band.color = Color(0.04, 0.11, 0.2, 0.92)
+	name_band.position = Vector2(1, portrait.size.y - 30)
+	name_band.size = Vector2(portrait.size.x - 2, 29)
+	portrait.add_child(name_band)
+	var band_line := ColorRect.new()
+	band_line.color = ACCENT
+	band_line.position = Vector2(12, portrait.size.y - 30)
+	band_line.size = Vector2(portrait.size.x - 24, 1)
+	portrait.add_child(band_line)
+	_name_label = _label("", 12, TEXT)
+	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_name_label.position = Vector2(0, portrait.size.y - 29)
+	_name_label.size = Vector2(portrait.size.x, 28)
+	portrait.add_child(_name_label)
+
+	# Bên phải: lưới chức năng.
+	var grid := GridContainer.new()
+	grid.name = "Items"
+	grid.columns = COLUMNS
+	grid.position = Vector2(222, 60)
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	add_child(grid)
+	var normal := _box(Color(PANEL_BG, 0.0), Color(0, 0, 0, 0), 8)
+	var hover := _box(Color(ACCENT, 0.14), LINE, 8)
+	for i in ITEMS.size():
+		var button := Button.new()
+		button.name = "Item%d" % i
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(92, 92)
+		button.add_theme_stylebox_override("normal", normal)
+		button.add_theme_stylebox_override("hover", hover)
+		button.add_theme_stylebox_override("pressed", hover)
+		var icon: Control = UI_ICON.new()
+		icon.set("kind", ITEMS[i][2])
+		icon.position = Vector2(26, 14)
+		icon.size = Vector2(40, 40)
+		button.add_child(icon)
+		var text := _label(ITEMS[i][0], 10, TEXT)
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text.position = Vector2(0, 62)
+		text.size = Vector2(92, 16)
+		button.add_child(text)
+		button.pressed.connect(choose.bind(i))
+		grid.add_child(button)
+
+func _label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 0.8))
+	label.add_theme_constant_override("outline_size", 2)
+	return label
+
+func _box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = border
+	style.set_border_width_all(1 if border.a > 0.0 else 0)
+	style.set_corner_radius_all(radius)
+	return style

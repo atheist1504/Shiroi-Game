@@ -2,12 +2,12 @@ extends Area2D
 
 # ResourceNode - Điểm thu thập tài nguyên (Cây, Tảng đá, Hòn đá nhỏ, Bụi thảo dược) (Bước 17)
 @export var node_id: StringName = &"tree_01"
-@export var node_type: String = "tree" # "tree", "stump", "rock", "pebble", "iron", "gold", "herb"
+@export var node_type: String = "tree" # "tree", "stump", "rock", "pebble", "shell", "iron", "gold", "herb"
 @export var resource_id: StringName = &"wood"
 @export var yield_amount: int = 3
 @export var respawn_seconds: float = 0.0 # 0 = dùng mặc định theo loại tài nguyên
 
-const DEFAULT_RESPAWN_SECONDS: Dictionary = {&"wood": 60.0, &"stone": 90.0, &"herb": 45.0, &"iron_ore": 120.0, &"gold_ore": 180.0}
+const DEFAULT_RESPAWN_SECONDS: Dictionary = {&"wood": 60.0, &"stone": 90.0, &"herb": 45.0, &"iron_ore": 120.0, &"gold_ore": 180.0, &"seashell": 90.0, &"mat_hoa": 60.0, &"tinh_ngan": 240.0, &"truong_sinh_thao": 180.0}
 const FALLBACK_RESPAWN_SECONDS: float = 60.0
 
 @onready var prompt_label: Label = $PromptLabel
@@ -53,7 +53,7 @@ func _ready() -> void:
 	if prompt_label:
 		prompt_label.visible = false
 		prompt_label.text = _get_prompt_text()
-		if node_type == "tree":
+		if node_type in ["tree", "pine"]:
 			prompt_label.position.y -= 16.0 # cây cao, đẩy chữ lên trên tán
 
 	# Kiểm tra xem tài nguyên này đã từng thu thập trước đó chưa (từ WorldState)
@@ -86,6 +86,9 @@ func _try_gather() -> void:
 
 	# Thu thập thành công
 	set_harvested(true, true)
+	var party = get_node_or_null("/root/PartyManager")
+	if party:
+		party.grant_xp(party.HARVEST_XP)
 
 func set_harvested(harvested: bool, notify: bool = false) -> void:
 	# Chỗ đã bị công trình xây lên thì không bao giờ mọc lại (kể cả khi tải save).
@@ -251,11 +254,18 @@ const ART: Texture2D = preload("res://assets/tiles/terrain_tiles.png")
 # Cây, quặng là hình AI đã dán vào terrain_tiles.png (tools/ai_art.gd).
 const ART_TREE := Rect2(0, 21 * 16, 48, 48) # cây tán xanh bạc to 3x3 ô (cột 0; cột 12 đã bỏ 2026-11-17)
 const ART_PEBBLE := Rect2(128, 24 * 16, 16, 16) # hòn đá nhỏ nhặt được
+const ART_SHELL := Rect2(80, 25 * 16, 16, 16) # vỏ sò trên bãi cát (2026-11-19)
 const ART_STUMP := Rect2(64, 24 * 16, 16, 16) # gốc cây nhặt được 1 gỗ (2026-11-17)
 const ART_ROCK := Rect2(160, 24 * 16, 32, 32) # cụm đá mỏ 2x2 ô
 const ART_IRON := Rect2(192, 24 * 16, 32, 32) # cụm quặng sắt 2x2 ô
 const ART_GOLD := Rect2(224, 24 * 16, 32, 32) # cụm quặng vàng 2x2 ô
 const ART_HERB: Texture2D = preload("res://assets/art_ai/herb_bush.png") # bụi thảo dược quả xanh
+# (2026-11-24) Thông chặt được (cây nhỏ 2x2 hàng 16 cột 2), bụi hoa cho Mật hoa (hàng 31 cột 5),
+# cụm Tinh ngân (hàng 31 cột 2), bụi Trường sinh thảo (hàng 31 cột 4).
+const ART_PINE := Rect2(32, 16 * 16, 32, 32)
+const ART_NECTAR := Rect2(80, 31 * 16, 32, 32)
+const ART_SILVER := Rect2(32, 31 * 16, 32, 32)
+const ART_SNOW_HERB := Rect2(64, 31 * 16, 16, 16)
 
 func _draw() -> void:
 	match node_type:
@@ -263,6 +273,8 @@ func _draw() -> void:
 			draw_texture_rect_region(ART, Rect2(-24, -42, 48, 48), ART_TREE)
 		"rock":
 			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_ROCK)
+		"shell":
+			draw_texture_rect_region(ART, Rect2(-8, -10, 16, 16), ART_SHELL)
 		"pebble":
 			draw_texture_rect_region(ART, Rect2(-8, -10, 16, 16), ART_PEBBLE)
 		"stump":
@@ -271,5 +283,13 @@ func _draw() -> void:
 			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_IRON)
 		"gold":
 			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_GOLD)
+		"pine":
+			draw_texture_rect_region(ART, Rect2(-16, -26, 32, 32), ART_PINE)
+		"nectar":
+			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_NECTAR)
+		"silver":
+			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_SILVER)
+		"snow_herb":
+			draw_texture_rect_region(ART, Rect2(-8, -10, 16, 16), ART_SNOW_HERB)
 		"herb":
 			draw_texture(ART_HERB, Vector2(-ART_HERB.get_width() * 0.5, 8 - ART_HERB.get_height()))

@@ -37,17 +37,12 @@ func _create_ui() -> void:
 
 	_vbox = VBoxContainer.new()
 	_vbox.process_mode = Node.PROCESS_MODE_ALWAYS
-	_vbox.anchors_preset = Control.PRESET_TOP_RIGHT
-	_vbox.anchor_left = 1.0
-	_vbox.anchor_right = 1.0
-	_vbox.anchor_top = 0.0
-	_vbox.anchor_bottom = 0.0
-	_vbox.offset_left = -230.0
-	# Dưới bản đồ nhỏ ở góc trên phải.
-	_vbox.offset_top = 112.0
-	_vbox.offset_right = -10.0
-	_vbox.offset_bottom = 262.0
-	_vbox.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	# (2026-11-17) Bên trái, dưới khung trạng thái và trên thẻ tổ đội;
+	# trước đây ở bên phải dưới bản đồ nhỏ, đè lên khung nhiệm vụ Hệ thống.
+	_vbox.offset_left = 8.0
+	_vbox.offset_top = 80.0
+	_vbox.offset_right = 228.0
+	_vbox.offset_bottom = 230.0
 	_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vbox.add_theme_constant_override("separation", 5)
 	_canvas_layer.add_child(_vbox)

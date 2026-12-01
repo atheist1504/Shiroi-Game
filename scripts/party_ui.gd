@@ -1,16 +1,46 @@
 extends Node
 
 # Giao diện tổ đội: dải trạng thái luôn hiện ở góc trái dưới và bảng chọn đội mở bằng phím P.
+# Bảng gồm 2 trang: đội hình (3 thẻ đứng) và chọn thành viên (lưới nhân vật đã có),
+# dùng tông xanh của bảng Hệ thống (system_menu.gd).
 
 const GOLD_COLOR := Color(1.0, 0.85, 0.35)
 const NORMAL_COLOR := Color(0.88, 0.9, 0.95)
 const MUTED_COLOR := Color(0.62, 0.66, 0.74)
 const HUD_REFRESH_SECONDS := 0.2
+# Ảnh đại diện: cắt phần đầu ở khung đầu (nhìn thẳng) của hình đi bộ 160x170.
+const DEFAULT_SHEET := "res://assets/player/shiroi_walk_sheet.png"
+const AVATAR_REGION := Rect2(36, 6, 88, 88)
+# Nguyên khung đầu (nhìn thẳng) cho thẻ đứng.
+const FULL_BODY_REGION := Rect2(0, 0, 160, 170)
+const AVATAR_SIZE := 24
+const PROTAGONIST_PORTRAIT: Texture2D = preload("res://assets/player/shiroi_portrait.png")
+const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.png")
+const UI_ICON := preload("res://scripts/ui_icon.gd")
+const CARD_BG := Color(0.05, 0.06, 0.09, 0.74)
+const CARD_HP_COLOR := Color(0.86, 0.27, 0.33)
+
+const BACKDROP := Color(0.04, 0.13, 0.26, 0.92)
+const PANEL_BG := Color(0.08, 0.21, 0.36, 0.85)
+const BAND_BG := Color(0.04, 0.11, 0.2, 0.94)
+const ACCENT := Color(0.45, 0.85, 0.95)
+const LINE := Color(0.45, 0.85, 0.95, 0.35)
+const TEXT := Color(0.9, 0.96, 1.0)
+const MUTED_TEXT := Color(0.66, 0.78, 0.88)
+const CARD_SIZE := Vector2(150, 262)
+const TILE_SIZE := Vector2(76, 100)
+const ROSTER_COLUMNS := 7
+
+var _avatars: Dictionary = {} # đường dẫn hình -> AtlasTexture
 
 var _modal_layer: CanvasLayer
 var _hud_rows: VBoxContainer
-var _party_list: VBoxContainer
-var _roster_list: VBoxContainer
+var _title_label: Label
+var _team_page: Control
+var _roster_page: Control
+var _party_list: HBoxContainer
+var _roster_list: GridContainer
+var _roster_empty: Label
 var _hud_timer: float = 0.0
 
 func _ready() -> void:
@@ -33,7 +63,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_party_visible(true)
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("pause_game") or event.is_action_pressed("open_party"):
+	if event.is_action_pressed("pause_game") and _roster_page.visible:
+		_show_roster_page(false)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pause_game") or event.is_action_pressed("open_party"):
 		set_party_visible(false)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey:
@@ -46,6 +79,7 @@ func set_party_visible(is_visible_now: bool) -> void:
 	_modal_layer.visible = is_visible_now
 	get_tree().paused = is_visible_now
 	if is_visible_now:
+		_show_roster_page(false)
 		_refresh_all()
 
 func _party() -> Node:
@@ -55,11 +89,16 @@ func _build_hud() -> void:
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 1
 	add_child(hud_layer)
+	# Thẻ xếp từ dưới lên, sát góc trái dưới.
 	_hud_rows = VBoxContainer.new()
 	_hud_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_rows.position = Vector2(14, 306)
-	_hud_rows.custom_minimum_size = Vector2(190, 42)
-	_hud_rows.add_theme_constant_override("separation", 1)
+	_hud_rows.anchor_top = 1.0
+	_hud_rows.anchor_bottom = 1.0
+	_hud_rows.offset_left = 8
+	_hud_rows.offset_bottom = -8
+	_hud_rows.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hud_rows.alignment = BoxContainer.ALIGNMENT_END
+	_hud_rows.add_theme_constant_override("separation", 3)
 	hud_layer.add_child(_hud_rows)
 
 func _build_modal() -> void:
@@ -68,63 +107,95 @@ func _build_modal() -> void:
 	_modal_layer.visible = false
 	add_child(_modal_layer)
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.03, 0.04, 0.08, 0.78)
+	backdrop.color = BACKDROP
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_modal_layer.add_child(backdrop)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_modal_layer.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(590, 300)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.1, 0.11, 0.16)
-	panel_style.set_border_width_all(1)
-	panel_style.border_color = GOLD_COLOR
-	panel.add_theme_stylebox_override("panel", panel_style)
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 8)
-	panel.add_child(margin)
-	var root_box := VBoxContainer.new()
-	root_box.add_theme_constant_override("separation", 6)
-	margin.add_child(root_box)
 
-	var header := HBoxContainer.new()
-	root_box.add_child(header)
-	header.add_child(_label("TỔ ĐỘI", 12, GOLD_COLOR))
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
-	var close_button := _button("Đóng")
-	close_button.pressed.connect(func(): set_party_visible(false))
-	header.add_child(close_button)
+	# Tiêu đề, đường kẻ và nút đóng giống bảng Hệ thống.
+	var title_icon: Control = UI_ICON.new()
+	title_icon.set("kind", &"party")
+	title_icon.position = Vector2(16, 11)
+	title_icon.size = Vector2(18, 18)
+	_modal_layer.add_child(title_icon)
+	_title_label = _outlined_label(13, TEXT)
+	_title_label.position = Vector2(40, 9)
+	_modal_layer.add_child(_title_label)
+	var top_line := ColorRect.new()
+	top_line.color = LINE
+	top_line.position = Vector2(16, 34)
+	top_line.size = Vector2(608, 1)
+	_modal_layer.add_child(top_line)
+	var close := Button.new()
+	close.name = "CloseButton"
+	close.focus_mode = Control.FOCUS_NONE
+	close.position = Vector2(600, 10)
+	close.size = Vector2(20, 20)
+	close.tooltip_text = "Đóng (Esc)"
+	for state in ["normal", "hover", "pressed"]:
+		close.add_theme_stylebox_override(state, _box(Color(0, 0, 0, 0) if state == "normal" else Color(ACCENT, 0.2), Color(0, 0, 0, 0), 10))
+	var close_icon: Control = UI_ICON.new()
+	close_icon.set("kind", &"close")
+	close_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	close_icon.offset_left = 4
+	close_icon.offset_top = 4
+	close_icon.offset_right = -4
+	close_icon.offset_bottom = -4
+	close.add_child(close_icon)
+	close.pressed.connect(set_party_visible.bind(false))
+	_modal_layer.add_child(close)
 
-	root_box.add_child(_label("Phím 1/2/3 đổi người. Đánh rồi đổi sang nguyên tố khác trong %d giây để kích hoạt phối hợp." % int(_party().COMBO_WINDOW), 9, MUTED_COLOR))
-	root_box.add_child(_label("Nhân vật không ở trong đội sẽ tự làm việc theo nghề; cần có kho chứa để giao hàng.", 9, MUTED_COLOR))
+	# Trang đội hình: 3 thẻ đứng.
+	_team_page = Control.new()
+	_team_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_team_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal_layer.add_child(_team_page)
+	_party_list = HBoxContainer.new()
+	_party_list.position = Vector2(70, 44)
+	_party_list.add_theme_constant_override("separation", 25)
+	_team_page.add_child(_party_list)
+	var hint := _outlined_label(8, MUTED_TEXT)
+	hint.text = "Phím 1/2/3 đổi người; đánh rồi đổi sang nguyên tố khác trong %d giây để phối hợp.\nNgười không ở trong đội tự làm việc theo nghề (cần có Kho chứa)." % int(_party().COMBO_WINDOW)
+	hint.position = Vector2(20, 318)
+	_team_page.add_child(hint)
+	var edit_button := _pill_button("Đổi đội hình", Vector2(504, 318), Vector2(116, 26))
+	edit_button.name = "EditButton"
+	edit_button.pressed.connect(_show_roster_page.bind(true))
+	_team_page.add_child(edit_button)
 
-	var columns := HBoxContainer.new()
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 10)
-	root_box.add_child(columns)
+	# Trang chọn thành viên: lưới nhân vật đã có.
+	_roster_page = Control.new()
+	_roster_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_roster_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roster_page.visible = false
+	_modal_layer.add_child(_roster_page)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(20, 46)
+	scroll.size = Vector2(608, 262)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_roster_page.add_child(scroll)
+	_roster_list = GridContainer.new()
+	_roster_list.columns = ROSTER_COLUMNS
+	_roster_list.add_theme_constant_override("h_separation", 10)
+	_roster_list.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(_roster_list)
+	_roster_empty = _outlined_label(10, MUTED_TEXT)
+	_roster_empty.text = "Chưa có nhân vật nào khác. Nhấn H để triệu hồi."
+	_roster_empty.position = Vector2(20, 46 + TILE_SIZE.y + 14)
+	_roster_page.add_child(_roster_empty)
+	var roster_hint := _outlined_label(8, MUTED_TEXT)
+	roster_hint.text = "Bấm nhân vật để thêm vào hoặc rút khỏi đội (tối đa %d).\nNhân vật chính luôn ở ô 1." % _party().MAX_PARTY_SIZE
+	roster_hint.position = Vector2(20, 318)
+	_roster_page.add_child(roster_hint)
+	var done_button := _pill_button("Xong", Vector2(504, 318), Vector2(116, 26))
+	done_button.name = "DoneButton"
+	done_button.pressed.connect(_show_roster_page.bind(false))
+	_roster_page.add_child(done_button)
+	_show_roster_page(false)
 
-	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(285, 0)
-	left.add_theme_constant_override("separation", 4)
-	columns.add_child(left)
-	left.add_child(_label("ĐỘI HÌNH", 10, GOLD_COLOR))
-	_party_list = VBoxContainer.new()
-	_party_list.add_theme_constant_override("separation", 4)
-	left.add_child(_party_list)
-
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 4)
-	columns.add_child(right)
-	right.add_child(_label("NHÂN VẬT ĐÃ CÓ", 10, GOLD_COLOR))
-	_roster_list = VBoxContainer.new()
-	_roster_list.add_theme_constant_override("separation", 4)
-	right.add_child(_roster_list)
+func _show_roster_page(show_roster: bool) -> void:
+	_team_page.visible = not show_roster
+	_roster_page.visible = show_roster
+	_title_label.text = "Tổ đội · Chọn thành viên" if show_roster else "Tổ đội"
 
 func _refresh_all() -> void:
 	_refresh_hud()
@@ -142,82 +213,456 @@ func _refresh_hud() -> void:
 	for slot in party_ids.size():
 		_update_hud_row(_hud_rows.get_child(slot), slot, party_ids[slot])
 
-func _make_hud_row() -> HBoxContainer:
+# Thẻ thành viên: ảnh đại diện (số ô ở góc), tên, cấp, thanh máu nhỏ.
+func _make_hud_row() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2(138, 0)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var swatch := ColorRect.new()
-	swatch.custom_minimum_size = Vector2(8, 8)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(swatch)
-	row.add_child(_label("", 9, NORMAL_COLOR))
-	return row
+	card.add_child(row)
 
-func _update_hud_row(row: Node, slot: int, character_id: StringName) -> void:
+	var frame := Panel.new()
+	frame.custom_minimum_size = Vector2(AVATAR_SIZE, AVATAR_SIZE)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents = true
+	row.add_child(frame)
+	var avatar := TextureRect.new()
+	avatar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	avatar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(avatar)
+	var badge := _outlined_label(7, Color.WHITE)
+	badge.position = Vector2(1, AVATAR_SIZE - 11)
+	frame.add_child(badge)
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(info)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 4)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(top)
+	var name_label := _outlined_label(8, NORMAL_COLOR)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.clip_text = true
+	top.add_child(name_label)
+	var level_label := _outlined_label(7, GOLD_COLOR)
+	top.add_child(level_label)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 4)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(bottom)
+	var bar := _bar(CARD_HP_COLOR)
+	bar.custom_minimum_size = Vector2(0, 4)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(bar)
+	var hp_label := _outlined_label(7, MUTED_COLOR)
+	bottom.add_child(hp_label)
+
+	card.set_meta("parts", {"frame": frame, "avatar": avatar, "badge": badge, "name": name_label, "level": level_label, "bar": bar, "hp": hp_label})
+	return card
+
+func _update_hud_row(card: Node, slot: int, character_id: StringName) -> void:
 	var party := _party()
 	var profile: Dictionary = party.get_profile(character_id)
 	var status: Dictionary = party.get_member_status(character_id)
 	var is_active: bool = slot == party.get_active_slot()
-	(row.get_child(0) as ColorRect).color = party.ELEMENTS[profile["element"]]["color"]
-	var label := row.get_child(1) as Label
-	var state_text := _health_text(status)
-	label.text = "%d %s  %s" % [slot + 1, profile["name"], state_text]
-	var color := GOLD_COLOR if is_active else NORMAL_COLOR
-	label.add_theme_color_override("font_color", MUTED_COLOR if float(status["hp"]) <= 0.0 else color)
+	var fallen := float(status["hp"]) <= 0.0
+	var element_color: Color = party.ELEMENTS[profile["element"]]["color"]
+	var parts: Dictionary = card.get_meta("parts")
+
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = CARD_BG
+	card_style.set_border_width_all(1)
+	card_style.border_color = element_color if is_active else Color(1, 1, 1, 0.1)
+	card_style.set_corner_radius_all(5)
+	card_style.content_margin_left = 3
+	card_style.content_margin_right = 6
+	card_style.content_margin_top = 3
+	card_style.content_margin_bottom = 3
+	card.add_theme_stylebox_override("panel", card_style)
+	card.modulate = Color(1, 1, 1, 0.55) if fallen else Color.WHITE
+
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = element_color.darkened(0.55)
+	frame_style.set_corner_radius_all(4)
+	(parts["frame"] as Panel).add_theme_stylebox_override("panel", frame_style)
+	_set_head(parts["avatar"] as TextureRect, character_id, profile)
+
+	(parts["badge"] as Label).text = str(slot + 1)
+	var name_label := parts["name"] as Label
+	name_label.text = str(profile["name"])
+	name_label.add_theme_color_override("font_color", GOLD_COLOR if is_active else NORMAL_COLOR)
+	(parts["level"] as Label).text = "Cấp %d" % party.get_level(character_id)
+	var bar := parts["bar"] as ProgressBar
+	bar.max_value = float(status["max_hp"])
+	bar.value = float(status["hp"])
+	(parts["hp"] as Label).text = _health_text(status)
+
+# Ảnh đầu: nhân vật chính dùng chân dung riêng (2026-11-17), người khác cắt từ hình đi bộ.
+func _set_head(avatar: TextureRect, character_id: StringName, profile: Dictionary) -> void:
+	if character_id == _party().PROTAGONIST_ID:
+		avatar.texture = PROTAGONIST_PORTRAIT
+		avatar.self_modulate = Color.WHITE
+		return
+	# Nhân vật có ảnh đầu riêng (Tiểu Mộng, 2026-11-25).
+	if not str(profile.get("portrait", "")).is_empty():
+		avatar.texture = load(str(profile["portrait"])) as Texture2D
+		avatar.self_modulate = Color.WHITE
+		return
+	var own_sheet := str(profile.get("sprite_sheet", ""))
+	avatar.texture = _sheet_region(own_sheet if not own_sheet.is_empty() else DEFAULT_SHEET, AVATAR_REGION)
+	avatar.self_modulate = _sheet_tint(profile)
+
+# Nhân vật chưa có hình riêng mượn hình nhân vật chính, nhuộm theo màu của họ.
+func _sheet_tint(profile: Dictionary) -> Color:
+	if not str(profile.get("sprite_sheet", "")).is_empty():
+		return Color.WHITE
+	var tint: Color = profile["color"]
+	return tint.lerp(Color.WHITE, 0.35)
+
+func _sheet_region(sheet_path: String, region: Rect2) -> Texture2D:
+	var key := "%s#%s" % [sheet_path, region]
+	if not _avatars.has(key):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = load(sheet_path) as Texture2D
+		atlas.region = region
+		_avatars[key] = atlas
+	return _avatars[key]
+
+func _outlined_label(font_size: int, color: Color) -> Label:
+	var label := _label("", font_size, color)
+	label.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 0.8))
+	label.add_theme_constant_override("outline_size", 2)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
 
 func _health_text(status: Dictionary) -> String:
 	if float(status["hp"]) <= 0.0:
 		return "gục %ds" % ceili(float(status["revive"]))
 	return "%d/%d" % [ceili(float(status["hp"])), roundi(float(status["max_hp"]))]
 
+func _level_text(character_id: StringName) -> String:
+	var party := _party()
+	var level: int = party.get_level(character_id)
+	if level >= party.MAX_LEVEL:
+		return "Cấp %d (tối đa)" % level
+	return "Cấp %d (%d/%d KN)" % [level, party.get_xp(character_id), party.xp_to_next(level)]
+
 func _refresh_modal() -> void:
 	var party := _party()
 	var party_ids: Array[StringName] = party.get_party()
 	_clear_children(_party_list)
 	for slot in party.MAX_PARTY_SIZE:
-		if slot < party_ids.size():
-			_add_party_row(slot, party_ids[slot])
-		else:
-			_party_list.add_child(_label("%d  (trống)" % (slot + 1), 9, MUTED_COLOR))
+		_party_list.add_child(_make_team_card(slot, party_ids[slot] if slot < party_ids.size() else &""))
 	_clear_children(_roster_list)
+	_roster_list.add_child(_make_roster_tile(party.PROTAGONIST_ID, party_ids))
 	var gacha := get_node("/root/GachaManager")
 	var owned_count := 0
 	for character in gacha.get_characters():
 		if gacha.is_owned(character["id"]):
 			owned_count += 1
-			_add_roster_row(character["id"], party_ids)
-	if owned_count == 0:
-		_roster_list.add_child(_label("Chưa có nhân vật. Nhấn H để triệu hồi.", 9, MUTED_COLOR))
+			_roster_list.add_child(_make_roster_tile(character["id"], party_ids))
+	_roster_empty.visible = owned_count == 0
 
-func _add_party_row(slot: int, character_id: StringName) -> void:
+# Thẻ đứng ở trang đội hình: số ô mờ phía sau, hình nhân vật, nguyên tố, cấp to, tên, KN và máu.
+func _make_team_card(slot: int, character_id: StringName) -> Button:
 	var party := _party()
-	var row := HBoxContainer.new()
-	_party_list.add_child(row)
-	var marker := "▶ " if slot == party.get_active_slot() else ""
-	var info := _label("%d %s%s  %s" % [slot + 1, marker, _describe(character_id), _health_text(party.get_member_status(character_id))], 9, NORMAL_COLOR)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
-	if character_id != party.PROTAGONIST_ID:
-		var remove_button := _button("Rời đội")
-		remove_button.pressed.connect(func(): party.remove_member(character_id))
-		row.add_child(remove_button)
+	var card := Button.new()
+	card.focus_mode = Control.FOCUS_NONE
+	card.custom_minimum_size = CARD_SIZE
+	card.clip_contents = true
+	# Ô trống mở trang chọn thành viên; thẻ có người mở bảng Nhân vật của người đó (2026-12-01).
+	if character_id == &"":
+		card.pressed.connect(_show_roster_page.bind(true))
+	else:
+		card.pressed.connect(_open_character.bind(character_id))
+	var ghost := _label(str(slot + 1), 110, Color(ACCENT, 0.09))
+	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ghost.position = Vector2(8, -22)
+	card.add_child(ghost)
 
-func _add_roster_row(character_id: StringName, party_ids: Array[StringName]) -> void:
+	if character_id == &"":
+		card.tooltip_text = "Thêm thành viên"
+		card.add_theme_stylebox_override("normal", _box(Color(PANEL_BG, 0.35), LINE, 10))
+		card.add_theme_stylebox_override("hover", _box(Color(PANEL_BG, 0.7), ACCENT, 10))
+		card.add_theme_stylebox_override("pressed", _box(Color(PANEL_BG, 0.7), ACCENT, 10))
+		var plus := _outlined_label(34, Color(ACCENT, 0.8))
+		plus.text = "+"
+		plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		plus.position = Vector2(0, 96)
+		plus.size = Vector2(CARD_SIZE.x, 44)
+		card.add_child(plus)
+		var empty_text := _outlined_label(10, MUTED_TEXT)
+		empty_text.text = "Ô trống"
+		empty_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_text.position = Vector2(0, 142)
+		empty_text.size = Vector2(CARD_SIZE.x, 16)
+		card.add_child(empty_text)
+		return card
+
+	var profile: Dictionary = party.get_profile(character_id)
+	var status: Dictionary = party.get_member_status(character_id)
+	var element: Dictionary = party.ELEMENTS[profile["element"]]
+	var is_active: bool = slot == party.get_active_slot()
+	card.add_theme_stylebox_override("normal", _box(PANEL_BG, ACCENT if is_active else LINE, 10))
+	card.add_theme_stylebox_override("hover", _box(PANEL_BG.lightened(0.08), ACCENT, 10))
+	card.add_theme_stylebox_override("pressed", _box(PANEL_BG.lightened(0.08), ACCENT, 10))
+	if float(status["hp"]) <= 0.0:
+		card.modulate = Color(1, 1, 1, 0.55)
+	card.tooltip_text = _describe(character_id)
+
+	var art := TextureRect.new()
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var own_art: String = str(profile.get("art", ""))
+	if character_id == party.PROTAGONIST_ID or not own_art.is_empty():
+		# Ảnh toàn thân riêng: mọi nhân vật cùng một kiểu, phủ kín phần trên thẻ.
+		art.texture = CHARACTER_ART if character_id == party.PROTAGONIST_ID else load(own_art) as Texture2D
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.position = Vector2(1, 1)
+		art.size = Vector2(CARD_SIZE.x - 2, CARD_SIZE.y - 60)
+	else:
+		var own_sheet := str(profile.get("sprite_sheet", ""))
+		art.texture = _sheet_region(own_sheet if not own_sheet.is_empty() else DEFAULT_SHEET, FULL_BODY_REGION)
+		art.self_modulate = _sheet_tint(profile)
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		art.position = Vector2(4, 26)
+		art.size = Vector2(CARD_SIZE.x - 8, CARD_SIZE.y - 96)
+	card.add_child(art)
+	card.add_child(_element_badge(element, Vector2(CARD_SIZE.x - 26, 8), 18))
+	if is_active:
+		var on_field := _outlined_label(8, ACCENT)
+		on_field.text = "▶ Trên sân"
+		on_field.position = Vector2(10, 9)
+		card.add_child(on_field)
+	card.add_child(_make_weapon_button(character_id, profile))
+
+	# Dải thông tin dưới: cấp, tên, KN, máu.
+	var band := Panel.new()
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.position = Vector2(1, CARD_SIZE.y - 70)
+	band.size = Vector2(CARD_SIZE.x - 2, 69)
+	var band_style := StyleBoxFlat.new()
+	band_style.bg_color = BAND_BG
+	band_style.corner_radius_bottom_left = 9
+	band_style.corner_radius_bottom_right = 9
+	band.add_theme_stylebox_override("panel", band_style)
+	card.add_child(band)
+	var band_line := ColorRect.new()
+	band_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band_line.color = element["color"]
+	band_line.position = Vector2(12, 0)
+	band_line.size = Vector2(band.size.x - 24, 1)
+	band.add_child(band_line)
+	var level: int = party.get_level(character_id)
+	var level_small := _outlined_label(9, MUTED_TEXT)
+	level_small.text = "Cấp"
+	level_small.position = Vector2(10, 14)
+	band.add_child(level_small)
+	var level_big := _outlined_label(22, TEXT)
+	level_big.text = str(level)
+	level_big.position = Vector2(31, -1)
+	band.add_child(level_big)
+	var name_label := _outlined_label(10, GOLD_COLOR if is_active else TEXT)
+	name_label.text = str(profile["name"])
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	name_label.clip_text = true
+	name_label.position = Vector2(60, 9)
+	name_label.size = Vector2(band.size.x - 70, 16)
+	band.add_child(name_label)
+	var is_max: bool = level >= party.MAX_LEVEL
+	var xp_bar := _bar(ACCENT)
+	xp_bar.position = Vector2(10, 33)
+	xp_bar.size = Vector2(band.size.x - 20, 3)
+	xp_bar.max_value = 1.0 if is_max else float(party.xp_to_next(level))
+	xp_bar.value = 1.0 if is_max else float(party.get_xp(character_id))
+	band.add_child(xp_bar)
+	var xp_label := _outlined_label(7, MUTED_TEXT)
+	xp_label.text = "KN tối đa" if is_max else "KN %d/%d" % [party.get_xp(character_id), party.xp_to_next(level)]
+	xp_label.position = Vector2(10, 37)
+	band.add_child(xp_label)
+	var hp_bar := _bar(CARD_HP_COLOR)
+	hp_bar.position = Vector2(10, 55)
+	hp_bar.size = Vector2(band.size.x - 72, 4)
+	hp_bar.max_value = float(status["max_hp"])
+	hp_bar.value = float(status["hp"])
+	band.add_child(hp_bar)
+	var hp_label := _outlined_label(7, MUTED_TEXT)
+	hp_label.text = _health_text(status)
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hp_label.position = Vector2(band.size.x - 72, 49)
+	hp_label.size = Vector2(62, 14)
+	band.add_child(hp_label)
+	return card
+
+# Ô ở trang chọn thành viên: ảnh đầu, nguyên tố, tên, cấp; ô đang trong đội có số ô và viền vàng.
+func _make_roster_tile(character_id: StringName, party_ids: Array[StringName]) -> Button:
 	var party := _party()
-	var row := HBoxContainer.new()
-	_roster_list.add_child(row)
-	var info := _label("%s · %s" % [_describe(character_id), party.get_profile(character_id)["job_name"]], 9, NORMAL_COLOR)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
-	var join_button := _button("Trong đội" if character_id in party_ids else "Vào đội")
-	join_button.disabled = character_id in party_ids or party_ids.size() >= party.MAX_PARTY_SIZE
-	join_button.pressed.connect(func(): party.add_member(character_id))
-	row.add_child(join_button)
+	var profile: Dictionary = party.get_profile(character_id)
+	var element: Dictionary = party.ELEMENTS[profile["element"]]
+	var slot := party_ids.find(character_id)
+	var in_party := slot >= 0
+	var tile := Button.new()
+	tile.focus_mode = Control.FOCUS_NONE
+	tile.custom_minimum_size = TILE_SIZE
+	tile.clip_contents = true
+	tile.tooltip_text = _describe(character_id)
+	var border: Color = GOLD_COLOR if in_party else LINE
+	tile.add_theme_stylebox_override("normal", _box(PANEL_BG, border, 8))
+	tile.add_theme_stylebox_override("hover", _box(PANEL_BG.lightened(0.08), GOLD_COLOR if in_party else ACCENT, 8))
+	tile.add_theme_stylebox_override("pressed", _box(PANEL_BG.lightened(0.08), ACCENT, 8))
+	tile.add_theme_stylebox_override("disabled", _box(PANEL_BG, border, 8))
+
+	var element_color: Color = element["color"]
+	var art_bg := ColorRect.new()
+	art_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_bg.color = Color(element_color.darkened(0.6), 0.55)
+	art_bg.position = Vector2(2, 2)
+	art_bg.size = Vector2(TILE_SIZE.x - 4, TILE_SIZE.x - 4)
+	tile.add_child(art_bg)
+	var art := TextureRect.new()
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.position = art_bg.position
+	art.size = art_bg.size
+	_set_head(art, character_id, profile)
+	if character_id == party.PROTAGONIST_ID:
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	tile.add_child(art)
+	tile.add_child(_element_badge(element, Vector2(4, 4), 14))
+	if in_party:
+		var badge := Panel.new()
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.position = Vector2(TILE_SIZE.x - 18, 3)
+		badge.size = Vector2(15, 15)
+		badge.add_theme_stylebox_override("panel", _box(Color(0.06, 0.1, 0.18, 0.95), GOLD_COLOR, 3))
+		tile.add_child(badge)
+		var number := _outlined_label(9, GOLD_COLOR)
+		number.text = str(slot + 1)
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		number.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		badge.add_child(number)
+
+	var name_label := _outlined_label(8, TEXT)
+	name_label.text = str(profile["name"])
+	name_label.clip_text = true
+	name_label.position = Vector2(5, TILE_SIZE.x - 2)
+	name_label.size = Vector2(TILE_SIZE.x - 10, 12)
+	tile.add_child(name_label)
+	var level_label := _outlined_label(8, GOLD_COLOR)
+	level_label.text = "Cấp %d" % party.get_level(character_id)
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	level_label.position = Vector2(5, TILE_SIZE.x + 10)
+	level_label.size = Vector2(TILE_SIZE.x - 10, 12)
+	tile.add_child(level_label)
+
+	if character_id == party.PROTAGONIST_ID:
+		tile.disabled = true
+	elif in_party:
+		tile.pressed.connect(func(): party.remove_member(character_id))
+	elif party_ids.size() >= party.MAX_PARTY_SIZE:
+		tile.disabled = true
+		tile.modulate = Color(1, 1, 1, 0.5)
+	else:
+		tile.pressed.connect(func(): party.add_member(character_id))
+	return tile
+
+# Huy hiệu nguyên tố: vòng tròn màu nguyên tố với chữ cái đầu tên nguyên tố.
+func _element_badge(element: Dictionary, at: Vector2, side: float) -> Panel:
+	var color: Color = element["color"]
+	var badge := Panel.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.position = at
+	badge.size = Vector2(side, side)
+	badge.add_theme_stylebox_override("panel", _box(color.darkened(0.55), color, int(side / 2)))
+	var letter := _outlined_label(int(side * 0.55), color.lightened(0.35))
+	letter.text = str(element["name"]).left(1)
+	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	letter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	badge.add_child(letter)
+	return badge
+
+func _open_character(character_id: StringName) -> void:
+	var character_ui := get_parent().get_node_or_null("CharacterUI")
+	if not character_ui:
+		return
+	set_party_visible(false)
+	character_ui.call("open", character_id, 0)
+
+# (2026-12-01) Nút vũ khí trên thẻ đội hình: bấm mở danh sách vũ khí đúng loại trong túi đồ.
+func _make_weapon_button(character_id: StringName, profile: Dictionary) -> Button:
+	var inventory := get_node("/root/InventoryManager")
+	var weapon_id: StringName = profile.get("weapon_id", &"")
+	var type_name: String = inventory.WEAPON_TYPE_NAMES[profile["weapon_type"]]
+	var button := Button.new()
+	button.name = "WeaponButton"
+	button.focus_mode = Control.FOCUS_NONE
+	button.position = Vector2(8, CARD_SIZE.y - 94)
+	button.size = Vector2(CARD_SIZE.x - 16, 20)
+	button.add_theme_font_size_override("font_size", 8)
+	button.clip_text = true
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.expand_icon = false
+	if weapon_id != &"":
+		var weapon_def = inventory.get_item_def(weapon_id)
+		button.text = "%s (+%d)" % [weapon_def.name, int(inventory.get_weapon_info(weapon_id)["bonus"])]
+		button.icon = weapon_def.icon
+	else:
+		button.text = "Chưa cầm %s" % type_name.to_lower()
+	button.tooltip_text = "Vũ khí: chỉ dùng %s. Bấm để đổi." % type_name.to_lower()
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, GOLD_COLOR if weapon_id != &"" else MUTED_TEXT)
+	button.add_theme_stylebox_override("normal", _box(Color(BAND_BG, 0.85), LINE, 6))
+	button.add_theme_stylebox_override("hover", _box(BAND_BG, ACCENT, 6))
+	button.add_theme_stylebox_override("pressed", _box(BAND_BG, ACCENT, 6))
+	button.pressed.connect(_open_weapon_menu.bind(character_id, button))
+	return button
+
+func _open_weapon_menu(character_id: StringName, anchor: Control) -> void:
+	var party := _party()
+	var inventory := get_node("/root/InventoryManager")
+	var menu := PopupMenu.new()
+	menu.name = "WeaponMenu"
+	menu.add_theme_font_size_override("font_size", 9)
+	var choices: Array[StringName] = party.get_equippable_weapons(character_id)
+	for weapon_id in choices:
+		var weapon_def = inventory.get_item_def(weapon_id)
+		menu.add_icon_item(weapon_def.icon, "%s (+%d)" % [weapon_def.name, int(inventory.get_weapon_info(weapon_id)["bonus"])])
+	if choices.is_empty():
+		menu.add_item("Túi đồ chưa có %s (chế ở bàn chế tạo)" % str(inventory.WEAPON_TYPE_NAMES[party.get_profile(character_id)["weapon_type"]]).to_lower())
+		menu.set_item_disabled(0, true)
+	if party.get_weapon(character_id) != &"":
+		menu.add_separator()
+		menu.add_item("Tháo vũ khí")
+	menu.index_pressed.connect(func(index: int) -> void:
+		var reason: String = party.equip_weapon(character_id, choices[index]) if index < choices.size() else party.unequip_weapon(character_id)
+		if not reason.is_empty():
+			var notif := get_node_or_null("/root/NotificationManager")
+			if notif:
+				notif.show_warning(reason))
+	menu.popup_hide.connect(menu.queue_free)
+	_modal_layer.add_child(menu)
+	menu.popup(Rect2i(Vector2i(anchor.get_screen_position() + Vector2(0, anchor.size.y)), Vector2i.ZERO))
 
 func _describe(character_id: StringName) -> String:
 	var party := _party()
 	var profile: Dictionary = party.get_profile(character_id)
-	return "%s (%s)" % [profile["name"], party.ELEMENTS[profile["element"]]["name"]]
+	var text := "%s (%s)" % [profile["name"], party.ELEMENTS[profile["element"]]["name"]]
+	var job := str(profile.get("job_name", ""))
+	return text + (" · " + job if not job.is_empty() else "")
 
 func _clear_children(container: Node) -> void:
 	for child in container.get_children():
@@ -231,8 +676,40 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_color_override("font_color", color)
 	return label
 
-func _button(text: String) -> Button:
+func _bar(fill_color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.02, 0.06, 0.12, 0.9)
+	bar_bg.set_corner_radius_all(2)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = fill_color
+	bar_fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("background", bar_bg)
+	bar.add_theme_stylebox_override("fill", bar_fill)
+	return bar
+
+# Nút bo tròn nền sáng, chữ màu nền bảng.
+func _pill_button(text: String, at: Vector2, button_size: Vector2) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.add_theme_font_size_override("font_size", 9)
+	button.focus_mode = Control.FOCUS_NONE
+	button.position = at
+	button.size = button_size
+	button.add_theme_font_size_override("font_size", 11)
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, Color(0.04, 0.13, 0.26))
+	var radius := int(button_size.y / 2)
+	button.add_theme_stylebox_override("normal", _box(TEXT, ACCENT, radius))
+	button.add_theme_stylebox_override("hover", _box(Color(0.78, 0.94, 1.0), ACCENT, radius))
+	button.add_theme_stylebox_override("pressed", _box(ACCENT, ACCENT, radius))
 	return button
+
+func _box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = border
+	style.set_border_width_all(1 if border.a > 0.0 else 0)
+	style.set_corner_radius_all(radius)
+	return style

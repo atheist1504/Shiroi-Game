@@ -1,17 +1,47 @@
 # Tài nguyên và kinh tế
 
-Mảng 7. **Chưa triển khai.** Đã chốt hướng: mỗi nhân vật một ô vũ khí chế tạo, vàng dùng cho cửa hàng và nâng cấp công trình. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
+Mảng 7. **Vũ khí đã triển khai (2026-12-01)**; cửa hàng và nâng cấp công trình chưa làm. Vàng dùng cho cửa hàng và nâng cấp công trình. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
 
 ## Vũ khí
 
-| Loại | Nguyên liệu | Sát thương |
-|---|---|---|
-| Kiếm Sắt Thô | 5 quặng sắt, 3 gỗ | +3 |
-| Kiếm Sắt Tốt | 12 quặng sắt, 5 ván gỗ | +7 |
-| Kiếm Tinh Luyện | 20 quặng sắt, 2 tinh thể Phong | +12 |
+Chủ dự án chốt (2026-11-19) có 4 loại: **kiếm, búa, cung, phép** (gậy hoặc sách, chung một kiểu đánh). Mỗi nhân vật dùng một loại cố định và chỉ trang bị được vũ khí đúng loại đó. Chốt 2026-12-01 chia theo nghề: nhân vật chính và Lính canh kiếm; Thợ rèn và Thợ mỏ búa; Tiều phu cung; Tiểu Mộng (Dược sư) gậy phép (khóa `weapon_type` trong `gacha_manager.gd`).
 
-Chế tạo ở trạm hiện có, đổi vũ khí trong bảng tổ đội (phím P). Có Thợ rèn đang làm ở căn cứ thì giảm 20% quặng.
+**Đã làm (2026-12-01):**
+- Vật phẩm `weapon_<loại>_<bậc>` (loại `sword`/`hammer`/`bow`/`magic`), nhóm Trang bị, mỗi ô 1 cái; tên "Kiếm Thô", "Búa Tốt", "Gậy phép Tinh Luyện"... Icon tạm vẽ bằng code (16×16, màu theo bậc).
+- Vàng khối (`gold_bar`): bàn chế tạo, 3 quặng vàng → 1.
+- 12 công thức vũ khí ở bàn chế tạo, nguyên liệu như bảng dưới.
+- Ô vũ khí từng nhân vật nằm ở `PartyManager` (`equip_weapon`, `unequip_weapon`), lưu trong save tổ đội khóa `weapons`; save cũ không có thì tay không. Sát thương cộng thêm cộng vào `attack_damage`, nên E/R cũng mạnh lên.
+- Đổi vũ khí: bảng Tổ đội (P), nút vũ khí trên mỗi thẻ mở danh sách vũ khí đúng loại trong túi, có "Tháo vũ khí". Vũ khí cũ trả về túi.
+- Kiểu đánh trong `player.gd` (`WEAPON_STYLES`); cung và phép dùng `weapon_projectile.gd`, đạn dừng khi gặp vật cản ở lớp va chạm 1 (chưa thử xem nước có chặn đạn không). Cả 4 loại đều nạp Năng lượng khi trúng như kiếm.
+- **Chưa làm:** giảm 20% quặng khi có Thợ rèn làm ở căn cứ; hình vũ khí trên tay; phép chưa gây hiệu ứng nguyên tố (chỉ mang màu).
+
+Không vẽ hoạt ảnh đánh riêng. Kiểu đánh khác nhau nằm ở chỉ số và hiệu ứng vẽ bằng code; sprite nhân vật chỉ nhích như cú chém hiện có. Phần đánh thuộc mảng 3 (`player.gd`, `slash_effect.gd`).
+
+| Loại | Kiểu đánh (chuột trái) | Hồi | Sát thương | Hiệu ứng |
+|---|---|---|---|---|
+| Kiếm | Vòng cung 90° trước mặt, tầm 48 (như hiện tại) | 0,45 giây | ×1 | Vệt chém vòng cung |
+| Búa | Đập tại chỗ, trúng mọi quái trong vòng tròn bán kính 40 trước mặt, đẩy lùi | 0,9 giây | ×1,8 | Vòng sóng lan ra, rung màn hình nhẹ |
+| Cung | Bắn mũi tên bay thẳng theo hướng chuột, tầm 220, trúng quái đầu tiên | 0,6 giây | ×0,8 | Mũi tên, dùng lại `tower_arrow.gd` |
+| Phép | Bắn cầu năng lượng bay chậm, nổ vùng bán kính 24 khi trúng, mang nguyên tố của nhân vật | 0,8 giây | ×1 | Cầu sáng theo màu nguyên tố, vòng nổ |
+
+Ba bậc cho mỗi loại, sát thương cộng thêm +3 / +7 / +12:
+
+| Loại | Bậc 1 (Thô) | Bậc 2 (Tốt) | Bậc 3 (Tinh Luyện) |
+|---|---|---|---|
+| Kiếm | 5 quặng sắt, 3 gỗ | 12 quặng sắt, 5 ván gỗ | 20 quặng sắt, 2 tinh thể Phong |
+| Búa | 8 quặng sắt, 4 gỗ | 18 quặng sắt, 6 ván gỗ | 28 quặng sắt, 2 tinh thể Phong |
+| Cung | 8 gỗ, 2 quặng sắt | 10 ván gỗ, 5 quặng sắt | 15 ván gỗ, 8 quặng sắt, 2 tinh thể Phong |
+| Phép | 6 gỗ, 3 thảo dược | 8 ván gỗ, 6 thảo dược, 1 tinh thể Phong | 12 ván gỗ, 3 tinh thể Phong, 2 vàng khối* |
+
+\* Vàng khối luyện từ 3 quặng vàng (chốt 2026-12-01).
+
+Chế tạo ở trạm hiện có, đổi vũ khí trong bảng tổ đội (phím P). Có Thợ rèn đang làm ở căn cứ thì giảm 20% quặng. Nếu chỉ thấy đổi vũ khí qua hiệu ứng là chưa đủ, có thể vẽ thêm 1 hình vũ khí gắn trên tay cho code xoay theo hướng đánh (mảng 9).
 
 ## Cửa hàng
 
 Công trình mới ở căn cứ, bán thuốc hồi máu, ván gỗ, đá gia công, giá khoảng 20–40 vàng. Chỉ bán, chưa thu mua.
+
+## Vỏ sò, bình mana (2026-11-19)
+
+- **Vỏ sò** (`seashell`): nhặt trên bãi cát giáp biển (F), 1 mỗi lần, hồi sau 90 giây.
+- **Bình mana** (`mana_potion`, tiêu hao): chế ở bàn chế tạo từ 2 Vỏ sò + 1 Thảo dược; uống hồi 40 Năng lượng (`InventoryManager.MANA_POTION_ENERGY`). Năng lượng đầy thì không uống, không mất bình. Icon tạm là bình hồi phục nhuộm xanh.

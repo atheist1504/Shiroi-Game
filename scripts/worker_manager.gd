@@ -5,13 +5,6 @@ extends Node
 
 const NPC_SCENE: PackedScene = preload("res://scenes/autonomous_test_npc.tscn")
 const SCHEMA_VERSION: int = 1
-const JOB_RESOURCES: Dictionary = {
-	&"blacksmith": [&"iron_ore"],
-	&"alchemist": [&"herb"],
-	&"lumberjack": [&"wood"],
-	&"miner": [&"stone", &"gold_ore"],
-	&"guard": []
-}
 const SPAWN_POSITION: Vector2 = Vector2(704, 600)
 const MOVE_SPEED: float = 80.0
 const INTERACTION_RANGE: float = 32.0
@@ -19,10 +12,15 @@ const INTERACTION_GAP: float = 16.0
 const RETRY_DELAY: float = 2.0
 const MAX_PATH_TRIES: int = 3
 const MAX_STUCK_REPATHS: int = 3
-const GUARD_ALERT_MARGIN: float = 140.0
-const GUARD_ATTACK_RANGE: float = 36.0
-const GUARD_ATTACK_INTERVAL: float = 1.0
-const GUARD_DAMAGE: float = 15.0
+# (2026-11-17) Giao việc: người chơi đứng cạnh công trình bấm F để đưa người vào. Chỉ đúng nghề
+# mới vào được; vào tới nơi thì ẩn trong công trình. Chưa được giao thì ẩn (không đứng ở Trại).
+const JOB_BUILDINGS: Dictionary = {
+	&"lumberjack": [&"lumber_camp"],
+	&"miner": [&"stone_quarry", &"gold_mine"],
+	&"blacksmith": [&"iron_mine"],
+	&"alchemist": [&"herb_garden"],
+	&"guard": [&"watchtower"],
+}
 
 class Worker:
 	var character_id: StringName
@@ -34,8 +32,8 @@ class Worker:
 	var task_building: Node2D = null
 	var work_remaining: float = 0.0
 	var idle_retry: float = 0.0
-	var attack_timer: float = 0.0
 	var repaths: int = 0
+	var assigned_id: StringName = &"" # instance_id công trình được giao; rỗng là chưa giao
 
 var _workers: Dictionary = {} # character_id -> Worker
 var _sync_pending: bool = true
@@ -54,16 +52,88 @@ func _process(delta: float) -> void:
 	for worker: Worker in _workers.values():
 		if not is_instance_valid(worker.body):
 			continue
-		if worker.job == &"guard":
-			_update_guard(worker, delta)
-		else:
-			_update_gatherer(worker, delta)
+		_update_gatherer(worker, delta)
+		_refresh_visibility(worker)
 
 func get_worker_body(character_id: StringName) -> Node2D:
 	return _workers[character_id].body if _workers.has(character_id) else null
 
 func get_worker_ids() -> Array:
 	return _workers.keys()
+
+# --- Giao việc ---
+
+static func job_fits(job: StringName, building_type_id: StringName) -> bool:
+	return building_type_id in JOB_BUILDINGS.get(job, [])
+
+func get_assignment(character_id: StringName) -> StringName:
+	return _workers[character_id].assigned_id if _workers.has(character_id) else &""
+
+func is_inside_building(character_id: StringName) -> bool:
+	if not _workers.has(character_id):
+		return false
+	var worker: Worker = _workers[character_id]
+	return worker.assigned_id != &"" and worker.task_kind == "station" and is_instance_valid(worker.body) \
+			and str(worker.body.call("get_state_name")) == "WORKING"
+
+# Người đúng nghề với công trình (để bảng giao việc liệt kê), kèm nơi đang được giao.
+func get_candidates(building: Node2D) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var gacha := get_node("/root/GachaManager")
+	var type_id := StringName(str(building.get("building_type_id")))
+	for worker: Worker in _workers.values():
+		if job_fits(worker.job, type_id):
+			var character: Dictionary = gacha.get_character(worker.character_id)
+			result.append({"id": worker.character_id, "name": str(character.get("name", worker.character_id)), "job_name": str(character.get("job_name", "")), "assigned_id": worker.assigned_id})
+	return result
+
+func assign(character_id: StringName, building: Node2D) -> bool:
+	if not _workers.has(character_id) or not is_instance_valid(building):
+		return false
+	var worker: Worker = _workers[character_id]
+	if not job_fits(worker.job, StringName(str(building.get("building_type_id")))):
+		return false
+	_leave_building(worker)
+	worker.assigned_id = StringName(str(building.get("instance_id")))
+	worker.idle_retry = 0.0
+	_refresh_visibility(worker)
+	return true
+
+func unassign(character_id: StringName) -> bool:
+	if not _workers.has(character_id) or _workers[character_id].assigned_id == &"":
+		return false
+	var worker: Worker = _workers[character_id]
+	_leave_building(worker)
+	worker.assigned_id = &""
+	_refresh_visibility(worker)
+	return true
+
+# Ra khỏi công trình (rút ra, đổi chỗ, công trình mất): dừng việc, chờ việc mới.
+func _leave_building(worker: Worker) -> void:
+	_release_task(worker)
+	if not is_instance_valid(worker.body):
+		return
+	worker.body.call("set_idle")
+	worker.idle_retry = 0.5
+
+# (2026-11-17) Chỉ hiện khi đang đi làm: đã được giao và đang trên đường tới công trình
+# (hoặc đang chở hàng cũ về kho). Chưa giao việc hay đã vào trong công trình thì ẩn.
+func is_shown(character_id: StringName) -> bool:
+	return _workers.has(character_id) and is_instance_valid(_workers[character_id].body) and _workers[character_id].body.visible
+
+func _refresh_visibility(worker: Worker) -> void:
+	if not is_instance_valid(worker.body):
+		return
+	var working_inside := str(worker.body.call("get_state_name")) == "WORKING"
+	var shown := worker.task_kind == "deliver" or (worker.assigned_id != &"" and not working_inside)
+	worker.body.visible = shown
+	worker.body.set("collision_layer", 8 if shown else 0)
+
+func _find_building(instance_id: StringName) -> Node2D:
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		if StringName(str(node.get("instance_id"))) == instance_id:
+			return node as Node2D
+	return null
 
 # Ai đã sở hữu mà không ở trong đội thì ở lại căn cứ làm việc.
 func sync_workers() -> void:
@@ -91,6 +161,7 @@ func to_dict() -> Dictionary:
 		if is_instance_valid(worker.body):
 			var entry: Dictionary = worker.body.call("to_save_dict")
 			entry["character_id"] = str(worker.character_id)
+			entry["assigned"] = str(worker.assigned_id)
 			entries.append(entry)
 	return {"schema_version": SCHEMA_VERSION, "workers": entries}
 
@@ -171,11 +242,14 @@ func _spawn_worker(character: Dictionary, saved: Dictionary) -> void:
 		for item_key in saved_cargo:
 			cargo[StringName(str(item_key))] = int(saved_cargo[item_key])
 		body.set("cargo", cargo)
+		# Công trình được giao; nạp công trình xong mới tìm thấy nên chỉ giữ mã.
+		worker.assigned_id = StringName(str(saved.get("assigned", "")))
 	scene.add_child(body)
 	body.call("set_idle")
 	body.connect("repath_requested", _on_repath_requested.bind(worker))
 	worker.idle_retry = 0.2 * _workers.size()
 	_workers[worker.character_id] = worker
+	_refresh_visibility(worker)
 
 func _remove_worker(character_id: StringName) -> void:
 	var worker: Worker = _workers[character_id]
@@ -203,13 +277,15 @@ func _update_gatherer(worker: Worker, delta: float) -> void:
 	var body := worker.body
 	var state := str(body.call("get_state_name"))
 	if state == "MOVING":
-		if worker.task_kind in ["station", "deliver"] and not is_instance_valid(worker.task_building):
-			_cancel_task(worker, "Trạm hoặc kho không còn.")
+		if worker.task_kind == "station" and not is_instance_valid(worker.task_building):
+			_drop_assignment(worker, "Công trình được giao không còn.")
+		elif worker.task_kind == "deliver" and not is_instance_valid(worker.task_building):
+			_cancel_task(worker, "Kho không còn.")
 		return
 	if state == "WORKING":
-		# Làm ở trạm: đứng yên làm việc, trạm tự tính sản lượng (BaseBuilding).
+		# Làm trong công trình (ẩn đi): trạm tự tính sản lượng, tháp có người thì bắn (BaseBuilding).
 		if worker.task_kind != "station" or not is_instance_valid(worker.task_building):
-			_cancel_task(worker, "Trạm không còn.")
+			_drop_assignment(worker, "Công trình được giao không còn.")
 		return
 	if state != "IDLE":
 		body.call("set_idle")
@@ -217,9 +293,10 @@ func _update_gatherer(worker: Worker, delta: float) -> void:
 	if worker.task_kind == "station":
 		if is_instance_valid(worker.task_building) and _distance_to_building(body.global_position, worker.task_building) <= INTERACTION_RANGE:
 			body.call("set_working")
-			body.set("status_message", "Đang làm ở trạm.")
+			body.set("status_message", "Đang làm trong công trình.")
+			_refresh_visibility(worker)
 		else:
-			_cancel_task(worker, "Không tới được trạm.")
+			_cancel_task(worker, "Không tới được công trình được giao.")
 		return
 	if worker.task_kind == "deliver":
 		if is_instance_valid(worker.task_building) and _distance_to_building(body.global_position, worker.task_building) <= INTERACTION_RANGE:
@@ -236,31 +313,40 @@ func _update_gatherer(worker: Worker, delta: float) -> void:
 		if not _assign_delivery(worker):
 			body.set("status_message", "Cần xây kho chứa còn chỗ trong căn cứ.")
 		return
-	if not _assign_station(worker):
-		body.set("status_message", "Chờ trạm khai thác hợp nghề.")
+	if worker.assigned_id == &"":
+		body.set("status_message", "Chờ giao việc (ẩn; F cạnh công trình hợp nghề để gọi ra).")
+		return
+	var building := _find_building(worker.assigned_id)
+	if not building:
+		_drop_assignment(worker, "Công trình được giao không còn.")
+		return
+	if not _go_to_building(worker, building):
+		body.set("status_message", "Chưa tìm được đường tới công trình được giao.")
 
-# Nhân vật gacha có nghề không tự đi khai thác: tới trạm hợp nghề gần nhất để làm.
-func _assign_station(worker: Worker) -> bool:
+# Đi tới công trình được giao; tới nơi thì vào trong làm việc (xem nhánh "station" ở trên).
+func _go_to_building(worker: Worker, building: Node2D) -> bool:
 	var body := worker.body
-	var resources: Array = JOB_RESOURCES.get(worker.job, [])
-	var stations: Array[Node2D] = []
-	for candidate in get_tree().get_nodes_in_group("placed_buildings"):
-		var building := candidate as BaseBuilding
-		if building and building.is_station() and building.get_station_item() in resources:
-			stations.append(building)
-	stations.sort_custom(func(a: Node2D, b: Node2D) -> bool: return body.global_position.distance_squared_to(a.global_position) < body.global_position.distance_squared_to(b.global_position))
-	for building in stations.slice(0, MAX_PATH_TRIES):
-		var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5 + Vector2(INTERACTION_GAP, INTERACTION_GAP)
-		var stand_point: Vector2 = body.global_position.clamp(building.global_position - half, building.global_position + half)
-		var path: PackedVector2Array = _navigation().get_world_path(body.global_position, stand_point)
-		if path.is_empty() or _distance_to_building(path[path.size() - 1], building) > INTERACTION_RANGE:
-			continue
+	if _distance_to_building(body.global_position, building) <= INTERACTION_RANGE:
 		worker.task_building = building
 		worker.task_kind = "station"
-		worker.repaths = 0
-		body.call("set_path", path, path[path.size() - 1])
 		return true
-	return false
+	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5 + Vector2(INTERACTION_GAP, INTERACTION_GAP)
+	var stand_point: Vector2 = body.global_position.clamp(building.global_position - half, building.global_position + half)
+	var path: PackedVector2Array = _navigation().get_world_path(body.global_position, stand_point)
+	if path.is_empty() or _distance_to_building(path[path.size() - 1], building) > INTERACTION_RANGE:
+		return false
+	worker.task_building = building
+	worker.task_kind = "station"
+	worker.repaths = 0
+	body.call("set_path", path, path[path.size() - 1])
+	return true
+
+# Công trình bị phá hoặc không còn: bỏ giao việc, hiện lại ở chỗ cũ.
+func _drop_assignment(worker: Worker, reason: String) -> void:
+	_leave_building(worker)
+	worker.assigned_id = &""
+	worker.body.set("status_message", reason)
+	_refresh_visibility(worker)
 
 # Số nhân vật gacha đang làm việc tại trạm (BaseBuilding dùng để tăng tốc và xuất đặc biệt).
 func count_station_workers(station_id: StringName) -> int:
@@ -344,45 +430,6 @@ func _flush_cargo(worker: Worker) -> void:
 func _distance_to_building(point: Vector2, building: Node2D) -> float:
 	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5
 	return point.distance_to(point.clamp(building.global_position - half, building.global_position + half))
-
-func _nearest_raider(guard_position: Vector2) -> Node2D:
-	var alert_area: Rect2 = _navigation().get_base_rect().grow(GUARD_ALERT_MARGIN)
-	var best: Node2D = null
-	var best_distance := INF
-	for candidate in get_tree().get_nodes_in_group("raiders"):
-		var raider := candidate as Node2D
-		if not raider or bool(raider.get("is_dead")) or not alert_area.has_point(raider.global_position):
-			continue
-		var distance := guard_position.distance_squared_to(raider.global_position)
-		if distance < best_distance:
-			best = raider
-			best_distance = distance
-	return best
-
-# Lính canh đứng giữa căn cứ và đánh quái đột kích vào gần.
-func _update_guard(worker: Worker, delta: float) -> void:
-	var body := worker.body
-	worker.attack_timer = maxf(0.0, worker.attack_timer - delta)
-	worker.idle_retry -= delta
-	var raider := _nearest_raider(body.global_position)
-	if raider and body.global_position.distance_to(raider.global_position) <= GUARD_ATTACK_RANGE:
-		if str(body.call("get_state_name")) == "MOVING":
-			body.call("set_idle")
-		if worker.attack_timer <= 0.0:
-			worker.attack_timer = GUARD_ATTACK_INTERVAL
-			var damage: float = GUARD_DAMAGE * float(get_node("/root/GachaManager").get_combat_multiplier(worker.character_id))
-			raider.call("take_damage", damage, (raider.global_position - body.global_position).normalized())
-		return
-	if worker.idle_retry > 0.0:
-		return
-	worker.idle_retry = 0.6
-	var post: Vector2 = _navigation().get_base_rect().get_center()
-	if not raider and body.global_position.distance_to(post) <= 24.0:
-		return
-	var destination: Vector2 = raider.global_position if raider else post
-	var path: PackedVector2Array = _navigation().get_world_path(body.global_position, destination)
-	if not path.is_empty():
-		body.call("set_path", path, path[path.size() - 1])
 
 func _on_repath_requested(_npc_id: StringName, destination: Vector2, worker: Worker) -> void:
 	if not is_instance_valid(worker.body):

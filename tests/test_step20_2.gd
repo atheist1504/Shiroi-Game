@@ -109,7 +109,9 @@ func _run() -> void:
 	close_button.emit_signal("pressed")
 	_check(not bool(base.get("is_storage_interaction_open")), "Close button closes the Storage panel")
 
-	player.global_position = Vector2(300, 300)
+	# (2026-11-24) Chỗ ngoài tầm Kho chứa nhưng trong Trại (không có tài nguyên): trước là (300, 300),
+	# giờ ở đó có cây chặt được, người chơi đứng trong vùng cây nên F bị cây giữ.
+	player.global_position = Vector2(944, 760)
 	await physics_frame
 	base.call("_process", 0.0)
 	_check(not building_a.is_storage_prompt_visible() and not building_b.is_storage_prompt_visible(), "Storage prompt disappears outside interaction range")

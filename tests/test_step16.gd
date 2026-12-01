@@ -39,13 +39,13 @@ func _run() -> void:
 
 	# TEST 2: Kiểm tra Spritesheet 16 khung hình và Player scene
 	print("\n[TEST 2] Kiểm tra Spritesheet 16 khung hình (Walk Sheet)...")
-	var walk_tex: Resource = load("res://assets/player/shiroi_walk_sheet.png")
+	var walk_tex: Resource = load("res://assets/player/shiroi_walk_sheet_8dir.png")
 	var player_scn: PackedScene = load("res://player.tscn")
 	if walk_tex and player_scn:
 		var p_inst: Node2D = player_scn.instantiate() as Node2D
 		var sp: Sprite2D = p_inst.get_node_or_null("Sprite2D") as Sprite2D
-		if sp and sp.hframes == 4 and sp.vframes == 4:
-			print("  -> PASS: Spritesheet 16 frame nạp thành công, Sprite2D hframes=4, vframes=4 chuẩn Pixel-Art.")
+		if sp and sp.hframes == 4 and sp.vframes == 8:
+			print("  -> PASS: Spritesheet 8 hướng nạp thành công, Sprite2D hframes=4, vframes=8.")
 			pass_count += 1
 		else:
 			printerr("  -> FAIL: Sprite2D không có cấu hình 4x4!")

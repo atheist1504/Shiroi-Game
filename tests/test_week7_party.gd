@@ -28,6 +28,9 @@ func _run() -> void:
 	var save_manager := root.get_node("SaveManager")
 	_player = scene.get_node("Player")
 	_skill = _player.get_node("SkillComponent")
+	# Bài này so Năng lượng chính xác: tắt tự hồi (thử riêng ở test_mana.gd).
+	_skill.set("energy_regen_base", 0.0)
+	_skill.set("current_energy", 0.0)
 	_player.player_died.connect(func(): _deaths += 1)
 
 	# Giữ một slime đứng yên làm mục tiêu, đưa các kẻ địch khác ra xa.
@@ -94,7 +97,7 @@ func _run() -> void:
 	_check(result["combo"] == "Sương Phong" and is_equal_approx(hp_before - float(slime.get("current_health")), 24.0), "Gió sang Nước: sát thương theo sức tấn công người vào")
 	_check(bool(slime.get_node("StatusEffectComponent").get("is_slowed")), "Sương Phong làm chậm kẻ địch")
 	var body_sprite: Sprite2D = _player.get_node("Sprite2D")
-	_check(_party.get_profile(WATER)["name"] == "Tiểu Mộng" and body_sprite.texture.resource_path.ends_with("tieu_mong_walk_sheet_160x170.png") and body_sprite.self_modulate == Color.WHITE, "Tiểu Mộng ra sân dùng hình riêng, không nhuộm màu")
+	_check(_party.get_profile(WATER)["name"] == "Tiểu Mộng" and body_sprite.texture.resource_path.ends_with("tieu_mong_walk_sheet_8dir.png") and body_sprite.self_modulate == Color.WHITE, "Tiểu Mộng ra sân dùng hình riêng, không nhuộm màu")
 	_party.set("_combo_cooldown", 0.0)
 	_party.set("_combat_window", 0.0)
 	_check(_switch(0)["combo"] == "", "Chưa đánh gần đây thì không kích hoạt")
@@ -102,7 +105,7 @@ func _run() -> void:
 	_party.call("_process", 5.0)
 	_check(_switch(2)["combo"] == "", "Hết cửa sổ thời gian thì không kích hoạt")
 	_check(_party.remove_member(WATER) and _party.get_active_id() == HERO, "Bỏ người đang trên sân thì đổi người khác ra")
-	_check(body_sprite.texture.resource_path.ends_with("assets/player/shiroi_walk_sheet.png"), "Nhân vật chính trở lại hình của mình")
+	_check(body_sprite.texture.resource_path.ends_with("assets/player/shiroi_walk_sheet_8dir.png"), "Nhân vật chính trở lại hình của mình")
 	_check(_party.add_member(WIND), "Thêm nhân vật cùng nguyên tố Gió")
 	_party.notify_combat_action()
 	_check(_switch(2)["combo"] == "", "Cùng nguyên tố không phối hợp")
@@ -204,6 +207,8 @@ func _run() -> void:
 	_check(_party.remove_member(WATER), "Bỏ thành viên khi đang mở bảng")
 	await process_frame
 	_check(ui.get("_party_list").get_child_count() == 3 and ui.get("_hud_rows").get_child_count() == 2, "Bảng và HUD cập nhật sau khi đổi đội")
+	var tm: Dictionary = gacha.get_character(&"gacha_char_02")
+	_check(load(str(tm.get("art", ""))) is Texture2D and load(str(tm.get("portrait", ""))) is Texture2D, "Tiểu Mộng có ảnh toàn thân và ảnh đầu riêng")
 	ui.set_party_visible(false)
 	await process_frame
 	_check(not ui.is_open() and not paused, "Đóng bảng thì game chạy lại")

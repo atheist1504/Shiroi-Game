@@ -1,0 +1,375 @@
+{
+	"version": 1,
+	"quests": [
+		{
+			"id": "main_clear_slimes",
+			"title": "Thanh Trừng Slime",
+			"description": "Tiêu diệt 3 Slime tại khu vực forest_clearing để dọn đường tiến vào rừng sâu.",
+			"quest_type": "main",
+			"auto_available": true,
+			"objectives": [
+				{
+					"id": "defeat_3_slimes",
+					"description": "Tiêu diệt Slime tại forest_clearing",
+					"type": "defeat_enemy",
+					"target_id": "slime",
+					"region_id": "forest_clearing",
+					"required_amount": 3,
+					"stage_tinh_van": {
+						"1": 10,
+						"2": 10
+					}
+				}
+			],
+			"rewards": {
+				"unlock_regions": [
+					"deep_forest_plot"
+				],
+				"flags": {
+					"forest_slimes_cleared": true
+				},
+				"tinh_van": 100,
+				"xp": 50,
+				"ledger": [
+					"Mở khóa khu vực: deep_forest_plot",
+					"Cờ: forest_slimes_cleared = true",
+					"50 KN",
+					"2 Bình kinh nghiệm",
+					"100 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 2
+				}
+			}
+		},
+		{
+			"id": "side_forest_traces",
+			"title": "Dấu Vết Trong Rừng",
+			"description": "Khám phá địa điểm bí ẩn 'forest_traces' ở góc rừng phía Bắc đấu trường.",
+			"quest_type": "side",
+			"auto_available": true,
+			"objectives": [
+				{
+					"id": "discover_traces",
+					"description": "Khám phá di tích forest_traces",
+					"type": "discover_region",
+					"target_id": "forest_traces",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"unlock_regions": [],
+				"flags": {
+					"forest_traces_found": true
+				},
+				"tinh_van": 50,
+				"xp": 30,
+				"ledger": [
+					"Cờ: forest_traces_found = true",
+					"30 KN",
+					"1 Bình kinh nghiệm",
+					"50 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_00_first_night",
+			"title": "[Hệ Thống] Sống Sót Đến Sáng",
+			"description": "Sống sót đến sáng.",
+			"quest_type": "system",
+			"auto_available": true,
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "survive",
+					"description": "Sống sót đến sáng",
+					"type": "first_night",
+					"target_id": "",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 10,
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"10 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_01_arrival",
+			"title": "[Hệ Thống] Người Đến Sau",
+			"description": "Tìm chỗ dựng Trại.",
+			"quest_type": "system",
+			"requires": "sys_00_first_night",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "reach_base",
+					"description": "Tới chỗ dựng Trại",
+					"type": "discover_region",
+					"target_id": "hope_valley_area",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 30,
+				"flags": {
+					"base_unlocked_hope_valley_base": true
+				},
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"30 Tinh Vẫn",
+					"Mở Trại"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_01b_shelter",
+			"title": "[Hệ Thống] Dựng Nơi Trú Ngụ",
+			"description": "Dựng nơi trú ngụ. Cần: gỗ.",
+			"quest_type": "system",
+			"requires": "sys_01_arrival",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "gather_wood",
+					"description": "Lấy gỗ từ cây (F)",
+					"type": "collect_item",
+					"target_id": "wood",
+					"region_id": "",
+					"required_amount": 9
+				},
+				{
+					"id": "build_house",
+					"description": "Xây Nhà ở trong căn cứ (G); ván gỗ xẻ ở bàn chế tạo",
+					"type": "build_building",
+					"target_id": "house",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 50,
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"50 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_02_build",
+			"title": "[Hệ Thống] Dựng Căn Cứ",
+			"description": "Xây một kho chứa để dự trữ tài nguyên. Nhấn G để xây.",
+			"quest_type": "system",
+			"requires": "sys_01b_shelter",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "build_storage",
+					"description": "Xây kho chứa",
+					"type": "build_building",
+					"target_id": "storage",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 50,
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"50 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_03_summon",
+			"title": "[Hệ Thống] Triệu Hồi",
+			"description": "Dùng Tinh Vẫn. Nhấn H để triệu hồi.",
+			"quest_type": "system",
+			"requires": "sys_02_build",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "first_pull",
+					"description": "Triệu hồi một lần",
+					"type": "gacha_pull",
+					"target_id": "",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 50,
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"50 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_04_survey",
+			"title": "[Hệ Thống] Khảo Sát Vùng Đất",
+			"description": "Đi về phía đông căn cứ và khám phá các khu tài nguyên.",
+			"quest_type": "system",
+			"requires": "sys_03_summon",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "find_forest",
+					"description": "Khám phá Khu Rừng",
+					"type": "discover_region",
+					"target_id": "zone_forest",
+					"region_id": "",
+					"required_amount": 1,
+					"stage_tinh_van": {
+						"1": 10
+					}
+				},
+				{
+					"id": "find_stone",
+					"description": "Khám phá Mỏ Đá",
+					"type": "discover_region",
+					"target_id": "zone_stone_mine",
+					"region_id": "",
+					"required_amount": 1,
+					"stage_tinh_van": {
+						"1": 10
+					}
+				},
+				{
+					"id": "find_iron",
+					"description": "Khám phá Mỏ Sắt",
+					"type": "discover_region",
+					"target_id": "zone_iron_mine",
+					"region_id": "",
+					"required_amount": 1,
+					"stage_tinh_van": {
+						"1": 10
+					}
+				},
+				{
+					"id": "find_gold",
+					"description": "Khám phá Mỏ Vàng",
+					"type": "discover_region",
+					"target_id": "zone_gold_mine",
+					"region_id": "",
+					"required_amount": 1,
+					"stage_tinh_van": {
+						"1": 10
+					}
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 100,
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"100 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_05_defend",
+			"title": "[Hệ Thống] Giữ Vững Căn Cứ",
+			"description": "Đẩy lùi một đợt quái vật tấn công căn cứ.",
+			"quest_type": "system",
+			"requires": "sys_04_survey",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "repel_raid",
+					"description": "Đẩy lùi một đợt quái",
+					"type": "repel_raid",
+					"target_id": "",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 100,
+				"unlock_regions": [
+					"ruins"
+				],
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"100 Tinh Vẫn",
+					"Mở cổng vào Tàn Tích"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		},
+		{
+			"id": "sys_06_archive",
+			"title": "[Hệ Thống] Bản Ghi Trong Tàn Tích",
+			"description": "Cổng Tàn Tích ở phía nam Mỏ Vàng đã mở. Phát hiện tín hiệu bên trong. Hãy tìm nó.",
+			"quest_type": "system",
+			"requires": "sys_05_defend",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "find_archive",
+					"description": "Khám phá di tích",
+					"type": "discover_region",
+					"target_id": "ancient_archive",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 20,
+				"tinh_van": 150,
+				"flags": {
+					"demo_completed": true
+				},
+				"ledger": [
+					"20 KN",
+					"1 Bình kinh nghiệm",
+					"150 Tinh Vẫn"
+				],
+				"items": {
+					"exp_potion": 1
+				}
+			}
+		}
+	]
+}

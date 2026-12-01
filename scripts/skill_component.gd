@@ -14,6 +14,13 @@ signal kit_changed(e_name: String, r_name: String, e_damage_value: float)
 @export var current_energy: float = 0.0
 @export var sword_energy_gain: float = 5.0
 @export var e_energy_gain: float = 10.0
+# (2026-11-19) Tự hồi Năng lượng (mana) chậm theo thời gian: 0,5/giây (đầy 100 sau 200 giây).
+# energy_regen_bonus để đồ mặc sau này cộng thêm theo phần trăm (0,5 = +50%).
+@export var energy_regen_base: float = 0.5
+var energy_regen_bonus: float = 0.0
+
+func get_energy_regen_rate() -> float:
+	return energy_regen_base * (1.0 + energy_regen_bonus)
 
 @export_group("Kỹ năng E - Phong Nhận")
 @export var e_damage: float = 30.0
@@ -76,6 +83,8 @@ func apply_member_kit(kit: Dictionary, energy: float, e_remaining: float, r_rema
 func _process(delta: float) -> void:
 	var e_prev := e_cooldown_timer
 	var r_prev := r_cooldown_timer
+	if current_energy < max_energy and get_energy_regen_rate() > 0.0:
+		add_energy(get_energy_regen_rate() * delta)
 
 	if e_cooldown_timer > 0.0:
 		e_cooldown_timer = maxf(0.0, e_cooldown_timer - delta)
