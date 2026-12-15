@@ -50,10 +50,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -110.0
-offset_top = -158.0
-offset_right = 110.0
-offset_bottom = 158.0
+offset_left = -150.0
+offset_top = -160.0
+offset_right = 150.0
+offset_bottom = 160.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_pause_panel")
@@ -67,7 +67,7 @@ theme_override_constants/margin_bottom = 14
 
 [node name="VBox" type="VBoxContainer" parent="PanelContainer/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="TitleLabel" type="Label" parent="PanelContainer/Margin/VBox"]
 layout_mode = 2
@@ -87,16 +87,15 @@ horizontal_alignment = 1
 layout_mode = 2
 
 [node name="ControlsLabel" type="Label" parent="PanelContainer/Margin/VBox"]
-custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.84, 0.9, 1)
 theme_override_font_sizes/font_size = 8
-text = "WASD: Di chuyển | Chuột phải: Chạy\nChuột trái: Tấn công | Space: Né\nE/R: Kỹ năng Phong | F: Tương tác\nB: Túi đồ | J: Nhiệm vụ | G: Xây dựng\nF3: Debug | F5/F9: Lưu/Tải\nF11 hoặc Alt+Enter: Toàn màn hình | Esc: Menu / Tiếp tục"
+text = "WASD: Di chuyển | Chuột trái: Đánh | Space: Nhảy\nChuột phải: giữ để chạy, nhấn nhanh để lướt\nE/R: Kỹ năng | F: Tương tác | 1/2/3: Đổi người\nB: Túi đồ | J: Nhiệm vụ | C: Nhân vật | P: Tổ đội\nH: Triệu hồi | G: Xây dựng | M: Bản đồ\nF5/F9: Lưu/Tải | F11: Toàn màn hình | Esc: Tiếp tục"
 horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="ResumeBtn" type="Button" parent="PanelContainer/Margin/VBox"]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
@@ -104,7 +103,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 text = "Tiếp tục"
 
 [node name="SaveBtn" type="Button" parent="PanelContainer/Margin/VBox"]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
@@ -112,7 +111,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 text = "Lưu game (F5)"
 
 [node name="LoadBtn" type="Button" parent="PanelContainer/Margin/VBox"]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
@@ -120,7 +119,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 text = "Tải game (F9)"
 
 [node name="FullscreenBtn" type="Button" parent="PanelContainer/Margin/VBox"]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
@@ -128,7 +127,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 text = "Toàn màn hình (F11 / Alt+Enter)"
 
 [node name="RestartBtn" type="Button" parent="PanelContainer/Margin/VBox"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.5, 0.5, 1)
 theme_override_font_sizes/font_size = 9

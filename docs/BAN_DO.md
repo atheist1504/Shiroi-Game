@@ -226,3 +226,7 @@ Sửa tiếp 2026-12-08 theo chủ dự án: "bỏ đoạn hoa" ven đường, c
 - **Điểm thu thập**: trong cánh đồng chỉ còn bụi Mật hoa, `NECTAR_COUNT` = 7 (trước 4); đá/thảo dược/gốc cây/cây chặt rơi vào cánh đồng bị bỏ.
 - Cây xếp bằng danh sách xáo seed cố định: đổi tập ô trồng cây sẽ xáo lại cây cả bản đồ. `_plan_trees` xáo trên tập ô cũ (`_flower_field_layout_2026_12_08`) rồi mới bỏ ô trong đồng hoa mới, nên ngoài cánh đồng không đổi.
 - Lần chạy: đồng hoa 242 ô, 7 bụi Mật hoa; so với bản trước chỉ khác thêm 3 bụi Mật hoa và mất hòn đá (37, 20). Ảnh `docs/screenshots/dong_hoa_lan_dong.png`.
+
+## Đường dọc bờ đông cầu (2026-12-15)
+
+Theo ảnh chủ dự án: đường từ bãi đầu cầu (80..82, 37..39) xuống nam chạy ở cột 83 rồi lệch sang cột 84 ở hàng 51, đầu trên hở 1 ô với bãi (bước lát bãi xóa đường ở hàng sát bãi). Bước `-- paint` gọi `_straighten_trail_2026_12_15` sau `_widen_trail_at_bridges`: đường đi thẳng cột 84 từ hàng 40 tới 51, bỏ cột 83. Chỉ sửa đoạn này; các cầu khác chưa kiểm lỗi hở tương tự.

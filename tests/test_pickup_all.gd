@@ -80,6 +80,12 @@ func _run() -> void:
 		for j in range(i + 1, rects.size()):
 			overlap = overlap or rects[i].intersects(rects[j])
 	_check(all_shown and not overlap, "4 món chồng nhau hiện 4 nhãn không đè nhau: %s" % str(rects))
+	var sprite: Sprite2D = player.get_node("Sprite2D")
+	var body: Rect2 = sprite.global_transform * sprite.get_rect()
+	var on_body := false
+	for r in rects:
+		on_body = on_body or r.intersects(body)
+	_check(not on_body, "Không nhãn nào đè lên hình nhân vật %s" % str(body))
 	_check(f_hints == 1, "Chỉ một nhãn mang gợi ý [F] (được %d)" % f_hints)
 	_check(not (far_label.get_node("PromptLabel") as Label).visible, "Món ở xa không hiện nhãn")
 	var wood_labels: Array = []

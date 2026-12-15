@@ -1,6 +1,6 @@
 # Tài nguyên và kinh tế
 
-Mảng 7. **Vũ khí đã triển khai (2026-12-01)**; cửa hàng và nâng cấp công trình chưa làm. Vàng dùng cho cửa hàng và nâng cấp công trình. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
+Mảng 7. **Vũ khí đã triển khai (2026-12-01)**, **cửa hàng đã triển khai (2026-12-15)**; nâng cấp công trình chưa làm. Vàng dùng cho cửa hàng và nâng cấp công trình. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
 
 ## Vũ khí
 
@@ -43,6 +43,19 @@ Chế tạo ở trạm hiện có, đổi vũ khí trong bảng tổ đội (ph�
 ## Cửa hàng
 
 Công trình mới ở căn cứ, bán thuốc hồi máu, ván gỗ, đá gia công, giá khoảng 20–40 vàng. Chỉ bán, chưa thu mua.
+
+**Đã làm (2026-12-15):**
+- Công trình `shop` "Cửa hàng" (`data/buildings/shop.tres`), 3×2 ô, xây bằng G, tốn 6 Ván gỗ + 4 Đá chế biến. Hình dùng chung nhà gỗ (`house_2.png`) thêm biển treo đồng vàng vẽ bằng code.
+- Đứng cạnh hiện "[F] Mở cửa hàng", F mở bảng mua (`scripts/shop_panel.gd`), game tạm dừng, F/Esc đóng.
+- Bảng (`shop_panel.gd`, 2026-12-15) kiểu menu cửa hàng: tab theo loại vật phẩm (`ItemDefinition.Category`, chỉ hiện loại có món bán), lưới 5×3 ô icon + giá, bấm ô thì cột phải hiện chi tiết, ô số lượng, tổng giá, nút Mua.
+- Giá (`BaseManager.SHOP_PRICES`): Bình hồi phục nhỏ 30, Ván gỗ 20, Đá chế biến 25 vàng. Ô "Số lượng" 1–99, nút ghi tổng giá; thiếu vàng thì nút khóa; túi không đủ chỗ thì không mua, không mất vàng (`buy_shop_item(id, quantity)`).
+
+## Số lượng, vứt đồ (2026-12-15)
+
+- **Kho chứa**: ô "Số lượng" (mặc định 1, tối đa bằng ô đang chọn) và nút "Hết"; Gửi/Lấy chuyển đúng số đó.
+- **Vứt đồ** ở Túi đồ (B): chọn ô, nhập số lượng (hoặc "Hết"), bấm "Vứt ra"; đồ rơi thành một đống dưới chân, lưu như đồ rơi khác, nhặt lại bằng F. Đồ nhiệm vụ không vứt được. Chủ dự án chọn rơi xuống đất thay vì xóa hẳn.
+- Không giới hạn số Cửa hàng; save dùng chung dữ liệu công trình, không thêm khóa mới.
+- Bảng Xây dựng xếp 2 cột cho vừa màn hình (trước đó danh sách 9 công trình đã tràn đáy màn).
 
 ## Vỏ sò, bình mana (2026-11-19)
 

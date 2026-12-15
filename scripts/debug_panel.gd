@@ -4,6 +4,7 @@ extends CanvasLayer
 @onready var close_btn: Button = $PanelContainer/Margin/VBox/Header/CloseBtn
 
 # Tab 1: Kiểm thử Túi đồ
+const ENEMY_ROWS_SHOWN := 4
 @onready var inv_status_label: Label = $"PanelContainer/Margin/VBox/TabContainer/Kiểm thử Túi đồ/VBox/InvStatusLabel"
 @onready var btn_fill_full: Button = $"PanelContainer/Margin/VBox/TabContainer/Kiểm thử Túi đồ/VBox/BtnsGrid/BtnFillFull"
 @onready var btn_fill_partial: Button = $"PanelContainer/Margin/VBox/TabContainer/Kiểm thử Túi đồ/VBox/BtnsGrid/BtnFillPartial"
@@ -65,6 +66,11 @@ func _ready() -> void:
 		grant_tinh_van.text = "+100 Tinh Vẫn (Gacha)"
 		grant_tinh_van.pressed.connect(func(): get_node("/root/WalletManager").add_tinh_van(100))
 		btn_unlock_base.add_sibling(grant_tinh_van)
+		var grant_gold := Button.new()
+		grant_gold.name = "BtnGrantGold"
+		grant_gold.text = "+200 Vàng (Cửa hàng)"
+		grant_gold.pressed.connect(func(): get_node("/root/WalletManager").add_gold(200))
+		grant_tinh_van.add_sibling(grant_gold)
 		var unlock_characters := Button.new()
 		unlock_characters.name = "BtnUnlockCharacters"
 		unlock_characters.text = "Mở khóa 5 nhân vật (Tổ đội)"
@@ -90,6 +96,9 @@ func _ready() -> void:
 				minimap.rebuild_map_texture()
 			open_world.text = "Khóa lại thế giới" if on else "Mở thế giới (đi xem thử)")
 		call_raid.add_sibling(open_world)
+		# Nút thêm bằng code phải cùng cỡ chữ với nút trong scene, không thì lấy cỡ mặc định to gấp đôi.
+		for button in [grant_tinh_van, grant_gold, unlock_characters, call_raid, open_world]:
+			button.add_theme_font_size_override("font_size", 9)
 	if spawn_npc_button:
 		spawn_npc_button.pressed.connect(_on_spawn_npc_pressed)
 	if destination_west_button:
@@ -388,5 +397,8 @@ func _update_display() -> void:
 			]
 		if enemies_status_label:
 			var enemy_rows: Array[String] = base_manager.call("get_enemy_debug_rows")
-			enemies_status_label.text = "Kẻ địch (%d): %s" % [enemy_rows.size(), ", ".join(PackedStringArray(enemy_rows))]
+			# Chỉ liệt kê vài con đầu để bảng không dài ra theo số quái.
+			var shown := enemy_rows.slice(0, ENEMY_ROWS_SHOWN)
+			var more := " … (+%d)" % (enemy_rows.size() - shown.size()) if enemy_rows.size() > shown.size() else ""
+			enemies_status_label.text = "Kẻ địch (%d): %s%s" % [enemy_rows.size(), ", ".join(PackedStringArray(shown)), more]
 	_update_npc_status()

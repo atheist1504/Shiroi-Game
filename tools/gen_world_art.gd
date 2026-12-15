@@ -1263,6 +1263,7 @@ func _paint() -> void:
 	_merge_small_ground_patches(legacy_types, solid, map_root)
 	_trail_to_bridges(cells, solid, types, trail, map_root, bridge_cells, NO_TRAIL_BRIDGES)
 	_widen_trail_at_bridges(trail, solid, types, map_root)
+	_straighten_trail_2026_12_15(trail, solid, types)
 	_settle_trail_ground(trail, solid, types)
 	# Bước trên có thể để lại mảng cỏ/rừng lẻ nhỏ cạnh đường: gộp lại như bước -- expand.
 	_merge_small_ground_patches(types, solid, map_root)
@@ -1644,6 +1645,20 @@ func _widen_trail_at_bridges(trail: Dictionary, solid: Dictionary, types: Dictio
 					p = parent[p]
 			# Lát bãi sau khi nối, để đường tìm được rời bãi đúng ô giữa cạnh ngoài.
 			_pave_bridge_pad(trail, solid, types, near, dir, b0, b1, ew)
+
+# (2026-12-15) Theo ảnh chủ dự án: đường dọc bờ đông cầu (80..82, 37..39) chạy ở cột 83 rồi lệch sang
+# cột 84 ở hàng 51, đầu trên hở 1 ô (hàng 40) với bãi đầu cầu. Cho đi thẳng cột 84 từ dưới lên tới bãi.
+const STRAIGHT_TRAIL_COL := 84
+const STRAIGHT_TRAIL_OLD_COL := 83
+const STRAIGHT_TRAIL_ROWS := Vector2i(40, 51) # từ hàng sát bãi tới hàng đường cũ lệch sang
+
+func _straighten_trail_2026_12_15(trail: Dictionary, solid: Dictionary, types: Dictionary) -> void:
+	for y in range(STRAIGHT_TRAIL_ROWS.x, STRAIGHT_TRAIL_ROWS.y + 1):
+		var c := Vector2i(STRAIGHT_TRAIL_COL, y)
+		if types.has(c) and not solid.has(c):
+			trail[c] = true
+		if y > STRAIGHT_TRAIL_ROWS.x:
+			trail.erase(Vector2i(STRAIGHT_TRAIL_OLD_COL, y))
 
 # Bãi đất trước đầu cầu: BRIDGE_APPROACH ô tính từ cầu, rộng đúng bề ngang cầu, chỉ trên cỏ/rừng.
 func _pave_bridge_pad(trail: Dictionary, solid: Dictionary, types: Dictionary, near: int, dir: int, b0: int, b1: int, ew: bool) -> void:

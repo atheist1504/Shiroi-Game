@@ -16,6 +16,10 @@ extends CanvasLayer
 var _slot_panels: Array[PanelContainer] = []
 var _hovered_slot_idx: int = -1
 var _selected_slot_idx: int = -1
+# Vứt đồ (docs/KINH_TE.md): ô số lượng + nút, đồ rơi xuống chân, nhặt lại bằng F.
+const PICKUP_SCENE := preload("res://scenes/pickup_item.tscn")
+var _drop_row: HBoxContainer
+var _drop_spin: SpinBox
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -27,6 +31,7 @@ func _ready() -> void:
 		use_btn.pressed.connect(_on_use_btn_pressed)
 
 	_build_slot_grid()
+	_build_drop_row()
 
 	# Lắng nghe thay đổi từ InventoryManager
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
@@ -193,6 +198,7 @@ func _show_item_details(idx: int) -> void:
 		if detail_stack: detail_stack.text = ""
 		if detail_icon: detail_icon.texture = null
 		if use_btn: use_btn.visible = false
+		if _drop_row: _drop_row.visible = false
 		return
 
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
@@ -211,8 +217,11 @@ func _show_item_details(idx: int) -> void:
 		if detail_stack: detail_stack.text = ""
 		if detail_icon: detail_icon.texture = null
 		if use_btn: use_btn.visible = false
+		if _drop_row: _drop_row.visible = false
 		return
 
+	if idx != _selected_slot_idx and _drop_spin:
+		_drop_spin.value = 1
 	_selected_slot_idx = idx
 	var def = inv_mgr.get_item_def(item_id)
 	if def:
@@ -229,8 +238,13 @@ func _show_item_details(idx: int) -> void:
 				use_btn.text = "Sử dụng (%s)" % def.name
 			else:
 				use_btn.visible = false
+		# Đồ nhiệm vụ không vứt được.
+		if _drop_row:
+			_drop_row.visible = def.category != ItemDefinition.Category.QUEST
+			_drop_spin.max_value = amount
 	else:
 		if use_btn: use_btn.visible = false
+		if _drop_row: _drop_row.visible = false
 
 func _on_use_btn_pressed() -> void:
 	if _selected_slot_idx < 0:
@@ -243,3 +257,68 @@ func _on_use_btn_pressed() -> void:
 	var ok: bool = inv_mgr.use_item_at_slot(_selected_slot_idx)
 	if ok:
 		_refresh_ui()
+
+func _build_drop_row() -> void:
+	if not use_btn:
+		return
+	_drop_row = HBoxContainer.new()
+	_drop_row.name = "DropRow"
+	_drop_row.add_theme_constant_override("separation", 4)
+	_drop_row.visible = false
+	use_btn.add_sibling(_drop_row)
+	_drop_spin = SpinBox.new()
+	_drop_spin.name = "DropSpin"
+	_drop_spin.min_value = 1
+	_drop_spin.max_value = 1
+	_drop_spin.step = 1
+	_drop_spin.rounded = true
+	_drop_spin.custom_minimum_size = Vector2(56, 24)
+	_drop_spin.select_all_on_focus = true
+	_drop_spin.update_on_text_changed = true
+	_drop_spin.get_line_edit().add_theme_font_size_override("font_size", 10)
+	_drop_row.add_child(_drop_spin)
+	var all_btn := _small_button("Hết")
+	all_btn.name = "DropAllBtn"
+	all_btn.pressed.connect(func() -> void: _drop_spin.value = _drop_spin.max_value)
+	_drop_row.add_child(all_btn)
+	var drop_btn := _small_button("Vứt ra")
+	drop_btn.name = "DropBtn"
+	drop_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drop_btn.pressed.connect(func() -> void:
+		_drop_spin.get_line_edit().release_focus()
+		drop_selected(int(_drop_spin.value)))
+	_drop_row.add_child(drop_btn)
+
+func _small_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(0, 24)
+	button.add_theme_font_size_override("font_size", 10)
+	return button
+
+# Bỏ đồ ở ô đang chọn ra khỏi túi, rơi thành đống đồ dưới chân người chơi (lưu cùng save như đồ rơi khác).
+func drop_selected(quantity: int) -> bool:
+	var inv_mgr = get_node_or_null("/root/InventoryManager")
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var scene_root := get_tree().current_scene
+	if not inv_mgr or not player or not scene_root or _selected_slot_idx < 0:
+		return false
+	var slot: Dictionary = inv_mgr.get_slot(_selected_slot_idx)
+	var item_id: StringName = slot.get("item_id", StringName())
+	var def = inv_mgr.get_item_def(item_id)
+	if item_id == StringName() or not def or def.category == ItemDefinition.Category.QUEST:
+		return false
+	quantity = clampi(quantity, 1, int(slot.get("amount", 0)))
+	if not inv_mgr.remove_item(item_id, quantity):
+		return false
+	var pickup := PICKUP_SCENE.instantiate() as Node2D
+	pickup.set("item_id", item_id)
+	pickup.set("amount", quantity)
+	pickup.global_position = player.global_position + Vector2(randf_range(-10.0, 10.0), randf_range(10.0, 16.0))
+	scene_root.add_child(pickup)
+	var notifications := get_node_or_null("/root/NotificationManager")
+	if notifications:
+		notifications.call("show_success", "Đã vứt %d %s." % [quantity, def.name])
+	_show_item_details(_selected_slot_idx)
+	return true

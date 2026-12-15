@@ -45,4 +45,4 @@ func _draw() -> void:
 	draw_rect(area, Color(0.55, 0.42, 0.85), false, 2.0)
 	for x in range(int(area.position.x) + 8, int(area.end.x), 16):
 		draw_line(Vector2(x, area.position.y + 4), Vector2(x, area.end.y - 4), Color(0.6, 0.9, 1.0, 0.8), 1.5)
-	draw_string(ThemeDB.fallback_font, Vector2(-110.0, -gate_size.y * 0.5 - 4.0), "Cần hoàn thành Giữ Vững Căn Cứ", HORIZONTAL_ALIGNMENT_CENTER, 220.0, 8, Color(0.85, 0.8, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(-110.0, -gate_size.y * 0.5 - 4.0), "Cần hoàn thành Giữ Vững Căn Cứ", HORIZONTAL_ALIGNMENT_CENTER, 220.0, 7, Color(0.85, 0.8, 1.0))

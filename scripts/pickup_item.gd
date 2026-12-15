@@ -59,8 +59,8 @@ func _update_appearance() -> void:
 		prompt_label.add_theme_color_override("font_color", color)
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color(0.03, 0.04, 0.06, 0.82)
-		box.content_margin_left = 3
-		box.content_margin_right = 3
+		box.content_margin_left = 2
+		box.content_margin_right = 2
 		box.border_width_left = 1
 		box.border_color = color
 		prompt_label.add_theme_stylebox_override("normal", box)
@@ -102,8 +102,13 @@ static func _layout_labels(tree: SceneTree) -> void:
 		else:
 			groups[pickup.item_id] = [pickup, pickup.amount]
 			order.append(pickup.item_id)
-	# Chừa chỗ thân người chơi để nhãn không che nhân vật.
-	var placed: Array[Rect2] = [Rect2(player.global_position + Vector2(-9, -22), Vector2(18, 26))]
+	# Chừa chỗ thân người chơi để nhãn không che nhân vật: lấy đúng khung hình đang vẽ (theo cỡ nhân vật
+	# hiện tại), nới 4 px cho phần hình trễ hơn vị trí vật lý khi đang chạy.
+	var body := Rect2(player.global_position + Vector2(-9, -22), Vector2(18, 26))
+	var sprite := player.get_node_or_null("Sprite2D") as Sprite2D
+	if sprite and sprite.texture:
+		body = sprite.global_transform * sprite.get_rect()
+	var placed: Array[Rect2] = [body.grow(4.0)]
 	for i in order.size():
 		var pickup: PickupItem = groups[order[i]][0]
 		var label := pickup.prompt_label

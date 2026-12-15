@@ -51,7 +51,7 @@ func _ready() -> void:
 	_configure_collision()
 	if not is_preview and building_type_id == &"storage":
 		_create_storage_prompt()
-	if not is_preview and (building_type_id == &"house" or is_staffable()):
+	if not is_preview and (building_type_id in [&"house", &"shop"] or is_staffable()):
 		_upgrade_prompt = _make_prompt("UpgradePrompt", "")
 
 func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false) -> void:
@@ -125,7 +125,7 @@ func _make_prompt(node_name: String, text: String) -> Label:
 	prompt.text = text
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt.add_theme_color_override("font_color", Color(1.0, 0.9, 0.4, 1.0))
-	prompt.add_theme_font_size_override("font_size", 8)
+	prompt.add_theme_font_size_override("font_size", 7)
 	prompt.visible = false
 	add_child(prompt)
 	return prompt
@@ -289,6 +289,7 @@ const ART_BY_TYPE: Dictionary = {
 	&"iron_mine": preload("res://assets/art_ai/mine_iron.png"),
 	&"gold_mine": preload("res://assets/art_ai/mine_gold.png"),
 	&"herb_garden": preload("res://assets/art_ai/herb_garden.png"),
+	&"shop": preload("res://assets/art_ai/house_2.png"),
 }
 # Nhà ở cấp 1-3: lều tranh, nhà gỗ, nhà đá.
 const ART_HOUSE: Array[Texture2D] = [
@@ -315,6 +316,8 @@ func _draw() -> void:
 		draw_texture(art, Vector2(-size.x * 0.5, top).round(), mod)
 		if building_type_id == &"lumber_camp":
 			draw_texture(ART_LOG, Vector2(-_footprint.x * 0.5, _footprint.y * 0.5 - ART_LOG.get_height()), mod)
+		if building_type_id == &"shop":
+			_draw_shop_sign(mod)
 		if is_staffable() and not is_preview:
 			_draw_station_status()
 	else:
@@ -338,6 +341,14 @@ func _draw_station_status() -> void:
 	var stock_bar := Rect2(-_footprint.x * 0.5, _footprint.y * 0.5 + 12, _footprint.x, 3)
 	draw_rect(stock_bar, Color(0.1, 0.1, 0.12, 0.9), true)
 	draw_rect(Rect2(stock_bar.position, Vector2(stock_bar.size.x * fill_ratio, 3)), Color(0.95, 0.8, 0.3, 1), true)
+
+# Cửa hàng dùng chung hình nhà gỗ, thêm biển treo đồng vàng trước cửa để phân biệt.
+func _draw_shop_sign(mod: Color) -> void:
+	var sign_rect := Rect2(_footprint.x * 0.5 - 14, _footprint.y * 0.5 - 22, 12, 10)
+	draw_line(sign_rect.position + Vector2(6, -4), sign_rect.position + Vector2(6, 0), Color(0.25, 0.17, 0.1, mod.a), 1.0)
+	draw_rect(sign_rect, Color(0.42, 0.27, 0.14, mod.a), true)
+	draw_rect(sign_rect, Color(0.2, 0.13, 0.07, mod.a), false, 1.0)
+	draw_circle(sign_rect.get_center(), 3.0, Color(0.98, 0.8, 0.25, mod.a))
 
 # Khối màu cũ, dùng khi loại công trình chưa có hình.
 func _draw_block(rect: Rect2) -> void:

@@ -34,8 +34,13 @@ const BUILDING_DEFINITIONS: Dictionary = {
 	&"stone_quarry": preload("res://data/buildings/stone_quarry.tres"),
 	&"iron_mine": preload("res://data/buildings/iron_mine.tres"),
 	&"gold_mine": preload("res://data/buildings/gold_mine.tres"),
-	&"herb_garden": preload("res://data/buildings/herb_garden.tres")
+	&"herb_garden": preload("res://data/buildings/herb_garden.tres"),
+	&"shop": preload("res://data/buildings/shop.tres")
 }
+# Cửa hàng (docs/KINH_TE.md): giá vàng cho 1 món, chỉ bán.
+const SHOP_PRICES: Dictionary = {&"small_health_potion": 30, &"wooden_plank": 20, &"processed_stone": 25}
+const SHOP_PANEL := preload("res://scripts/shop_panel.gd")
+var _shop_panel: CanvasLayer = null
 
 var is_build_mode: bool = false
 const STAFF_PANEL := preload("res://scripts/staff_panel.gd")
@@ -59,6 +64,7 @@ var _storage_selection_label: Label = null
 var _storage_feedback_label: Label = null
 var _storage_deposit_button: Button = null
 var _storage_withdraw_button: Button = null
+var _storage_amount_spin: SpinBox = null
 var _storage_transfer_pending: bool = false
 var _player_storage_slots: Array[Button] = []
 var _base_storage_slots: Array[Button] = []
@@ -73,6 +79,9 @@ func _ready() -> void:
 	_staff_panel = STAFF_PANEL.new()
 	_staff_panel.name = "StaffPanel"
 	add_child(_staff_panel)
+	_shop_panel = SHOP_PANEL.new()
+	_shop_panel.name = "ShopPanel"
+	add_child(_shop_panel)
 	var inventory := get_node_or_null("/root/InventoryManager")
 	if inventory and inventory.has_signal("inventory_changed"):
 		inventory.inventory_changed.connect(_on_storage_inventory_changed)
@@ -742,6 +751,33 @@ func open_staff_panel(building: BaseBuilding) -> bool:
 	_staff_panel.call("open_for", building)
 	return true
 
+func open_shop_panel() -> bool:
+	if not _shop_panel:
+		return false
+	_shop_panel.call("open")
+	return true
+
+# Mua ở Cửa hàng: túi còn chỗ cho đủ số lượng và đủ vàng mới trừ vàng.
+func buy_shop_item(item_id: StringName, quantity: int = 1) -> bool:
+	if not SHOP_PRICES.has(item_id) or quantity <= 0:
+		return false
+	var price := int(SHOP_PRICES[item_id]) * quantity
+	var inventory := get_node_or_null("/root/InventoryManager")
+	var wallet := get_node_or_null("/root/WalletManager")
+	if not inventory or not wallet:
+		return false
+	var item_def = inventory.call("get_item_def", item_id)
+	var item_name := str(item_def.name) if item_def else str(item_id)
+	if not bool(inventory.call("can_add_item", item_id, quantity)):
+		_notify("Túi đồ không đủ chỗ cho %d %s." % [quantity, item_name], true)
+		return false
+	if not bool(wallet.call("spend_gold", price)):
+		_notify("Cần %d vàng để mua %d %s." % [price, quantity, item_name], true)
+		return false
+	inventory.call("add_item", item_id, quantity)
+	_notify("Đã mua %d %s (-%d vàng)." % [quantity, item_name, price])
+	return true
+
 func _format_costs(costs: Dictionary) -> String:
 	var parts: Array[String] = []
 	var inventory := get_node_or_null("/root/InventoryManager")
@@ -758,7 +794,7 @@ func _get_nearest_house(player: Node2D) -> BaseBuilding:
 	var nearest_distance := HOUSE_INTERACTION_RANGE
 	for node in get_tree().get_nodes_in_group("placed_buildings"):
 		var building := node as BaseBuilding
-		if not building or building.is_preview or not (building.building_type_id == &"house" or building.is_staffable()):
+		if not building or building.is_preview or not _has_building_prompt(building):
 			continue
 		var distance := _storage_distance_to_building(player.global_position, building)
 		if distance <= nearest_distance:
@@ -777,6 +813,8 @@ func _try_upgrade_nearby_house() -> bool:
 		return false
 	if house.is_staffable():
 		open_staff_panel(house)
+	elif house.building_type_id == &"shop":
+		open_shop_panel()
 	else:
 		upgrade_house(house)
 	return true
@@ -788,18 +826,24 @@ func _update_house_prompt() -> void:
 		target = _get_nearest_house(player)
 	for node in get_tree().get_nodes_in_group("placed_buildings"):
 		var building := node as BaseBuilding
-		if not building or not (building.building_type_id == &"house" or building.is_staffable()):
+		if not building or not _has_building_prompt(building):
 			continue
 		var text := ""
 		if building.is_staffable():
 			# Trạm và tháp canh luôn hiện tình trạng; đứng gần thì thêm lời nhắc giao việc.
 			text = _station_status_text(building, building == target)
+		elif building.building_type_id == &"shop":
+			text = "[F] Mở cửa hàng" if building == target else ""
 		elif building == target:
 			if building.level >= BaseBuilding.HOUSE_MAX_LEVEL:
 				text = "Nhà ở cấp %d (tối đa)" % building.level
 			else:
 				text = "[F] Nâng cấp nhà lên cấp %d: %s" % [building.level + 1, _format_costs(HOUSE_UPGRADE_COSTS[building.level + 1])]
 		building.set_upgrade_prompt(text)
+
+# Công trình có chữ nhắc và bấm F được: Nhà ở, trạm, tháp canh, Cửa hàng.
+func _has_building_prompt(building: BaseBuilding) -> bool:
+	return building.building_type_id in [&"house", &"shop"] or building.is_staffable()
 
 func _is_interact_pressed(event: InputEvent) -> bool:
 	return event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F)
@@ -876,7 +920,7 @@ func _hide_storage_prompts() -> void:
 		var building := node as BaseBuilding
 		if building and building.building_type_id == &"storage":
 			building.set_storage_prompt_visible(false)
-		if building and (building.building_type_id == &"house" or building.is_staffable()):
+		if building and _has_building_prompt(building):
 			building.set_upgrade_prompt("")
 
 func _update_storage_panel() -> void:
@@ -945,6 +989,7 @@ func _update_storage_selection(player_slots: Array[Dictionary], storage_slots: A
 		_clear_storage_selection()
 		return
 	_storage_selection_label.text = "%s ×%d  •  %s" % [definition.name, amount, "Túi đồ" if _selected_storage_source == &"player" else "Kho căn cứ"]
+	_storage_amount_spin.max_value = amount
 	_storage_deposit_button.disabled = _storage_transfer_pending or _selected_storage_source != &"player"
 	_storage_withdraw_button.disabled = _storage_transfer_pending or _selected_storage_source != &"storage"
 
@@ -957,6 +1002,9 @@ func _clear_storage_selection() -> void:
 		_storage_deposit_button.disabled = true
 	if is_instance_valid(_storage_withdraw_button):
 		_storage_withdraw_button.disabled = true
+	if is_instance_valid(_storage_amount_spin):
+		_storage_amount_spin.max_value = 1
+		_storage_amount_spin.value = 1
 
 func _on_storage_slot_selected(source: StringName, index: int) -> void:
 	if not is_storage_interaction_open:
@@ -977,9 +1025,13 @@ func _on_storage_slot_selected(source: StringName, index: int) -> void:
 	else:
 		_selected_storage_source = source
 		_selected_storage_slot = index
+		if is_instance_valid(_storage_amount_spin):
+			_storage_amount_spin.value = 1
 	_update_storage_panel()
 
 func _on_storage_transfer_pressed(is_deposit: bool) -> void:
+	if is_instance_valid(_storage_amount_spin):
+		_storage_amount_spin.get_line_edit().release_focus()
 	if not is_storage_interaction_open or _storage_transfer_pending or _selected_storage_slot < 0:
 		return
 	if (is_deposit and _selected_storage_source != &"player") or (not is_deposit and _selected_storage_source != &"storage"):
@@ -1005,9 +1057,10 @@ func _on_storage_transfer_pressed(is_deposit: bool) -> void:
 	_storage_transfer_pending = true
 	_storage_deposit_button.disabled = true
 	_storage_withdraw_button.disabled = true
-	var success := deposit_item(_active_storage_building_id, item_id, 1) if is_deposit else withdraw_item(_active_storage_building_id, item_id, 1)
+	var quantity := clampi(int(_storage_amount_spin.value) if is_instance_valid(_storage_amount_spin) else 1, 1, int(slot.get("amount", 0)))
+	var success := deposit_item(_active_storage_building_id, item_id, quantity) if is_deposit else withdraw_item(_active_storage_building_id, item_id, quantity)
 	if is_instance_valid(_storage_feedback_label):
-		_storage_feedback_label.text = ("Đã gửi 1 vật phẩm vào kho." if is_deposit else "Đã lấy 1 vật phẩm ra.") if success else _get_storage_transfer_failure_message(is_deposit, item_id, 1)
+		_storage_feedback_label.text = ("Đã gửi %d vật phẩm vào kho." % quantity if is_deposit else "Đã lấy %d vật phẩm ra." % quantity) if success else _get_storage_transfer_failure_message(is_deposit, item_id, quantity)
 	if success:
 		var updated_slots: Array[Dictionary] = []
 		if is_deposit:
@@ -1114,6 +1167,22 @@ func _create_storage_ui() -> void:
 	_storage_selection_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_storage_selection_label.add_theme_font_size_override("font_size", 8)
 	details.add_child(_storage_selection_label)
+	# Số lượng chuyển mỗi lần bấm Gửi/Lấy; "Hết" đặt bằng cả ô đang chọn.
+	var amount_label := Label.new()
+	amount_label.text = "Số lượng"
+	amount_label.add_theme_font_size_override("font_size", 8)
+	details.add_child(amount_label)
+	_storage_amount_spin = _make_amount_spin()
+	_storage_amount_spin.name = "AmountSpin"
+	details.add_child(_storage_amount_spin)
+	var all_button := Button.new()
+	all_button.name = "AmountAllButton"
+	all_button.text = "Hết"
+	all_button.custom_minimum_size = Vector2(30, 24)
+	all_button.add_theme_font_size_override("font_size", 8)
+	all_button.focus_mode = Control.FOCUS_NONE
+	all_button.pressed.connect(func() -> void: _storage_amount_spin.value = _storage_amount_spin.max_value)
+	details.add_child(all_button)
 	_storage_deposit_button = Button.new()
 	_storage_deposit_button.text = "Gửi vào kho"
 	_storage_deposit_button.custom_minimum_size = Vector2(86, 24)
@@ -1447,19 +1516,26 @@ func _create_build_ui() -> void:
 	_status_label.add_theme_font_size_override("font_size", 8)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_status_label)
-	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden"]:
+	# Danh sách xếp 2 cột để đủ chỗ trên màn 640x360.
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 3)
+	box.add_child(grid)
+	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop"]:
 		var captured_type: StringName = type_id
 		var definition := get_definition(type_id)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 3)
-		box.add_child(row)
+		grid.add_child(row)
 		var icon := ColorRect.new()
 		icon.custom_minimum_size = Vector2(16, 16)
 		icon.color = definition.color
 		icon.tooltip_text = definition.display_name
 		row.add_child(icon)
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(154, 28)
+		button.custom_minimum_size = Vector2(112, 28)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.add_theme_font_size_override("font_size", 8)
 		button.text = "%s\n%s" % [definition.display_name, _format_cost(definition)]
 		button.pressed.connect(func(): select_building(captured_type))
@@ -1470,6 +1546,21 @@ func _create_build_ui() -> void:
 	exit_button.add_theme_font_size_override("font_size", 8)
 	exit_button.pressed.connect(_exit_build_mode)
 	box.add_child(exit_button)
+
+# Ô nhập số lượng nhỏ, dùng ở Kho chứa.
+func _make_amount_spin() -> SpinBox:
+	var spin := SpinBox.new()
+	spin.min_value = 1
+	spin.max_value = 1
+	spin.step = 1
+	spin.rounded = true
+	spin.value = 1
+	spin.custom_minimum_size = Vector2(52, 24)
+	spin.select_all_on_focus = true
+	# Gõ số xong bấm nút ngay (nút không lấy focus) thì vẫn nhận số vừa gõ.
+	spin.update_on_text_changed = true
+	spin.get_line_edit().add_theme_font_size_override("font_size", 8)
+	return spin
 
 # Khung gỗ nâu pixel chung của HUD (fantasy_frame.gd).
 func _panel_style() -> StyleBox:

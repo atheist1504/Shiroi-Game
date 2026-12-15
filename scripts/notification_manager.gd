@@ -38,7 +38,8 @@ func _ready() -> void:
 
 func _create_ui() -> void:
 	_canvas_layer = CanvasLayer.new()
-	_canvas_layer.layer = 120
+	# Dưới mọi bảng mở bằng phím (lớp 90 trở lên) để không đè lên bảng; vẫn trên HUD, bản đồ nhỏ, màn đêm đầu.
+	_canvas_layer.layer = 85
 	_canvas_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_canvas_layer)
 
