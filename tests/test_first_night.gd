@@ -78,7 +78,7 @@ func _run() -> void:
 	_check(not bool(dummy.get("is_dead")), "Cọc không gãy")
 	# Bắn lưỡi gió thật (va chạm vật lý) vào cọc, nối như try_cast_e().
 	var blade: Node2D = (skill.get("wind_blade_scene") as PackedScene).instantiate()
-	blade.hit_enemy.connect(Callable(skill, "_on_e_hit_enemy"))
+	blade.hit_enemy.connect(Callable(skill, "_on_e_hit_enemy").bind(skill.get("e_spec")))
 	scene.add_child(blade)
 	blade.setup(dummy.global_position - Vector2(50, 0), Vector2.RIGHT)
 	for _i in 30:

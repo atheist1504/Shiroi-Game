@@ -55,6 +55,21 @@ func _run() -> void:
 			outsider.free()
 	_check(base.place_building(&"house", Vector2i(((center + Vector2(-80, -80)) / 16.0).floor())), "Xây được Nhà ở trong Trại")
 	_check(is_equal_approx(base.get_camp_radius(), base.CAMP_RADIUS_START + base.CAMP_RADIUS_STEP), "Nhà ở cấp 1 làm Trại rộng thêm một bậc")
+	# Khung chặn đường của Nhà ở rộng bằng hình theo cấp, không có tường vô hình hai bên.
+	var house_grid := Vector2i(((center + Vector2(-80, -80)) / 16.0).floor())
+	for node in base.get_tree().get_nodes_in_group("placed_buildings"):
+		if node.building_type_id == &"house":
+			var house_shape := (node.get_node("CollisionShape2D") as CollisionShape2D).shape as RectangleShape2D
+			_check(is_equal_approx(house_shape.size.x, 46.0), "Nhà ở cấp 1 chặn đúng bề rộng hình (48 px)")
+			node.set_level(3)
+			house_shape = (node.get_node("CollisionShape2D") as CollisionShape2D).shape as RectangleShape2D
+			_check(is_equal_approx(house_shape.size.x, 62.0), "Nhà ở cấp 3 chặn rộng 64 px")
+			node.set_level(1)
+	# Khe hẹp hơn 1 ô giữa hai công trình thì không cho xây; cách đủ 1 ô thì không bị luật này chặn.
+	_check(base._get_placement_block_reason(&"storage", house_grid + Vector2i(4, 0)).contains("Quá sát"), "Không xây cách nhà khác chỉ nửa ô")
+	_check(not base._get_placement_block_reason(&"storage", house_grid + Vector2i(5, 0)).contains("Quá sát"), "Cách 1 ô rưỡi thì không bị chặn vì quá sát")
+	var fence_grid := Vector2i(((center + Vector2(60, 130)) / 16.0).floor())
+	_check(not base._get_placement_block_reason(&"fence", fence_grid + Vector2i(2, 0)).contains("Quá sát"), "Hàng rào nối sát hàng rào được")
 	base._exit_build_mode()
 	var house: BaseBuilding = null
 	var tower: BaseBuilding = null

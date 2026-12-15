@@ -8,7 +8,7 @@
 [ext_resource type="Script" path="res://scripts/camera_zoom.gd" id="6_camera_zoom"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
-size = Vector2(20, 24)
+size = Vector2(14, 8)
 
 [sub_resource type="Animation" id="Animation_idle_down"]
 resource_name = "idle_down"
@@ -750,7 +750,7 @@ hframes = 4
 vframes = 8
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, 4)
+position = Vector2(0, 1)
 shape = SubResource("RectangleShape2D_player")
 
 [node name="Camera2D" type="Camera2D" parent="."]

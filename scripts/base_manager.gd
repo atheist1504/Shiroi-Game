@@ -20,7 +20,8 @@ const HOUSE_INTERACTION_RANGE: float = 28.0
 # Trạm khai thác xây ngoài Trại, trong khu đã khám phá của loại tài nguyên đó (Dược viên đặt đâu cũng được).
 const STATION_REGIONS: Dictionary = {&"lumber_camp": &"zone_forest", &"stone_quarry": &"zone_stone_mine", &"iron_mine": &"zone_iron_mine", &"gold_mine": &"zone_gold_mine", &"herb_garden": &""}
 const STATION_HIRE_GOLD: int = 50
-const CAMP_RADIUS_MAX: float = 320.0
+# (2026-12-08) 320 -> 352 (22 ô): Trại nở tới cầu sông phía đông (sông cách đống lửa ~356 px).
+const CAMP_RADIUS_MAX: float = 352.0
 # Quanh đống lửa giữ trống để đi lại.
 const CAMP_FIRE_CLEAR: float = 40.0
 const BUILDING_SCENE: PackedScene = preload("res://scenes/base_building.tscn")
@@ -345,8 +346,15 @@ func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2
 		if other_definition:
 			var other_center := Vector2(existing.get("grid_position")) * GRID_SIZE
 			var other_size := Vector2(other_definition.footprint_cells) * GRID_SIZE
-			if bounds.intersects(Rect2(other_center - other_size * 0.5, other_size)):
+			var other_bounds := Rect2(other_center - other_size * 0.5, other_size)
+			if bounds.intersects(other_bounds):
 				return "Vị trí bị công trình '%s' chiếm." % other_definition.display_name
+			# Không để khe hẹp nhìn như lối đi mà không lọt: cách ít nhất 1 ô (rào nối liền nhau thì được sát).
+			var gap_x := maxf(0.0, maxf(other_bounds.position.x - bounds.end.x, bounds.position.x - other_bounds.end.x))
+			var gap_y := maxf(0.0, maxf(other_bounds.position.y - bounds.end.y, bounds.position.y - other_bounds.end.y))
+			var both_fences := building_type_id == &"fence" and other_definition.building_type_id == &"fence"
+			if Vector2(gap_x, gap_y).length() < GRID_SIZE and not both_fences:
+				return "Quá sát công trình '%s', cần cách ít nhất 1 ô." % other_definition.display_name
 
 	# Giữ trống quanh đống lửa trại để luôn đi lại được.
 	var nearest := Vector2(clampf(CAMP_CENTER.x, bounds.position.x, bounds.end.x), clampf(CAMP_CENTER.y, bounds.position.y, bounds.end.y))
@@ -916,9 +924,10 @@ func _refresh_storage_slot_buttons(buttons: Array[Button], slots: Array[Dictiona
 			button.tooltip_text = "Ô trống"
 		var selected := _selected_storage_source == (StringName("player") if is_player else StringName("storage")) and _selected_storage_slot == index
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.18, 0.23, 0.25, 1.0) if selected else (Color(0.12, 0.15, 0.17, 1.0) if item_id != StringName() else Color(0.08, 0.1, 0.12, 1.0))
+		style.bg_color = Color8(70, 44, 30) if selected else (Color8(48, 30, 24) if item_id != StringName() else Color8(34, 21, 18))
 		style.set_border_width_all(2 if selected else 1)
-		style.border_color = Color(0.35, 0.95, 0.68, 1.0) if selected else Color(0.28, 0.36, 0.4, 1.0)
+		style.border_color = Color8(226, 184, 112) if selected else Color8(110, 68, 40)
+		style.anti_aliasing = false
 		button.add_theme_stylebox_override("normal", style)
 		button.add_theme_stylebox_override("hover", style)
 		button.add_theme_stylebox_override("pressed", style)
@@ -1462,16 +1471,13 @@ func _create_build_ui() -> void:
 	exit_button.pressed.connect(_exit_build_mode)
 	box.add_child(exit_button)
 
-func _panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.09, 0.1, 0.94)
-	style.border_color = Color(0.3, 0.75, 0.53, 0.95)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	style.content_margin_left = 5
-	style.content_margin_right = 5
-	style.content_margin_top = 4
-	style.content_margin_bottom = 4
+# Khung gỗ nâu pixel chung của HUD (fantasy_frame.gd).
+func _panel_style() -> StyleBox:
+	var style: StyleBox = preload("res://scripts/fantasy_frame.gd").new()
+	style.content_margin_left = 7
+	style.content_margin_right = 7
+	style.content_margin_top = 6
+	style.content_margin_bottom = 6
 	return style
 
 func _format_cost(definition: BuildingDefinition) -> String:

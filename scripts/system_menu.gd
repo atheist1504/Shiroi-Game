@@ -6,6 +6,7 @@ extends CanvasLayer
 
 signal item_chosen(keycode: Key)
 
+const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const UI_ICON := preload("res://scripts/ui_icon.gd")
 const PAUSE_MENU := preload("res://scripts/pause_menu.gd")
 const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.png")
@@ -17,11 +18,11 @@ const ITEMS := [
 const COLUMNS := 4
 
 # Tông xanh hợp với viền bản đồ nhỏ, váy và tóc Shiroi.
-const BACKDROP := Color(0.04, 0.13, 0.26, 0.92)
-const PANEL_BG := Color(0.08, 0.21, 0.36, 0.85)
-const ACCENT := Color(0.45, 0.85, 0.95)
-const LINE := Color(0.45, 0.85, 0.95, 0.35)
-const TEXT := Color(0.9, 0.96, 1.0)
+const BACKDROP := FANTASY_FRAME.UI_BACKDROP
+const PANEL_BG := FANTASY_FRAME.UI_PANEL
+const ACCENT := FANTASY_FRAME.UI_ACCENT
+const LINE := FANTASY_FRAME.UI_LINE
+const TEXT := FANTASY_FRAME.UI_TEXT
 
 var _name_label: Label
 
@@ -122,7 +123,7 @@ func _build() -> void:
 	art.size = portrait.size - Vector2(2, 30)
 	portrait.add_child(art)
 	var name_band := ColorRect.new()
-	name_band.color = Color(0.04, 0.11, 0.2, 0.92)
+	name_band.color = Color(0.17, 0.1, 0.08, 0.92)
 	name_band.position = Vector2(1, portrait.size.y - 30)
 	name_band.size = Vector2(portrait.size.x - 2, 29)
 	portrait.add_child(name_band)
@@ -175,7 +176,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 0.8))
+	label.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.05, 0.8))
 	label.add_theme_constant_override("outline_size", 2)
 	return label
 
@@ -184,5 +185,7 @@ func _box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
 	style.bg_color = bg
 	style.border_color = border
 	style.set_border_width_all(1 if border.a > 0.0 else 0)
-	style.set_corner_radius_all(radius)
+	# Kiểu pixel: góc vuông, chỉ hình tròn (bán kính lớn) giữ tròn; không khử răng cưa.
+	style.set_corner_radius_all(radius if radius >= 12 else 0)
+	style.anti_aliasing = false
 	return style

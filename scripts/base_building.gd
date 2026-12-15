@@ -73,6 +73,13 @@ func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base
 func get_footprint() -> Vector2:
 	return _footprint
 
+# Pháº§n cháº·n Ä‘Æ°á»ng: rá»™ng báº±ng hÃ¬nh (NhÃ  á»Ÿ cáº¥p tháº¥p háº¹p hÆ¡n Ã´ ná»n), khÃ´ng thÃ¬ khÃ´ng cÃ³ tÆ°á»ng vÃ´ hÃ¬nh hai bÃªn.
+func get_solid_size() -> Vector2:
+	var art := _art()
+	if art:
+		return Vector2(minf(_footprint.x, art.get_width()), _footprint.y)
+	return _footprint
+
 func take_damage(amount: float) -> void:
 	if is_preview or current_health <= 0.0:
 		return
@@ -133,6 +140,7 @@ func is_upgrade_prompt_visible() -> bool:
 
 func set_level(new_level: int) -> void:
 	level = clampi(new_level, 1, HOUSE_MAX_LEVEL)
+	_configure_collision()
 	queue_redraw()
 
 func is_station() -> bool:
@@ -266,7 +274,7 @@ func _configure_collision() -> void:
 	if not col:
 		return
 	var rectangle := RectangleShape2D.new()
-	rectangle.size = _footprint - Vector2(2, 2)
+	rectangle.size = get_solid_size() - Vector2(2, 2)
 	col.shape = rectangle
 	col.disabled = is_preview
 

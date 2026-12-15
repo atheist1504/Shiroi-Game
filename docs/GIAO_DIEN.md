@@ -14,7 +14,21 @@ Chủ dự án thấy HUD cũ xấu, muốn đẹp hơn và thẻ tổ đội c�
 - Icon chức năng: cả 6 icon là ảnh chủ dự án cung cấp (ảnh AI hoặc tự vẽ): ba lô, tờ nhiệm vụ có dấu tích, bản thiết kế ngôi nhà, ngôi sao (tinh tú), nhóm hai người, bản đồ gấp. Ảnh gốc ở `assets/ui/source/` (`icon_*_src`, `gacha_star.png`); `tools/make_ui_icons.gd` xóa nền ô caro vẽ sẵn (ba lô, bản đồ), bỏ vòng tròn đỏ và nền đen của ngôi sao, cắt sát hình, thu về 64 px, ghi ra `assets/ui/icon_*.png`. `scripts/ui_icon.gd` vẽ ảnh vừa nút, lọc mượt; ngôi sao vẽ to và sáng hơn chút. Đổi icon: thay ảnh gốc rồi chạy lại tool. Các nút không giữ tiêu điểm bàn phím; bấm chuột lên nút thì nhân vật không chém (`player.gd` `_is_attack_triggered()` bỏ qua khi chuột trên một `BaseButton`). Ảnh các bản cũ: `nut_canh_ban_do.png` (cột chữ), `nut_icon.png` (hàng 6 nút).
 - **Thông báo** (nhặt đồ, lên cấp, cảnh báo; `notification_manager.gd`): ở bên trái, dưới khung trạng thái, trên thẻ tổ đội (trước ở bên phải dưới bản đồ nhỏ, đè lên khung nhiệm vụ Hệ thống).
 
+## HUD gỗ nâu pixel (2026-12-08)
+
+Chủ dự án muốn HUD có khung riêng, bớt lấp lánh. Bản vẽ mượt bằng code bị chê "đậm chất AI"; bản pixel có vát sáng/tối và đinh tán bị chê "AI 3D". Chủ dự án gửi ảnh kiểu mong muốn (khung gỗ nâu pixel phẳng, ô ảnh đại diện kèm thanh so le); làm lại theo kiểu đó, không chép ảnh mẫu.
+
+- **Ảnh khung** (`tools/make_ui_frames.gd` → `assets/ui/`): `frame_panel.png` 16×16 9-slice viền 4 (viền tối góc khuyết, dải gỗ 2 điểm có vân, viền tối trong, nền nâu tối), `frame_active.png` (gỗ sáng cho ô đang chọn), `frame_bar.png` 8×8 viền 2 (ống thanh), `skill_slot.png` 26×26 (ô tròn), `skill_shade.png` (phủ tối tròn). Màu theo tông đất/đường mòn. Sửa: đổi hằng màu trong tool, chạy tool rồi `--import`.
+- `scripts/fantasy_frame.gd`: StyleBoxTexture dùng `frame_panel.png`; `set("active", true)` đổi sang `frame_active.png`.
+- **Thẻ tổ đội góc dưới trái** (`party_ui.gd` `_make_hud_row`/`_update_hud_row`, gộp khung trạng thái cũ vào đây theo yêu cầu): mỗi thành viên một thẻ khung gỗ (người ra sân dải gỗ sáng, tên vàng): ô ảnh khung gỗ 28×28 có số ô, tên, "Cấp N", ba thanh máu, thể lực, năng lượng dài bằng nhau, sau mỗi thanh có số "hiện/tối đa" (máu gục thì "gục Ns"; năng lượng đầy thì sáng hơn). Thể lực riêng từng người (xem dưới). Bên phải thẻ 2 ô kỹ năng tròn E/R của chính người đó: icon theo khóa `"fx"` (`assets/ui/skills/<fx>.png`, vẽ bằng `tools/make_skill_icons.gd`), đang hồi thì phủ tối + số giây, R thiếu năng lượng hoặc người gục thì phủ tối. Số liệu lấy từ `party_manager.gd` `get_member_status` (máu, thể lực, năng lượng, `e_cd`, `r_cd`; người ra sân đọc từ Player/SkillComponent), làm mới mỗi 0,2 giây.
+- **Thể lực riêng từng người** (`party_manager.gd`): mỗi thành viên giữ `stamina` (tối đa `MAX_STAMINA` 100), người ngoài sân hồi `STAMINA_REGEN_OFF_FIELD` 18/giây; đổi người thì Player nhận thể lực của người vào sân. Lưu game có khóa `stamina`, thiếu thì đầy.
+- `hud.gd`: khung trạng thái và 2 ô kỹ năng cũ trong `main.tscn` ẩn/bỏ khi chạy; còn nút Hệ thống, bảng thua, chữ phản hồi kỹ năng.
+- Nút Hệ thống, bảng thua, thông báo (cột trên trái, y=40) dùng cùng khung; vòng bản đồ nhỏ viền tối + gỗ.
+- **Các bảng mở bằng phím** cùng tông gỗ nâu: bảng màu `UI_BACKDROP/UI_PANEL/UI_BAND/UI_ACCENT/UI_LINE/UI_TEXT/UI_MUTED` trong `fantasy_frame.gd`, các bảng dựng bằng code (`system_menu.gd`, `party_ui.gd`, `character_ui.gd`, `staff_panel.gd`) trỏ hằng màu về đó; `_box` góc vuông (chỉ hình tròn bán kính ≥ 12 giữ tròn), không khử răng cưa; nút dài góc vuông. Khung ngoài gacha, nhân sự, xây dựng/kho là khung gỗ. Túi đồ, chế tạo, nhiệm vụ, tạm dừng sửa trong `.tscn`: khung ngoài StyleBoxTexture ảnh gỗ, nền/viền xanh xám đổi nâu, bỏ bo góc, nút xanh lá/đỏ giữ màu. Ảnh `docs/screenshots/bang_go_*.png`.
+- Chữ vẫn là font mặc định Godot (chưa có font pixel).
+- Ảnh: `docs/screenshots/hud_the_to_doi.png`.
+
 ## Dự kiến
 
 - Ảnh chân dung riêng cho từng nhân vật (hiện dùng khung đầu của hình đi bộ).
-- Các bảng khác (túi đồ, nhiệm vụ, gacha, xây dựng) chưa đổi theo kiểu mới.
+- Bảng Xây dựng chưa chụp kiểm tra (Trại còn khóa khi chụp tự động).

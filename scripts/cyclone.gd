@@ -11,6 +11,10 @@ signal cyclone_finished
 @export var damage_per_tick: float = 15.0
 @export var total_ticks: int = 4
 @export var pull_speed: float = 145.0
+# (2026-12-01) false: vùng sát thương không hút, không khống chế (R của nhân vật gacha).
+var pull_enabled: bool = true
+# Hình vẽ: "cyclone" lốc (Bão Phong), "fire" lò lửa, "water" suối dược, "arrows" mưa tên, "rocks" đá rơi.
+var style: String = "cyclone"
 
 var tint: Color = Color(0.25, 0.95, 0.82)
 var elapsed_time: float = 0.0
@@ -36,7 +40,8 @@ func _physics_process(delta: float) -> void:
 	current_rotation += delta * 8.0 # Góc quay xoáy nhanh phong cách bão gió
 
 	# 1. Xử lý lực hút và hiệu ứng khống chế / làm chậm liên tục
-	_process_pull_and_effects(delta)
+	if pull_enabled:
+		_process_pull_and_effects(delta)
 
 	# 2. Xử lý các đợt gây sát thương theo tick (4 đợt)
 	if current_tick_count < total_ticks and elapsed_time >= next_tick_time:
@@ -158,6 +163,19 @@ func _finish_cyclone() -> void:
 	tween.finished.connect(queue_free)
 
 func _draw() -> void:
+	match style:
+		"fire":
+			_draw_fire()
+			return
+		"water":
+			_draw_water()
+			return
+		"arrows":
+			_draw_arrow_rain()
+			return
+		"rocks":
+			_draw_rockfall()
+			return
 	# Vẽ vùng lốc xoáy Bão Phong phong cách Pixel Art
 	var color_outer := Color(tint.r, tint.g, tint.b, 0.25)       # Vùng ảnh hưởng hút (96px)
 	var color_damage := Color(tint.r, tint.g, tint.b, 0.35)      # Vùng sát thương (64px)
@@ -191,3 +209,76 @@ func _draw() -> void:
 	# 4. Mắt bão trung tâm
 	draw_circle(Vector2.ZERO, 6.0, color_core)
 	draw_circle(Vector2.ZERO, 3.0, Color.WHITE)
+
+# --- (2026-12-01) Hình riêng cho vùng R của nhân vật gacha. Tọa độ giả ngẫu nhiên cố định theo chỉ số. ---
+
+func _hash(i: int, salt: float) -> float:
+	return fposmod(sin(float(i) * 12.9898 + salt * 78.233) * 43758.5453, 1.0)
+
+func _spot(i: int) -> Vector2:
+	var angle := _hash(i, 1.0) * TAU
+	return Vector2(cos(angle), sin(angle)) * sqrt(_hash(i, 2.0)) * damage_radius * 0.9
+
+# Lò Rèn Bùng Cháy: nền than đỏ, ngọn lửa bập bùng, tàn lửa bay lên.
+func _draw_fire() -> void:
+	draw_circle(Vector2.ZERO, damage_radius, Color(0.35, 0.08, 0.02, 0.35))
+	draw_arc(Vector2.ZERO, damage_radius, 0, TAU, 32, Color(tint.r, tint.g, tint.b, 0.8), 2.0)
+	for i in 14:
+		var base := _spot(i)
+		var height := 10.0 + 8.0 * absf(sin(elapsed_time * 9.0 + i))
+		var w := 4.0 + _hash(i, 3.0) * 3.0
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 0), base + Vector2(0, -height), base + Vector2(w, 0)]), Color(1.0, 0.45, 0.12, 0.85))
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-w * 0.5, 0), base + Vector2(0, -height * 0.55), base + Vector2(w * 0.5, 0)]), Color(1.0, 0.88, 0.35, 0.95))
+	for i in 10:
+		var rise := fposmod(elapsed_time * 40.0 + _hash(i, 4.0) * 40.0, 40.0)
+		draw_circle(_spot(i + 20) - Vector2(0, rise), 1.5, Color(1.0, 0.7, 0.3, 1.0 - rise / 40.0))
+
+# Suối Dược: mặt nước, gợn sóng lan, dấu cộng xanh bay lên (hồi máu).
+func _draw_water() -> void:
+	draw_circle(Vector2.ZERO, damage_radius, Color(tint.r, tint.g, tint.b, 0.22))
+	draw_arc(Vector2.ZERO, damage_radius, 0, TAU, 36, Color(tint.r, tint.g, tint.b, 0.8), 2.0)
+	for k in 3:
+		var t := fposmod(elapsed_time * 0.7 + k / 3.0, 1.0)
+		draw_arc(Vector2.ZERO, damage_radius * t, 0, TAU, 32, Color(0.85, 0.95, 1.0, 0.6 * (1.0 - t)), 1.5)
+	for i in 8:
+		var rise := fposmod(elapsed_time * 28.0 + _hash(i, 5.0) * 36.0, 36.0)
+		var p := _spot(i) - Vector2(0, rise)
+		var c := Color(0.45, 1.0, 0.55, 1.0 - rise / 36.0)
+		draw_line(p + Vector2(-3, 0), p + Vector2(3, 0), c, 2.0)
+		draw_line(p + Vector2(0, -3), p + Vector2(0, 3), c, 2.0)
+
+# Mưa Tên: vòng ngắm trên đất, mũi tên cắm xuống liên tục.
+func _draw_arrow_rain() -> void:
+	draw_circle(Vector2.ZERO, damage_radius, Color(tint.r, tint.g, tint.b, 0.1))
+	draw_arc(Vector2.ZERO, damage_radius, 0, TAU, 32, Color(tint.r, tint.g, tint.b, 0.7), 1.5)
+	for i in 12:
+		var cycle := 0.45
+		var t := fposmod(elapsed_time + _hash(i, 6.0) * cycle, cycle) / cycle
+		var target := _spot(i)
+		if t < 0.7:
+			var tip := target - Vector2(0, 50.0 * (1.0 - t / 0.7))
+			draw_line(tip - Vector2(0, 14), tip, Color(0.62, 0.45, 0.25), 1.5)
+			draw_colored_polygon(PackedVector2Array([tip + Vector2(0, 4), tip + Vector2(-2.5, -1), tip + Vector2(2.5, -1)]), Color(0.88, 0.9, 0.95))
+		else:
+			draw_line(target - Vector2(0, 8), target, Color(0.62, 0.45, 0.25), 1.5)
+			draw_arc(target, 5.0 * (t - 0.7) / 0.3 + 1.0, 0, TAU, 10, Color(tint.r, tint.g, tint.b, 0.7), 1.0)
+
+# Lở Đá: bóng tối trên đất, đá rơi xuống rồi vỡ bụi.
+func _draw_rockfall() -> void:
+	draw_circle(Vector2.ZERO, damage_radius, Color(0.25, 0.18, 0.1, 0.3))
+	draw_arc(Vector2.ZERO, damage_radius, 0, TAU, 32, Color(tint.r, tint.g, tint.b, 0.8), 2.0)
+	for i in 7:
+		var cycle := 0.5
+		var t := fposmod(elapsed_time + _hash(i, 7.0) * cycle, cycle) / cycle
+		var target := _spot(i)
+		var size := 5.0 + _hash(i, 8.0) * 4.0
+		if t < 0.75:
+			var k := t / 0.75
+			draw_circle(target, size * k, Color(0, 0, 0, 0.25))
+			var c := target - Vector2(0, 60.0 * (1.0 - k))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-size, 0), c + Vector2(-size * 0.5, -size), c + Vector2(size * 0.6, -size * 0.8), c + Vector2(size, size * 0.2), c + Vector2(0, size * 0.8)]), Color(0.55, 0.45, 0.35))
+		else:
+			var d := (t - 0.75) / 0.25
+			for j in 4:
+				var dir := Vector2.RIGHT.rotated(j * TAU / 4.0 + 0.6)
+				draw_circle(target + dir * 8.0 * d, 2.5 * (1.0 - d) + 0.5, Color(0.7, 0.6, 0.45, 1.0 - d))

@@ -2,6 +2,7 @@ extends CanvasLayer
 
 # Giao diện Gacha, mở bằng phím H. UI chỉ gọi GachaManager/WalletManager.
 
+const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const GOLD_COLOR := Color(1.0, 0.85, 0.35)
 const NORMAL_COLOR := Color(0.88, 0.9, 0.95)
 const MUTED_COLOR := Color(0.62, 0.66, 0.74)
@@ -73,11 +74,7 @@ func _build_layout() -> void:
 	add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(590, 320)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.1, 0.11, 0.16)
-	panel_style.set_border_width_all(1)
-	panel_style.border_color = GOLD_COLOR
-	panel.add_theme_stylebox_override("panel", panel_style)
+	panel.add_theme_stylebox_override("panel", FANTASY_FRAME.new())
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:

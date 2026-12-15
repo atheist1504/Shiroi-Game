@@ -36,7 +36,7 @@ extends SceneTree
 
 const T := 16
 const COLS := 16
-const ROWS := 36
+const ROWS := 41
 const TILE_PNG := "res://assets/tiles/terrain_tiles.png"
 const TILESET_PATH := "res://assets/tiles/terrain_tileset.tres"
 const MAP_SCENE := "res://scenes/world_map.tscn"
@@ -83,10 +83,21 @@ const NECTAR_TILE := Vector2i(5, 31)
 # (2026-11-24, sửa) Sườn vách giữa các tầng (dày 2 ô): hàng 34 ô ngoài (giáp tầng thấp), hàng 35
 # ô trong; cột = mặt nạ hướng xuống thấp (B=1, Đ=2, N=4, T=8). Ô vẽ trong suốt ở phần mặt trên
 # để nền tầng cao (đất đồi, đá, tuyết) lộ ra; mặt đá dựng thấy rõ khi tầng thấp ở phía nam.
-const ROW_SLOPE_OUT := 34
-const ROW_SLOPE_IN := 35
+# (2026-12-08) Mỗi tầng một bộ (viền cỏ / đá vụn / tuyết): đồi hàng 34-35, đá 37-38, tuyết 39-40,
+# xem SLOPE_ROWS.
+# (2026-12-07) Bóng vách đổ xuống ô đất dưới mặt vách phía nam (cột 0), đặt ở lớp Decoration.
+const ROW_CLIFF_SHADOW := 36
 # Cánh đồng hoa cuối đường mòn "chỗ xuất phát" (cột mốc (40, 22)), 12x8 ô, đường dừng ở mép đông.
-const FLOWER_FIELD := Rect2i(28, 18, 12, 8)
+# (2026-12-08) Nới từ 12x8 (28, 18) ra 17x13, mép đông chạm đường mòn.
+const FLOWER_FIELD := Rect2i(25, 15, 17, 13)
+# (2026-12-08) Phần đồng hoa vẽ thêm về phía đông (ô), vượt qua đường mòn. Đường mòn vẫn tránh
+# FLOWER_FIELD gốc nên không đổi lối đi. Dải đồng hoa dọc đường Trại lên đã bỏ theo yêu cầu.
+const FLOWER_FIELD_EAST := 7
+# Số bụi Mật hoa (điểm thu thập) trong cánh đồng; các điểm thu thập khác không đặt trong cánh đồng.
+const NECTAR_COUNT := 7
+# (2026-12-08) Cầu không nối đường mòn (một ô bất kỳ của cầu), chủ dự án bỏ: cầu phía đông hồ
+# cạnh Tàn Tích, đường tới Tàn Tích là đủ.
+const NO_TRAIL_BRIDGES: Array[Vector2i] = [Vector2i(221, 45)]
 # Đường mòn dẫn vào rừng không có địa danh: cuối đường đặt cột mốc.
 const SIGNPOST_ENDS: Array[Vector2i] = [Vector2i(40, 70), Vector2i(85, 80), Vector2i(40, 22)]
 # (2026-11-24) Cầu đã bỏ (ô theo metadata "bridges"): cầu đông nam Trại.
@@ -151,10 +162,14 @@ func _px(ox: int, oy: int, x: int, y: int, c: Color) -> void:
 func _pick(colors: Array, r: float) -> Color:
 	return colors[mini(int(r * colors.size()), colors.size() - 1)]
 
+# (2026-12-07) Nền sạch hơn: màu chính chiếm ~80%, đốm sáng/tối theo cụm 2x2 điểm ảnh thay vì
+# rắc từng điểm (trước đây hạt nhiễu dày làm chìm đường viền vách tầng).
 func _fill_noise(ox: int, oy: int, colors: Array, s: int, weights: Array = []) -> void:
+	if not weights.is_empty() and colors.size() == 3:
+		weights = [0.8, 0.1, 0.1]
 	for y in T:
 		for x in T:
-			var r := _h(ox + x, oy + y, s)
+			var r := _h((ox + x) >> 1, (oy + y) >> 1, s)
 			var c: Color = colors[0]
 			if weights.is_empty():
 				c = _pick(colors, r)
@@ -209,8 +224,10 @@ func _make_tiles() -> void:
 		_trail(_cell(mask, ROW_TRAIL), mask)
 		_water(_cell(mask, ROW_BANK), mask, mask, true)
 		_fringe(_cell(mask, ROW_FRINGE_FOREST), mask, FOREST_C, Color(0.17, 0.30, 0.16))
-		_slope(_cell(mask, ROW_SLOPE_OUT), mask, true)
-		_slope(_cell(mask, ROW_SLOPE_IN), mask, false)
+		for tier in [1, 2, 3]:
+			_slope(_cell(mask, SLOPE_ROWS[tier][0]), mask, true, tier)
+			_slope(_cell(mask, SLOPE_ROWS[tier][1]), mask, false, tier)
+	_cliff_shadow(_cell(0, ROW_CLIFF_SHADOW))
 	_signpost(_cell(SIGNPOST_TILE.x, SIGNPOST_TILE.y))
 	_shell(_cell(SHELL_TILE.x, SHELL_TILE.y))
 	_gravel(_cell(GRAVEL_TILE.x, GRAVEL_TILE.y))
@@ -263,7 +280,7 @@ func _grass(o: Vector2i, v: int) -> void:
 
 func _forest(o: Vector2i, v: int) -> void:
 	_fill_noise(o.x, o.y, FOREST_C, 31 + v, [0.5, 0.3, 0.2])
-	for i in 6 + v:
+	for i in 1 + v / 2:
 		var x := int(_h(i, v, 32) * 16)
 		var y := int(_h(i, v, 33) * 16)
 		var leaf := [Color(0.42, 0.32, 0.18), Color(0.50, 0.38, 0.20), Color(0.30, 0.48, 0.25), Color(0.18, 0.30, 0.17)]
@@ -273,7 +290,7 @@ func _forest(o: Vector2i, v: int) -> void:
 
 func _dirt(o: Vector2i, v: int) -> void:
 	_fill_noise(o.x, o.y, DIRT_C, 41 + v, [0.5, 0.3, 0.2])
-	for i in 2 + v % 3:
+	for i in v % 3:
 		_pebble(o, int(2 + _h(i, v, 42) * 12), int(2 + _h(i, v, 43) * 12), Color(0.62, 0.55, 0.47), Color(0.40, 0.31, 0.22))
 	if v >= 5:
 		var x := int(3 + _h(v, 0, 44) * 9)
@@ -289,8 +306,8 @@ func _pebble(o: Vector2i, x: int, y: int, light: Color, dark: Color) -> void:
 
 func _stone(o: Vector2i, v: int, base: Array, light: Color, dark: Color, speck: Color) -> void:
 	_fill_noise(o.x, o.y, base, 51 + v * 7 + int(light.r * 100), [0.5, 0.3, 0.2])
-	# Vài tảng đá: viền sáng góc trên trái, tối góc dưới phải.
-	for i in 2 + v % 2:
+	# Vài tảng đá: viền sáng góc trên trái, tối góc dưới phải (2026-12-07: thưa hơn, nửa số biến thể trơn).
+	for i in (v % 2) + (1 if v >= 6 else 0):
 		var cx := 3 + int(_h(i, v, 52 + int(light.g * 50)) * 10)
 		var cy := 3 + int(_h(i, v, 53 + int(light.g * 50)) * 10)
 		var r := 2 + int(_h(i, v, 54) * 2)
@@ -436,92 +453,109 @@ func _cliff(o: Vector2i, mask: int, v: int) -> void:
 		for y in T:
 			_px(o.x, o.y, T - 1, y, Color(0.25, 0.23, 0.22))
 
-# (2026-11-24) Sườn vách tầng. mask: hướng có đất thấp hơn; outer: ô giáp tầng thấp.
-# Tầng thấp ở phía nam: mặt đá dựng (ô ngoài cả ô, ô trong nửa dưới, mép trên có gờ sáng lởm
-# chởm). Phía bắc/đông/tây: mép đá nhìn từ trên xuống, viền tối ở chỗ rơi xuống. Phần còn lại
-# trong suốt để nền tầng cao lộ ra.
-const SLOPE_FACE := [Color(0.40, 0.37, 0.34), Color(0.35, 0.33, 0.30), Color(0.44, 0.41, 0.37)]
-const SLOPE_TOP := [Color(0.48, 0.46, 0.44), Color(0.42, 0.40, 0.38), Color(0.54, 0.52, 0.49)]
-# Khối đá chứa điểm (x, y) trên mặt vách: [chỉ số khối, tâm khối, khoảng cách tới ranh khối].
-# Tâm khối lặp theo chu kỳ 16 điểm ảnh ngang để các ô vách nối liền.
-func _face_facet(x: int, y: int, outer: bool) -> Array:
-	var s := 440 if outer else 441
-	var p := Vector2(x, y)
-	var best := 0
-	var best_d := INF
-	var second := INF
-	var best_pt := Vector2.ZERO
-	for i in 6:
-		var base := Vector2(_h(i, 1, s) * 16.0, _h(i, 2, s) * 16.0)
-		for wrap in [-16.0, 0.0, 16.0]:
-			var q := base + Vector2(wrap, 0)
-			var d := p.distance_to(q)
-			if d < best_d:
-				second = best_d
-				best_d = d
-				best = i
-				best_pt = q
-			elif d < second:
-				second = d
-	return [best, best_pt, second - best_d]
+# (2026-12-07, vẽ lại) Sườn vách tầng. mask: hướng có đất thấp hơn; outer: ô giáp tầng thấp.
+# Tầng thấp ở phía nam: mặt vách dựng cao gần 2 ô (ô trong từ điểm ảnh 2, ô ngoài cả ô), màu
+# đá nâu tách khỏi nền, sống đá dọc, mép trên có gờ sáng, tối dần xuống chân, chân vách viền
+# tối; bóng đổ xuống ô đất bên dưới là ô riêng ROW_CLIFF_SHADOW. Phía đông/tây: dải mặt đá
+# hẹp 5 điểm ảnh sát chỗ rơi; phía bắc: gờ 5 điểm ảnh. Phần còn lại trong suốt để nền tầng cao lộ ra.
+# (2026-12-08) Vẽ lại kiểu vách đất (chủ dự án chốt, tham khảo phong cách game RPG top-down):
+# mép trên có viền phủ chồm xuống mặt vách (cỏ ở đồi, đá vụn ở tầng đá, tuyết ở tầng tuyết),
+# mép viền lởm chởm theo cột; mặt vách nâu đất / xám nâu chia vỉa ngang, lác đác hòn đá nhỏ,
+# tối dần xuống chân. Đồi (tầng 1) là gờ thấp 1 ô (chỉ ô ngoài, vách dày 1 ô); tầng đá, tuyết
+# cao ~2 ô (ô trong + ô ngoài). Cạnh đông/tây: dải mặt vách 4 điểm ảnh + viền; cạnh bắc: gờ mỏng.
+# Hàng ô theo tầng của vách: SLOPE_ROWS[tầng] = [ô ngoài, ô trong].
+const SLOPE_ROWS := [[34, 35], [34, 35], [37, 38], [39, 40]]
+const SLOPE_FACES := [
+	[],
+	[Color(0.56, 0.40, 0.25), Color(0.49, 0.34, 0.21), Color(0.62, 0.46, 0.30)],
+	[Color(0.52, 0.45, 0.38), Color(0.45, 0.39, 0.33), Color(0.58, 0.51, 0.44)],
+	[Color(0.52, 0.47, 0.44), Color(0.45, 0.41, 0.39), Color(0.59, 0.54, 0.51)],
+]
+const SLOPE_LIPS := [
+	[],
+	[Color(0.37, 0.60, 0.28), Color(0.33, 0.55, 0.26), Color(0.45, 0.68, 0.32)],
+	[Color(0.58, 0.58, 0.61), Color(0.52, 0.52, 0.55), Color(0.66, 0.66, 0.69)],
+	[Color(0.90, 0.93, 0.97), Color(0.84, 0.88, 0.94), Color(0.97, 0.98, 1.0)],
+]
+const SLOPE_DROP := Color(0.16, 0.12, 0.10)
 
-func _slope(o: Vector2i, mask: int, outer: bool) -> void:
+# Màu mặt vách tại (x, fy) (fy: điểm ảnh tính từ mép trên mặt vách): vỉa ngang cao 4 điểm ảnh,
+# ranh vỉa lượn sóng theo chu kỳ đúng 1 ô (liền mạch giữa các ô, không lộ đường nối dọc); điểm
+# ảnh trên của vỉa sáng, ranh vỉa tối đứt quãng; vài hòn đá 2x2.
+func _face_px(face: Array, x: int, fy: int, depth: float, s: int) -> Color:
+	var shift := int(round(sin(x * TAU / T) * 0.7 + 0.7))
+	var band := (fy + shift) / 4
+	var k := (fy + shift) % 4
+	var c: Color = _pick(face, _h(band, 0, s + 1))
+	if k == 0:
+		c = c.lightened(0.10)
+	elif k == 3 and _h(x / 3, band, s + 2) < 0.6:
+		c = c.darkened(0.25)
+	if _h(x >> 1, fy >> 1, s + 3) < 0.07:
+		c = face[2].lightened(0.18) if (x + fy) % 2 == 0 else face[1].darkened(0.1)
+	return c.darkened(depth * 0.35)
+
+# Màu viền phủ tại (x, y) với chiều dày hang: điểm ảnh cuối viền tối (bóng mép), còn lại theo palette.
+func _lip_px(lip: Array, x: int, y: int, hang: int, s: int) -> Color:
+	if y == hang - 1:
+		return lip[1].darkened(0.3)
+	var c: Color = _pick(lip, _h(x, y, s))
+	return c.lightened(0.12) if y == 0 else c
+
+func _slope(o: Vector2i, mask: int, outer: bool, tier: int) -> void:
+	var face: Array = SLOPE_FACES[tier]
+	var lip: Array = SLOPE_LIPS[tier]
+	var tall := tier >= 2
 	for y in T:
 		for x in T:
 			var c := Color(0, 0, 0, 0)
-			var rag := int(_h(o.x + x, 7, 421) * 3.0)
-			var rag_y := int(_h(o.y + y, 9, 422) * 3.0)
-			# Mặt đá phía nam.
-			var face_top := -1
+			# Viền phủ lởm chởm theo cột: dày 3-5 điểm ảnh.
+			var hang := 3 + int(_h(x, mask, 440 + tier) * 3)
 			if mask & 4:
-				face_top = 0 if outer else 7 + rag
-			if face_top >= 0 and y >= face_top:
-				# Mặt đá chia thành các khối tảng tự nhiên (Voronoi, nối liền theo chiều ngang giữa
-				# các ô): mặt trên khối sáng, chân khối tối, khe giữa khối sẫm.
-				var f := _face_facet(x, y, outer)
-				var seed_pt: Vector2 = f[1]
-				c = _pick(SLOPE_FACE, _h(int(f[0]), 3, 424 + (1 if outer else 0)))
-				if f[2] < 1.2:
-					c = c.darkened(0.35)
-				elif y < seed_pt.y - 2.0:
-					c = c.lightened(0.1)
-				elif y > seed_pt.y + 3.0:
-					c = c.darkened(0.12)
-				var depth := float(y - face_top) / float(T - face_top) if not outer else 0.5 + y / 32.0
-				c = c.darkened(depth * 0.3)
-				if y == face_top:
-					c = SLOPE_TOP[2].lightened(0.1)
-				if outer and y >= T - 2:
-					c = Color(0.20, 0.18, 0.17)
-			elif outer:
-				# Mép đá nhìn từ trên xuống: dải đá sát chỗ rơi (viền tối), thưa dần vào trong để
-				# nền tầng cao lộ ra, không thành thanh đá thẳng.
-				var edge := 99
-				if mask & 1: edge = mini(edge, y)
-				if mask & 2: edge = mini(edge, T - 1 - x)
-				if mask & 8: edge = mini(edge, x)
-				if mask == 0:
-					edge = 6
-				var reach := 9 + rag
-				var keep := edge <= reach - 3 or (edge <= reach and _h(o.x + x, o.y + y, 428) < float(reach - edge) / 4.0)
-				if keep:
-					c = _pick(SLOPE_TOP, _h(o.x + x, o.y + y, 425))
-					if _h(o.x + x, o.y + y, 426) > 0.8:
-						c = c.darkened(0.25)
-					if edge <= 1:
-						c = Color(0.22, 0.20, 0.19)
-					elif edge == 2:
-						c = SLOPE_TOP[0].darkened(0.2)
-			else:
-				# Ô trong: vài hòn đá lởm chởm sát phía mép, còn lại để nền tầng cao lộ ra.
-				var near := 99
-				if mask & 1: near = mini(near, y - rag)
-				if mask & 2: near = mini(near, T - 1 - x - rag_y)
-				if mask & 8: near = mini(near, x - rag_y)
-				if near < 3 and _h(o.x + x, o.y + y, 429) < 0.6 - near * 0.15:
-					c = _pick(SLOPE_TOP, _h(o.x + x, o.y + y, 427))
+				# Mặt vách phía nam.
+				if tall and not outer:
+					# Ô trong tầng cao: chừa 1 điểm ảnh nền ở trên, rồi viền, rồi mặt vách.
+					if y >= 1 and y < 1 + hang:
+						c = _lip_px(lip, x, y - 1, hang, 441)
+					elif y >= 1 + hang:
+						c = _face_px(face, x, y - 1 - hang, (y - 1 - hang) / float(2 * T), 430)
+				elif outer:
+					if not tall and y < hang:
+						c = _lip_px(lip, x, y, hang, 441)
+					elif y >= T - 1:
+						c = SLOPE_DROP
+					else:
+						var fy := y - hang if not tall else y + T - 4
+						c = _face_px(face, x, fy, fy / float(2 * T if tall else T), 430)
+			if outer and c.a == 0.0:
+				# Cạnh đông/tây: dải mặt vách 4 điểm ảnh sát chỗ rơi, viền phủ 2-3 điểm ảnh bên trong.
+				# Cạnh bắc: gờ 2 điểm ảnh, viền phủ lên trên.
+				var side := 99
+				if mask & 2: side = mini(side, T - 1 - x)
+				if mask & 8: side = mini(side, x)
+				var north := y if mask & 1 else 99
+				var side_hang := 2 + int(_h(y, mask, 442 + tier) * 2)
+				if side == 0 or north == 0:
+					c = SLOPE_DROP
+				elif side <= 4:
+					c = _face_px(face, y, side + 2, 0.15 + (4 - side) * 0.06, 431)
+				elif side <= 4 + side_hang:
+					c = _lip_px(lip, y, side - 5, side_hang, 443)
+				elif north <= 2:
+					c = _face_px(face, x, north + 4, 0.3, 432)
+				elif north <= 2 + hang:
+					c = _lip_px(lip, x, north - 3, hang, 444)
+			if outer and mask & 4 and (mask & 2 and x == T - 1 or mask & 8 and x == 0):
+				c = SLOPE_DROP
 			if c.a > 0.0:
 				_px(o.x, o.y, x, y, c)
+
+# Bóng vách đổ xuống ô đất ngay dưới mặt vách phía nam: đậm sát chân vách, nhạt dần trong 7
+# điểm ảnh (bán trong suốt, phủ lên nền).
+func _cliff_shadow(o: Vector2i) -> void:
+	for y in 7:
+		for x in T:
+			_img.set_pixel(o.x + x, o.y + y, Color(0.05, 0.04, 0.08, 0.5 * (1.0 - y / 7.0)))
 
 # Viền cỏ phủ lên nền khác; palette rừng (cỏ rậm) khi ô bên cạnh là rừng.
 func _fringe(o: Vector2i, mask: int, palette: Array = GRASS_C, dark: Color = GRASS_DARK) -> void:
@@ -864,8 +898,7 @@ func _band_type(e: float, h: float, m: float) -> int:
 		return G.SNOW
 	if h > BAND_ROCK:
 		return G.STONE
-	if h > BAND_HILL:
-		return G.DIRT
+	# (2026-12-07) Dải đồi giữ cỏ/rừng như tầng thấp; độ cao thể hiện bằng vách, không đổi nền.
 	if h > BAND_PINE or m > MOIST_FOREST:
 		return G.FOREST
 	return G.GRASS
@@ -1220,18 +1253,30 @@ func _paint() -> void:
 	for c in locked:
 		trail_block[c] = G.VOID
 	var trail := _trails(cells, trail_block, types)
+	# Đường mòn và nền như khi cầu nào cũng nối đường (trước khi bỏ NO_TRAIL_BRIDGES): chỉ dùng
+	# chọn ô xáo cây trong _plan_trees, để bỏ một đoạn đường không xếp lại cây cả bản đồ.
+	var legacy_trail := trail.duplicate()
+	var legacy_types := types.duplicate()
+	_trail_to_bridges(cells, solid, legacy_types, legacy_trail, map_root, bridge_cells, [])
+	_widen_trail_at_bridges_2026_12_08(legacy_trail, solid, legacy_types, map_root)
+	_settle_trail_ground(legacy_trail, solid, legacy_types)
+	_merge_small_ground_patches(legacy_types, solid, map_root)
+	_trail_to_bridges(cells, solid, types, trail, map_root, bridge_cells, NO_TRAIL_BRIDGES)
 	_widen_trail_at_bridges(trail, solid, types, map_root)
+	_settle_trail_ground(trail, solid, types)
+	# Bước trên có thể để lại mảng cỏ/rừng lẻ nhỏ cạnh đường: gộp lại như bước -- expand.
+	_merge_small_ground_patches(types, solid, map_root)
 	var patches := _patches(cells, solid, types, trail)
 	# (2026-11-24) Cánh đồng hoa có chủ đích ở cuối đường mòn "chỗ xuất phát": mảng đồng hoa
-	# 12x8 ô mép lượn, không cây; đường mòn dừng ở mép đông (cột mốc (40, 22)).
+	# mép lượn, không cây; đường mòn dừng ở mép đông (cột mốc (40, 22)). (2026-12-08) Nới 17x13,
+	# lan thêm FLOWER_FIELD_EAST ô về phía đông.
 	var field := _flower_field(solid, types, trail)
 	for c in field:
 		patches[c] = ROW_MEADOW
-	var keep_clear := {}
-	for c in field:
-		for dx in range(-2, 3):
-			for dy in range(-1, 3):
-				keep_clear[c + Vector2i(dx, dy)] = true
+	var keep_clear := _grow_keep_clear(field)
+	# Ô loại khỏi danh sách cây trước khi xáo: giữ đúng bố cục đồng hoa trước 2026-12-08 (có
+	# dải ven đường, chưa lan đông) để thứ tự xáo không đổi, cây cả bản đồ không bị xếp lại.
+	var shuffle_block := _grow_keep_clear(_flower_field_layout_2026_12_08(solid, legacy_types, legacy_trail))
 	var green := [G.GRASS, G.FOREST]
 	var old_frame := Rect2i(Vector2i.ZERO, OLD_FOREST_CELLS)
 	# Ô vách tầng giáp đất tầng thấp (ô ngoài của sườn).
@@ -1245,7 +1290,7 @@ func _paint() -> void:
 			if types.has(n) and not solid.has(n) and _cell_tier(n) < ct:
 				slope_outer[c] = true
 				break
-	var planned := _plan_trees(cells, solid, trail, avoid, types, keep_clear)
+	var planned := _plan_trees(cells, solid, trail, avoid, types, keep_clear, shuffle_block, legacy_trail, legacy_types)
 	var trees := {}
 	for c in planned:
 		trees[c] = true
@@ -1289,7 +1334,16 @@ func _paint() -> void:
 					var outer := slope_outer.has(c)
 					var ct := _cell_tier(c)
 					var sm := _mask(c, func(n): return slope_outer.has(n)) if not outer else _mask(c, func(n): return types.has(n) and not solid.has(n) and _cell_tier(n) < ct)
-					obstacles.set_cell(c, 0, Vector2i(sm, ROW_SLOPE_OUT if outer else ROW_SLOPE_IN))
+					# (2026-12-07) Ô trong chỉ vẽ mặt vách khi ô ngoài bên dưới là mặt nam thật (góc
+					# lõm: ô ngoài bên dưới là vách cạnh đông/tây thì không, tránh mẩu vách thò ra).
+					var below := c + Vector2i.DOWN
+					if not outer and sm & 4 and not (types.has(below + Vector2i.DOWN) and not solid.has(below + Vector2i.DOWN) and _cell_tier(below + Vector2i.DOWN) < _cell_tier(below)):
+						sm &= ~4
+					obstacles.set_cell(c, 0, Vector2i(sm, SLOPE_ROWS[ct][0 if outer else 1]))
+					if outer and sm & 4 and not solid.has(c + Vector2i.DOWN):
+						# Đặt ở lớp Decoration (lớp riêng làm cập nhật lưới đường NPC chậm ~40 ms);
+						# ô bên dưới có đồ trang trí thì đồ trang trí đè lên.
+						deco.set_cell(c + Vector2i.DOWN, 0, Vector2i(0, ROW_CLIFF_SHADOW))
 					continue
 				obstacles.set_cell(c, 0, Vector2i(mask, row))
 				# Lá súng chỉ ở sông, hồ, không rải ra biển.
@@ -1317,12 +1371,17 @@ func _paint() -> void:
 				if gm | fm > 0:
 					var fringe_row := ROW_FRINGE_FOREST if _bits(fm) > _bits(gm) else ROW_FRINGE
 					blend.set_cell(c, 0, Vector2i(gm | fm, fringe_row))
+			# (2026-12-08) Đồ trang trí, vật nhặt được cách đường mòn ít nhất 1 ô trống.
+			if _near_trail(c, trail, TRAIL_GAP_SMALL):
+				continue
+			var big_ok := not _near_trail(c, trail, TRAIL_GAP_BIG)
 			var item := _pick_deco(t, x, y)
 			if item >= 0:
 				deco.set_cell(c, 0, Vector2i(item, ROW_DECO))
 			elif t == G.SAND and _h(x, y, 381) < 0.09:
 				deco.set_cell(c, 0, GRAVEL_TILE)
-			if field.has(c) and _h(x, y, 391) < 0.55:
+			# (2026-12-08) Đồng hoa bớt dày: 55% → 25% ô có hoa.
+			if field.has(c) and _h(x, y, 391) < 0.25:
 				deco.set_cell(c, 0, Vector2i([D.FLOWER_RED, D.FLOWER_YELLOW, D.FLOWER_PURPLE, D.FLOWER_MOON][int(_h(x, y, 392) * 4)], ROW_DECO))
 			# Cây đã chọn trước (_plan_trees); vật nhặt được, vật thể tránh tán cây 2 ô.
 			if planned.has(c):
@@ -1345,7 +1404,7 @@ func _paint() -> void:
 			# (2026-11-24) Tài nguyên núi: đồi (tảng đá, thỉnh thoảng mạch sắt), đá núi (sắt, ít
 			# vàng), tuyết (Tinh ngân, Trường sinh thảo); thưa, đặt sẵn cả trong vùng khóa.
 			var mk := _mountain_resource(c, t)
-			if mk != "" and not _near_any(mountain, c, 4) and _pickup_spot_ok(c, solid, trail, avoid, trees, locked):
+			if mk != "" and big_ok and not _near_any(mountain, c, 4) and _pickup_spot_ok(c, solid, trail, avoid, trees, locked):
 				mountain[c] = true
 				props[c] = true
 				deco.erase_cell(c)
@@ -1357,7 +1416,7 @@ func _paint() -> void:
 					"snow_herb": snow_herbs[c] = true
 				continue
 			# (2026-11-24) Cây dừa thưa dọc bãi cát (trang trí), không ở mũi đất hẹp.
-			if _pick_palm(c, t, solid, sea, trail, avoid, palms, trees):
+			if big_ok and _pick_palm(c, t, solid, sea, trail, avoid, palms, trees):
 				palms[c] = true
 				deco.erase_cell(c)
 				canopy.set_cell(c, 0, PALM_TILE, int(_h(x, y, 237) * (TREE_OFFSETS.size() + 1)))
@@ -1394,12 +1453,18 @@ func _paint() -> void:
 		deco.erase_cell(bc)
 		canopy.erase_cell(bc)
 
+	_thin_crowded_items(deco, trees, palms, props, mountain, rocks, wood_trees, pine_trees, pebbles, shells, herbs, stumps)
+
 	# Cột mốc gỗ ở cuối các đường mòn vào rừng không có địa danh, để đường không cụt.
 	for p in SIGNPOST_ENDS:
 		if trail.has(p):
 			deco.set_cell(p, 0, SIGNPOST_TILE)
 			canopy.erase_cell(p)
 
+	# (2026-12-08) Cánh đồng hoa chỉ có bụi Mật hoa: bỏ điểm thu thập khác trong đó.
+	for set_in_field in [pebbles, shells, herbs, stumps, wood_trees, rocks]:
+		for c in field:
+			set_in_field.erase(c)
 	_write_pickups(map_root, "StonePickups", pebbles, "pebble", &"stone")
 	_write_pickups(map_root, "ShellPickups", shells, "shell", &"seashell")
 	_write_pickups(map_root, "HerbPickups", herbs, "herb", &"herb")
@@ -1416,7 +1481,7 @@ func _paint() -> void:
 	var field_cells: Array = field.keys()
 	field_cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _h(a.x, a.y, 393) < _h(b.x, b.y, 393))
 	for c in field_cells:
-		if nectar.size() < 4 and not _near_any(nectar, c, 3) and _pickup_spot_ok(c, solid, trail, avoid, trees):
+		if nectar.size() < NECTAR_COUNT and not _near_trail(c, trail, TRAIL_GAP_BIG) and not _near_any(nectar, c, 3) and _pickup_spot_ok(c, solid, trail, avoid, trees):
 			nectar[c] = true
 			deco.erase_cell(c)
 	_write_pickups(map_root, "NectarPickups", nectar, "nectar", &"mat_hoa", 1)
@@ -1513,8 +1578,84 @@ func _drop_stray_islands(types: Dictionary, solid: Dictionary, map_root: Node, a
 		for c in tips:
 			solid[c] = G.WATER
 
-# (2026-11-17) Đường mòn tới cầu nở rộng bằng cầu (3 ô) trong 4 ô cuối, để khớp với cầu.
+# (2026-12-08) Đường mòn vào cầu thẳng giữa ô trước cầu (chủ dự án yêu cầu): trong BRIDGE_APPROACH
+# ô trước mỗi đầu cầu có đường, đường là một dải 1 ô đúng hàng giữa cầu; ô đường lệch trong khung
+# đó (rộng bằng cầu + 1 ô mỗi bên) bị bỏ, đầu ngoài của dải nối về đường gần nhất bằng BFS.
+# Tên cũ giữ cho bước xáo cây (_widen_trail_at_bridges_2026_12_08).
+# (2026-12-08, sau) Chủ dự án muốn giữ bãi đất rộng bằng cầu trước mỗi đầu cầu, đường tới đi vào
+# giữa bãi: nối đường xong thì lát lại bãi BRIDGE_APPROACH ô × bề rộng cầu như bản 2026-11-17.
+const BRIDGE_APPROACH := 4
 func _widen_trail_at_bridges(trail: Dictionary, solid: Dictionary, types: Dictionary, map_root: Node) -> void:
+	var green := [G.GRASS, G.FOREST]
+	var bridge_cells := {}
+	for b in map_root.get_meta("bridges", []):
+		bridge_cells[b[0]] = true
+	for g in _bridge_groups(map_root):
+		var ew: bool = g["ew"]
+		var b0: int = g["b0"]
+		var b1: int = g["b1"]
+		var bm: int = (b0 + b1) / 2
+		for side in [[int(g["a0"]) - 1, -1], [int(g["a1"]) + 1, 1]]:
+			var near: int = side[0]
+			var dir: int = side[1]
+			var zone := {}
+			for k in BRIDGE_APPROACH:
+				for b in range(b0 - 1, b1 + 2):
+					zone[_from_ab(near + dir * k, b, ew)] = true
+			var touched := false
+			for c in zone:
+				if trail.has(c):
+					touched = true
+			if not touched:
+				continue
+			for c in zone:
+				trail.erase(c)
+			# Dải thẳng giữa cầu, dừng ở ô không phải đất cỏ/rừng.
+			var tip := Vector2i(-99999, -99999)
+			for k in BRIDGE_APPROACH:
+				var c := _from_ab(near + dir * k, bm, ew)
+				if not types.has(c) or solid.has(c) or not types[c] in green:
+					break
+				trail[c] = true
+				tip = c
+			if tip.x == -99999:
+				continue
+			# Nối đầu ngoài dải về ô đường gần nhất ngoài khung (BFS 4 hướng trên đất cỏ/rừng).
+			var parent := {tip: tip}
+			var queue: Array[Vector2i] = [tip]
+			var found := Vector2i(-99999, -99999)
+			var i := 0
+			while i < queue.size() and i < 4000:
+				var c: Vector2i = queue[i]
+				i += 1
+				if c != tip and trail.has(c) and not zone.has(c):
+					found = c
+					break
+				for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					var n: Vector2i = c + d
+					if parent.has(n) or (zone.has(n) and not trail.has(n)) or bridge_cells.has(n) or not types.has(n) or solid.has(n) or not types[n] in green:
+						continue
+					parent[n] = c
+					queue.append(n)
+			if found.x != -99999:
+				var p: Vector2i = parent[found]
+				while p != tip:
+					trail[p] = true
+					p = parent[p]
+			# Lát bãi sau khi nối, để đường tìm được rời bãi đúng ô giữa cạnh ngoài.
+			_pave_bridge_pad(trail, solid, types, near, dir, b0, b1, ew)
+
+# Bãi đất trước đầu cầu: BRIDGE_APPROACH ô tính từ cầu, rộng đúng bề ngang cầu, chỉ trên cỏ/rừng.
+func _pave_bridge_pad(trail: Dictionary, solid: Dictionary, types: Dictionary, near: int, dir: int, b0: int, b1: int, ew: bool) -> void:
+	for k in BRIDGE_APPROACH:
+		for b in range(b0, b1 + 1):
+			var c := _from_ab(near + dir * k, b, ew)
+			if types.has(c) and not solid.has(c) and types[c] in [G.GRASS, G.FOREST]:
+				trail[c] = true
+
+# (2026-11-17) Đường mòn tới cầu nở rộng bằng cầu (3 ô) trong 4 ô cuối, để khớp với cầu.
+# Bỏ 2026-12-08; chỉ còn dùng dựng lại đường cũ cho bước xáo cây.
+func _widen_trail_at_bridges_2026_12_08(trail: Dictionary, solid: Dictionary, types: Dictionary, map_root: Node) -> void:
 	for g in _bridge_groups(map_root):
 		var ew: bool = g["ew"]
 		var a0: int = g["a0"]
@@ -1756,7 +1897,7 @@ func _near_any(cells_set: Dictionary, c: Vector2i, r: int) -> bool:
 
 # Hòn đá nhỏ nhặt được (2026-11-17): rải trên cỏ và đất trống, tránh Trại, đường mòn,
 # vật cản, cây và chỗ có người/quái/tài nguyên.
-const PEBBLE_CAMP_CLEAR := 24.0 # ô; Trại rộng tối đa 320 px = 20 ô
+const PEBBLE_CAMP_CLEAR := 24.0 # ô; Trại rộng tối đa 352 px = 22 ô
 func _pick_pebble(c: Vector2i, t: int, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], pebbles: Dictionary, trees: Dictionary) -> bool:
 	if not t in [G.GRASS, G.DIRT] or _h(c.x, c.y, 361) >= 0.012:
 		return false
@@ -1860,6 +2001,55 @@ func _sea_water(solid: Dictionary, cells: Vector2i) -> Dictionary:
 		front = next
 	return sea
 
+# (2026-12-07) Chủ dự án thấy nhiều vật sát nhau: vật cách vật ưu tiên hơn dưới ITEM_GAP ô
+# (tính cả hai trục) thì bỏ. Ưu tiên giữ: cây, dừa, tài nguyên khai thác (không bao giờ bỏ) >
+# vật nhặt được (gốc cây, thảo dược, hòn đá, vỏ sò) > vật thể trang trí (khúc gỗ, nấm...) > đồ
+# vụn trên nền (sỏi, đá nhỏ, mảnh vụn).
+const ITEM_GAP := 2
+func _thin_crowded_items(deco: TileMapLayer, trees: Dictionary, palms: Dictionary, props: Dictionary, mountain: Dictionary, rocks: Dictionary, wood_trees: Dictionary, pine_trees: Dictionary, pebbles: Dictionary, shells: Dictionary, herbs: Dictionary, stumps: Dictionary) -> void:
+	var kept := {}
+	for group in [trees, palms, mountain, rocks, wood_trees, pine_trees]:
+		kept.merge(group)
+	var before := 0
+	var removed := 0
+	var sorted := func(d: Dictionary) -> Array:
+		var a := d.keys()
+		a.sort()
+		return a
+	# Vật nhặt được.
+	for group in [stumps, herbs, pebbles, shells]:
+		for c in sorted.call(group):
+			before += 1
+			if _near_any(kept, c, ITEM_GAP):
+				group.erase(c)
+				props.erase(c)
+				removed += 1
+			else:
+				kept[c] = true
+	# Vật thể trang trí còn lại (vẽ ở lớp Decoration).
+	for c in sorted.call(props):
+		if kept.has(c):
+			continue
+		before += 1
+		if _near_any(kept, c, ITEM_GAP):
+			props.erase(c)
+			deco.erase_cell(c)
+			removed += 1
+		else:
+			kept[c] = true
+	# Đồ vụn trên nền.
+	var small := [Vector2i(D.PEBBLE, ROW_DECO), Vector2i(D.ROCK, ROW_DECO), Vector2i(D.CHIP, ROW_DECO), GRAVEL_TILE]
+	var cells_small := deco.get_used_cells().filter(func(c): return deco.get_cell_atlas_coords(c) in small)
+	cells_small.sort()
+	for c in cells_small:
+		before += 1
+		if _near_any(kept, c, ITEM_GAP):
+			deco.erase_cell(c)
+			removed += 1
+		else:
+			kept[c] = true
+	print("Bỏ vật sát nhau: %d / %d." % [removed, before])
+
 # Có ô đồi trở lên (độ cao > BAND_HILL) trong bán kính r ô: núi sát biển, bờ là đá/sỏi.
 const ROCKY_COAST_R := 7
 func _near_high(c: Vector2i, r: int) -> bool:
@@ -1869,24 +2059,33 @@ func _near_high(c: Vector2i, r: int) -> bool:
 				return true
 	return false
 
-# Đất trong 3 ô quanh biển thành cát; đất trong 2 ô quanh sông, hồ thành cỏ rậm (rừng).
+# Đất gần biển thành cát; đất trong 2 ô quanh sông, hồ thành cỏ rậm (rừng).
 # Không đụng bãi mỏ, Tàn Tích và Trại.
+# (2026-12-07) Bãi cát rộng SAND_REACH_MIN..MAX ô theo nhiễu, đo khoảng cách tròn: trước đây cố
+# định 3 ô theo ô vuông 7x7 nên mép cát giáp rừng chạy thành đường thẳng dài.
+const SAND_REACH_MIN := 2.5
+const SAND_REACH_MAX := 7.5
 func _shore_types(types: Dictionary, solid: Dictionary, sea: Dictionary, cells: Vector2i) -> void:
 	var protected := [G.STONE, G.RUST, G.GOLD, G.RUIN]
+	var reach_noise := FastNoiseLite.new()
+	reach_noise.seed = 8123
+	reach_noise.frequency = 0.14
+	var r_max := ceili(SAND_REACH_MAX)
 	var changes := {}
 	for c in types:
 		if solid.has(c) or types[c] in protected or Vector2(c).distance_to(CAMP_CELL) < 24.0:
 			continue
 		var near_sea := false
 		var near_fresh := false
-		for dx in range(-3, 4):
-			for dy in range(-3, 4):
+		var reach := lerpf(SAND_REACH_MIN, SAND_REACH_MAX, reach_noise.get_noise_2d(c.x, c.y) * 0.5 + 0.5)
+		for dx in range(-r_max, r_max + 1):
+			for dy in range(-r_max, r_max + 1):
 				var n: Vector2i = c + Vector2i(dx, dy)
 				if solid.get(n, -1) != G.WATER:
 					continue
-				if sea.has(n):
+				if sea.has(n) and Vector2(dx, dy).length() <= reach:
 					near_sea = true
-				elif maxi(absi(dx), absi(dy)) <= 2:
+				elif not sea.has(n) and maxi(absi(dx), absi(dy)) <= 2:
 					near_fresh = true
 		# (2026-11-24, sửa) Bờ theo dải độ cao: đất cao giáp biển là bờ đá/sỏi, không phải cát;
 		# bờ sông, hồ trên núi (đồi, đá, tuyết, rừng thông) giữ nền của dải, chỉ đất thấp mới cỏ rậm.
@@ -1898,8 +2097,26 @@ func _shore_types(types: Dictionary, solid: Dictionary, sea: Dictionary, cells: 
 			changes[c] = G.SAND
 		elif near_fresh and hc <= BAND_PINE:
 			changes[c] = G.FOREST
+		elif types[c] == G.SAND:
+			# Cát ngoài tầm biển (dải cát theo độ cao, ranh khung Rừng Nguyệt Ảnh cũ) thành nền
+			# xanh chiếm nhiều nhất quanh 7x7 ô (để nối vào mảng bên cạnh, không thành dải cỏ
+			# mỏng bị bước gộp mảng nhỏ trả về cát).
+			changes[c] = _green_around(types, solid, c)
 	for c in changes:
 		types[c] = changes[c]
+
+func _green_around(types: Dictionary, solid: Dictionary, c: Vector2i) -> int:
+	var forest := 0
+	var grass := 0
+	for dx in range(-3, 4):
+		for dy in range(-3, 4):
+			var n := c + Vector2i(dx, dy)
+			if solid.has(n):
+				continue
+			match types.get(n, -1):
+				G.FOREST: forest += 1
+				G.GRASS: grass += 1
+	return G.FOREST if forest > grass else G.GRASS
 
 # Chỗ đặt vật nhặt được: ngoài Trại (tài nguyên trong Trại không hồi), xa mép mây,
 # không sát cây, vật cản, đường mòn, và chỗ có người/quái/tài nguyên.
@@ -1926,8 +2143,8 @@ func _mountain_resource(c: Vector2i, t: int) -> String:
 	var r := _h(c.x, c.y, 621)
 	var hc := _hgt(c)
 	match t:
-		G.DIRT:
-			if hc > BAND_HILL:
+		G.DIRT, G.GRASS, G.FOREST:
+			if hc > BAND_HILL and hc <= BAND_ROCK:
 				if r < 0.008: return "rock"
 				if r < 0.011: return "iron"
 		G.STONE:
@@ -1964,6 +2181,41 @@ func _pick_palm(c: Vector2i, t: int, solid: Dictionary, sea: Dictionary, trail: 
 # Cánh đồng hoa: hình bầu dục mép lượn trong FLOWER_FIELD, chỉ trên đất (không nước, đường).
 func _flower_field(solid: Dictionary, types: Dictionary, trail: Dictionary) -> Dictionary:
 	var out := {}
+	var area := FLOWER_FIELD.grow_individual(0, 0, FLOWER_FIELD_EAST, 0)
+	var center := Vector2(area.get_center())
+	var radius := Vector2(area.size) * 0.5
+	for x in range(area.position.x - 1, area.end.x + 1):
+		for y in range(area.position.y - 1, area.end.y + 1):
+			var c := Vector2i(x, y)
+			var d := ((Vector2(c) + Vector2(0.5, 0.5) - center) / radius).length() + (_h(x, y, 641) - 0.5) * 0.25
+			if d < 1.0 and types.has(c) and not solid.has(c) and not trail.has(c) and types[c] in [G.GRASS, G.FOREST]:
+				out[c] = true
+	return out
+
+# (2026-12-08) Khoảng cách tối thiểu (ô, theo 8 hướng) tới đường mòn: vật nhỏ 1 ô (chừa 1 ô trống),
+# cây/tảng đá/quặng 2x2 và cây dừa tán to 2 ô (gốc cách đường 3 ô, tán không chạm ô sát đường).
+const TRAIL_GAP_SMALL := 1
+const TRAIL_GAP_BIG := 2
+func _near_trail(c: Vector2i, trail: Dictionary, r: int) -> bool:
+	for dx in range(-r, r + 1):
+		for dy in range(-r, r + 1):
+			if trail.has(c + Vector2i(dx, dy)):
+				return true
+	return false
+
+# Vùng không trồng cây quanh đồng hoa.
+func _grow_keep_clear(field: Dictionary) -> Dictionary:
+	var out := {}
+	for c in field:
+		for dx in range(-2, 3):
+			for dy in range(-1, 3):
+				out[c + Vector2i(dx, dy)] = true
+	return out
+
+# Bố cục đồng hoa trước khi sửa 2026-12-08 (bầu dục FLOWER_FIELD + dải hai bên đường Trại lên).
+# Chỉ dùng giữ thứ tự xáo cây trong _plan_trees, không vẽ ra bản đồ.
+func _flower_field_layout_2026_12_08(solid: Dictionary, types: Dictionary, trail: Dictionary) -> Dictionary:
+	var out := {}
 	var center := Vector2(FLOWER_FIELD.get_center())
 	var radius := Vector2(FLOWER_FIELD.size) * 0.5
 	for x in range(FLOWER_FIELD.position.x - 1, FLOWER_FIELD.end.x + 1):
@@ -1972,6 +2224,15 @@ func _flower_field(solid: Dictionary, types: Dictionary, trail: Dictionary) -> D
 			var d := ((Vector2(c) + Vector2(0.5, 0.5) - center) / radius).length() + (_h(x, y, 641) - 0.5) * 0.25
 			if d < 1.0 and types.has(c) and not solid.has(c) and not trail.has(c) and types[c] in [G.GRASS, G.FOREST]:
 				out[c] = true
+	for t in trail:
+		if not Rect2i(36, 19, 21, 20).has_point(t):
+			continue
+		for dx in range(-3, 4):
+			for dy in range(-3, 4):
+				var c: Vector2i = t + Vector2i(dx, dy)
+				var reach := 2.0 + _h(c.x / 2, c.y / 2, 642) * 1.5
+				if Vector2(dx, dy).length() <= reach and types.has(c) and not solid.has(c) and not trail.has(c) and types[c] in [G.GRASS, G.FOREST]:
+					out[c] = true
 	return out
 
 # Ghi vật nhặt được (hòn đá, bụi thảo dược) thành điểm tài nguyên (resource_node.tscn)
@@ -2071,8 +2332,9 @@ func _build_tileset() -> TileSet:
 		_tile(src, Vector2i(col, ROW_DECO), -1, false, full)
 		_tile(src, Vector2i(col, ROW_BANK), G.WATER, true, full)
 		_tile(src, Vector2i(col, ROW_FRINGE_FOREST), -1, false, full)
-		_tile(src, Vector2i(col, ROW_SLOPE_OUT), G.CLIFF, true, full)
-		_tile(src, Vector2i(col, ROW_SLOPE_IN), G.CLIFF, true, full)
+		for row in [34, 35, 37, 38, 39, 40]:
+			_tile(src, Vector2i(col, row), G.CLIFF, true, full)
+	_tile(src, Vector2i(0, ROW_CLIFF_SHADOW), -1, false, full)
 	for col in [TREE.OAK, TREE.PINE, TREE.MOON, TREE.DEAD]:
 		var coords := Vector2i(col, ROW_TREE)
 		src.create_tile(coords, Vector2i(2, 2))
@@ -2191,19 +2453,117 @@ func _trails(cells: Vector2i, solid: Dictionary, types: Dictionary) -> Dictionar
 				trail.erase(p)
 	return trail
 
+# (2026-12-08) Cầu nào cũng có đường mòn đi qua (chủ dự án yêu cầu): xét cầu từ gần Trại ra xa,
+# mỗi đầu cầu chưa có đường gần thì tìm ô đường mòn gần nhất (BFS, không đi qua cầu) rồi nối bằng
+# A* có trọng số nhiễu như _trails (được đi qua cầu khác). Cầu vừa nối thành mạng đường cho cầu
+# sau; vùng chỉ ra được qua chính cầu đó thì kéo đoạn đường ngắn vào đất. Khác 8 tuyến cố định,
+# đường tới cầu được đi vào vùng chưa mở (cầu ở đó vẫn cần đường khi mở ra). Đầu cầu không tới được
+# đường nào (đất bị nhốt) thì bỏ qua.
+func _trail_to_bridges(cells: Vector2i, solid: Dictionary, types: Dictionary, trail: Dictionary, map_root: Node, bridge_cells: Dictionary, skip_bridges: Array[Vector2i]) -> void:
+	var region := Rect2i(_o, cells)
+	var grid := AStarGrid2D.new()
+	grid.region = region
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for c in solid:
+		if region.has_point(c):
+			grid.set_point_solid(c, true)
+	for x in range(_o.x, _o.x + cells.x):
+		for y in range(_o.y, _o.y + cells.y):
+			grid.set_point_weight_scale(Vector2i(x, y), 1.0 + _h(x / 3, y / 3, 211) * 2.5)
+	# Không cắt ngang cánh đồng hoa (đường mòn cũ dừng ở mép đông của nó).
+	var field_block := FLOWER_FIELD.grow(1)
+	for x in range(field_block.position.x, field_block.end.x):
+		for y in range(field_block.position.y, field_block.end.y):
+			if region.has_point(Vector2i(x, y)) and not trail.has(Vector2i(x, y)):
+				grid.set_point_solid(Vector2i(x, y), true)
+	var hub := Vector2i(56, 37)
+	var groups := _bridge_groups(map_root)
+	groups.sort_custom(func(p, q): return (p["cells"][0] - hub).length_squared() < (q["cells"][0] - hub).length_squared())
+	var dirs := [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
+	var added := 0
+	var linked := 0
+	var stubs := 0
+	for g in groups:
+		if (g["cells"] as Array).any(func(c): return skip_bridges.has(c)):
+			continue
+		var ew: bool = g["ew"]
+		var bm: int = (int(g["b0"]) + int(g["b1"])) / 2
+		var own_bridge := {}
+		for c in g["cells"]:
+			grid.set_point_solid(c, true)
+			own_bridge[c] = true
+		var own := {}
+		for end in [[int(g["a0"]) - 1, -1], [int(g["a1"]) + 1, 1]]:
+			var start := _from_ab(end[0], bm, ew)
+			var tries := 0
+			while tries < 3 and (not types.has(start) or solid.has(start) or bridge_cells.has(start)):
+				start = _from_ab(end[0] + end[1] * (tries + 1), bm, ew)
+				tries += 1
+			if not region.has_point(start) or not types.has(start) or solid.has(start) or bridge_cells.has(start):
+				continue
+			var near := false
+			for dx in range(-2, 3):
+				for dy in range(-2, 3):
+					if trail.has(start + Vector2i(dx, dy)):
+						near = true
+			if near:
+				continue
+			# BFS tới ô đường mòn gần nhất (không tính đường vừa đắp cho đầu kia của chính cầu này).
+			var seen := {start: true}
+			var queue: Array[Vector2i] = [start]
+			var target := Vector2i(-99999, -99999)
+			var i := 0
+			while i < queue.size():
+				var c: Vector2i = queue[i]
+				i += 1
+				if trail.has(c) and not own.has(c):
+					target = c
+					break
+				for d in dirs:
+					var n: Vector2i = c + d
+					# Được đi qua cầu khác (ô cầu chính cầu này đã chặn bằng own_bridge).
+					if seen.has(n) or not region.has_point(n) or not types.has(n) or solid.has(n) or own_bridge.has(n) or (field_block.has_point(n) and not trail.has(n)):
+						continue
+					seen[n] = true
+					queue.append(n)
+			if target.x == -99999:
+				# Vùng đất chỉ ra được qua chính cầu này: kéo đường thẳng vào đất liền tối đa 10 ô.
+				var step: Vector2i = _from_ab(int(end[1]), 0, ew)
+				var p := start
+				for k in 10:
+					if not types.has(p) or solid.has(p) or bridge_cells.has(p) or not types[p] in [G.GRASS, G.FOREST]:
+						break
+					trail[p] = true
+					added += 1
+					p += step
+				stubs += 1
+				continue
+			for p in grid.get_id_path(start, target):
+				if types.has(p) and not solid.has(p) and not bridge_cells.has(p) and types[p] in [G.GRASS, G.FOREST] and not trail.has(p):
+					trail[p] = true
+					own[p] = true
+					added += 1
+			linked += 1
+		for c in g["cells"]:
+			grid.set_point_solid(c, false)
+	print("Đường mòn tới cầu: nối ", linked, " đầu cầu, ", stubs, " đầu kéo đoạn ngắn, thêm ", added, " ô (", groups.size(), " cầu)")
+
 func _pick_deco(t: int, x: int, y: int) -> int:
 	var r := _h(x, y, 221)
 	var k := _h(x, y, 222)
 	match t:
 		G.GRASS:
-			if r < 0.035: return [D.FLOWER_MOON, D.FLOWER_MOON, D.FLOWER_RED, D.FLOWER_YELLOW, D.FLOWER_PURPLE][int(k * 5)]
+			# (2026-12-08) Chủ dự án thấy đốm hoa "+" như lấp lánh: hoa trên cỏ 3,5% → 1,5% ô, bớt hoa trắng.
+			if r < 0.015: return [D.FLOWER_MOON, D.FLOWER_RED, D.FLOWER_YELLOW, D.FLOWER_PURPLE][int(k * 4)]
+			if r < 0.035: return -1
 			if r < 0.065: return D.TUFT
 			# (2026-11-17) Không rải đá trang trí trên cỏ, đất: hòn đá nhỏ ở đó đều nhặt được.
 			# Bỏ cả bụi xanh nhỏ (D.BUSH) theo yêu cầu chủ dự án.
 		G.FOREST:
 			if r < 0.03: return D.MUSHROOM
 			if r < 0.07: return D.LEAVES
-			if r < 0.10: return D.FLOWER_MOON
+			if r < 0.08: return D.FLOWER_MOON
 		G.STONE:
 			if r < 0.05: return D.ROCK
 			if r < 0.08: return D.PEBBLE
@@ -2231,14 +2591,14 @@ func _pick_deco(t: int, x: int, y: int) -> int:
 # vài điểm ảnh (ô thay thế có texture_origin khác). Tán vẫn không che nhau (cách nhau ≥ 3 ô).
 # Trả về {ô: [tọa độ atlas, ô thay thế]}.
 const TREE_OFFSETS: Array[Vector2i] = [Vector2i(3, 1), Vector2i(-3, 2), Vector2i(2, -2), Vector2i(-2, -1)]
-func _plan_trees(cells: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], types: Dictionary, keep_clear: Dictionary) -> Dictionary:
+func _plan_trees(cells: Vector2i, solid: Dictionary, trail: Dictionary, avoid: Array[Vector2i], types: Dictionary, keep_clear: Dictionary, shuffle_block: Dictionary, legacy_trail: Dictionary, legacy_types: Dictionary) -> Dictionary:
 	var candidates: Array[Vector2i] = []
 	for x in range(_o.x, _o.x + cells.x):
 		for y in range(_o.y, _o.y + cells.y):
 			var c := Vector2i(x, y)
-			if solid.has(c) or trail.has(c) or keep_clear.has(c):
+			if solid.has(c) or legacy_trail.has(c) or shuffle_block.has(c):
 				continue
-			if _pick_tree(c, types[c], cells, solid, trail, avoid, {}, types) >= 0:
+			if _pick_tree(c, legacy_types[c], cells, solid, legacy_trail, avoid, {}, legacy_types) >= 0:
 				candidates.append(c)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261124
@@ -2249,6 +2609,9 @@ func _plan_trees(cells: Vector2i, solid: Dictionary, trail: Dictionary, avoid: A
 		candidates[j] = tmp
 	var planned := {}
 	for c in candidates:
+		# Danh sách xáo theo bố cục cũ; ô nay là đường, sát đồng hoa hoặc không hợp cây thì bỏ.
+		if keep_clear.has(c) or _near_trail(c, trail, TRAIL_GAP_BIG) or _pick_tree(c, types[c], cells, solid, trail, avoid, {}, types) < 0:
+			continue
 		var g := _grove_strength(c)
 		var spacing := 3 + int(_h(c.x, c.y, 233) * 3.0 * (1.0 - g))
 		if _near_any(planned, c, spacing - 1):
@@ -2265,6 +2628,11 @@ func _plan_trees(cells: Vector2i, solid: Dictionary, trail: Dictionary, avoid: A
 			coords = Vector2i(TREE.MOON, ROW_TREE)
 		var alt := int(_h(c.x, c.y, 235) * (TREE_OFFSETS.size() + 1))
 		planned[c] = [coords, alt]
+	# (2026-12-07) Chủ dự án bỏ cây tán xám nhỏ (TREE.MOON): xóa sau khi xếp chỗ để các cây
+	# khác giữ nguyên vị trí (rừng thưa đi, không thay cây khác vào).
+	for c in planned.keys():
+		if planned[c][0] == Vector2i(TREE.MOON, ROW_TREE):
+			planned.erase(c)
 	return planned
 
 func _grove_strength(c: Vector2i) -> float:
@@ -2790,6 +3158,53 @@ func _tree_coords(kind: int, x: int, y: int) -> Vector2i:
 	return Vector2i(BIG.MOON, ROW_BIGTREE)
 
 # Mảng cỏ cao, đất trống, đồng hoa trên cỏ/rừng/bùn (không đổi loại nền).
+# (2026-12-08) Đường mòn chỉ phủ giữa ô, hai bên lộ nền của chính ô đường. Ranh cỏ–rừng chạy dọc
+# đường thì lộ thành sọc cỏ sáng (hoặc tối) mỏng sát mép đường. Ô đường và các ô cỏ/rừng sát nó
+# lấy chung loại nền chiếm đa số trong 5x5 quanh ô đường, đẩy ranh ra xa đường ít nhất một ô.
+func _settle_trail_ground(trail: Dictionary, solid: Dictionary, types: Dictionary) -> void:
+	var green := [G.GRASS, G.FOREST]
+	var pick := {}
+	for c in trail:
+		if not types.get(c, -1) in green:
+			continue
+		var grass := 0
+		var forest := 0
+		for dx in range(-2, 3):
+			for dy in range(-2, 3):
+				var n: Vector2i = c + Vector2i(dx, dy)
+				if trail.has(n) or solid.has(n):
+					continue
+				match types.get(n, -1):
+					G.GRASS: grass += 1
+					G.FOREST: forest += 1
+		pick[c] = G.GRASS if grass > forest else G.FOREST
+	# Ô sát đường theo phiếu của các ô đường quanh nó (chỗ chuyển cỏ↔rừng khỏi bị xen lẫn).
+	var votes := {}
+	for c in pick:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var n: Vector2i = c + Vector2i(dx, dy)
+				if trail.has(n) or solid.has(n) or not types.get(n, -1) in green:
+					continue
+				if not votes.has(n):
+					votes[n] = 0
+				votes[n] += 1 if pick[c] == G.GRASS else -1
+	for n in votes:
+		if votes[n] != 0:
+			types[n] = G.GRASS if votes[n] > 0 else G.FOREST
+	# Ô đường theo đa số ô sát nó, để mép đường không lộ nền khác màu.
+	for c in pick:
+		var s := 0
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var n: Vector2i = c + Vector2i(dx, dy)
+				if trail.has(n) or solid.has(n):
+					continue
+				match types.get(n, -1):
+					G.GRASS: s += 1
+					G.FOREST: s -= 1
+		types[c] = G.GRASS if s > 0 else (G.FOREST if s < 0 else pick[c])
+
 func _patches(cells: Vector2i, solid: Dictionary, types: Dictionary, trail: Dictionary) -> Dictionary:
 	var a := FastNoiseLite.new()
 	a.seed = 501
@@ -2813,7 +3228,8 @@ func _patches(cells: Vector2i, solid: Dictionary, types: Dictionary, trail: Dict
 						result[c] = ROW_TALL
 					elif b.get_noise_2d(x, y) > 0.48:
 						result[c] = ROW_BARE
-					elif m.get_noise_2d(x, y) > 0.45:
+					# (2026-12-08) Ngưỡng 0,45 -> 0,36: mảng đồng hoa ngẫu nhiên to hơn.
+					elif m.get_noise_2d(x, y) > 0.36:
 						result[c] = ROW_MEADOW
 				G.FOREST:
 					if a.get_noise_2d(x, y) > 0.38:
@@ -3420,6 +3836,15 @@ func _tier(h: float) -> int:
 # không có vách; không đặt vách sát cầu.
 const PASS_NOISE_CUT := 0.42
 const CLIFF_THICK := 2
+const TIER_BLOCK := 4
+# Nền khi một ô đổi tầng (làm mượt / vuông hóa): tầng thấp và đồi giữ cỏ/rừng sẵn có (đất
+# khác thành rừng), núi đá, đỉnh tuyết; cát giữ nguyên.
+func _tier_ground(t: int, tier: int) -> int:
+	if t == G.SAND:
+		return t
+	if tier <= 1:
+		return t if t in [G.GRASS, G.FOREST] else G.FOREST
+	return G.STONE if tier == 2 else G.SNOW
 func _tier_cliffs(types: Dictionary, solid: Dictionary, heights: Dictionary, map_root: Node, old_rect: Rect2i) -> void:
 	var pass_noise := FastNoiseLite.new()
 	pass_noise.seed = 9311
@@ -3449,8 +3874,31 @@ func _tier_cliffs(types: Dictionary, solid: Dictionary, heights: Dictionary, map
 			var before := _tier(heights[c])
 			heights[c] = smooth[c]
 			var after := _tier(heights[c])
-			if after != before and types[c] != G.SAND:
-				types[c] = [G.FOREST, G.DIRT, G.STONE, G.SNOW][after]
+			if after != before:
+				types[c] = _tier_ground(types[c], after)
+	# (2026-12-07) Ranh tầng vuông vức: tầng lấy theo khối TIER_BLOCK x TIER_BLOCK ô (độ cao trung
+	# bình của ô đất trong khối), nên vách chạy thành đoạn thẳng dài và bẻ góc vuông thay vì
+	# răng cưa từng ô. Độ cao từng ô kẹp vào dải của tầng khối (vẫn giữ biến thiên trong dải).
+	var block_sum := {}
+	var block_n := {}
+	for c in heights:
+		if solid.has(c) or old_rect.has_point(c):
+			continue
+		var b := Vector2i(floori(c.x / float(TIER_BLOCK)), floori(c.y / float(TIER_BLOCK)))
+		block_sum[b] = block_sum.get(b, 0.0) + heights[c]
+		block_n[b] = block_n.get(b, 0) + 1
+	var band_lo := [-INF, BAND_HILL, BAND_ROCK, BAND_SNOW]
+	var band_hi := [BAND_HILL, BAND_ROCK, BAND_SNOW, INF]
+	for c in heights.keys():
+		if solid.has(c) or old_rect.has_point(c):
+			continue
+		var b := Vector2i(floori(c.x / float(TIER_BLOCK)), floori(c.y / float(TIER_BLOCK)))
+		var bt := _tier(block_sum[b] / block_n[b])
+		var before := _tier(heights[c])
+		if bt == before:
+			continue
+		heights[c] = clampf(heights[c], band_lo[bt] + 0.002, band_hi[bt] - 0.002)
+		types[c] = _tier_ground(types[c], bt)
 	var tier_of := func(c: Vector2i) -> int:
 		return _tier(heights.get(c, 0.0))
 	# Vách là dải dày CLIFF_THICK ô ở phía tầng cao, tính từ ô đất tầng thấp giáp nó.
@@ -3477,7 +3925,8 @@ func _tier_cliffs(types: Dictionary, solid: Dictionary, heights: Dictionary, map
 				var n: Vector2i = c + d
 				if cliffs.has(n) or solid.has(n) or old_rect.has_point(n) or near_bridge.has(n) or not heights.has(n):
 					continue
-				if tier_of.call(n) > owner_tier[c]:
+				# (2026-12-08) Đồi là gờ thấp dày 1 ô: không đắp lớp vách thứ hai lên ô tầng đồi.
+				if tier_of.call(n) > owner_tier[c] and tier_of.call(n) >= 2:
 					cliffs[n] = true
 					owner_tier[n] = owner_tier[c]
 					next.append(n)

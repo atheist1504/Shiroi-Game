@@ -175,3 +175,54 @@ Chủ dự án báo 15 lỗi và chốt: ngưỡng gộp 30 ô; trong vòng tư�
 - (sau, cùng ngày, chủ dự án thử tay báo) **Cầu nhỏ hơn người**: cầu tự đặt dài tối thiểu 5 ô (`BRIDGE_MIN_LEN`), suối hẹp thì cầu gác lên bờ hai bên và khúc sông ở chỗ cầu rộng ra bằng cầu. Ảnh `cau_dai.png`.
 - **Vách trông như thanh đá lơ lửng**: vách tầng thành sườn đá dày 2 ô (`CLIFF_THICK`), vẽ bằng ô riêng hàng 34 (ô ngoài) và 35 (ô trong) theo hướng xuống thấp: tầng thấp ở phía nam thì mặt đá dựng chia khối tảng (cao ~1,5 ô, chân đổ bóng); phía bắc/đông/tây là viền đá lởm chởm thưa dần, phần còn lại trong suốt để nền tầng trên (đất đồi, đá, tuyết) lộ ra. Độ cao được làm mượt trước khi chia tầng nên ranh tầng uốn theo đường đồng mức. Tầng từng ô ghi riêng ở metadata `tiers` (tránh lệch tầng do làm tròn độ cao). Ảnh `vach_suon_da.png`, `vach_tang_deo.png`.
 - **Nhảy qua suối hẹp 1 ô** (Space, quay mặt ra suối); nước rộng 2 ô trở lên không qua được; qua suối không lên tầng cao hơn. Suối 1 ô chủ yếu ở gần nguồn (vùng khóa); sông trong vùng chơi phần lớn rộng hơn.
+
+## Vách tầng rõ bậc (2026-12-07)
+
+Chủ dự án so với ảnh map tham khảo, thấy vách tầng không rõ cao thấp; chọn làm cả ba hướng:
+- **Ô vách vẽ lại** (`_slope`, hàng 34/35): mặt vách phía nam cao gần 2 ô (ô trong từ điểm ảnh 2 + ô ngoài), màu đá nâu tách khỏi nền, sống đá dọc 4 điểm ảnh, gờ sáng ở mép trên, tối dần xuống chân, chân viền tối. Cạnh đông/tây: dải mặt đá 5 điểm ảnh; cạnh bắc: gờ 5 điểm ảnh. Ô trong chỉ vẽ mặt nam khi ô ngoài bên dưới là mặt nam thật (góc lõm không thò mẩu vách). **Bóng chân vách** là ô hàng 36 cột 0 (`ROW_CLIFF_SHADOW`, `ROWS` 37), đặt ở lớp Decoration ngay dưới mặt vách nam (thử lớp riêng thì cập nhật lưới đường NPC chậm hơn, nên bỏ).
+- **Ranh tầng vuông vức** (`_tier_cliffs`, bước `-- expand`): sau khi làm mượt, tầng lấy theo khối 4×4 ô (`TIER_BLOCK`), độ cao từng ô kẹp vào dải của tầng khối; vách chạy thành đoạn thẳng, bẻ góc vuông.
+- **Nền**: dải đồi giữ cỏ/rừng (`_band_type` không còn trả đất nâu cho đồi; ô đổi tầng dùng `_tier_ground`); tài nguyên đồi (đá, sắt) chuyển sang nền cỏ/rừng ở độ cao đồi. Nền bớt hạt: `_fill_noise` màu chính ~80%, đốm theo cụm 2×2; bớt lá vụn nền rừng, đá trên nền đá, sỏi trên nền đất.
+- Ảnh: `docs/screenshots/vach_tang_moi.png`, `vach_tang_moi_2.png` (chụp với mây và lớp khóa ẩn; vách tầng hiện đều nằm trong vùng còn khóa phía bắc).
+
+## Cây tán xám nhỏ, bờ cát, vật sát nhau (2026-12-07, sau)
+
+Chủ dự án gửi ảnh, chọn qua câu hỏi:
+- **Cây tán xám nhỏ** (`TREE.MOON`, hàng 16 cột 4) xóa hẳn, không thay cây khác: `_plan_trees` xếp chỗ như cũ rồi bỏ các cây này, nên cây khác giữ nguyên vị trí.
+- **Đường mòn**: có lúc bỏ đường hẹp 1 ô (hiểu "sọc thừa ven đường" là chính đường mòn), chủ dự án hỏi lại nên **khôi phục như cũ**. "Sọc thừa" thật sự là gì thì chưa rõ.
+- **Ranh cát–rừng thẳng đứng** (vd. cột x=-2 phía tây, do mép khung Rừng Nguyệt Ảnh cũ): `_shore_types` cho bãi cát rộng `SAND_REACH_MIN`..`MAX` (2,5–7,5 ô) theo nhiễu, đo khoảng cách tròn; cát ngoài tầm biển đổi sang nền xanh chiếm nhiều nhất quanh 7×7 ô (`_green_around`, để không thành dải cỏ mỏng bị gộp lại về cát). `test_map_terrain.gd` nới mục "cát chỉ ở bãi biển" từ 3 lên 8 ô.
+- **Vật sát nhau** (`_thin_crowded_items`, cuối bước `-- paint`): vật cách vật ưu tiên hơn dưới 3 ô (`ITEM_GAP` 2) thì bỏ. Thứ tự giữ: cây, dừa, tài nguyên khai thác (không bỏ) > vật nhặt được > khúc gỗ, nấm... > sỏi, đá nhỏ, mảnh vụn. Lần chạy cuối bỏ 540/1133 vật.
+- Ảnh: `docs/screenshots/bo_cat_luon.png`.
+
+## Sọc cỏ thừa ven đường mòn (2026-12-08)
+
+Chủ dự án gửi ảnh: dải cỏ sáng mỏng sát mép đường, mảng cỏ lẻ cạnh đường. Nguyên nhân: ô đường mòn chỉ phủ giữa ô, hai bên lộ nền của chính ô đường; ranh cỏ–rừng chạy dọc đường thì lộ thành sọc mỏng.
+- `_settle_trail_ground` (bước `-- paint`, sau `_trails`): mỗi ô đường chọn cỏ hay rừng theo đa số 5×5 quanh nó; các ô sát đường theo phiếu của ô đường quanh chúng; ô đường lấy đa số ô sát nó. Ranh cỏ–rừng bị đẩy ra cách đường ít nhất một ô.
+- Gọi lại `_merge_small_ground_patches` ngay sau đó để gộp mảng cỏ/rừng lẻ nhỏ còn sót.
+- Đường mòn giữ nguyên (290 ô). Lần chạy cuối: 497 cây, 89 cây chặt được, 30 tảng đá.
+- Ảnh: `docs/screenshots/duong_mon_gon.png`.
+
+## Vách đất theo tầng, đường mòn tới mọi cầu (2026-12-08)
+
+Chủ dự án thấy vách tầng "lỏ" (mặt nam như hàng rào gỗ, cạnh khác chỉ là vạch mảnh), gửi ảnh tham khảo kiểu vách đất của game RPG top-down; chốt vẽ lại kiểu này, **không** làm nền tầng cao sáng hơn. Chỉ lấy phong cách, vẽ bằng code.
+- **Ô vách theo tầng** (`_slope(o, mask, outer, tier)`, `SLOPE_ROWS`): đồi hàng 34-35, đá 37-38, tuyết 39-40 (`ROWS` 41). Mép trên có viền phủ chồm xuống mặt vách, dày 3-5 điểm ảnh lởm chởm theo cột (cỏ / đá vụn / tuyết), điểm ảnh cuối viền tối. Mặt vách nâu đất (đồi) hoặc xám nâu (đá, tuyết), vỉa ngang 4 điểm ảnh lượn nhẹ theo chu kỳ 1 ô (không lộ đường nối giữa các ô), lác đác hòn đá 2x2, tối dần xuống chân. Cạnh đông/tây: dải mặt vách 4 điểm ảnh + viền; cạnh bắc: gờ 2 điểm ảnh + viền. Bóng chân vách đậm hơn (7 điểm ảnh, alpha 0,5).
+- **Đồi là gờ thấp 1 ô**: `_tier_cliffs` không đắp lớp vách thứ hai lên ô tầng đồi; tầng đá, tuyết vẫn dày 2 ô (mặt vách ~2 ô). Chạy lại `-- expand`: 2013 ô vách, 7 đèo mở thêm, 4 ô không tới được từ Trại.
+- **Đường mòn tới mọi cầu** (`_trail_to_bridges`, bước `-- paint`): xét cầu từ gần Trại ra xa; đầu cầu chưa có đường trong 2 ô thì BFS tìm ô đường mòn gần nhất (được qua cầu khác, không qua chính cầu đó) rồi nối bằng A* trọng số nhiễu như `_trails`; vùng chỉ ra được qua chính cầu đó thì kéo đường thẳng vào đất tối đa 10 ô. Đường tới cầu **được đi vào vùng chưa mở** (khác 8 tuyến cố định). Lần chạy: 6 cầu, nối 3 đầu, 1 đầu kéo đoạn ngắn, thêm 297 ô; tổng 623 ô đường mòn. Đường chỉ vẽ trên nền cỏ/rừng nên qua cát, đá sẽ đứt quãng.
+- Bản đồ M và minimap vẫn không vẽ đường mòn (chỉ lớp Ground/Obstacles), chưa đổi.
+- Ảnh: `docs/screenshots/vach_dat_doi.png`, `vach_dat_da_doi.png`, `vach_dat_tuyet_da.png`, `duong_cau_bac.png`, `duong_mon_trai_con.png`.
+
+## Mở rộng đồng hoa (2026-12-08, sau)
+
+Chủ dự án (qua phiên khác chuyển sang): "mở rộng đồng hoa, đoạn ở Trại lên đồng hoa trên, mở rộng đồng hoa tới con đường".
+- **Cánh đồng hoa** `FLOWER_FIELD` nới từ 12x8 (28, 18) ra 17x13 (25, 15), mép đông chạm đường mòn ở cột mốc (40, 22); không phủ lên ô đường.
+- **Dải đồng hoa dọc đường Trại → cánh đồng** (`_flower_field`): ô đường mòn trong `MEADOW_TRAIL_BOX` (36, 19, 21x20), hai bên đường phủ đồng hoa rộng 2-3 ô theo nhiễu (`MEADOW_TRAIL_REACH`), không cây (như cánh đồng).
+- **Mảng đồng hoa ngẫu nhiên** to hơn: ngưỡng nhiễu `_patches` 0,45 → 0,36.
+- (sau, 2026-12-08) Chủ dự án hỏi mất bãi đất trước cầu: bản "đường thẳng giữa cầu" bỏ luôn bãi rộng 3 ô. Nay `_widen_trail_at_bridges` nối dải giữa xong thì lát lại bãi `BRIDGE_APPROACH` ô × bề rộng cầu (`_pave_bridge_pad`), nên đường đi vào giữa bãi. Đốm hoa bớt dày: đồng hoa 25% ô có hoa (trước 55%), hoa trên cỏ 1,5% ô (trước 3,5%, bớt hoa trắng), hoa trắng trong rừng 1% (trước 3%).
+- Đường mòn tới cầu (`_trail_to_bridges`) không cắt ngang cánh đồng hoa (chặn khung `FLOWER_FIELD` nới 1 ô), đi vòng phía nam.
+- Lần chạy: đồng hoa có chủ đích 286 ô (trước 60), 4 bụi Mật hoa. Ảnh `docs/screenshots/dong_hoa_mo_rong.png`.
+
+Sửa tiếp 2026-12-08 theo chủ dự án: "bỏ đoạn hoa" ven đường, cánh đồng "mở rộng sang bên phải" 6-8 ô, "mấy cái thu thập cũ bỏ đi, thêm vài hoa thu thập".
+- **Bỏ dải đồng hoa ven đường** Trại → cánh đồng (`MEADOW_TRAIL_BOX`/`MEADOW_TRAIL_REACH` đã xóa).
+- **Cánh đồng lan đông** `FLOWER_FIELD_EAST` = 7 ô, vượt qua đường mòn; đường mòn vẫn tránh khung `FLOWER_FIELD` gốc nên lối đi không đổi.
+- **Điểm thu thập**: trong cánh đồng chỉ còn bụi Mật hoa, `NECTAR_COUNT` = 7 (trước 4); đá/thảo dược/gốc cây/cây chặt rơi vào cánh đồng bị bỏ.
+- Cây xếp bằng danh sách xáo seed cố định: đổi tập ô trồng cây sẽ xáo lại cây cả bản đồ. `_plan_trees` xáo trên tập ô cũ (`_flower_field_layout_2026_12_08`) rồi mới bỏ ô trong đồng hoa mới, nên ngoài cánh đồng không đổi.
+- Lần chạy: đồng hoa 242 ô, 7 bụi Mật hoa; so với bản trước chỉ khác thêm 3 bụi Mật hoa và mất hòn đá (37, 20). Ảnh `docs/screenshots/dong_hoa_lan_dong.png`.

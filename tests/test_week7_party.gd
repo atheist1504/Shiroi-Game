@@ -58,7 +58,7 @@ func _run() -> void:
 	_check(result["ok"] and _party.get_active_id() == FIRE, "Đổi sang ô 2")
 	_check(is_equal_approx(_player.get("attack_damage"), 26.0) and is_equal_approx(_player.get("max_health"), 110.0), "Nhận chỉ số của nhân vật mới")
 	_check(is_equal_approx(_player.get("current_health"), 110.0), "Nhân vật mới có đầy máu của mình")
-	_check(is_equal_approx(_skill.get("e_damage"), 39.0) and str(_skill.get("e_skill_name")) == "Hỏa Nhận", "Kỹ năng theo nguyên tố và sức tấn công")
+	_check(is_equal_approx(_skill.get("e_damage"), 31.2) and str(_skill.get("e_skill_name")) == "Búa Nung", "Kỹ năng riêng nhân vật theo sức tấn công")
 	_check(_player.get_node("Sprite2D").self_modulate != Color.WHITE, "Màu nhân vật thay đổi")
 	_check(not _party.try_switch(0)["ok"] and _party.get_active_id() == FIRE, "Đang hồi đổi người thì không đổi được")
 	_ready_switch()
@@ -68,13 +68,18 @@ func _run() -> void:
 	_player.take_damage(30.0)
 	_skill.add_energy(40.0)
 	_skill.set("e_cooldown_timer", 5.0)
+	_player.set("stamina", 20.0)
 	_switch(0)
+	_check(is_equal_approx(float(_player.get("stamina")), 100.0), "Thể lực là riêng từng người: nhân vật chính vào sân với thể lực của mình")
 	_check(is_equal_approx(_player.get("current_health"), 100.0) and is_equal_approx(_skill.get("current_energy"), 0.0), "Nhân vật chính giữ máu và năng lượng riêng")
 	_check(is_equal_approx(_skill.get("e_cooldown_timer"), 0.0), "Hồi chiêu là riêng từng người")
 	_party.call("_process", 2.0)
 	_switch(1)
 	_check(is_equal_approx(_player.get("current_health"), 80.0) and is_equal_approx(_skill.get("current_energy"), 40.0), "Quay lại vẫn còn máu và năng lượng cũ")
 	_check(is_equal_approx(_skill.get("e_cooldown_timer"), 3.0), "Hồi chiêu vẫn chạy khi không ở trên sân")
+	_check(is_equal_approx(float(_player.get("stamina")), 56.0), "Thể lực người không ra sân vẫn hồi (20 + 18×2)")
+	var status: Dictionary = _party.get_member_status(HERO)
+	_check(status.has("stamina") and status.has("energy") and status.has("e_cd"), "Trạng thái thành viên có thể lực, năng lượng, hồi chiêu cho HUD")
 
 	# Phối hợp nguyên tố.
 	var combos: Array = []
@@ -142,7 +147,7 @@ func _run() -> void:
 	_check(await _load(save_manager), "F9 tải lại tổ đội")
 	_check(_party.get_party() == [HERO, FIRE, WIND] and _party.get_active_id() == FIRE, "Khôi phục đúng đội hình và người trên sân")
 	_check(is_equal_approx(_player.get("current_health"), 77.0) and is_equal_approx(_player.get("attack_damage"), 28.6), "Khôi phục máu và chỉ số người trên sân")
-	_check(is_equal_approx(_skill.get("current_energy"), 55.0) and str(_skill.get("e_skill_name")) == "Hỏa Nhận", "Khôi phục năng lượng và bộ kỹ năng")
+	_check(is_equal_approx(_skill.get("current_energy"), 55.0) and str(_skill.get("e_skill_name")) == "Búa Nung", "Khôi phục năng lượng và bộ kỹ năng")
 	_check(_party.to_dict() == saved, "Dữ liệu tổ đội giống lúc lưu")
 	_check(await _load(save_manager) and _party.to_dict() == saved, "Tải liên tiếp không đổi dữ liệu")
 

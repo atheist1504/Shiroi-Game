@@ -17,6 +17,7 @@ const WEAPON_RECIPES: Dictionary = {
 	&"hammer": [{&"iron_ore": 8, &"wood": 4}, {&"iron_ore": 18, &"wooden_plank": 6}, {&"iron_ore": 28, &"wind_crystal": 2}],
 	&"bow": [{&"wood": 8, &"iron_ore": 2}, {&"wooden_plank": 10, &"iron_ore": 5}, {&"wooden_plank": 15, &"iron_ore": 8, &"wind_crystal": 2}],
 	&"magic": [{&"wood": 6, &"herb": 3}, {&"wooden_plank": 8, &"herb": 6, &"wind_crystal": 1}, {&"wooden_plank": 12, &"wind_crystal": 3, &"gold_bar": 2}],
+	&"spear": [{&"iron_ore": 4, &"wood": 6}, {&"iron_ore": 10, &"wooden_plank": 8}, {&"iron_ore": 18, &"wooden_plank": 4, &"wind_crystal": 2}],
 }
 
 func _ready() -> void:

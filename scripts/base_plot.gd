@@ -5,7 +5,7 @@ extends Node2D
 # plot_size là khung vuông bao vòng Trại lớn nhất; NPC dân làng dùng khung này
 # làm vùng đi lại (npc_manager.gd), nên node đặt ở góc trên trái của khung.
 
-@export var plot_size: Vector2 = Vector2(640, 640)
+@export var plot_size: Vector2 = Vector2(704, 704) # = 2 x BaseManager.CAMP_RADIUS_MAX
 
 var _flicker: float = 0.0
 

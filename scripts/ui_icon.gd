@@ -56,6 +56,10 @@ func _draw() -> void:
 			draw_line(_p(3, 9.5), _p(6.5, 13), color, _w(1.4), true)
 			draw_line(_p(2.2, 13.8), _p(4.2, 11.8), color, _w(1.8), true)
 			return
+		&"skill":
+			# Tia chớp: kỹ năng E/R.
+			draw_colored_polygon(PackedVector2Array([_p(9.5, 1.5), _p(3.5, 9), _p(7.5, 9), _p(6.5, 14.5), _p(12.5, 6.5), _p(8.5, 6.5)]), color)
+			return
 		&"constellation":
 			draw_colored_polygon(PackedVector2Array([_p(8, 1.5), _p(9.3, 6.7), _p(14.5, 8), _p(9.3, 9.3), _p(8, 14.5), _p(6.7, 9.3), _p(1.5, 8), _p(6.7, 6.7)]), color)
 			draw_circle(_p(8, 8), _w(1.2), Color(0.55, 0.9, 1.0))

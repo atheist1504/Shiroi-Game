@@ -19,6 +19,13 @@ const REGION_NAMES: Dictionary = {
 
 var _canvas_layer: CanvasLayer = null
 var _vbox: VBoxContainer = null
+# (2026-12-08) Cột nhặt đồ riêng, ngay dưới thông báo chung: mỗi vật phẩm một dòng, nhảy lần lượt.
+const PICKUP_MAX_LINES: int = 8
+const PICKUP_LINE_DURATION: float = 2.5
+const PICKUP_STAGGER: float = 0.12
+var _pickup_vbox: VBoxContainer = null
+var _pickup_queue: Array = [] # [[item_id, amount], ...]
+var _pickup_cooldown: float = 0.0
 var _toast_tweens: Dictionary = {}
 
 # Lịch sử chống spam: {"hash": last_tick_ms}
@@ -35,17 +42,28 @@ func _create_ui() -> void:
 	_canvas_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_canvas_layer)
 
+	# (2026-11-17) Bên trái, trên thẻ tổ đội; trước đây ở bên phải dưới bản đồ nhỏ, đè lên khung
+	# nhiệm vụ Hệ thống. (2026-12-08) Khung trạng thái chuyển xuống góc dưới phải nên cột lên cao,
+	# chừa 40 điểm cho dòng tiêu đề của các bảng phủ màn hình.
+	var column := VBoxContainer.new()
+	column.offset_left = 8.0
+	column.offset_top = 40.0
+	column.offset_right = 228.0
+	column.offset_bottom = 190.0
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 5)
+	_canvas_layer.add_child(column)
+
 	_vbox = VBoxContainer.new()
 	_vbox.process_mode = Node.PROCESS_MODE_ALWAYS
-	# (2026-11-17) Bên trái, dưới khung trạng thái và trên thẻ tổ đội;
-	# trước đây ở bên phải dưới bản đồ nhỏ, đè lên khung nhiệm vụ Hệ thống.
-	_vbox.offset_left = 8.0
-	_vbox.offset_top = 80.0
-	_vbox.offset_right = 228.0
-	_vbox.offset_bottom = 230.0
 	_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vbox.add_theme_constant_override("separation", 5)
-	_canvas_layer.add_child(_vbox)
+	column.add_child(_vbox)
+
+	_pickup_vbox = VBoxContainer.new()
+	_pickup_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pickup_vbox.add_theme_constant_override("separation", 1)
+	column.add_child(_pickup_vbox)
 
 func _connect_game_signals() -> void:
 	# Lắng nghe các sự kiện từ EventBus
@@ -89,16 +107,86 @@ func _connect_game_signals() -> void:
 					show_error(msg)
 			)
 
-# Hiển thị thông báo nhặt vật phẩm
+# Hiển thị thông báo nhặt vật phẩm: xếp hàng, mỗi món một dòng ở cột nhặt đồ.
 func show_item_pickup(item_id: StringName, amount: int) -> void:
-	var item_name: String = str(item_id)
+	_pickup_queue.append([item_id, amount])
+
+func _process(delta: float) -> void:
+	_pickup_cooldown -= delta
+	if _pickup_queue.is_empty() or _pickup_cooldown > 0.0:
+		return
+	_pickup_cooldown = PICKUP_STAGGER
+	var entry: Array = _pickup_queue.pop_front()
+	_add_pickup_line(entry[0], int(entry[1]))
+
+func _add_pickup_line(item_id: StringName, amount: int) -> void:
+	var alive: Array[Control] = []
+	for child in _pickup_vbox.get_children():
+		if child is Control and not child.is_queued_for_deletion():
+			alive.append(child as Control)
+	while alive.size() >= PICKUP_MAX_LINES:
+		_remove_toast(alive.pop_front())
+
+	var color := Color(0.92, 0.92, 0.92)
+	var icon: Texture2D = null
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
 	if inv_mgr and inv_mgr.has_method("get_item_def"):
 		var def = inv_mgr.get_item_def(item_id)
 		if def:
-			item_name = def.name
+			color = def.get_type_color()
+			icon = def.icon
 
-	show_success("Đã nhận: %s x%d" % [item_name, amount])
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.03, 0.04, 0.06, 0.8)
+	style.border_width_left = 2
+	style.border_color = color
+	style.content_margin_left = 5
+	style.content_margin_right = 6
+	style.content_margin_top = 1
+	style.content_margin_bottom = 1
+	panel.add_theme_stylebox_override("panel", style)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 3)
+	panel.add_child(row)
+	if icon:
+		var tex := TextureRect.new()
+		tex.texture = icon
+		tex.custom_minimum_size = Vector2(10, 10)
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(tex)
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.text = "+ %s x%d" % [_item_name(item_id), amount]
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", 8)
+	row.add_child(label)
+	_pickup_vbox.add_child(panel)
+
+	# Hiện lên rồi mờ dần.
+	panel.modulate.a = 0.0
+	var tween := create_tween()
+	var toast_instance_id := panel.get_instance_id()
+	_toast_tweens[toast_instance_id] = tween
+	tween.tween_property(panel, "modulate:a", 1.0, 0.1)
+	tween.tween_interval(PICKUP_LINE_DURATION)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(_finish_toast.bind(toast_instance_id))
+
+func _item_name(item_id: StringName) -> String:
+	var inv_mgr = get_node_or_null("/root/InventoryManager")
+	if inv_mgr and inv_mgr.has_method("get_item_def"):
+		var def = inv_mgr.get_item_def(item_id)
+		if def:
+			return def.name
+	return str(item_id)
 
 func show_success(text: String) -> void:
 	show_notification(text, Type.SUCCESS)
@@ -125,50 +213,38 @@ func show_notification(text: String, type: Type = Type.INFO) -> void:
 	_recent_messages[text] = now
 
 	# Dọn các toast cũ cùng tween của chúng trước khi vượt giới hạn.
-	while _vbox.get_child_count() >= MAX_TOASTS:
-		var oldest: Control = null
-		for child in _vbox.get_children():
-			if child is Control and not child.is_queued_for_deletion():
-				oldest = child as Control
-				break
-		if not oldest:
-			break
-		_remove_toast(oldest)
+	# Chỉ đếm toast còn sống: queue_free chưa gỡ node khỏi cây ngay trong khung hình này,
+	# nên đếm get_child_count() sẽ xoá nhầm cả các toast vừa tạo.
+	var alive: Array[Control] = []
+	for child in _vbox.get_children():
+		if child is Control and not child.is_queued_for_deletion():
+			alive.append(child as Control)
+	while alive.size() >= MAX_TOASTS:
+		_remove_toast(alive.pop_front())
 
 	# Tạo Toast PanelContainer
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(210, 26)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.1, 0.14, 0.94)
-	style.border_width_left = 2
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
-	style.corner_radius_top_left = 3
-	style.corner_radius_top_right = 3
-	style.corner_radius_bottom_right = 3
-	style.corner_radius_bottom_left = 3
+	# Khung pixel chung của HUD; loại thông báo phân biệt bằng màu chữ và ký hiệu đầu dòng.
+	var style: StyleBox = preload("res://scripts/fantasy_frame.gd").new()
+	style.set_content_margin_all(4)
 
 	var text_color: Color = Color.WHITE
 	var icon_prefix: String = "ℹ "
 
 	match type:
 		Type.SUCCESS:
-			style.border_color = Color(0.3, 0.85, 0.55, 1.0)
 			text_color = Color(0.85, 1.0, 0.9)
 			icon_prefix = "✓ "
 		Type.INFO:
-			style.border_color = Color(0.35, 0.75, 0.95, 1.0)
 			text_color = Color(0.85, 0.95, 1.0)
 			icon_prefix = "✦ "
 		Type.WARNING:
-			style.border_color = Color(1.0, 0.75, 0.3, 1.0)
 			text_color = Color(1.0, 0.95, 0.8)
 			icon_prefix = "⚠ "
 		Type.ERROR:
-			style.border_color = Color(0.95, 0.35, 0.4, 1.0)
 			text_color = Color(1.0, 0.85, 0.85)
 			icon_prefix = "✕ "
 
@@ -188,6 +264,7 @@ func show_notification(text: String, type: Type = Type.INFO) -> void:
 	label.add_theme_color_override("font_color", text_color)
 	label.add_theme_font_size_override("font_size", 9)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	margin.add_child(label)
 
 	_vbox.add_child(panel)

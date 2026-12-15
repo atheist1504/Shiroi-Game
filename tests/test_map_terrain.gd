@@ -59,7 +59,8 @@ func _run() -> void:
 	var in_old_oval := func(c: Vector2i) -> bool:
 		var rel := (Vector2(c) * 16.0 + Vector2(8, 8) - Vector2(1280, 720)) / Vector2(76 * 16, 42 * 16)
 		return pow(absf(rel.x), 4.0) + pow(absf(rel.y), 4.0) <= 1.0
-	# (2026-11-21) Cát chỉ là bãi biển: ô cát nào cũng cách nước biển (hàng 11) tối đa 3 ô.
+	# (2026-11-21) Cát chỉ là bãi biển: ô cát nào cũng cách nước biển (hàng 11) tối đa 8 ô
+	# (2026-12-07: bãi cát rộng 2,5-7,5 ô theo nhiễu, trước đây cố định 3 ô).
 	var obstacle_layer := terrain.get_node("Obstacles") as TileMapLayer
 	var inland_sand := 0
 	for cell in layer.get_used_cells().filter(in_old_oval):
@@ -67,8 +68,8 @@ func _run() -> void:
 		kinds[kind] = true
 		if kind == terrain.Ground.SAND:
 			var by_sea := false
-			for dx in range(-3, 4):
-				for dy in range(-3, 4):
+			for dx in range(-8, 9):
+				for dy in range(-8, 9):
 					var n: Vector2i = cell + Vector2i(dx, dy)
 					if obstacle_layer.get_cell_source_id(n) >= 0 and obstacle_layer.get_cell_atlas_coords(n).y == 11:
 						by_sea = true

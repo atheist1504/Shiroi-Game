@@ -12,6 +12,8 @@ var damage: float = 0.0
 var explode_radius: float = 0.0 # 0 là mũi tên
 var color: Color = Color.WHITE
 var on_hit: Callable # gọi với từng quái trúng đòn
+# (2026-12-01) Có dữ liệu thì không trúng quái sẽ để lại cầu Giọt Dược (PartyManager.get_orb_drop).
+var rest_orb: Dictionary = {}
 
 var _travelled: float = 0.0
 var _pulse: float = 0.0
@@ -37,10 +39,28 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = to
 	_travelled += from.distance_to(to)
-	if not wall.is_empty() or _travelled >= max_distance:
+	# Trừ hao sai số số thực, nếu không đạn có thể đứng mãi ở cuối đường.
+	if not wall.is_empty() or _travelled >= max_distance - 0.01:
+		_leave_orb()
 		queue_free()
 		return
 	queue_redraw()
+
+func _leave_orb() -> void:
+	if rest_orb.is_empty():
+		return
+	var existing := get_tree().get_nodes_in_group("heal_orbs")
+	# Quá số cầu tối đa thì cầu cũ nhất tan trước.
+	for i in maxi(0, existing.size() - int(rest_orb["max"]) + 1):
+		existing[i].remove_from_group("heal_orbs")
+		existing[i].queue_free()
+	var orb: Node2D = preload("res://scripts/heal_orb.gd").new()
+	orb.set("heal_ratio", float(rest_orb["heal"]))
+	orb.set("life_time", float(rest_orb["time"]))
+	orb.set("energy", float(rest_orb["energy"]))
+	orb.set("color", color)
+	get_parent().add_child(orb)
+	orb.global_position = global_position
 
 func _first_enemy_on(from: Vector2, to: Vector2) -> Node2D:
 	var best: Node2D = null

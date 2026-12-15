@@ -23,6 +23,11 @@ const REVEAL_RADIUS: float = 360.0
 const REVEAL_FLAG: StringName = &"map_revealed"
 const REVEAL_INTERVAL: float = 0.25
 const UNREVEALED_COLOR := Color(0.05, 0.05, 0.09)
+# Đường mòn, cầu trên bản đồ (hàng tile ROW_TRAIL, ROW_BRIDGE của lớp Blend).
+const BLEND_ROW_TRAIL: int = 14
+const BLEND_ROW_BRIDGE: int = 27
+const TRAIL_COLOR := Color(0.72, 0.5, 0.28)
+const BRIDGE_COLOR := Color(0.55, 0.36, 0.2)
 # Dịch chuyển nhanh chỉ có ở Trại (đống lửa).
 const CAMP_TELEPORT_POSITION := Vector2(944, 640)
 
@@ -120,6 +125,16 @@ func build_map_image() -> Image:
 			if pixel.x < 0 or pixel.y < 0 or pixel.x >= cells.x or pixel.y >= cells.y:
 				continue
 			image.set_pixelv(pixel, _tile_color(tile_layer, cell))
+	# (2026-12-08) Đường mòn và cầu (lớp Blend, hàng tile theo tools/gen_world_art.gd) vẽ đè màu riêng.
+	var blend := _terrain.get_node_or_null("Blend") as TileMapLayer
+	if blend:
+		for cell in blend.get_used_cells():
+			var row := blend.get_cell_atlas_coords(cell).y
+			if row != BLEND_ROW_TRAIL and row != BLEND_ROW_BRIDGE:
+				continue
+			var pixel: Vector2i = cell - _terrain.MAP_ORIGIN
+			if pixel.x >= 0 and pixel.y >= 0 and pixel.x < cells.x and pixel.y < cells.y:
+				image.set_pixelv(pixel, TRAIL_COLOR if row == BLEND_ROW_TRAIL else BRIDGE_COLOR)
 	# (2026-11-24) Ô chưa mở (lớp Locked) để trong suốt: bản đồ M hiện ảnh lục địa dưới mây
 	# như trước, không lộ địa hình chi tiết của vùng chưa mở.
 	var locked := _terrain.get_node_or_null("Locked") as TileMapLayer
@@ -219,7 +234,9 @@ func _build_ui() -> void:
 	ring.size = frame.size
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.draw.connect(func() -> void:
-		ring.draw_arc(ring.size * 0.5, DISPLAY_SIZE.x * 0.5 + 1.0, 0.0, TAU, 64, Color(0.45, 0.95, 0.85, 0.85), 2.0, true)
+		# Viền tối + đồng như khung pixel HUD (fantasy_frame.gd), không khử răng cưa.
+		ring.draw_arc(ring.size * 0.5, DISPLAY_SIZE.x * 0.5 + 1.0, 0.0, TAU, 64, Color8(40, 22, 16), 4.0, false)
+		ring.draw_arc(ring.size * 0.5, DISPLAY_SIZE.x * 0.5 + 1.0, 0.0, TAU, 64, Color8(122, 74, 42), 2.0, false)
 	)
 	_map_rect = TextureRect.new()
 	var mask := ShaderMaterial.new()

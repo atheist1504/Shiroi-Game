@@ -11,8 +11,8 @@ const DEFAULT_MAX_STACK: int = 99
 const MANA_POTION_ENERGY: int = 40 # (2026-11-19) Bình mana hồi 40 Năng lượng
 const EXP_POTION_XP: int = 50 # (2026-12-01) Bình kinh nghiệm +50 KN
 
-# (2026-12-01) Vũ khí: 4 loại x 3 bậc, mã `weapon_<loại>_<bậc>`. Chi tiết docs/KINH_TE.md.
-const WEAPON_TYPE_NAMES: Dictionary = {&"sword": "Kiếm", &"hammer": "Búa", &"bow": "Cung", &"magic": "Gậy phép"}
+# (2026-12-01) Vũ khí: 5 loại x 3 bậc (thương thêm cho Lính canh), mã `weapon_<loại>_<bậc>`. Chi tiết docs/KINH_TE.md.
+const WEAPON_TYPE_NAMES: Dictionary = {&"sword": "Kiếm", &"hammer": "Búa", &"bow": "Cung", &"magic": "Gậy phép", &"spear": "Thương"}
 const WEAPON_TIER_NAMES: Array[String] = ["Thô", "Tốt", "Tinh Luyện"]
 const WEAPON_TIER_BONUS: Array[float] = [3.0, 7.0, 12.0]
 const WEAPON_TIER_COLORS: Array[Color] = [Color(0.7, 0.62, 0.52), Color(0.72, 0.85, 0.95), Color(1.0, 0.82, 0.35)]
@@ -220,6 +220,13 @@ func _weapon_icon(weapon_type: StringName, tier: int) -> Texture2D:
 				image.set_pixel(5 + bend, y, wood.darkened(0.3))
 			for y in range(2, 14):
 				image.set_pixel(4, y, metal.lightened(0.2)) # dây cung
+		&"spear":
+			for i in range(1, 12): # cán dài chéo
+				image.set_pixel(i, 15 - i, wood)
+			for p in [Vector2i(11, 4), Vector2i(12, 3), Vector2i(13, 2), Vector2i(14, 1), Vector2i(12, 2), Vector2i(13, 3), Vector2i(11, 3), Vector2i(13, 1)]:
+				image.set_pixel(p.x, p.y, metal) # mũi thương
+			for p in [Vector2i(9, 4), Vector2i(10, 5), Vector2i(11, 6)]:
+				image.set_pixel(p.x, p.y, dark) # đai buộc
 		&"magic":
 			for i in range(0, 11):
 				image.set_pixel(3 + i, 15 - i, wood)

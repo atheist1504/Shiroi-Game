@@ -14,9 +14,16 @@ const PROTAGONIST_ID: StringName = &"protagonist"
 const INVENTORY_SCRIPT := preload("res://scripts/inventory_manager.gd")
 const BASE_ATTACK: float = 20.0
 const SWITCH_COOLDOWN: float = 1.5
+# Thể lực riêng từng người (2026-12-08): tối đa như Player.max_stamina, người không ra sân hồi
+# theo tốc độ hồi của Player (stamina_regen_rate).
+const MAX_STAMINA: float = 100.0
+const STAMINA_REGEN_OFF_FIELD: float = 18.0
 const COMBO_WINDOW: float = 4.0
 const COMBO_COOLDOWN: float = 6.0
 const COMBO_RADIUS: float = 96.0
+# (2026-12-01) Có quái còn sống trong bán kính này quanh người chơi thì coi là đang chiến đấu:
+# không thêm/bỏ người khỏi đội và không đổi vũ khí (vẫn đổi người ra sân bằng 1/2/3).
+const COMBAT_LOCK_RADIUS: float = 200.0
 const REVIVE_SECONDS: float = 30.0
 const REVIVE_HEALTH_RATIO: float = 0.3
 
@@ -39,12 +46,53 @@ const PROTAGONIST_PROFILE: Dictionary = {
 	"max_health": 100.0, "attack_damage": 20.0, "color": Color(1.0, 1.0, 1.0)
 }
 
-# Dữ liệu tạm: tên kỹ năng và phối hợp sẽ được thay khi có thiết kế chính thức.
+# Dữ liệu tạm: phối hợp sẽ được thay khi có thiết kế chính thức.
 const ELEMENTS: Dictionary = {
-	&"wind": {"name": "Gió", "color": Color(0.25, 0.95, 0.82), "e_name": "Phong Nhận", "r_name": "Bão Phong"},
-	&"fire": {"name": "Lửa", "color": Color(1.0, 0.45, 0.2), "e_name": "Hỏa Nhận", "r_name": "Bão Lửa"},
-	&"water": {"name": "Nước", "color": Color(0.3, 0.6, 1.0), "e_name": "Thủy Nhận", "r_name": "Xoáy Nước"},
-	&"earth": {"name": "Đất", "color": Color(0.8, 0.62, 0.32), "e_name": "Thạch Nhận", "r_name": "Bão Cát"}
+	&"wind": {"name": "Gió", "color": Color(0.25, 0.95, 0.82)},
+	&"fire": {"name": "Lửa", "color": Color(1.0, 0.45, 0.2)},
+	&"water": {"name": "Nước", "color": Color(0.3, 0.6, 1.0)},
+	&"earth": {"name": "Đất", "color": Color(0.8, 0.62, 0.32)}
+}
+
+# (2026-12-01) Bộ kỹ năng E/R riêng từng nhân vật, docs/KY_NANG.md mục "Kỹ năng riêng".
+# "damage" là sát thương ở 20 tấn công (nhân theo tấn công thật); với R kiểu cyclone/heal là mỗi đợt.
+# Kiểu E: blade (lưỡi bay), fan (nhiều lưỡi tỏa quạt), slam (vòng quanh mình), shield (giảm sát thương nhận).
+# Kiểu R: cyclone (vùng nhiều đợt, "pull" thì hút quái), slam, heal (hồi máu cả đội ngay), charge_line (giữ R gồng, thả đánh đường thẳng).
+# Khóa thêm: "knockback": false (slam không đẩy lùi), "burn_dps"/"burn_time" (thiêu đốt, burn_effect.gd).
+# "fx" là kiểu hình vẽ: đạn E (wind_blade.gd), vùng R (cyclone.gd), đòn quanh mình (skill_burst.gd), khiên (shield_aura.gd).
+const SKILL_KITS: Dictionary = {
+	&"protagonist": {
+		"e": {"kind": "blade", "name": "Phong Nhận", "fx": "crescent", "desc": "Phóng lưỡi gió bay thẳng theo chuột, xuyên qua quái.", "damage": 30.0, "cooldown": 5.0, "range": 240.0},
+		"r": {"kind": "cyclone", "name": "Bão Phong", "fx": "cyclone", "desc": "Tạo lốc xoáy hút quái thường vào tâm, gây sát thương 4 đợt.", "damage": 15.0, "ticks": 4, "radius": 64.0, "pull": true, "cost": 100.0, "cooldown": 15.0}
+	},
+	&"gacha_char_01": {
+		"e": {"kind": "slam", "name": "Búa Nung", "fx": "fire", "desc": "Vung búa nung đỏ quanh mình, quái trúng bị thiêu đốt 6 sát thương mỗi giây trong 4 giây.", "damage": 24.0, "cooldown": 6.0, "radius": 72.0, "knockback": false, "burn_dps": 6.0, "burn_time": 4.0},
+		"r": {"kind": "slam", "name": "Lò Rèn Bùng Cháy", "fx": "firewave", "desc": "Nện búa xuống đất, sóng lửa lan rộng bán kính 130 quanh mình, một đòn sát thương lớn.", "damage": 70.0, "radius": 130.0, "cost": 100.0, "cooldown": 15.0}
+	},
+	&"gacha_char_02": {
+		"e": {"kind": "blade", "name": "Thủy Cầu", "fx": "orb", "desc": "Bắn cầu nước theo chuột, làm chậm quái trúng 40% trong 2 giây.", "damage": 26.0, "cooldown": 5.0, "range": 240.0, "slow": 0.4, "slow_time": 2.0},
+		"r": {"kind": "heal", "name": "Suối Dược", "fx": "water", "desc": "Hồi ngay 30% máu tối đa cho mọi đồng đội chưa gục, kể cả người không ra sân.", "damage": 0.0, "radius": 56.0, "heal": 0.3, "cost": 100.0, "cooldown": 18.0},
+		# Bị động: cầu phép đánh tay không trúng quái thì nằm lại; ai đang ra sân đi qua nhặt được.
+		"passive": {"name": "Giọt Dược", "desc": "Cầu phép đánh tay không trúng quái thì nằm lại cuối đường 8 giây (tối đa 5 cầu). Người đang ra sân đi qua nhặt, hồi 5% máu tối đa.", "orb_heal": 0.05, "orb_time": 8.0, "orb_max": 5},
+		# Hiệu ứng riêng thêm vào nút cung mệnh (khóa = số thứ tự nút), ngoài +10% chỉ số sẵn có.
+		"constellations": {
+			1: {"name": "Dược Linh", "desc": "Nhặt cầu Giọt Dược hồi thêm 5 Năng lượng.", "orb_energy": 5.0},
+			2: {"name": "Mạch Suối", "desc": "Suối Dược hồi thêm 20 Năng lượng cho mọi đồng đội chưa gục.", "heal_energy": 20.0}
+		}
+	},
+	&"gacha_char_03": {
+		"e": {"kind": "fan", "name": "Tên Gió Tỏa", "fx": "arrow", "desc": "Bắn 3 mũi tên gió tỏa hình quạt theo chuột.", "damage": 20.0, "cooldown": 5.0, "range": 260.0, "count": 3},
+		"r": {"kind": "cyclone", "name": "Mưa Tên", "fx": "arrows", "desc": "Tên rơi xuống một vùng, 8 đợt sát thương nhỏ.", "damage": 9.0, "ticks": 8, "radius": 80.0, "cost": 100.0, "cooldown": 15.0}
+	},
+	&"gacha_char_04": {
+		"e": {"kind": "slam", "name": "Địa Chấn", "fx": "quake", "desc": "Đập đất quanh mình, gây sát thương và choáng quái 1 giây.", "damage": 24.0, "cooldown": 7.0, "radius": 64.0, "stun": 1.0},
+		# Giữ R để gồng (tối đa charge_time giây, đi chậm 50%), thả ra đánh theo đường thẳng về phía chuột.
+		"r": {"kind": "charge_line", "name": "Búa Nghiêm Túc", "fx": "smash", "desc": "Giữ R để gồng (đi chậm), thả ra nện búa theo đường thẳng dài 220. Gồng càng lâu càng mạnh: 40 đến 120 sát thương khi gồng đủ 3 giây.", "damage": 40.0, "max_damage": 120.0, "charge_time": 3.0, "length": 220.0, "width": 40.0, "cost": 100.0, "cooldown": 16.0}
+	},
+	&"gacha_char_05": {
+		"e": {"kind": "shield", "name": "Khiên Đá", "fx": "shield", "desc": "Dựng khiên đá: giảm 50% sát thương nhận trong 4 giây, nhận 10 Năng lượng.", "damage": 0.0, "cooldown": 10.0, "reduction": 0.5, "duration": 4.0},
+		"r": {"kind": "slam", "name": "Thành Trì", "fx": "wall", "desc": "Sóng đá rộng quanh mình, đẩy lùi và choáng quái 1,5 giây.", "damage": 40.0, "radius": 96.0, "stun": 1.5, "cost": 100.0, "cooldown": 15.0}
+	}
 }
 
 # Khóa là hai nguyên tố đã sắp xếp theo bảng chữ cái.
@@ -90,6 +138,8 @@ func _process(delta: float) -> void:
 		if character_id != active_id:
 			state["e_cd"] = maxf(0.0, float(state["e_cd"]) - delta)
 			state["r_cd"] = maxf(0.0, float(state["r_cd"]) - delta)
+			# (2026-12-08) Thể lực riêng từng người: người không ra sân hồi như khi đứng nghỉ.
+			state["stamina"] = minf(MAX_STAMINA, float(state["stamina"]) + STAMINA_REGEN_OFF_FIELD * delta)
 		if float(state["revive"]) > 0.0:
 			state["revive"] = float(state["revive"]) - delta
 			if float(state["revive"]) <= 0.0:
@@ -136,6 +186,17 @@ func get_profile(character_id: StringName) -> Dictionary:
 func get_weapon(character_id: StringName) -> StringName:
 	return StringName(_weapons.get(character_id, &""))
 
+# Lý do không được đổi đội hình / vũ khí lúc này; rỗng là được đổi.
+func combat_lock_reason() -> String:
+	var player := _find_player() as Node2D
+	if not player:
+		return ""
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Node2D
+		if enemy and is_instance_valid(enemy) and enemy.get("is_dead") != true and enemy.global_position.distance_to(player.global_position) <= COMBAT_LOCK_RADIUS:
+			return "Đang chiến đấu (có quái gần), không đổi được đội hình hay vũ khí."
+	return ""
+
 # Vũ khí đúng loại của nhân vật đang nằm trong túi đồ, bậc thấp trước.
 func get_equippable_weapons(character_id: StringName) -> Array[StringName]:
 	var result: Array[StringName] = []
@@ -177,6 +238,10 @@ func unequip_weapon(character_id: StringName) -> String:
 		return "Túi đồ đầy, không tháo được vũ khí."
 	_set_weapon(character_id, &"")
 	return ""
+
+func _return_weapon_to_bag(weapon_id: StringName) -> void:
+	if _inventory().add_item(weapon_id, 1) == 0:
+		_send_feedback("%s không còn hợp loại vũ khí, đã cất vào túi đồ." % _inventory().get_item_def(weapon_id).name)
 
 func _set_weapon(character_id: StringName, weapon_id: StringName) -> void:
 	_sync_active_from_player()
@@ -271,20 +336,92 @@ func set_player_name(player_name: String) -> bool:
 	party_changed.emit()
 	return true
 
+# --- Kỹ năng riêng (docs/KY_NANG.md) ---
+
+func get_skill_kit(character_id: StringName) -> Dictionary:
+	return SKILL_KITS.get(character_id, SKILL_KITS[PROTAGONIST_ID])
+
+# Cầu nằm lại khi đánh tay của người đang ra sân (bị động có "orb_heal"); rỗng nếu không có.
+# Trả về {heal, time, max, energy}; energy từ các nút cung mệnh đã mở.
+func get_orb_drop() -> Dictionary:
+	var character_id := get_active_id()
+	var kit := get_skill_kit(character_id)
+	var passive: Dictionary = kit.get("passive", {})
+	if not passive.has("orb_heal"):
+		return {}
+	var energy := constellation_bonus(character_id, "orb_energy")
+	return {"heal": float(passive["orb_heal"]), "time": float(passive["orb_time"]), "max": int(passive["orb_max"]), "energy": energy}
+
+# Tổng giá trị khóa `key` của các nút cung mệnh riêng đã mở (SKILL_KITS "constellations").
+func constellation_bonus(character_id: StringName, key: String) -> float:
+	if character_id == PROTAGONIST_ID:
+		return 0.0
+	var rank: int = _gacha().get_rank(character_id)
+	var total := 0.0
+	var constellations: Dictionary = get_skill_kit(character_id).get("constellations", {})
+	for node in constellations:
+		if int(node) <= rank:
+			total += float(constellations[node].get(key, 0.0))
+	return total
+
+# Cộng Năng lượng cho mọi người chưa gục trong đội (người không ra sân lưu trong trạng thái riêng).
+func restore_party_energy(amount: float) -> void:
+	var player := _find_player()
+	for character_id in _party:
+		if is_fallen(character_id) and not (player and character_id == get_active_id()):
+			continue
+		if player and character_id == get_active_id():
+			var skill := player.get_node_or_null("SkillComponent")
+			if skill:
+				skill.call("add_energy", amount)
+			continue
+		var state := _get_state(character_id)
+		state["energy"] = minf(100.0, float(state["energy"]) + amount)
+	party_changed.emit()
+
+# Hồi ratio × máu tối đa cho người chưa gục trong đội; trả về số người được hồi.
+func heal_party(ratio: float) -> int:
+	var healed := 0
+	var player := _find_player()
+	for character_id in _party:
+		var max_health := float(get_profile(character_id)["max_health"])
+		if player and character_id == get_active_id():
+			if bool(player.call("heal", max_health * ratio)):
+				healed += 1
+			continue
+		var state := _get_state(character_id)
+		if float(state["hp"]) <= 0.0 or float(state["hp"]) >= max_health:
+			continue
+		state["hp"] = minf(max_health, float(state["hp"]) + max_health * ratio)
+		healed += 1
+	if healed > 0:
+		party_changed.emit()
+	return healed
+
 func _world_state() -> Node:
 	return get_node("/root/WorldState")
 
 func is_fallen(character_id: StringName) -> bool:
 	return float(_get_state(character_id)["hp"]) <= 0.0
 
-# Trả về máu hiện tại để UI hiển thị; người trên sân đọc trực tiếp từ Player.
+# Trả về máu, năng lượng, hồi chiêu E/R để UI hiển thị; người trên sân đọc trực tiếp từ Player.
 func get_member_status(character_id: StringName) -> Dictionary:
 	var state := _get_state(character_id)
 	var health := float(state["hp"])
+	var energy := float(state["energy"])
+	var e_cd := float(state["e_cd"])
+	var r_cd := float(state["r_cd"])
+	var stamina := float(state["stamina"])
 	var player := _find_player()
 	if player and character_id == get_active_id():
 		health = float(player.get("current_health"))
-	return {"hp": health, "max_hp": float(get_profile(character_id)["max_health"]), "revive": float(state["revive"])}
+		stamina = float(player.get("stamina"))
+		var skill := player.get_node_or_null("SkillComponent")
+		if skill:
+			energy = float(skill.get("current_energy"))
+			e_cd = float(skill.get("e_cooldown_timer"))
+			r_cd = float(skill.get("r_cooldown_timer"))
+	return {"hp": health, "max_hp": float(get_profile(character_id)["max_health"]), "revive": float(state["revive"]), "energy": energy, "e_cd": e_cd, "r_cd": r_cd, "stamina": stamina, "max_stamina": MAX_STAMINA}
 
 func add_member(character_id: StringName) -> bool:
 	if character_id == PROTAGONIST_ID or character_id in _party or _party.size() >= MAX_PARTY_SIZE:
@@ -331,6 +468,7 @@ func try_switch(slot: int) -> Dictionary:
 	_active_index = slot
 	_switch_cooldown = SWITCH_COOLDOWN
 	_apply_active_to_player()
+	_apply_stamina_to_player()
 	var combo_name := _try_trigger_combo(previous_element, player as Node2D)
 	party_changed.emit()
 	return {"ok": true, "reason": "", "combo": combo_name}
@@ -353,6 +491,7 @@ func handle_active_fallen() -> bool:
 	var fallen_name: String = get_profile(get_active_id())["name"]
 	_active_index = next_slot
 	_apply_active_to_player()
+	_apply_stamina_to_player()
 	_send_feedback("%s đã gục!" % fallen_name)
 	party_changed.emit()
 	return true
@@ -374,7 +513,7 @@ func to_dict() -> Dictionary:
 	var states: Dictionary = {}
 	for character_id in _states:
 		var state: Dictionary = _states[character_id]
-		states[str(character_id)] = {"hp": state["hp"], "energy": state["energy"], "revive": state["revive"]}
+		states[str(character_id)] = {"hp": state["hp"], "energy": state["energy"], "stamina": state["stamina"], "revive": state["revive"]}
 	var levels: Dictionary = {}
 	for character_id in _levels:
 		levels[str(character_id)] = _levels[character_id].duplicate()
@@ -433,15 +572,20 @@ func load_from_dict(data: Dictionary) -> bool:
 		var xp := 0 if level >= MAX_LEVEL else mini(int(saved_levels[raw_id].get("xp", 0)), xp_to_next(level) - 1)
 		_levels[StringName(str(raw_id))] = {"level": level, "xp": xp}
 	# Nạp vũ khí trước máu vì cũng đổi chỉ số. Save cũ không có vũ khí thì mọi người tay không;
-	# vũ khí sai loại với nhân vật bị bỏ qua.
+	# vũ khí sai loại với nhân vật (vd. Lính canh đổi kiếm sang thương 2026-12-01) được trả về túi
+	# sau khi túi đồ nạp xong (túi nạp sau tổ đội nên phải chờ tới khung hình sau).
 	_weapons.clear()
 	var saved_weapons: Dictionary = data.get("weapons", {})
 	for raw_id in saved_weapons:
 		var character_id := StringName(str(raw_id))
 		var weapon_id := StringName(str(saved_weapons[raw_id]))
 		var profile := get_profile(character_id)
-		if not profile.is_empty() and INVENTORY_SCRIPT.get_weapon_info(weapon_id)["type"] == profile["weapon_type"]:
+		if profile.is_empty():
+			continue
+		if INVENTORY_SCRIPT.get_weapon_info(weapon_id)["type"] == profile["weapon_type"]:
 			_weapons[character_id] = weapon_id
+		else:
+			_return_weapon_to_bag.call_deferred(weapon_id)
 	_party.clear()
 	for raw_id in saved_party:
 		var character_id := StringName(str(raw_id))
@@ -457,6 +601,7 @@ func load_from_dict(data: Dictionary) -> bool:
 		var state := _get_state(character_id)
 		state["hp"] = minf(float(saved.get("hp", state["hp"])), float(get_profile(character_id)["max_health"]))
 		state["energy"] = float(saved.get("energy", 0.0))
+		state["stamina"] = clampf(float(saved.get("stamina", MAX_STAMINA)), 0.0, MAX_STAMINA)
 		state["revive"] = float(saved.get("revive", 0.0))
 		if float(state["hp"]) <= 0.0 and float(state["revive"]) <= 0.0:
 			state["revive"] = REVIVE_SECONDS
@@ -490,7 +635,7 @@ func _find_player() -> Node:
 
 func _get_state(character_id: StringName) -> Dictionary:
 	if not _states.has(character_id):
-		_states[character_id] = {"hp": float(get_profile(character_id)["max_health"]), "energy": 0.0, "e_cd": 0.0, "r_cd": 0.0, "revive": 0.0}
+		_states[character_id] = {"hp": float(get_profile(character_id)["max_health"]), "energy": 0.0, "e_cd": 0.0, "r_cd": 0.0, "stamina": MAX_STAMINA, "revive": 0.0}
 	return _states[character_id]
 
 func _first_alive_slot(excluded_id: StringName) -> int:
@@ -517,6 +662,17 @@ func _sync_active_from_player() -> void:
 		state["energy"] = float(skill.get("current_energy"))
 		state["e_cd"] = float(skill.get("e_cooldown_timer"))
 		state["r_cd"] = float(skill.get("r_cooldown_timer"))
+	state["stamina"] = float(player.get("stamina"))
+
+# Đổi người: Player nhận thể lực đã lưu của người vào sân. Chỉ gọi khi đổi người, không gọi lúc
+# tải game (Player tự nạp thể lực của mình từ save).
+func _apply_stamina_to_player() -> void:
+	var player := _find_player()
+	if not player:
+		return
+	player.set("stamina", float(_get_state(get_active_id())["stamina"]))
+	if player.has_signal("stamina_changed"):
+		player.emit_signal("stamina_changed", float(player.get("stamina")), float(player.get("max_stamina")))
 
 func _apply_active_to_player() -> void:
 	var player := _find_player()
@@ -529,7 +685,8 @@ func _apply_active_to_player() -> void:
 	var skill := player.get_node_or_null("SkillComponent")
 	if skill:
 		var element: Dictionary = ELEMENTS[profile["element"]]
-		var kit := {"e_name": element["e_name"], "r_name": element["r_name"], "tint": element["color"], "damage_scale": float(profile["attack_damage"]) / BASE_ATTACK}
+		var own_kit := get_skill_kit(character_id)
+		var kit := {"e": own_kit["e"], "r": own_kit["r"], "tint": element["color"], "damage_scale": float(profile["attack_damage"]) / BASE_ATTACK}
 		skill.call("apply_member_kit", kit, float(state["energy"]), float(state["e_cd"]), float(state["r_cd"]))
 
 func _on_roster_changed() -> void:

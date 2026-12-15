@@ -129,7 +129,7 @@ color = Color(0.137255, 0.152941, 0.180392, 1)
 [node name="Terrain" parent="Environment" unique_id=387080525 instance=ExtResource("21_world_map")]
 
 [node name="HopeValleyBasePlot" type="Node2D" parent="Environment" unique_id=397723153]
-position = Vector2(624, 280)
+position = Vector2(592, 248)
 script = ExtResource("13_base_plot")
 
 [node name="Zones" type="Node2D" parent="Environment" unique_id=680113804]

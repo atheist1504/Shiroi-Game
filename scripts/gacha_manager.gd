@@ -22,7 +22,7 @@ const CHARACTERS: Array = [
 	{"id": &"gacha_char_02", "name": "Tiểu Mộng", "job": &"alchemist", "job_name": "Dược sư", "sprite_sheet": "res://assets/characters/tieu_mong/tieu_mong_walk_sheet_8dir.png", "portrait": "res://assets/characters/tieu_mong/tieu_mong_portrait.png", "art": "res://assets/characters/tieu_mong/tieu_mong_character.png", "work_speed": 2.0, "color": Color(0.35, 0.78, 0.5), "element": &"water", "weapon_type": &"magic", "max_health": 90.0, "attack_damage": 16.0},
 	{"id": &"gacha_char_03", "name": "Nhân vật 03", "job": &"lumberjack", "job_name": "Tiều phu", "work_speed": 2.0, "color": Color(0.62, 0.48, 0.3), "element": &"wind", "weapon_type": &"bow", "max_health": 105.0, "attack_damage": 22.0},
 	{"id": &"gacha_char_04", "name": "Nhân vật 04", "job": &"miner", "job_name": "Thợ mỏ", "work_speed": 2.0, "color": Color(0.55, 0.62, 0.75), "element": &"earth", "weapon_type": &"hammer", "max_health": 130.0, "attack_damage": 18.0},
-	{"id": &"gacha_char_05", "name": "Nhân vật 05", "job": &"guard", "job_name": "Lính canh", "work_speed": 2.0, "color": Color(0.8, 0.3, 0.45), "element": &"earth", "weapon_type": &"sword", "max_health": 150.0, "attack_damage": 15.0}
+	{"id": &"gacha_char_05", "name": "Nhân vật 05", "job": &"guard", "job_name": "Lính canh", "work_speed": 2.0, "color": Color(0.8, 0.3, 0.45), "element": &"earth", "weapon_type": &"spear", "max_health": 150.0, "attack_damage": 15.0}
 ]
 
 # Trọng số tương đối giữa các phần thưởng của lượt không ra nhân vật.

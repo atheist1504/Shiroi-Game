@@ -143,10 +143,10 @@ func _build_category_boxes() -> void:
 		# Ô Chính có nhiều nhiệm vụ nhất nên cao gấp đôi.
 		box.size_flags_stretch_ratio = 2.0 if category["id"] == &"main" else 1.0
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.07, 0.08, 0.11, 0.9)
+		style.bg_color = Color8(36, 22, 20, 230)
 		style.border_color = (category["color"] as Color) * Color(1, 1, 1, 0.55)
 		style.set_border_width_all(1)
-		style.set_corner_radius_all(2)
+		style.anti_aliasing = false
 		style.set_content_margin_all(3)
 		box.add_theme_stylebox_override("panel", style)
 		column.add_child(box)

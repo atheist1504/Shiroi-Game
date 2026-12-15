@@ -7,6 +7,7 @@ Mảng 7. **Vũ khí đã triển khai (2026-12-01)**; cửa hàng và nâng c�
 Chủ dự án chốt (2026-11-19) có 4 loại: **kiếm, búa, cung, phép** (gậy hoặc sách, chung một kiểu đánh). Mỗi nhân vật dùng một loại cố định và chỉ trang bị được vũ khí đúng loại đó. Chốt 2026-12-01 chia theo nghề: nhân vật chính và Lính canh kiếm; Thợ rèn và Thợ mỏ búa; Tiều phu cung; Tiểu Mộng (Dược sư) gậy phép (khóa `weapon_type` trong `gacha_manager.gd`).
 
 **Đã làm (2026-12-01):**
+- **Thương** (chủ dự án yêu cầu 2026-12-01, kiểu đánh chốt qua câu hỏi): loại thứ 5 `spear`, Lính canh đổi từ kiếm sang thương. Save cũ Lính canh cầm kiếm thì kiếm được cất lại vào túi khi nạp. 15 vũ khí, 15 công thức.
 - Vật phẩm `weapon_<loại>_<bậc>` (loại `sword`/`hammer`/`bow`/`magic`), nhóm Trang bị, mỗi ô 1 cái; tên "Kiếm Thô", "Búa Tốt", "Gậy phép Tinh Luyện"... Icon tạm vẽ bằng code (16×16, màu theo bậc).
 - Vàng khối (`gold_bar`): bàn chế tạo, 3 quặng vàng → 1.
 - 12 công thức vũ khí ở bàn chế tạo, nguyên liệu như bảng dưới.
@@ -22,6 +23,7 @@ Không vẽ hoạt ảnh đánh riêng. Kiểu đánh khác nhau nằm ở chỉ
 | Kiếm | Vòng cung 90° trước mặt, tầm 48 (như hiện tại) | 0,45 giây | ×1 | Vệt chém vòng cung |
 | Búa | Đập tại chỗ, trúng mọi quái trong vòng tròn bán kính 40 trước mặt, đẩy lùi | 0,9 giây | ×1,8 | Vòng sóng lan ra, rung màn hình nhẹ |
 | Cung | Bắn mũi tên bay thẳng theo hướng chuột, tầm 220, trúng quái đầu tiên | 0,6 giây | ×0,8 | Mũi tên, dùng lại `tower_arrow.gd` |
+| Thương | Đâm thẳng theo hướng chuột, dải dài 56 rộng 18, trúng mọi quái trên đường, không xuyên tường, đẩy lùi nhẹ | 0,6 giây | ×1,2 | Vệt đâm sáng ngắn |
 | Phép | Bắn cầu năng lượng bay chậm, nổ vùng bán kính 24 khi trúng, mang nguyên tố của nhân vật | 0,8 giây | ×1 | Cầu sáng theo màu nguyên tố, vòng nổ |
 
 Ba bậc cho mỗi loại, sát thương cộng thêm +3 / +7 / +12:
@@ -32,6 +34,7 @@ Ba bậc cho mỗi loại, sát thương cộng thêm +3 / +7 / +12:
 | Búa | 8 quặng sắt, 4 gỗ | 18 quặng sắt, 6 ván gỗ | 28 quặng sắt, 2 tinh thể Phong |
 | Cung | 8 gỗ, 2 quặng sắt | 10 ván gỗ, 5 quặng sắt | 15 ván gỗ, 8 quặng sắt, 2 tinh thể Phong |
 | Phép | 6 gỗ, 3 thảo dược | 8 ván gỗ, 6 thảo dược, 1 tinh thể Phong | 12 ván gỗ, 3 tinh thể Phong, 2 vàng khối* |
+| Thương | 4 quặng sắt, 6 gỗ | 10 quặng sắt, 8 ván gỗ | 18 quặng sắt, 4 ván gỗ, 2 tinh thể Phong |
 
 \* Vàng khối luyện từ 3 quặng vàng (chốt 2026-12-01).
 

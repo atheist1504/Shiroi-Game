@@ -13,6 +13,9 @@ var direction: Vector2 = Vector2.RIGHT
 var distance_traveled: float = 0.0
 var damaged_targets: Array[Node2D] = []
 var is_active: bool = true
+# (2026-12-01) Hình vẽ: "crescent" lưỡi gió (Phong Nhận), "orb" cầu nước (Thủy Cầu), "arrow" mũi tên gió (Tên Gió Tỏa).
+var style: String = "crescent"
+var _spin: float = 0.0
 
 # Lưu vị trí trước đó để vẽ vệt gió (wind trail)
 var trail_positions: Array[Vector2] = []
@@ -104,6 +107,14 @@ func _draw() -> void:
 		var alpha := 1.0 - (float(i) / float(MAX_TRAIL_COUNT))
 		draw_circle(local_trail_pos, 3.5 * alpha, Color(color_wind.r, color_wind.g, color_wind.b, alpha * 0.3))
 
+	match style:
+		"orb":
+			_draw_orb(color_inner)
+			return
+		"arrow":
+			_draw_arrow(color_outer, color_inner)
+			return
+
 	# Điểm tọa độ lưỡi liềm gió (hướng về phía +X theo góc quay rotation)
 	var points_outer := PackedVector2Array([
 		Vector2(14, 0),
@@ -133,3 +144,23 @@ func _draw() -> void:
 	# Viền mũi gió phát sáng
 	draw_line(Vector2(-2, -15), Vector2(14, 0), color_inner, 1.2)
 	draw_line(Vector2(14, 0), Vector2(-2, 15), color_inner, 1.2)
+
+# Cầu nước: khối tròn lắc nhẹ, viền sáng, đốm phản chiếu, giọt nước văng phía sau.
+func _draw_orb(color_inner: Color) -> void:
+	_spin += 0.35
+	var wobble := 1.0 + 0.08 * sin(_spin)
+	draw_circle(Vector2.ZERO, 11.0 * wobble, Color(tint.r, tint.g, tint.b, 0.25))
+	draw_circle(Vector2.ZERO, 8.0, Color(tint.r, tint.g, tint.b, 0.9))
+	draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 20, color_inner, 1.2)
+	draw_circle(Vector2(2.5, -3.0), 2.4, Color(1, 1, 1, 0.85))
+	for i in 3:
+		var drop := Vector2(-12.0 - i * 6.0, sin(_spin + i * 2.0) * 4.0)
+		draw_circle(drop, 2.2 - i * 0.5, Color(color_inner.r, color_inner.g, color_inner.b, 0.7 - i * 0.2))
+
+# Mũi tên gió: thân gỗ, đầu nhọn, lông đuôi, hai vệt gió hai bên.
+func _draw_arrow(color_outer: Color, color_inner: Color) -> void:
+	draw_line(Vector2(-12, 0), Vector2(8, 0), Color(0.62, 0.45, 0.25), 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(14, 0), Vector2(7, -4), Vector2(7, 4)]), Color(0.88, 0.9, 0.95))
+	draw_colored_polygon(PackedVector2Array([Vector2(-12, 0), Vector2(-16, -4), Vector2(-9, 0), Vector2(-16, 4)]), color_outer)
+	draw_line(Vector2(-18, -6), Vector2(4, -6), Color(color_inner.r, color_inner.g, color_inner.b, 0.45), 1.0)
+	draw_line(Vector2(-22, 6), Vector2(0, 6), Color(color_inner.r, color_inner.g, color_inner.b, 0.35), 1.0)

@@ -50,6 +50,8 @@ const WEAPON_STYLES: Dictionary = {
 	&"hammer": {"cooldown": 0.9, "scale": 1.8, "radius": 40.0, "reach": 22.0, "knockback": 260.0},
 	&"bow": {"cooldown": 0.6, "scale": 0.8, "range": 220.0, "speed": 360.0},
 	&"magic": {"cooldown": 0.8, "scale": 1.0, "range": 200.0, "speed": 170.0, "radius": 24.0},
+	# (2026-12-01) Thương (Lính canh): đâm thẳng theo hướng chuột, trúng mọi quái trong dải dài 56 rộng 18.
+	&"spear": {"cooldown": 0.6, "scale": 1.2, "length": 56.0, "width": 18.0, "knockback": 120.0},
 }
 const HAMMER_COLOR := Color(0.95, 0.8, 0.5)
 var weapon_type: StringName = &"sword"
@@ -209,6 +211,9 @@ func _physics_process(delta: float) -> void:
 			stamina_consumed = true
 			stamina_changed.emit(stamina, max_stamina)
 
+		# (2026-12-01) Đang gồng R (Búa Nghiêm Túc) thì đi chậm.
+		if skill_comp and skill_comp.has_method("get_move_speed_multiplier"):
+			target_speed *= float(skill_comp.call("get_move_speed_multiplier"))
 		if input_direction != Vector2.ZERO:
 			var target_velocity := input_direction * target_speed
 			velocity = velocity.move_toward(target_velocity, acceleration * delta)
@@ -250,6 +255,9 @@ func _perform_attack() -> void:
 	match weapon_type:
 		&"hammer":
 			_hammer_attack(attack_dir, hit_damage, style)
+			return
+		&"spear":
+			_spear_attack(attack_dir, hit_damage, style)
 			return
 		&"bow", &"magic":
 			_shoot_projectile(attack_dir, hit_damage, style)
@@ -309,6 +317,40 @@ func _hammer_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -
 	_spawn_ring(center, radius, HAMMER_COLOR)
 	_shake_camera(3.0, 0.18)
 
+# (2026-12-01) Thương: đâm thẳng, trúng mọi quái trong dải trước mặt (không xuyên tường), đẩy lùi nhẹ.
+func _spear_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -> void:
+	var length := float(style["length"])
+	var query := PhysicsRayQueryParameters2D.create(global_position, global_position + attack_dir * length)
+	query.collision_mask = 1
+	var wall := get_world_2d().direct_space_state.intersect_ray(query)
+	if not wall.is_empty():
+		length = global_position.distance_to(wall["position"])
+	var half_width := float(style["width"]) / 2.0 + 8.0 # cộng thêm thân quái
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(node) or not (node is Node2D) or node.get("is_dead"):
+			continue
+		var enemy := node as Node2D
+		var offset := enemy.global_position - global_position
+		var along := offset.dot(attack_dir)
+		if along < 0.0 or along > length + 8.0 or absf(offset.cross(attack_dir)) > half_width:
+			continue
+		if enemy.has_method("take_damage"):
+			enemy.take_damage(hit_damage, attack_dir)
+			if "knockback_velocity" in enemy and not enemy.get("is_dead"):
+				enemy.set("knockback_velocity", attack_dir * float(style["knockback"]))
+			if skill_comp and skill_comp.has_method("on_sword_hit"):
+				skill_comp.on_sword_hit(enemy)
+	# Vệt đâm: đường sáng ngắn rồi mờ đi.
+	var thrust := Line2D.new()
+	thrust.width = 4.0
+	thrust.default_color = Color(0.95, 0.9, 0.75, 0.9)
+	thrust.points = PackedVector2Array([attack_dir * 10.0, attack_dir * length])
+	thrust.z_index = 5
+	add_child(thrust)
+	var tween := thrust.create_tween()
+	tween.tween_property(thrust, "modulate:a", 0.0, 0.18)
+	tween.finished.connect(thrust.queue_free)
+
 # Cung và gậy phép: bắn đạn theo hướng chuột.
 func _shoot_projectile(attack_dir: Vector2, hit_damage: float, style: Dictionary) -> void:
 	var shot: Node2D = preload("res://scripts/weapon_projectile.gd").new()
@@ -318,6 +360,9 @@ func _shoot_projectile(attack_dir: Vector2, hit_damage: float, style: Dictionary
 	shot.set("damage", hit_damage)
 	shot.set("explode_radius", float(style.get("radius", 0.0)) if weapon_type == &"magic" else 0.0)
 	shot.set("color", element_color)
+	var party := get_node_or_null("/root/PartyManager")
+	if weapon_type == &"magic" and party and party.has_method("get_orb_drop"):
+		shot.set("rest_orb", party.call("get_orb_drop"))
 	if skill_comp and skill_comp.has_method("on_sword_hit"):
 		shot.set("on_hit", Callable(skill_comp, "on_sword_hit"))
 	var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
@@ -367,6 +412,9 @@ func take_damage(amount: float) -> void:
 	if is_dead or is_dodging:
 		return
 
+	var skill := get_node_or_null("SkillComponent")
+	if skill and skill.has_method("get_damage_taken_multiplier"):
+		amount *= float(skill.call("get_damage_taken_multiplier"))
 	current_health = maxf(0.0, current_health - amount)
 	health_changed.emit(current_health, max_health)
 

@@ -4,12 +4,13 @@ extends CanvasLayer
 # Thuê NPC (vàng) và đưa/rút nhân vật gacha đúng nghề. Người được giao đi tới
 # công trình rồi ẩn vào trong (worker_manager.gd).
 
+const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const PAUSE_MENU := preload("res://scripts/pause_menu.gd")
-const BACKDROP := Color(0.02, 0.06, 0.12, 0.6)
-const PANEL_BG := Color(0.05, 0.14, 0.27, 0.96)
-const ACCENT := Color(0.45, 0.85, 0.95)
-const TEXT := Color(0.9, 0.96, 1.0)
-const MUTED := Color(0.62, 0.72, 0.82)
+const BACKDROP := Color(FANTASY_FRAME.UI_BACKDROP, 0.6)
+const PANEL_BG := FANTASY_FRAME.UI_PANEL
+const ACCENT := FANTASY_FRAME.UI_ACCENT
+const TEXT := FANTASY_FRAME.UI_TEXT
+const MUTED := FANTASY_FRAME.UI_MUTED
 
 var _building: BaseBuilding = null
 var _title: Label
@@ -111,11 +112,7 @@ func _build() -> void:
 	add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(300, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_BG
-	style.set_border_width_all(1)
-	style.border_color = Color(ACCENT, 0.5)
-	style.set_corner_radius_all(8)
+	var style: StyleBox = FANTASY_FRAME.new()
 	style.set_content_margin_all(10)
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)

@@ -12,7 +12,7 @@ Mảng 8. Phần "Nâng cấp công trình" (nâng bằng vàng) chưa triển k
 
 ## Đã làm (2026-11-14)
 
-- Trại rộng theo tổng cấp Nhà ở (+32 mỗi cấp, tối đa 320); bấm F cạnh nhà để nâng, tối đa cấp 3.
+- Trại rộng theo tổng cấp Nhà ở (+32 mỗi cấp, tối đa 352 = 22 ô, tới cầu sông phía đông; trước 2026-12-08 là 320); bấm F cạnh nhà để nâng, tối đa cấp 3. Khung đi lại của dân làng (`HopeValleyBasePlot`) 704x704 theo vòng lớn nhất.
 - Tháp canh bắn quái đã vào vòng Trại; quái đột kích phải phá hàng rào khi bị chặn.
 - Dọn đất: tài nguyên trong Trại khai thác xong là hết, không hồi sinh; xây lên chỗ đã khai thác thì chỗ đó mất hẳn.
 
@@ -23,6 +23,7 @@ Chủ dự án chốt: trạm đặt ở đâu cũng được; trạm tự sinh,
 Cách hoạt động (`base_building.gd`, `base_manager.gd`, `worker_manager.gd`):
 - 5 trạm trong menu xây (G): Trại gỗ (gỗ), Mỏ đá (đá), Mỏ sắt (quặng sắt), Mỏ vàng (quặng vàng), Dược viên (thảo dược).
 - Chế độ xây mở được ở mọi nơi. Công trình thường vẫn phải nằm trong vòng Trại. Trạm phải nằm gọn trong khu của nó và khu đã được khám phá; Dược viên đặt đâu cũng được (chưa có khu dược liệu).
+- Hai công trình phải cách nhau ít nhất 1 ô (rào nối sát rào thì được), để không có khe hẹp nhìn như lối đi mà không lọt.
 - Tốc độ sinh: (1 + số NPC thuê + 2 × số nhân vật gacha đúng nghề đang làm) đơn vị mỗi 30 giây.
 - Đứng cạnh trạm: hiện tình trạng kho và "[F] Khai thác lâu dài: thuê NPC (50 vàng)".
 - Kho trạm đầy: có người làm thì chở về Kho chứa ở Trại sau 20 giây (quặng vàng đổi thẳng ra vàng); không có người làm thì đứng chờ. Kho Trại đầy hoặc chưa có thì 10 giây thử lại.
@@ -34,7 +35,7 @@ Chưa làm: NPC thuê chưa có thân đi lại thật (chỉ vẽ chấm xanh d
 
 ## Hình công trình do AI vẽ (2026-11-15)
 
-Công trình, bàn chế tạo và đống lửa Trại dùng **hình do công cụ AI vẽ** (theo quyết định chung ở `docs/KE_HOACH.md`), cắt từ `assets/tiles/source/ai_buildings.webp` bằng `tools/ai_art.gd`, lưu ở `assets/art_ai/`. Hình đặt sát đáy ô nền, mái nhô lên trên; va chạm và ô nền không đổi.
+Công trình, bàn chế tạo và đống lửa Trại dùng **hình do công cụ AI vẽ** (theo quyết định chung ở `docs/KE_HOACH.md`), cắt từ `assets/tiles/source/ai_buildings.webp` bằng `tools/ai_art.gd`, lưu ở `assets/art_ai/`. Hình đặt sát đáy ô nền, mái nhô lên trên; ô nền không đổi, va chạm rộng bằng hình (Nhà ở cấp 1–2 hẹp hơn ô nền).
 - Nhà ở cấp 1–3: lều tranh, nhà gỗ, nhà đá (`house_1..3.png`), thay cho chấm vàng báo cấp.
 - Tháp canh; Kho chứa tạm dùng lán gỗ; Trại gỗ = lán gỗ + khúc gỗ; hàng rào.
 - Mỏ vàng = cửa hầm có quặng vàng; Mỏ đá và Mỏ sắt dùng cùng cửa hầm, quặng nhuộm xám / cam (chưa có hình cửa hầm thường riêng); Dược viên = chậu thảo dược.

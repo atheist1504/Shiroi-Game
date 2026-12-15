@@ -1,11 +1,13 @@
 extends Node
 
 # (2026-12-01) Bảng Nhân vật (phím C, nút trong bảng Hệ thống, bấm thẻ ở bảng Tổ đội).
-# Giữa: ảnh toàn thân. Phải: nhân vật đã có. Trái cùng: 3 tab Nhân vật / Vũ khí / Cung mệnh.
+# Giữa: ảnh toàn thân. Phải: nhân vật đã có. Trái cùng: 4 tab Nhân vật / Vũ khí / Cung mệnh / Kỹ năng.
 # Cột trái: chỉ số + nâng cấp bằng Bình kinh nghiệm; vũ khí đang cầm; nút cung mệnh đang chọn.
 # Chi tiết docs/NHAN_VAT.md mục "Bảng Nhân vật".
 
+const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const UI_ICON := preload("res://scripts/ui_icon.gd")
+const PAUSE_MENU := preload("res://scripts/pause_menu.gd")
 const INVENTORY_SCRIPT := preload("res://scripts/inventory_manager.gd")
 const PROTAGONIST_PORTRAIT: Texture2D = preload("res://assets/player/shiroi_portrait.png")
 const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.png")
@@ -13,16 +15,16 @@ const DEFAULT_SHEET := "res://assets/player/shiroi_walk_sheet.png"
 const AVATAR_REGION := Rect2(36, 6, 88, 88)
 const FULL_BODY_REGION := Rect2(0, 0, 160, 170)
 
-const BACKDROP := Color(0.03, 0.09, 0.18, 1.0)
-const PANEL_BG := Color(0.05, 0.14, 0.26, 0.78)
-const ACCENT := Color(0.45, 0.85, 0.95)
-const LINE := Color(0.45, 0.85, 0.95, 0.35)
-const TEXT := Color(0.9, 0.96, 1.0)
-const MUTED := Color(0.62, 0.74, 0.85)
+const BACKDROP := FANTASY_FRAME.UI_BACKDROP
+const PANEL_BG := FANTASY_FRAME.UI_PANEL
+const ACCENT := FANTASY_FRAME.UI_ACCENT
+const LINE := FANTASY_FRAME.UI_LINE
+const TEXT := FANTASY_FRAME.UI_TEXT
+const MUTED := FANTASY_FRAME.UI_MUTED
 const GOLD := Color(1.0, 0.85, 0.35)
 const LOCKED := Color(0.75, 0.25, 0.3, 0.85)
 
-const TABS := [["Nhân vật", &"character"], ["Vũ khí", &"weapon"], ["Cung mệnh", &"constellation"]]
+const TABS := [["Nhân vật", &"character"], ["Vũ khí", &"weapon"], ["Cung mệnh", &"constellation"], ["Kỹ năng", &"skill"]]
 const AVATAR_SIZE := 34.0
 const NODE_SIZE := 30.0
 const WEAPON_STYLE_TEXT := {
@@ -30,6 +32,7 @@ const WEAPON_STYLE_TEXT := {
 	&"hammer": "Đập vòng tròn trước mặt, x1,8 sát thương, đẩy lùi.",
 	&"bow": "Bắn tên thẳng theo hướng chuột, tầm 220, x0,8 sát thương.",
 	&"magic": "Bắn cầu phép chậm, nổ trúng quái quanh chỗ nổ.",
+	&"spear": "Đâm thẳng theo hướng chuột, dài 56, trúng mọi quái trên đường, x1,2 sát thương, đẩy lùi nhẹ.",
 }
 
 var _layer: CanvasLayer
@@ -44,6 +47,8 @@ var _tab: int = 0
 var _character_id: StringName = &"protagonist"
 var _node_index: int = 0 # nút cung mệnh đang chọn (0..MAX_RANK-1)
 var _avatars: Dictionary = {}
+var _weapon_picking: bool = false # tab Vũ khí đang mở kho vũ khí
+var _picked_index: int = 0 # ô đang chọn trong kho vũ khí
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -53,16 +58,18 @@ func _ready() -> void:
 	get_node("/root/InventoryManager").inventory_changed.connect(_refresh_if_open.call_deferred)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_open():
-		if event.is_action_pressed("open_character") and not get_tree().paused:
-			open()
-			get_viewport().set_input_as_handled()
+	if not is_open() and event.is_action_pressed("open_character") and not get_tree().paused:
+		open()
+		get_viewport().set_input_as_handled()
+
+# (2026-12-01) Đang mở bảng thì chạy trước _unhandled_input của các bảng khác: Esc / C đóng bảng,
+# mọi phím khác bị chặn để không mở bảng chồng lên (B, J, P, H, M, G...). F11/Alt+Enter vẫn đổi toàn màn hình.
+func _input(event: InputEvent) -> void:
+	if not is_open() or not event is InputEventKey or PAUSE_MENU.is_fullscreen_key(event):
 		return
 	if event.is_action_pressed("pause_game") or event.is_action_pressed("open_character"):
 		close()
-		get_viewport().set_input_as_handled()
-	elif event is InputEventKey:
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
 
 func is_open() -> bool:
 	return _layer.visible
@@ -77,16 +84,19 @@ func open(character_id: StringName = &"", tab: int = -1) -> void:
 	_refresh()
 
 func close() -> void:
+	_weapon_picking = false
 	_layer.visible = false
 	get_tree().paused = false
 
 func select_character(character_id: StringName) -> void:
 	_character_id = character_id
 	_node_index = clampi(_gacha().get_rank(character_id), 0, _gacha().MAX_RANK - 1)
+	_weapon_picking = false
 	_refresh()
 
 func select_tab(tab: int) -> void:
 	_tab = tab
+	_weapon_picking = false
 	_refresh()
 
 func select_node(index: int) -> void:
@@ -227,9 +237,9 @@ func _refresh() -> void:
 	_title_icon.queue_redraw()
 	for i in _tab_buttons.size():
 		var selected := i == _tab
-		_tab_buttons[i].add_theme_stylebox_override("normal", _box(Color(ACCENT, 0.22) if selected else Color(0, 0, 0, 0), ACCENT if selected else Color(0, 0, 0, 0), 15))
-		_tab_buttons[i].add_theme_stylebox_override("hover", _box(Color(ACCENT, 0.18), LINE, 15))
-		_tab_buttons[i].add_theme_stylebox_override("pressed", _box(Color(ACCENT, 0.3), ACCENT, 15))
+		_tab_buttons[i].add_theme_stylebox_override("normal", _box(Color(ACCENT, 0.22) if selected else Color(0, 0, 0, 0), ACCENT if selected else Color(0, 0, 0, 0), 0))
+		_tab_buttons[i].add_theme_stylebox_override("hover", _box(Color(ACCENT, 0.18), LINE, 0))
+		_tab_buttons[i].add_theme_stylebox_override("pressed", _box(Color(ACCENT, 0.3), ACCENT, 0))
 		_tab_buttons[i].get_child(0).set("color", GOLD if selected else TEXT)
 		_tab_buttons[i].get_child(0).queue_redraw()
 	_set_art(profile)
@@ -243,6 +253,8 @@ func _refresh() -> void:
 			_build_weapon(profile)
 		2:
 			_build_constellation(profile)
+		3:
+			_build_skills(profile)
 
 func _set_art(profile: Dictionary) -> void:
 	var own_art := str(profile.get("art", ""))
@@ -364,6 +376,9 @@ func _stat_row(title: String, value: String, y: float) -> void:
 # --- Tab Vũ khí ---
 
 func _build_weapon(profile: Dictionary) -> void:
+	if _weapon_picking:
+		_build_weapon_storage(profile)
+		return
 	var inventory := get_node("/root/InventoryManager")
 	var weapon_type: StringName = profile["weapon_type"]
 	var type_name: String = INVENTORY_SCRIPT.WEAPON_TYPE_NAMES[weapon_type]
@@ -409,32 +424,148 @@ func _build_weapon(profile: Dictionary) -> void:
 	_left.add_child(note)
 	var change := _pill("Đổi vũ khí", Vector2(0, 278), Vector2(118 if weapon_id != &"" else 186, 26))
 	change.name = "ChangeWeaponButton"
-	change.pressed.connect(_open_weapon_menu.bind(change))
+	change.pressed.connect(open_weapon_storage)
 	_left.add_child(change)
 	if weapon_id != &"":
 		var remove := _pill("Tháo", Vector2(124, 278), Vector2(62, 26))
 		remove.name = "UnequipButton"
-		remove.pressed.connect(func() -> void: _feedback(_party().unequip_weapon(_character_id)))
+		remove.pressed.connect(func() -> void:
+			if _feedback(_party().combat_lock_reason()).is_empty():
+				_feedback(_party().unequip_weapon(_character_id)))
 		_left.add_child(remove)
 
-func _open_weapon_menu(anchor: Control) -> void:
-	var party := _party()
+# --- Kho vũ khí (2026-12-01): bấm "Đổi vũ khí" mở lưới ô bên phải, cột trái hiện chi tiết ô đang chọn ---
+
+# Có quái gần (đang chiến đấu) thì báo và không mở kho.
+func open_weapon_storage() -> void:
+	if not _feedback(_party().combat_lock_reason()).is_empty():
+		return
+	_weapon_picking = true
+	_picked_index = 0
+	_refresh()
+
+func close_weapon_storage() -> void:
+	_weapon_picking = false
+	_refresh()
+
+# Chọn ô thứ index trong kho (chọn theo ô vì có thể có nhiều cây cùng loại cùng bậc).
+func pick_weapon(index: int) -> void:
+	_picked_index = index
+	_refresh()
+
+# Trang bị vũ khí ở ô đang chọn rồi quay về tab Vũ khí.
+func equip_picked_weapon() -> String:
+	var choices := _storage_weapons()
+	if _picked_index >= choices.size():
+		return ""
+	var reason: String = _party().combat_lock_reason()
+	if reason.is_empty():
+		reason = _party().equip_weapon(_character_id, choices[_picked_index])
+	if reason.is_empty():
+		_weapon_picking = false
+	_feedback(reason)
+	return reason
+
+# Ô trong kho: cây đang cầm trước (nếu có), rồi từng cây đúng loại trong túi, bậc cao trước.
+func _storage_weapons() -> Array[StringName]:
+	var result: Array[StringName] = []
+	var current: StringName = _party().get_weapon(_character_id)
+	if current != &"":
+		result.append(current)
+	var in_bag: Array[StringName] = _party().get_equippable_weapons(_character_id)
+	in_bag.reverse()
+	for weapon_id in in_bag:
+		for _copy in get_node("/root/InventoryManager").get_item_count(weapon_id):
+			result.append(weapon_id)
+	return result
+
+func _build_weapon_storage(profile: Dictionary) -> void:
 	var inventory := get_node("/root/InventoryManager")
-	var choices: Array[StringName] = party.get_equippable_weapons(_character_id)
-	var menu := PopupMenu.new()
-	menu.add_theme_font_size_override("font_size", 9)
-	for weapon_id in choices:
-		var def = inventory.get_item_def(weapon_id)
-		menu.add_icon_item(def.icon, "%s (+%d)" % [def.name, int(INVENTORY_SCRIPT.get_weapon_info(weapon_id)["bonus"])])
+	var weapon_type: StringName = profile["weapon_type"]
+	var type_name: String = INVENTORY_SCRIPT.WEAPON_TYPE_NAMES[weapon_type]
+	var current: StringName = profile.get("weapon_id", &"")
+	var choices := _storage_weapons()
+	if _picked_index >= choices.size():
+		_picked_index = 0
+	var picked: StringName = choices[_picked_index] if _picked_index < choices.size() else &""
+	var has_equipped := current != &""
+
+	# Lưới ô bên phải (cạnh cột nhân vật).
+	var panel := Panel.new()
+	panel.name = "WeaponStorage"
+	panel.position = Vector2(412, 40)
+	panel.size = Vector2(172, 270)
+	panel.add_theme_stylebox_override("panel", _box(Color(PANEL_BG, 0.92), LINE, 6))
+	_overlay.add_child(panel)
+	var heading := _label("Kho vũ khí · %s" % type_name, 11, TEXT)
+	heading.position = Vector2(10, 6)
+	panel.add_child(heading)
+	for i in choices.size():
+		var weapon_id: StringName = choices[i]
+		var cell := Button.new()
+		cell.name = "WeaponCell_equipped" if i == 0 and has_equipped else "WeaponCell_%d_%s" % [i, weapon_id]
+		cell.focus_mode = Control.FOCUS_NONE
+		cell.tooltip_text = inventory.get_item_def(weapon_id).name
+		cell.position = Vector2(10 + (i % 4) * 39, 28 + (i / 4) * 39)
+		cell.size = Vector2(35, 35)
+		var tier := int(INVENTORY_SCRIPT.get_weapon_info(weapon_id)["tier"])
+		var ring: Color = GOLD if i == _picked_index else Color(INVENTORY_SCRIPT.WEAPON_TIER_COLORS[tier - 1], 0.6)
+		for state in ["normal", "hover", "pressed"]:
+			cell.add_theme_stylebox_override(state, _box(Color(0.1, 0.06, 0.05, 0.85), ring if state == "normal" else ACCENT, 4))
+		var icon := TextureRect.new()
+		icon.texture = inventory.get_item_def(weapon_id).icon
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = Vector2(4, 4)
+		icon.size = Vector2(27, 27)
+		cell.add_child(icon)
+		if i == 0 and has_equipped:
+			var tag := _label("E", 7, GOLD) # đang cầm
+			tag.position = Vector2(22, 22)
+			cell.add_child(tag)
+		cell.pressed.connect(pick_weapon.bind(i))
+		panel.add_child(cell)
 	if choices.is_empty():
-		menu.add_item("Túi đồ chưa có vũ khí đúng loại")
-		menu.set_item_disabled(0, true)
-	menu.index_pressed.connect(func(index: int) -> void:
-		if index < choices.size():
-			_feedback(party.equip_weapon(_character_id, choices[index])))
-	menu.popup_hide.connect(menu.queue_free)
-	_layer.add_child(menu)
-	menu.popup(Rect2i(Vector2i(anchor.get_screen_position() + Vector2(0, anchor.size.y)), Vector2i.ZERO))
+		var empty := _label("Túi đồ chưa có %s.\nChế ở bàn chế tạo." % type_name.to_lower(), 9, MUTED)
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.position = Vector2(10, 32)
+		empty.size = Vector2(152, 40)
+		panel.add_child(empty)
+
+	# Cột trái: chi tiết vũ khí đang chọn.
+	if picked != &"":
+		var def = inventory.get_item_def(picked)
+		var info: Dictionary = INVENTORY_SCRIPT.get_weapon_info(picked)
+		var name_label := _label(def.name, 16, TEXT)
+		name_label.name = "PickedWeaponName"
+		_left.add_child(name_label)
+		var stars := _label("★".repeat(int(info["tier"])) + "☆".repeat(3 - int(info["tier"])), 12, GOLD)
+		stars.position = Vector2(0, 26)
+		_left.add_child(stars)
+		_stat_row("Tấn công", "+%d" % int(info["bonus"]), 52)
+		_stat_row("Loại", type_name, 73)
+		var is_current := _picked_index == 0 and has_equipped
+		var state := _label("Đang cầm" if is_current else "Trong túi đồ", 9, GOLD if is_current else MUTED)
+		state.position = Vector2(0, 98)
+		_left.add_child(state)
+		var big := TextureRect.new()
+		big.texture = def.icon
+		big.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		big.position = Vector2(250, 40)
+		big.size = Vector2(80, 80)
+		big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_overlay.add_child(big)
+		var equip := _pill("Đang cầm" if is_current else "Trang bị", Vector2(0, 278), Vector2(118, 26))
+		equip.name = "EquipPickedButton"
+		equip.disabled = is_current
+		equip.pressed.connect(equip_picked_weapon)
+		_left.add_child(equip)
+	var back := _pill("Quay lại", Vector2(124 if picked != &"" else 0, 278), Vector2(62 if picked != &"" else 186, 26))
+	back.name = "StorageBackButton"
+	back.pressed.connect(close_weapon_storage)
+	_left.add_child(back)
 
 # --- Tab Cung mệnh ---
 
@@ -473,7 +604,7 @@ func _build_constellation(profile: Dictionary) -> void:
 		node_button.position = _node_position(i, max_rank) - node_button.size / 2.0
 		var ring := GOLD if selected else (ACCENT if unlocked else LINE)
 		for state in ["normal", "hover", "pressed"]:
-			node_button.add_theme_stylebox_override(state, _box(Color(0.02, 0.06, 0.12, 0.85), ring if state == "normal" else ACCENT, int(NODE_SIZE / 2.0) + 4))
+			node_button.add_theme_stylebox_override(state, _box(Color(0.1, 0.06, 0.05, 0.85), ring if state == "normal" else ACCENT, int(NODE_SIZE / 2.0) + 4))
 		var circle := _avatar_circle(_character_id, NODE_SIZE)
 		circle.position = Vector2(4, 4)
 		circle.modulate = Color.WHITE if unlocked else Color(0.45, 0.5, 0.6, 0.75)
@@ -492,8 +623,16 @@ func _build_constellation(profile: Dictionary) -> void:
 	line.position = Vector2(0, 44)
 	line.size = Vector2(186, 1)
 	_left.add_child(line)
-	var effect := _label("◆ +%d%% máu và tấn công.\n◆ +%d%% tốc độ làm việc theo nghề." % [roundi(gacha.RANK_COMBAT_BONUS * 100.0), roundi(gacha.RANK_SPEED_BONUS * 100.0)], 10, TEXT)
+	var effect_text := "◆ +%d%% máu và tấn công.\n◆ +%d%% tốc độ làm việc theo nghề." % [roundi(gacha.RANK_COMBAT_BONUS * 100.0), roundi(gacha.RANK_SPEED_BONUS * 100.0)]
+	# Hiệu ứng riêng của nút (PartyManager.SKILL_KITS "constellations").
+	var special: Dictionary = _party().get_skill_kit(_character_id).get("constellations", {}).get(index + 1, {})
+	if not special.is_empty():
+		effect_text += "\n◆ %s: %s" % [special["name"], special["desc"]]
+	var effect := _label(effect_text, 10, TEXT)
+	effect.name = "ConstellationEffect"
+	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	effect.position = Vector2(0, 52)
+	effect.size = Vector2(186, 94)
 	_left.add_child(effect)
 
 	# Vật phẩm tiêu hao: bản trùng của nhân vật.
@@ -534,6 +673,80 @@ func _build_constellation(profile: Dictionary) -> void:
 		activate.name = "ActivateButton"
 		activate.pressed.connect(activate_constellation)
 		_left.add_child(activate)
+
+# --- Tab Kỹ năng (2026-12-01, docs/KY_NANG.md mục "Kỹ năng riêng") ---
+
+func _build_skills(profile: Dictionary) -> void:
+	var party := _party()
+	var kit: Dictionary = party.get_skill_kit(_character_id)
+	var element: Dictionary = party.ELEMENTS[profile["element"]]
+	var scale: float = float(profile["attack_damage"]) / party.BASE_ATTACK
+	_skill_block("E", kit["e"], scale, element["color"], 0.0)
+	if kit.has("passive"):
+		# Có bị động thì xếp sít lại, bỏ dòng ghi chú cuối để đủ chỗ.
+		_skill_block("R", kit["r"], scale, element["color"], 110.0)
+		var passive: Dictionary = kit["passive"]
+		var title := _label("Bị động · " + str(passive["name"]), 12, GOLD)
+		title.name = "SkillP_Name"
+		title.position = Vector2(0, 222)
+		_left.add_child(title)
+		var desc := _label(str(passive["desc"]), 9, MUTED)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.position = Vector2(0, 242)
+		desc.size = Vector2(186, 68)
+		_left.add_child(desc)
+		return
+	_skill_block("R", kit["r"], scale, element["color"], 132.0)
+	var note := _label("Sát thương kỹ năng tăng theo cấp, cung mệnh và vũ khí.", 8, MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.position = Vector2(0, 278)
+	note.size = Vector2(186, 26)
+	_left.add_child(note)
+
+func _skill_block(slot: String, spec: Dictionary, scale: float, color: Color, y: float) -> void:
+	var badge := Panel.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.position = Vector2(0, y)
+	badge.size = Vector2(24, 24)
+	badge.add_theme_stylebox_override("panel", _box(Color(color, 0.3), color, 5))
+	_left.add_child(badge)
+	var key := _label(slot, 12, TEXT)
+	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key.size = badge.size
+	badge.add_child(key)
+	var name_label := _label(str(spec["name"]), 14, TEXT)
+	name_label.name = "Skill%s_Name" % slot
+	name_label.clip_text = true
+	name_label.position = Vector2(30, y + 2)
+	name_label.size = Vector2(156, 22)
+	_left.add_child(name_label)
+
+	var damage := float(spec["damage"]) * scale
+	var row := ["Sát thương", str(roundi(damage))]
+	match str(spec["kind"]):
+		"shield":
+			row = ["Hiệu ứng", "Giảm %d%% ST, %ds" % [roundi(float(spec["reduction"]) * 100.0), roundi(float(spec["duration"]))]]
+		"heal":
+			row = ["Hồi máu", "%d%% cả đội" % roundi(float(spec["heal"]) * 100.0)]
+		"fan":
+			row[1] = "%d × %d mũi" % [roundi(damage), int(spec["count"])]
+		"cyclone":
+			row[1] = "%d × %d đợt" % [roundi(damage), int(spec["ticks"])]
+		"charge_line":
+			row[1] = "%d – %d" % [roundi(damage), roundi(float(spec["max_damage"]) * scale)]
+	if spec.has("burn_dps"):
+		row[1] += " + đốt %d/s" % roundi(float(spec["burn_dps"]) * scale)
+	_stat_row(row[0], row[1], y + 30)
+	if spec.has("cost"):
+		_stat_row("Hồi chiêu / NL", "%ds / %d" % [roundi(float(spec["cooldown"])), roundi(float(spec["cost"]))], y + 51)
+	else:
+		_stat_row("Hồi chiêu", "%ds" % roundi(float(spec["cooldown"])), y + 51)
+	var desc := _label(str(spec["desc"]), 9, MUTED)
+	desc.name = "Skill%s_Desc" % slot
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.position = Vector2(0, y + 74)
+	desc.size = Vector2(186, 48)
+	_left.add_child(desc)
 
 func _status_bar(text: String, color: Color) -> void:
 	var bar := Panel.new()
@@ -597,7 +810,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 0.8))
+	label.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.05, 0.8))
 	label.add_theme_constant_override("outline_size", 2)
 	return label
 
@@ -606,7 +819,7 @@ func _bar(fill_color: Color) -> ProgressBar:
 	bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bar_bg := StyleBoxFlat.new()
-	bar_bg.bg_color = Color(0.02, 0.06, 0.12, 0.9)
+	bar_bg.bg_color = Color(0.1, 0.06, 0.05, 0.9)
 	var bar_fill := StyleBoxFlat.new()
 	bar_fill.bg_color = fill_color
 	bar.add_theme_stylebox_override("background", bar_bg)
@@ -621,11 +834,11 @@ func _pill(text: String, at: Vector2, button_size: Vector2) -> Button:
 	button.size = button_size
 	button.add_theme_font_size_override("font_size", 11)
 	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, Color(0.04, 0.13, 0.26))
-	button.add_theme_color_override("font_disabled_color", Color(0.04, 0.13, 0.26, 0.5))
-	var radius := int(button_size.y / 2)
+		button.add_theme_color_override(state, Color(0.16, 0.09, 0.06))
+	button.add_theme_color_override("font_disabled_color", Color(0.16, 0.09, 0.06, 0.5))
+	var radius := 0 # Kiểu pixel: nút góc vuông.
 	button.add_theme_stylebox_override("normal", _box(TEXT, ACCENT, radius))
-	button.add_theme_stylebox_override("hover", _box(Color(0.78, 0.94, 1.0), ACCENT, radius))
+	button.add_theme_stylebox_override("hover", _box(Color(1.0, 0.93, 0.8), ACCENT, radius))
 	button.add_theme_stylebox_override("pressed", _box(ACCENT, ACCENT, radius))
 	button.add_theme_stylebox_override("disabled", _box(Color(TEXT, 0.35), Color(0, 0, 0, 0), radius))
 	return button
@@ -635,5 +848,7 @@ func _box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
 	style.bg_color = bg
 	style.border_color = border
 	style.set_border_width_all(1 if border.a > 0.0 else 0)
-	style.set_corner_radius_all(radius)
+	# Kiểu pixel: góc vuông, chỉ hình tròn (bán kính lớn) giữ tròn; không khử răng cưa.
+	style.set_corner_radius_all(radius if radius >= 12 else 0)
+	style.anti_aliasing = false
 	return style

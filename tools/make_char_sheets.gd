@@ -10,7 +10,9 @@ extends SceneTree
 const FW := 160
 const FH := 170
 const BASE := 158 # hàng điểm ảnh của đế giày trong khung
-const BG_T := 34 # điểm có kênh màu lớn nhất dưới mức này, nối ra mép ảnh = nền
+const BG_T := 34
+# Độ nhấc (điểm ảnh) chân trái, chân phải theo từng khung khi tách chân.
+const LEG_LIFT := [[4, 0], [0, 0], [0, 4], [0, 0]] # điểm có kênh màu lớn nhất dưới mức này, nối ra mép ảnh = nền
 
 const SHEETS := [
 	{
@@ -19,6 +21,12 @@ const SHEETS := [
 		"strip_shadow": true, # ảnh gốc có bóng sẵn, xóa để vẽ bóng chung
 		# hàng đích -> hàng ảnh gốc
 		"rows": [0, 1, 2, 3, 5, 4, 7, 6],
+		# hàng đích -> hàng đích lật ngang. Ảnh gốc hướng trái có bàn chân gần
+		# người xem đứng yên cả 4 khung (nhìn như hụt bước), nên lấy hướng phải lật lại.
+		"mirror": {2: 3},
+		# Hàng lên trong ảnh gốc chỉ vẽ một ống chân (hai chân khép sau tóc):
+		# tách thành hai chân, mỗi khung nhấc một bên để thấy bước.
+		"split_legs": [1],
 	},
 	{
 		"src": "res://assets/characters/source/tieu_mong_8dir.webp",
@@ -87,6 +95,17 @@ func _make(cfg: Dictionary) -> void:
 			var y := BASE - roundi((row_bottom - b.position.y) * scale)
 			frame.blend_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(x, y))
 			out.blit_rect(frame, Rect2i(0, 0, FW, FH), Vector2i(c * FW, dr * FH))
+	for dr in cfg.get("split_legs", []):
+		for c in 4:
+			var frame := out.get_region(Rect2i(c * FW, int(dr) * FH, FW, FH))
+			_split_legs(frame, LEG_LIFT[c])
+			out.blit_rect(frame, Rect2i(0, 0, FW, FH), Vector2i(c * FW, int(dr) * FH))
+	var mirror: Dictionary = cfg.get("mirror", {})
+	for dr in mirror:
+		for c in 4:
+			var frame := out.get_region(Rect2i(c * FW, int(mirror[dr]) * FH, FW, FH))
+			frame.flip_x()
+			out.blit_rect(frame, Rect2i(0, 0, FW, FH), Vector2i(c * FW, int(dr) * FH))
 	out.save_png(ProjectSettings.globalize_path(cfg["dst"]))
 	print("%s -> %s (tỉ lệ %.3f)" % [cfg["src"], cfg["dst"], scale])
 
@@ -154,9 +173,12 @@ func _strip_shadow(img: Image, cell: Rect2i) -> void:
 	for _pass in 6:
 		var removed := 0
 		for y in range(b.end.y - 1, top, -1):
+			# Sát đáy là viền bóng: xóa cả điểm xám ngả lam. Cao hơn thì chỉ xóa xám
+			# trung tính, vì chân xa (hướng chéo) tối ngả lam cũng lọt tiêu chí bóng.
+			var rim := y >= b.end.y - 10
 			for x in range(b.position.x, b.end.x):
 				var col := img.get_pixel(x, y)
-				if col.a == 0.0 or not _is_shadow(col):
+				if col.a == 0.0 or not _is_shadow(col, rim):
 					continue
 				if _touches_clear(img, x, y, cell):
 					img.set_pixel(x, y, Color(0, 0, 0, 0))
@@ -164,10 +186,12 @@ func _strip_shadow(img: Image, cell: Rect2i) -> void:
 		if removed == 0:
 			break
 
-func _is_shadow(col: Color) -> bool:
+func _is_shadow(col: Color, rim: bool) -> bool:
 	var hi := maxf(col.r, maxf(col.g, col.b))
 	var lo := minf(col.r, minf(col.g, col.b))
-	return hi < 0.47 and hi - lo < 0.13
+	if hi >= 0.47 or hi - lo >= 0.13:
+		return false
+	return rim or col.b - maxf(col.r, col.g) < 0.05
 
 func _touches_clear(img: Image, x: int, y: int, cell: Rect2i) -> bool:
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -191,6 +215,44 @@ func _bbox(img: Image, cell: Rect2i) -> Rect2i:
 	if x1 < 0:
 		return Rect2i()
 	return Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+
+# Tách ống chân duy nhất ở giữa khung thành hai chân: lấy dải chân (da + giày,
+# từ đỉnh vùng da tới đáy), xóa khỏi khung, ép hẹp lại rồi vẽ hai bản cạnh nhau,
+# nhấc theo `lift`. Tóc/váy phía trên đỉnh da vẽ đè lên để che phần chân bị nhấc.
+func _split_legs(frame: Image, lift: Array) -> void:
+	var kl := FW
+	var kr := -1
+	var ky := FH
+	for y in range(BASE - 50, BASE + 1):
+		for x in range(FW / 2 - 20, FW / 2 + 20):
+			var p := frame.get_pixel(x, y)
+			if p.a > 0.9 and p.r > p.b + 0.02:
+				kl = mini(kl, x)
+				kr = maxi(kr, x)
+				ky = mini(ky, y)
+	if kr < 0:
+		return
+	var x0 := kl - 4
+	var x1 := kr + 5
+	var leg := frame.get_region(Rect2i(x0, ky, x1 - x0, FH - ky))
+	var layer := Image.create(FW, FH, false, Image.FORMAT_RGBA8)
+	_draw_shadow(layer)
+	for y in range(ky, FH):
+		for x in range(x0, x1):
+			frame.set_pixel(x, y, layer.get_pixel(x, y))
+	var w := maxi(4, roundi(leg.get_width() * 0.68))
+	leg.resize(w, leg.get_height(), Image.INTERPOLATE_NEAREST)
+	var mid := (x0 + x1) / 2.0
+	for side in 2:
+		var lx := roundi(mid + (-1 if side == 0 else 1) * w * 0.5 - w / 2.0)
+		layer.blend_rect(leg, Rect2i(Vector2i.ZERO, leg.get_size()), Vector2i(lx, ky - int(lift[side])))
+	for y in FH:
+		for x in FW:
+			var p := frame.get_pixel(x, y)
+			# Sát đất (dưới đầu đuôi tóc) chỉ còn vệt bóng gốc sót: bỏ.
+			if p.a > 0.5 and (y <= ky or ((x < x0 or x >= x1) and y < BASE - 9)):
+				layer.set_pixel(x, y, p)
+	frame.blit_rect(layer, Rect2i(0, 0, FW, FH), Vector2i.ZERO)
 
 # Bóng elip mờ dần ra mép, tâm ở đường chân.
 func _draw_shadow(frame: Image) -> void:

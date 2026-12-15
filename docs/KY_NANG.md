@@ -26,9 +26,36 @@ Chủ dự án chốt: mỗi người cấp riêng, tối đa cấp 20, lên c�
 - **Lưu:** trong mục `party` của save (`levels`). Save cũ không có mục này thì mọi người cấp 1.
 - **Giao diện:** dòng tổ đội góc dưới trái ghi "Cấp N"; bảng tổ đội (P) ghi thêm KN hiện có / KN cần.
 
+## Kỹ năng riêng (lớp 4, đã làm 2026-12-01)
+
+Chủ dự án chốt: mỗi nhân vật một bộ E/R riêng; thêm tab Kỹ năng ở bảng Nhân vật (C); chưa làm cây kỹ năng nhân vật chính; không nâng cấp kỹ năng riêng, sát thương vẫn tăng theo cấp, cung mệnh, vũ khí. Tên, mô tả, con số Claude đề xuất, chủ dự án duyệt phạm vi; chỉnh trong `PartyManager.SKILL_KITS` (`scripts/party_manager.gd`).
+
+- Sát thương ghi theo 20 tấn công, nhân với `tấn công thật / 20`. R tốn 100 Năng lượng. E trúng mỗi quái +10 Năng lượng. Màu hiệu ứng theo nguyên tố.
+
+| Nhân vật | E | R |
+|---|---|---|
+| Nhân vật chính (gió, kiếm) | **Phong Nhận**: lưỡi gió bay theo chuột, xuyên quái, 30 ST, hồi 5s | **Bão Phong**: lốc hút quái thường, 15 × 4 đợt, hồi 15s |
+| Nhân vật 01 Thợ rèn (lửa, búa) | **Búa Nung**: vung búa quanh mình bán kính 72, 24 ST, không đẩy lùi, thiêu đốt 6 ST/giây trong 4s (mỗi 0,5s một lần; trúng lại thì làm mới), hồi 6s | **Lò Rèn Bùng Cháy**: nện búa, sóng lửa quanh mình bán kính 130, một đòn 70 ST, hồi 15s |
+| Tiểu Mộng Dược sư (nước, gậy phép) | **Thủy Cầu**: cầu nước bay, 26 ST, làm chậm 40% trong 2s, hồi 5s | **Suối Dược**: hồi ngay 30% máu tối đa cho mọi đồng đội chưa gục (cả người không ra sân), không còn vùng nước, hồi 18s |
+| Nhân vật 03 Tiều phu (gió, cung) | **Tên Gió Tỏa**: 3 mũi tỏa quạt, 20 ST mỗi mũi, tầm 260, hồi 5s | **Mưa Tên**: vùng 9 × 8 đợt, hồi 15s |
+| Nhân vật 04 Thợ mỏ (đất, búa) | **Địa Chấn**: đập quanh mình bán kính 64, 24 ST, choáng 1s, hồi 7s | **Búa Nghiêm Túc** (thay Lở Đá): giữ R để gồng, đi chậm 50%, hiện dải ngắm về phía chuột; thả R nện theo đường thẳng dài 220 rộng 40, dừng ở tường, trúng mọi quái trên đường. Sát thương 40 (thả ngay) tăng đều tới 120 (gồng đủ 3s). Năng lượng chỉ trừ khi thả; đổi người, gục hoặc thả lúc đang mở bảng thì hủy gồng. Hồi 16s |
+| Nhân vật 05 Lính canh (đất, kiếm) | **Khiên Đá**: giảm 50% sát thương nhận trong 4s, +10 Năng lượng, hồi 10s | **Thành Trì**: sóng đá quanh mình bán kính 96, 40 ST, đẩy lùi, choáng 1,5s, hồi 15s |
+
+- **Bị động Tiểu Mộng – Giọt Dược** (chủ dự án yêu cầu, chốt con số 2026-12-01): cầu phép đánh tay không trúng quái thì nằm lại cuối đường (hoặc chỗ chạm tường) 8 giây, tối đa 5 cầu (cầu cũ nhất tan trước), sắp tan thì nhấp nháy. Ai đang ra sân đi qua (bán kính 16) cũng nhặt được, hồi 5% máu tối đa của người nhặt; đầy máu mà cầu không có Năng lượng thì cầu nằm yên. Không vào save. Code `heal_orb.gd`, `weapon_projectile.gd` (`rest_orb`), `PartyManager.get_orb_drop()`.
+- **Cung mệnh 1 của Tiểu Mộng – Dược Linh:** nhặt cầu hồi thêm 5 Năng lượng (cộng thêm vào +10% chỉ số sẵn có của nút). Hiệu ứng riêng của nút cung mệnh ghi ở khóa `constellations` trong `SKILL_KITS`, tab Cung mệnh hiện thêm một dòng.
+- **Cung mệnh 2 của Tiểu Mộng – Mạch Suối:** Suối Dược hồi thêm 20 Năng lượng cho mọi đồng đội chưa gục (Tiểu Mộng nhận sau khi đã trừ 100). `PartyManager.constellation_bonus`, `restore_party_energy`.
+- Thay đổi 2026-12-01 theo chủ dự án (chốt con số qua câu hỏi): Suối Dược bỏ vùng nước; Búa Nung đổi đẩy lùi thành thiêu đốt (`burn_effect.gd`); Lò Rèn Bùng Cháy thành một đòn sóng lửa rộng; Lở Đá thành Búa Nghiêm Túc (`charge_aim.gd`, `SkillComponent.release_charge`). Hình mới trong `skill_burst.gd`: `firewave`, `water`, `smash`. Ảnh `docs/screenshots/ky_nang_moi.png`.
+- Sửa kèm: đạn đánh tay (cung, gậy phép) có lúc đứng mãi ở cuối đường do sai số số thực, nay luôn tan.
+- **Hình riêng từng kỹ năng** (2026-12-01, chủ dự án báo thử tay thấy mọi kỹ năng vẫn là lưỡi gió / lốc xoáy đổi màu): khóa `"fx"` trong `SKILL_KITS`, vẽ bằng code. Đạn E (`wind_blade.gd` `style`): lưỡi gió (Phong Nhận), cầu nước có giọt văng (Thủy Cầu), mũi tên có vệt gió (Tên Gió Tỏa). Vùng R (`cyclone.gd` `style`): lốc (Bão Phong), lò lửa bập bùng có tàn lửa (Lò Rèn Bùng Cháy), mặt nước gợn sóng có dấu cộng xanh bay lên (Suối Dược), tên rơi cắm xuống (Mưa Tên), đá rơi có bóng và bụi vỡ (Lở Đá). Đòn quanh mình (`skill_burst.gd`): sóng lửa răng cưa (Búa Nung), nứt đất văng đá (Địa Chấn), vòng đá trồi lên (Thành Trì). Khiên Đá (`shield_aura.gd`): lục giác đá quanh người, sắp hết thì nhấp nháy. Ảnh `docs/screenshots/hinh_ky_nang.png`.
+- Boss miễn choáng (sẵn có trong `StatusEffectComponent`), vẫn bị làm chậm. Đòn quanh mình và vùng không xuyên tường.
+- Đổi người thì mất khiên đang có. Phối hợp nguyên tố khi đổi người (`COMBOS`) giữ nguyên.
+- **Bảng Nhân vật, tab Kỹ năng (tab 4):** tên, sát thương (đã nhân tấn công hiện tại), hồi chiêu, Năng lượng, mô tả của E và R.
+- HUD ô E ghi sát thương E (Khiên Đá ghi "Giảm ST"), bỏ chữ "(5s)" cố định.
+- Code: `skill_component.gd` (kiểu blade, fan, slam, shield, cyclone, heal), `cyclone.gd` (`pull_enabled`), `player.gd` (`take_damage` nhân hệ số khiên), `party_manager.gd` (`SKILL_KITS`, `get_skill_kit`, `heal_party`), `character_ui.gd`, `ui_icon.gd` (biểu tượng `skill`). Test `tests/test_skill_kits.gd`.
+
 ## Dự kiến
 
-- Cây kỹ năng nhân vật chính, kỹ năng riêng từng nhân vật gacha (lớp 4).
+- Cây kỹ năng nhân vật chính (lớp 4, để sau).
 - Kỹ năng phụ theo khu vực (nút Q), đầu tiên là Lưu Ảnh ở Rừng Nguyệt Ảnh.
 
 ## Hồi Năng lượng (mana) (đã làm 2026-11-19)

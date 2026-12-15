@@ -1,42 +1,34 @@
 [gd_scene format=3 uid="uid://d1g8x7k2b8y9a"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/frame_panel.png" id="ui_frame_panel"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="1_pause_script"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_panel"]
-bg_color = Color(0.08, 0.09, 0.12, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.35, 0.75, 0.85, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxTexture" id="StyleBoxFlat_pause_panel"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+texture = ExtResource("ui_frame_panel")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
-bg_color = Color(0.14, 0.17, 0.22, 1)
+bg_color = Color(0.256, 0.168, 0.141, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.25, 0.35, 0.45, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+border_color = Color(0.525, 0.35, 0.21, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
-bg_color = Color(0.2, 0.25, 0.35, 1)
+bg_color = Color(0.387, 0.253, 0.213, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.4, 0.7, 0.9, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+border_color = Color(1, 0.667, 0.4, 1)
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -79,7 +71,7 @@ theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="PanelContainer/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.4, 0.85, 1, 1)
+theme_override_colors/font_color = Color(0.9, 0.765, 0.6, 1)
 theme_override_font_sizes/font_size = 14
 text = "TẠM DỪNG"
 horizontal_alignment = 1

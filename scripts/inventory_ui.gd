@@ -93,16 +93,11 @@ func _build_slot_grid() -> void:
 		slot_p.custom_minimum_size = Vector2(42, 42)
 
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.12, 0.14, 0.18, 0.95)
-		style.border_width_left = 1
-		style.border_width_top = 1
-		style.border_width_right = 1
-		style.border_width_bottom = 1
-		style.border_color = Color(0.28, 0.35, 0.45, 1.0)
-		style.corner_radius_top_left = 2
-		style.corner_radius_top_right = 2
-		style.corner_radius_bottom_right = 2
-		style.corner_radius_bottom_left = 2
+		# Ô gỗ nâu góc vuông như khung HUD (fantasy_frame.gd).
+		style.bg_color = Color8(44, 28, 24, 242)
+		style.set_border_width_all(1)
+		style.border_color = Color8(110, 68, 40)
+		style.anti_aliasing = false
 		slot_p.add_theme_stylebox_override("panel", style)
 
 		# Icon vật phẩm

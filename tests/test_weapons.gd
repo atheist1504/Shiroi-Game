@@ -29,14 +29,14 @@ func _run() -> void:
 	# Vật phẩm và công thức.
 	var all_items := true
 	var all_recipes := true
-	for weapon_type in [&"sword", &"hammer", &"bow", &"magic"]:
+	for weapon_type in [&"sword", &"hammer", &"bow", &"magic", &"spear"]:
 		for tier in range(1, 4):
 			var weapon_id: StringName = inventory.weapon_item_id(weapon_type, tier)
 			var def = inventory.get_item_def(weapon_id)
 			all_items = all_items and def != null and def.category == ItemDefinition.Category.EQUIPMENT and def.max_stack == 1 and def.icon != null
 			all_recipes = all_recipes and crafting.get_recipe(weapon_id) != null
-	_check(all_items, "Có đủ 12 vũ khí loại Trang bị, mỗi ô 1 cái, có icon")
-	_check(all_recipes, "Có công thức cho cả 12 vũ khí")
+	_check(all_items, "Có đủ 15 vũ khí (5 loại) loại Trang bị, mỗi ô 1 cái, có icon")
+	_check(all_recipes, "Có công thức cho cả 15 vũ khí")
 	_check(inventory.get_item_def(&"gold_bar") != null and crafting.get_recipe(&"gold_bar").materials == {&"gold_ore": 3}, "Vàng khối luyện từ 3 quặng vàng")
 	_check(crafting.get_recipe(&"weapon_magic_3").materials.get(&"gold_bar", 0) == 2, "Gậy phép Tinh Luyện cần 2 Vàng khối")
 	var info: Dictionary = inventory.get_weapon_info(&"weapon_hammer_2")

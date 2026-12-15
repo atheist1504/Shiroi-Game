@@ -22,6 +22,9 @@ func _run() -> void:
 	var quests: Node = root.get_node("QuestManager")
 	var ui: Node = scene.get_node("CharacterUI")
 	inventory.load_from_dict({})
+	# Không có quái gần, nếu không sẽ bị khóa đổi vũ khí vì đang chiến đấu.
+	for node in get_nodes_in_group("enemies"):
+		node.global_position = Vector2(-5000, -5000)
 
 	# Thưởng nhiệm vụ.
 	var def: Dictionary = quests.get_quest_definition(&"side_forest_traces")
