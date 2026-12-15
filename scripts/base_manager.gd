@@ -37,8 +37,29 @@ const BUILDING_DEFINITIONS: Dictionary = {
 	&"herb_garden": preload("res://data/buildings/herb_garden.tres"),
 	&"shop": preload("res://data/buildings/shop.tres")
 }
-# Cửa hàng (docs/KINH_TE.md): giá vàng cho 1 món, chỉ bán.
-const SHOP_PRICES: Dictionary = {&"small_health_potion": 30, &"wooden_plank": 20, &"processed_stone": 25}
+# Cửa hàng (docs/KINH_TE.md): giá gốc (vàng) mỗi món. Mua theo giá gốc (trừ giảm giá trong ngày),
+# bán lại SHOP_SELL_PERCENT% giá gốc. Món không có giá thì không mua/bán được.
+const SHOP_PRICES: Dictionary = {
+	&"wood": 4, &"stone": 4, &"herb": 6, &"slime_gel": 6, &"seashell": 8,
+	&"iron_ore": 12, &"gold_ore": 20, &"wolf_fang": 15, &"wind_crystal": 30,
+	&"mat_hoa": 25, &"tinh_ngan": 35, &"truong_sinh_thao": 40,
+	&"wooden_plank": 20, &"processed_stone": 25, &"basic_building_kit": 60,
+	&"wind_essence": 60, &"gold_bar": 60, &"exp_potion": 40,
+	&"small_health_potion": 30, &"mana_potion": 30,
+	&"weapon_sword_1": 80, &"weapon_hammer_1": 80, &"weapon_bow_1": 80, &"weapon_magic_1": 80, &"weapon_spear_1": 80,
+	&"weapon_sword_2": 200, &"weapon_hammer_2": 200, &"weapon_bow_2": 200, &"weapon_magic_2": 200, &"weapon_spear_2": 200,
+	&"weapon_sword_3": 450, &"weapon_hammer_3": 450, &"weapon_bow_3": 450, &"weapon_magic_3": 450, &"weapon_spear_3": 450,
+}
+const SHOP_SELL_PERCENT := 50
+# Món có thể lên kệ; mỗi ngày (theo lịch máy) chọn SHOP_DAILY_COUNT món, 1–2 món giảm 10–40%.
+const SHOP_POOL: Array[StringName] = [
+	&"wood", &"stone", &"herb", &"slime_gel", &"seashell", &"iron_ore", &"gold_ore", &"wolf_fang", &"wind_crystal",
+	&"wooden_plank", &"processed_stone", &"basic_building_kit", &"small_health_potion", &"mana_potion",
+	&"weapon_sword_1", &"weapon_hammer_1", &"weapon_bow_1", &"weapon_magic_1", &"weapon_spear_1",
+]
+const SHOP_DAILY_COUNT := 6
+# Lệch ngày cho nút F3 "Cửa hàng sang ngày mới" và kiểm thử; không lưu.
+var shop_day_offset: int = 0
 const SHOP_PANEL := preload("res://scripts/shop_panel.gd")
 var _shop_panel: CanvasLayer = null
 
@@ -757,11 +778,68 @@ func open_shop_panel() -> bool:
 	_shop_panel.call("open")
 	return true
 
-# Mua ở Cửa hàng: túi còn chỗ cho đủ số lượng và đủ vàng mới trừ vàng.
-func buy_shop_item(item_id: StringName, quantity: int = 1) -> bool:
-	if not SHOP_PRICES.has(item_id) or quantity <= 0:
+# Ngày của cửa hàng theo lịch máy (giờ địa phương), "YYYY-MM-DD".
+func get_shop_day() -> String:
+	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + bias + shop_day_offset * 86400)
+
+# Hàng hôm nay: {item_id: phần trăm giảm (0 = không giảm)}, theo thứ tự lên kệ.
+# Cùng một ngày luôn ra cùng hàng (gieo ngẫu nhiên theo ngày), nên không cần lưu.
+func get_shop_stock() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("shiroi_shop_" + get_shop_day())
+	var pool: Array[StringName] = SHOP_POOL.duplicate()
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp := pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	var stock := {}
+	for i in mini(SHOP_DAILY_COUNT, pool.size()):
+		stock[pool[i]] = 0
+	var picks: Array = stock.keys()
+	for k in rng.randi_range(1, 2):
+		var item_id: StringName = picks[rng.randi_range(0, picks.size() - 1)]
+		stock[item_id] = rng.randi_range(1, 4) * 10
+	return stock
+
+func get_shop_buy_price(item_id: StringName) -> int:
+	var stock := get_shop_stock()
+	if not stock.has(item_id) or not SHOP_PRICES.has(item_id):
+		return 0
+	return maxi(1, int(round(int(SHOP_PRICES[item_id]) * (100 - int(stock[item_id])) / 100.0)))
+
+func get_shop_sell_price(item_id: StringName) -> int:
+	if not SHOP_PRICES.has(item_id):
+		return 0
+	return maxi(1, int(SHOP_PRICES[item_id]) * SHOP_SELL_PERCENT / 100)
+
+# Bán cho Cửa hàng: mọi món có giá gốc, trừ đồ nhiệm vụ; nhận SHOP_SELL_PERCENT% giá gốc.
+func can_sell_shop_item(item_id: StringName) -> bool:
+	var inventory := get_node_or_null("/root/InventoryManager")
+	var item_def = inventory.call("get_item_def", item_id) if inventory else null
+	return SHOP_PRICES.has(item_id) and item_def != null and item_def.category != ItemDefinition.Category.QUEST
+
+func sell_shop_item(item_id: StringName, quantity: int = 1) -> bool:
+	if quantity <= 0 or not can_sell_shop_item(item_id):
 		return false
-	var price := int(SHOP_PRICES[item_id]) * quantity
+	var inventory := get_node_or_null("/root/InventoryManager")
+	var wallet := get_node_or_null("/root/WalletManager")
+	if not wallet or int(inventory.call("get_item_count", item_id)) < quantity:
+		return false
+	var item_name := str(inventory.call("get_item_def", item_id).name)
+	var price := get_shop_sell_price(item_id) * quantity
+	if not bool(inventory.call("remove_item", item_id, quantity)):
+		return false
+	wallet.call("add_gold", price)
+	_notify("Đã bán %d %s (+%d vàng)." % [quantity, item_name, price])
+	return true
+
+# Mua ở Cửa hàng: chỉ món có trên kệ hôm nay; túi còn chỗ cho đủ số lượng và đủ vàng mới trừ vàng.
+func buy_shop_item(item_id: StringName, quantity: int = 1) -> bool:
+	if quantity <= 0 or not get_shop_stock().has(item_id):
+		return false
+	var price := get_shop_buy_price(item_id) * quantity
 	var inventory := get_node_or_null("/root/InventoryManager")
 	var wallet := get_node_or_null("/root/WalletManager")
 	if not inventory or not wallet:

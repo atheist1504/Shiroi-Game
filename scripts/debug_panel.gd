@@ -71,6 +71,15 @@ func _ready() -> void:
 		grant_gold.text = "+200 Vàng (Cửa hàng)"
 		grant_gold.pressed.connect(func(): get_node("/root/WalletManager").add_gold(200))
 		grant_tinh_van.add_sibling(grant_gold)
+		# (2026-12-15) Cửa hàng đổi hàng theo lịch máy; nút này cho xem hàng ngày kế tiếp (không lưu).
+		var shop_next_day := Button.new()
+		shop_next_day.name = "BtnShopNextDay"
+		shop_next_day.text = "Cửa hàng sang ngày mới"
+		shop_next_day.pressed.connect(func():
+			var base := get_node("/root/BaseManager")
+			base.shop_day_offset += 1
+			get_node("/root/NotificationManager").show_notification("Cửa hàng: hàng ngày %s." % base.get_shop_day()))
+		grant_gold.add_sibling(shop_next_day)
 		var unlock_characters := Button.new()
 		unlock_characters.name = "BtnUnlockCharacters"
 		unlock_characters.text = "Mở khóa 5 nhân vật (Tổ đội)"
@@ -97,7 +106,7 @@ func _ready() -> void:
 			open_world.text = "Khóa lại thế giới" if on else "Mở thế giới (đi xem thử)")
 		call_raid.add_sibling(open_world)
 		# Nút thêm bằng code phải cùng cỡ chữ với nút trong scene, không thì lấy cỡ mặc định to gấp đôi.
-		for button in [grant_tinh_van, grant_gold, unlock_characters, call_raid, open_world]:
+		for button in [grant_tinh_van, grant_gold, shop_next_day, unlock_characters, call_raid, open_world]:
 			button.add_theme_font_size_override("font_size", 9)
 	if spawn_npc_button:
 		spawn_npc_button.pressed.connect(_on_spawn_npc_pressed)

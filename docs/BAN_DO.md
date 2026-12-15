@@ -230,3 +230,11 @@ Sửa tiếp 2026-12-08 theo chủ dự án: "bỏ đoạn hoa" ven đường, c
 ## Đường dọc bờ đông cầu (2026-12-15)
 
 Theo ảnh chủ dự án: đường từ bãi đầu cầu (80..82, 37..39) xuống nam chạy ở cột 83 rồi lệch sang cột 84 ở hàng 51, đầu trên hở 1 ô với bãi (bước lát bãi xóa đường ở hàng sát bãi). Bước `-- paint` gọi `_straighten_trail_2026_12_15` sau `_widen_trail_at_bridges`: đường đi thẳng cột 84 từ hàng 40 tới 51, bỏ cột 83. Chỉ sửa đoạn này; các cầu khác chưa kiểm lỗi hở tương tự.
+
+## Rà đường quanh các cầu còn lại (2026-12-15)
+
+Dò ô đường hở 1 ô và đầu cụt, thấy 4 cầu lỗi; `_fix_bridge_branches_2026_12_15` (bảng `BRIDGE_BRANCH_FIXES`: ô thêm, ô bỏ) chạy ngay sau bước nắn đường ở trên:
+- Cầu (79..81, 12..14): nhánh cụt (75..77, 16..18) dừng cách bãi 1 ô, bỏ đi (đường cột 74 đã nối bãi).
+- Cầu (50..52, 60..62), (60..62, −19..−16), (−4..−2, 0..3): nhánh rẽ đi quá ngã rồi vòng lại (chữ U); nối thẳng vào bãi, bỏ khúc vòng.
+Còn 11 đầu đường cụt xa cầu chưa xem (có thể là đường dẫn tới điểm đến).
+

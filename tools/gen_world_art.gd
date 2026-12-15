@@ -1264,6 +1264,7 @@ func _paint() -> void:
 	_trail_to_bridges(cells, solid, types, trail, map_root, bridge_cells, NO_TRAIL_BRIDGES)
 	_widen_trail_at_bridges(trail, solid, types, map_root)
 	_straighten_trail_2026_12_15(trail, solid, types)
+	_fix_bridge_branches_2026_12_15(trail, solid, types)
 	_settle_trail_ground(trail, solid, types)
 	# Bước trên có thể để lại mảng cỏ/rừng lẻ nhỏ cạnh đường: gộp lại như bước -- expand.
 	_merge_small_ground_patches(types, solid, map_root)
@@ -1659,6 +1660,28 @@ func _straighten_trail_2026_12_15(trail: Dictionary, solid: Dictionary, types: D
 			trail[c] = true
 		if y > STRAIGHT_TRAIL_ROWS.x:
 			trail.erase(Vector2i(STRAIGHT_TRAIL_OLD_COL, y))
+
+# (2026-12-15) Rà các cầu còn lại theo yêu cầu chủ dự án: nhánh đường rẽ khỏi bãi đầu cầu
+# bị vòng chữ U (đi quá ngã rồi quay lại) hoặc cụt cách bãi 1 ô. Mỗi chỗ: lát ô nối thẳng,
+# bỏ khúc vòng thừa. [ô thêm, ô bỏ]
+const BRIDGE_BRANCH_FIXES := [
+	# Cầu (79..81, 12..14), bờ tây: nhánh cụt (75..77, 16..18) cạnh đường cột 74.
+	[[], [Vector2i(77, 16), Vector2i(75, 17), Vector2i(76, 17), Vector2i(77, 17), Vector2i(75, 18)]],
+	# Cầu (50..52, 60..62), bờ nam: nhánh hàng 65 nối thẳng vào bãi, bỏ vòng qua hàng 67.
+	[[Vector2i(49, 65)], [Vector2i(48, 66), Vector2i(48, 67), Vector2i(49, 67), Vector2i(50, 67), Vector2i(51, 67)]],
+	# Cầu (60..62, -19..-16), bờ bắc: nhánh hàng -21 nối thẳng vào bãi, bỏ vòng qua hàng -24.
+	[[Vector2i(59, -21)], [Vector2i(58, -22), Vector2i(58, -23), Vector2i(58, -24), Vector2i(59, -24), Vector2i(60, -24), Vector2i(61, -24)]],
+	# Cầu (-4..-2, 0..3), bờ nam: nhánh hàng 6 nối thẳng vào bãi, bỏ vòng qua hàng 8.
+	[[Vector2i(-1, 6)], [Vector2i(0, 7), Vector2i(0, 8), Vector2i(-1, 8), Vector2i(-2, 8), Vector2i(-3, 8)]],
+]
+
+func _fix_bridge_branches_2026_12_15(trail: Dictionary, solid: Dictionary, types: Dictionary) -> void:
+	for fix in BRIDGE_BRANCH_FIXES:
+		for c in fix[0]:
+			if types.has(c) and not solid.has(c):
+				trail[c] = true
+		for c in fix[1]:
+			trail.erase(c)
 
 # Bãi đất trước đầu cầu: BRIDGE_APPROACH ô tính từ cầu, rộng đúng bề ngang cầu, chỉ trên cỏ/rừng.
 func _pave_bridge_pad(trail: Dictionary, solid: Dictionary, types: Dictionary, near: int, dir: int, b0: int, b1: int, ew: bool) -> void:

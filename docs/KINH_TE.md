@@ -48,7 +48,9 @@ Công trình mới ở căn cứ, bán thuốc hồi máu, ván gỗ, đá gia c
 - Công trình `shop` "Cửa hàng" (`data/buildings/shop.tres`), 3×2 ô, xây bằng G, tốn 6 Ván gỗ + 4 Đá chế biến. Hình dùng chung nhà gỗ (`house_2.png`) thêm biển treo đồng vàng vẽ bằng code.
 - Đứng cạnh hiện "[F] Mở cửa hàng", F mở bảng mua (`scripts/shop_panel.gd`), game tạm dừng, F/Esc đóng.
 - Bảng (`shop_panel.gd`, 2026-12-15) kiểu menu cửa hàng: tab theo loại vật phẩm (`ItemDefinition.Category`, chỉ hiện loại có món bán), lưới 5×3 ô icon + giá, bấm ô thì cột phải hiện chi tiết, ô số lượng, tổng giá, nút Mua.
-- Giá (`BaseManager.SHOP_PRICES`): Bình hồi phục nhỏ 30, Ván gỗ 20, Đá chế biến 25 vàng. Ô "Số lượng" 1–99, nút ghi tổng giá; thiếu vàng thì nút khóa; túi không đủ chỗ thì không mua, không mất vàng (`buy_shop_item(id, quantity)`).
+- Giá gốc (`BaseManager.SHOP_PRICES`, 2026-12-15) cho mọi vật phẩm trừ đồ nhiệm vụ: gỗ/đá 4, thảo dược/gel 6, vỏ sò 8, quặng sắt 12, nanh sói 15, quặng vàng 20, Ván gỗ 20, Đá chế biến 25, Mật hoa 25, bình hồi phục/mana 30, pha lê gió 30, Tinh ngân 35, Trường sinh thảo 40, Bình kinh nghiệm 40, Bộ dựng/Tinh hoa Phong/Vàng khối 60, vũ khí bậc 1/2/3: 80/200/450. Ô "Số lượng" 1–99; thiếu vàng thì nút khóa; túi không đủ chỗ thì không mua, không mất vàng (`buy_shop_item(id, quantity)`).
+- **Hàng theo ngày** (2026-12-15): ngày theo lịch máy (giờ địa phương). Mỗi ngày chọn 6 món từ `SHOP_POOL` (nguyên liệu thô, Ván gỗ, Đá chế biến, Bộ dựng, 2 loại bình, 5 vũ khí bậc 1), 1–2 món giảm 10/20/30/40%. Gieo ngẫu nhiên theo ngày nên cùng ngày luôn cùng hàng, không cần lưu (`get_shop_stock()`). Ô giảm giá có nhãn "-x%" và giá màu xanh. F3 có nút "Cửa hàng sang ngày mới" để xem hàng ngày kế (không lưu).
+- **Bán** (2026-12-15): chế độ "Bán" liệt kê món trong túi (mỗi loại một ô, có số lượng), bán mọi món có giá gốc trừ đồ nhiệm vụ, nhận 50% giá gốc (`SHOP_SELL_PERCENT`, `sell_shop_item(id, quantity)`). Giảm giá tối đa 40% nên mua rẻ bán lại không có lời.
 
 ## Số lượng, vứt đồ (2026-12-15)
 

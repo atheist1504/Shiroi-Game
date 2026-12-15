@@ -1,7 +1,7 @@
 extends SceneTree
 
-# Cửa hàng (docs/KINH_TE.md): xây trong Trại, F mở bảng mua, mua bằng vàng,
-# thiếu vàng hoặc túi đầy thì không mua; lưu/tải giữ công trình.
+# Cửa hàng (docs/KINH_TE.md): xây trong Trại, F mở bảng; hàng đổi theo ngày, giảm giá ngẫu nhiên;
+# mua bằng vàng (thiếu vàng hoặc túi đầy thì không mua), bán lại nửa giá; lưu/tải giữ công trình.
 const TEST_SLOT := 89
 
 var _passed := 0
@@ -51,80 +51,141 @@ func _run() -> void:
 	_press_f()
 	await _frames(3)
 	_check(panel.visible and paused, "F cạnh Cửa hàng mở bảng, game tạm dừng")
-	# Lưới ô có tab theo loại: Nguyên liệu (Ván gỗ, Đá chế biến) và Tiêu hao (Bình hồi phục nhỏ).
-	var tabs := panel.find_child("Tabs", true, false)
-	_check(tabs != null and tabs.get_child_count() == 2, "Có 2 tab loại vật phẩm")
-	var material_tab := panel.find_child("Tab_%d" % ItemDefinition.Category.MATERIAL, true, false) as Button
-	var consumable_tab := panel.find_child("Tab_%d" % ItemDefinition.Category.CONSUMABLE, true, false) as Button
-	_check(material_tab != null and consumable_tab != null and material_tab.text == "Nguyên liệu" and consumable_tab.text == "Tiêu hao", "Tab Nguyên liệu và Tiêu hao")
-	material_tab.pressed.emit()
-	await _frames(1)
-	_check(panel.find_child("Item_wooden_plank", true, false) != null and panel.find_child("Item_processed_stone", true, false) != null and panel.find_child("Item_small_health_potion", true, false) == null, "Tab Nguyên liệu chỉ có Ván gỗ, Đá chế biến")
-	_check((panel.find_child("ItemGrid", true, false) as GridContainer).get_child_count() == 15, "Lưới đủ 15 ô (ô thừa để trống)")
-	(panel.find_child("Tab_%d" % ItemDefinition.Category.CONSUMABLE, true, false) as Button).pressed.emit()
-	await _frames(1)
-	_check(panel.find_child("Item_small_health_potion", true, false) != null and panel.find_child("Item_wooden_plank", true, false) == null, "Tab Tiêu hao có Bình hồi phục nhỏ")
-	(panel.find_child("Item_small_health_potion", true, false) as Button).pressed.emit()
-	await _frames(1)
-	var buy := panel.find_child("BuyButton", true, false) as Button
-	_check(str((panel.find_child("DetailName", true, false) as Label).text) == "Bình hồi phục nhỏ", "Bấm ô thì cột phải hiện chi tiết món")
-	_check(buy.disabled, "Không có vàng thì nút mua bị khóa")
-
-	# Thiếu vàng: không mua được.
-	_check(not base_manager.buy_shop_item(&"small_health_potion") and inventory.get_item_count(&"small_health_potion") == 0, "Thiếu vàng không mua được")
-
-	# Đủ vàng: mua bằng nút, trừ đúng giá.
-	wallet.add_gold(100)
+	# Hàng theo ngày: 6 món từ SHOP_POOL, 1–2 món giảm 10–40%; cùng ngày cùng hàng, khác ngày đổi hàng.
+	var stock: Dictionary = base_manager.get_shop_stock()
+	var discounted := 0
+	var stock_ok := stock.size() == 6
+	for item_id in stock:
+		stock_ok = stock_ok and base_manager.SHOP_POOL.has(item_id)
+		var d := int(stock[item_id])
+		if d > 0:
+			discounted += 1
+			stock_ok = stock_ok and d % 10 == 0 and d >= 10 and d <= 40
+	_check(stock_ok and discounted >= 1 and discounted <= 2, "Hàng hôm nay: 6 món trong danh sách, 1–2 món giảm 10–40%%: %s" % str(stock))
+	_check(base_manager.get_shop_stock() == stock, "Gọi lại cùng ngày ra cùng hàng")
+	var changed := false
+	for offset in range(1, 6):
+		base_manager.shop_day_offset = offset
+		changed = changed or base_manager.get_shop_stock().keys() != stock.keys()
+	_check(changed, "Sang ngày khác thì đổi hàng")
+	# Chọn một ngày có món X (không giảm, xếp chồng được) và món Y đang giảm để kiểm thử.
+	var x := &""
+	var y := &""
+	for offset in 200:
+		base_manager.shop_day_offset = offset
+		stock = base_manager.get_shop_stock()
+		x = &""
+		y = &""
+		for item_id in stock:
+			var def = inventory.get_item_def(item_id)
+			if int(stock[item_id]) == 0 and def.max_stack > 1 and x == &"":
+				x = item_id
+			elif int(stock[item_id]) > 0 and def.max_stack > 1 and y == &"":
+				y = item_id
+		if x != &"" and y != &"" and inventory.get_item_def(x).category != inventory.get_item_def(y).category:
+			break
+	_check(x != &"" and y != &"", "Tìm được ngày có món thường %s và món giảm giá %s" % [x, y])
 	panel.call("refresh")
 	await _frames(1)
-	var potions_before := int(inventory.get_item_count(&"small_health_potion"))
+	var x_def = inventory.get_item_def(x)
+	var x_price := int(base_manager.SHOP_PRICES[x])
+	var y_price := int(round(int(base_manager.SHOP_PRICES[y]) * (100 - int(stock[y])) / 100.0))
+	var categories := {}
+	for item_id in stock:
+		categories[inventory.get_item_def(item_id).category] = true
+	var tabs := panel.find_child("Tabs", true, false)
+	_check(tabs != null and tabs.get_child_count() == categories.size(), "Mỗi loại có hàng một tab (%d)" % categories.size())
+	panel.call("select_category", int(x_def.category))
+	await _frames(1)
+	_check(panel.find_child("Item_%s" % x, true, false) != null and panel.find_child("Item_%s" % y, true, false) == null, "Tab của %s chỉ có món cùng loại" % x)
+	_check((panel.find_child("ItemGrid", true, false) as GridContainer).get_child_count() >= 15, "Lưới ít nhất 15 ô (ô thừa để trống)")
+	(panel.find_child("Item_%s" % x, true, false) as Button).pressed.emit()
+	await _frames(1)
+	var buy := panel.find_child("BuyButton", true, false) as Button
+	_check(str((panel.find_child("DetailName", true, false) as Label).text) == x_def.name, "Bấm ô thì cột phải hiện chi tiết món")
+	_check(buy.disabled, "Không có vàng thì nút mua bị khóa")
+	_check(not base_manager.buy_shop_item(x) and inventory.get_item_count(x) == 0, "Thiếu vàng không mua được")
+
+	# Đủ vàng: mua bằng nút, trừ đúng giá; món giảm giá trừ giá đã giảm.
+	wallet.add_gold(x_price + y_price)
+	panel.call("refresh")
+	await _frames(1)
 	buy.pressed.emit()
 	await _frames(2)
-	_check(int(wallet.get_gold()) == 70 and inventory.get_item_count(&"small_health_potion") == potions_before + 1, "Mua Bình hồi phục nhỏ: -30 vàng, +1 bình")
-	panel.call("select_category", ItemDefinition.Category.MATERIAL)
-	panel.call("select_item", &"wooden_plank")
+	_check(int(wallet.get_gold()) == y_price and inventory.get_item_count(x) == 1, "Mua %s: -%d vàng (giá gốc)" % [x, x_price])
+	panel.call("select_category", int(inventory.get_item_def(y).category))
+	panel.call("select_item", y)
+	await _frames(1)
+	var y_slot := panel.find_child("Item_%s" % y, true, false)
+	_check(y_slot.find_child("Discount", true, false) != null and str((y_slot.find_child("Discount", true, false) as Label).text) == "-%d%%" % int(stock[y]), "Ô món giảm giá có nhãn -%d%%" % int(stock[y]))
+	_check(str((panel.find_child("TotalLabel", true, false) as Label).text) == "Tổng: %d vàng" % y_price, "Món giảm giá hiện giá đã giảm %d" % y_price)
+	var y_before := int(inventory.get_item_count(y))
 	buy.pressed.emit()
 	await _frames(2)
-	_check(int(wallet.get_gold()) == 50 and inventory.get_item_count(&"wooden_plank") == 1, "Mua Ván gỗ: -20 vàng")
-	panel.call("select_item", &"processed_stone")
-	buy.pressed.emit()
-	await _frames(2)
-	_check(int(wallet.get_gold()) == 25 and inventory.get_item_count(&"processed_stone") == 1, "Mua Đá chế biến: -25 vàng")
-	panel.call("select_category", ItemDefinition.Category.CONSUMABLE)
-	panel.call("select_item", &"small_health_potion")
-	_check(buy.disabled, "Còn 25 vàng thì nút mua bình (30) bị khóa")
-	_check(not base_manager.buy_shop_item(&"wood"), "Món không bán thì không mua được")
+	_check(int(wallet.get_gold()) == 0 and inventory.get_item_count(y) == y_before + 1, "Mua %s giảm giá: -%d vàng" % [y, y_price])
+	var not_stocked := &""
+	for item_id in base_manager.SHOP_POOL:
+		if not stock.has(item_id):
+			not_stocked = item_id
+			break
+	wallet.add_gold(1000)
+	_check(not base_manager.buy_shop_item(not_stocked), "Món không có trên kệ hôm nay thì không mua được")
+	wallet.spend_gold(int(wallet.get_gold()))
 	# Nhập số lượng: tổng giá nhân theo số lượng, mua đúng số đó.
-	wallet.add_gold(75)
+	wallet.add_gold(x_price * 4)
 	var spin := panel.find_child("AmountSpin", true, false) as SpinBox
-	panel.call("select_category", ItemDefinition.Category.MATERIAL)
-	panel.call("select_item", &"wooden_plank")
+	panel.call("select_category", int(x_def.category))
+	panel.call("select_item", x)
 	spin.value = 4
 	await _frames(1)
-	_check(str((panel.find_child("TotalLabel", true, false) as Label).text) == "Tổng: 80 vàng" and not buy.disabled, "Số lượng 4: tổng Ván gỗ 80 vàng")
-	spin.value = 6
-	_check(buy.disabled, "Số lượng 6 (120 vàng) quá số vàng thì nút khóa")
+	_check(str((panel.find_child("TotalLabel", true, false) as Label).text) == "Tổng: %d vàng" % (x_price * 4) and not buy.disabled, "Số lượng 4: tổng %d vàng" % (x_price * 4))
+	spin.value = 5
+	_check(buy.disabled, "Số lượng 5 quá số vàng thì nút khóa")
 	spin.value = 4
-	var planks_before := int(inventory.get_item_count(&"wooden_plank"))
 	buy.pressed.emit()
 	await _frames(2)
-	_check(int(wallet.get_gold()) == 20 and inventory.get_item_count(&"wooden_plank") == planks_before + 4, "Mua 4 Ván gỗ: -80 vàng, +4")
+	_check(int(wallet.get_gold()) == 0 and inventory.get_item_count(x) == 5, "Mua 4 %s: có 5" % x)
+
+	# Bán: chế độ Bán liệt kê món trong túi, nhận 50% giá gốc, không bán quá số đang có.
+	(panel.find_child("ModeSell", true, false) as Button).pressed.emit()
+	await _frames(1)
+	panel.call("select_category", int(x_def.category))
+	panel.call("select_item", x)
+	await _frames(1)
+	var sell_price := int(base_manager.SHOP_PRICES[x]) * 50 / 100
+	_check(buy.text == "Bán" and int(spin.max_value) == 5, "Chế độ Bán: nút Bán, số lượng tối đa bằng số đang có (5)")
+	spin.value = 2
+	await _frames(1)
+	_check(str((panel.find_child("TotalLabel", true, false) as Label).text) == "Nhận: %d vàng" % (sell_price * 2), "Bán 2 %s nhận %d vàng" % [x, sell_price * 2])
+	buy.pressed.emit()
+	await _frames(2)
+	_check(int(wallet.get_gold()) == sell_price * 2 and inventory.get_item_count(x) == 3, "Bán 2 %s: +%d vàng, còn 3" % [x, sell_price * 2])
+	_check(not base_manager.sell_shop_item(x, 4) and inventory.get_item_count(x) == 3, "Không bán quá số đang có")
+	_check(not base_manager.can_sell_shop_item(&"khong_co_mon_nay"), "Món không có giá thì không bán được")
+	spin.value = 3
+	buy.pressed.emit()
+	await _frames(2)
+	_check(inventory.get_item_count(x) == 0 and panel.find_child("Item_%s" % x, true, false) == null, "Bán hết thì ô %s biến mất khỏi lưới bán" % x)
+	(panel.find_child("ModeBuy", true, false) as Button).pressed.emit()
+	await _frames(1)
+	_check(buy.text == "Mua", "Về chế độ Mua")
 	spin.value = 1
 	_press_f()
 	await _frames(3)
 	_check(not panel.visible and not paused, "F lần nữa đóng bảng, game chạy tiếp")
 
 	# Túi đầy: không mua, không mất vàng.
-	# Bỏ chồng Ván gỗ đang có để túi không còn chỗ cộng dồn.
-	inventory.remove_item(&"wooden_plank", inventory.get_item_count(&"wooden_plank"))
+	# Bỏ chồng món X đang có để túi không còn chỗ cộng dồn.
+	inventory.remove_item(x, inventory.get_item_count(x))
+	var filler_id := &"wood" if x == &"stone" else &"stone"
 	var filler := 0
-	while inventory.can_add_item(&"stone", 1) and filler < 200:
-		inventory.add_item(&"stone", 99)
+	while inventory.can_add_item(filler_id, 1) and filler < 200:
+		inventory.add_item(filler_id, 99)
 		filler += 1
-	wallet.add_gold(100)
+	wallet.add_gold(1000)
 	var gold_full := int(wallet.get_gold())
-	_check(not inventory.can_add_item(&"wooden_plank", 1) and not base_manager.buy_shop_item(&"wooden_plank") and int(wallet.get_gold()) == gold_full, "Túi đầy thì không mua, không mất vàng")
-	inventory.remove_item(&"stone", inventory.get_item_count(&"stone"))
+	_check(not inventory.can_add_item(x, 1) and not base_manager.buy_shop_item(x) and int(wallet.get_gold()) == gold_full, "Túi đầy thì không mua, không mất vàng")
+	inventory.remove_item(filler_id, inventory.get_item_count(filler_id))
 
 	# Lưu rồi tải: Cửa hàng vẫn còn.
 	player.global_position = center + Vector2(0, 120)

@@ -1,8 +1,9 @@
 extends CanvasLayer
 
 # Bảng Cửa hàng (docs/KINH_TE.md): mở bằng F cạnh công trình Cửa hàng.
-# Kiểu menu cửa hàng: tab theo loại vật phẩm, lưới ô (icon + giá), bấm ô thì cột phải
-# hiện chi tiết, ô số lượng, tổng giá và nút Mua. Chỉ bán, chưa thu mua.
+# Kiểu menu cửa hàng: chế độ Mua / Bán, tab theo loại vật phẩm, lưới ô (icon + giá), bấm ô thì
+# cột phải hiện chi tiết, ô số lượng, tổng giá và nút Mua/Bán. Hàng mua đổi theo ngày (lịch máy),
+# 1–2 món giảm giá; bán lại mọi món có giá (trừ đồ nhiệm vụ) lấy một nửa giá gốc.
 
 const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const PAUSE_MENU := preload("res://scripts/pause_menu.gd")
@@ -16,8 +17,14 @@ const SLOT_SIZE := Vector2(40, 40)
 const SLOT_BG := Color8(44, 28, 24, 242)
 const SLOT_BORDER := Color8(110, 68, 40)
 const SLOT_SELECTED := Color8(232, 190, 96)
+const SALE_COLOR := Color(0.5, 0.95, 0.5)
+const SHORT_COLOR := Color(0.85, 0.45, 0.4)
 
 var _gold_label: Label
+var _mode_buy: Button
+var _mode_sell: Button
+var _hint: Label
+var _selling := false
 var _tabs: HBoxContainer
 var _grid: GridContainer
 var _detail_icon: TextureRect
@@ -41,6 +48,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	visible = true
+	_selling = false
 	_category = -1
 	_selected = &""
 	_amount_spin.value = 1
@@ -69,6 +77,13 @@ func _input(event: InputEvent) -> void:
 		close()
 	get_viewport().set_input_as_handled()
 
+func set_selling(selling: bool) -> void:
+	_selling = selling
+	_category = -1
+	_selected = &""
+	_amount_spin.value = 1
+	refresh()
+
 # Chọn tab loại vật phẩm (ItemDefinition.Category) và ô đang xem; dùng cho nút và kiểm thử.
 func select_category(category: int) -> void:
 	_category = category
@@ -80,11 +95,24 @@ func select_item(item_id: StringName) -> void:
 	_amount_spin.value = 1
 	refresh()
 
-func _categories() -> Array[int]:
+# Món đang bày: hàng hôm nay khi mua, món bán được trong túi (mỗi loại một ô) khi bán.
+func _listed_items() -> Array[StringName]:
 	var base := get_node("/root/BaseManager")
+	var result: Array[StringName] = []
+	if not _selling:
+		for item_id in base.call("get_shop_stock"):
+			result.append(StringName(item_id))
+		return result
+	for slot in get_node("/root/InventoryManager").call("get_all_slots"):
+		var item_id := StringName(slot["item_id"])
+		if item_id != &"" and not result.has(item_id) and bool(base.call("can_sell_shop_item", item_id)):
+			result.append(item_id)
+	return result
+
+func _categories() -> Array[int]:
 	var inventory := get_node("/root/InventoryManager")
 	var result: Array[int] = []
-	for item_id in base.SHOP_PRICES:
+	for item_id in _listed_items():
 		var def = inventory.call("get_item_def", item_id)
 		if def and not result.has(int(def.category)):
 			result.append(int(def.category))
@@ -92,14 +120,17 @@ func _categories() -> Array[int]:
 	return result
 
 func _items_in(category: int) -> Array[StringName]:
-	var base := get_node("/root/BaseManager")
 	var inventory := get_node("/root/InventoryManager")
 	var result: Array[StringName] = []
-	for item_id in base.SHOP_PRICES:
+	for item_id in _listed_items():
 		var def = inventory.call("get_item_def", item_id)
 		if def and int(def.category) == category:
-			result.append(StringName(item_id))
+			result.append(item_id)
 	return result
+
+func _unit_price(item_id: StringName) -> int:
+	var base := get_node("/root/BaseManager")
+	return int(base.call("get_shop_sell_price" if _selling else "get_shop_buy_price", item_id))
 
 func refresh() -> void:
 	if not visible:
@@ -109,6 +140,14 @@ func refresh() -> void:
 	var inventory := get_node("/root/InventoryManager")
 	var gold := int(wallet.call("get_gold"))
 	_gold_label.text = "Vàng: %d" % gold
+	_mode_buy.button_pressed = not _selling
+	_mode_sell.button_pressed = _selling
+	if _selling:
+		_hint.text = "Bán lại được %d%% giá gốc (trừ đồ nhiệm vụ). F hoặc Esc để đóng." % int(base.SHOP_SELL_PERCENT)
+	else:
+		var day := str(base.call("get_shop_day")).split("-")
+		_hint.text = "Hàng ngày %s/%s, sang ngày mới (theo lịch máy) sẽ đổi. F hoặc Esc để đóng." % [day[2], day[1]]
+	var stock: Dictionary = {} if _selling else base.call("get_shop_stock")
 	var categories := _categories()
 	if not categories.has(_category):
 		_category = categories[0] if not categories.is_empty() else -1
@@ -135,12 +174,15 @@ func refresh() -> void:
 		child.queue_free()
 	for item_id in items:
 		var def = inventory.call("get_item_def", item_id)
-		var price := int(base.SHOP_PRICES[item_id])
+		var price := _unit_price(item_id)
+		var discount := int(stock.get(item_id, 0))
 		var slot := Button.new()
 		slot.name = "Item_%s" % str(item_id)
 		slot.custom_minimum_size = SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
 		slot.tooltip_text = "%s • %d vàng" % [def.name, price]
+		if _selling:
+			slot.tooltip_text += " • có %d" % int(inventory.call("get_item_count", item_id))
 		var selected := item_id == _selected
 		for state in ["normal", "hover", "pressed"]:
 			slot.add_theme_stylebox_override(state, _slot_style(selected, state == "hover"))
@@ -156,16 +198,33 @@ func refresh() -> void:
 		icon.offset_top = 3
 		icon.offset_bottom = -11
 		slot.add_child(icon)
-		var price_label := _label(str(price), 7, ACCENT if gold >= price else Color(0.85, 0.45, 0.4))
+		var price_color := ACCENT
+		if not _selling and gold < price:
+			price_color = SHORT_COLOR
+		elif discount > 0:
+			price_color = SALE_COLOR
+		var price_label := _label(str(price), 7, price_color)
 		price_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		price_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		price_label.offset_top = -11
 		slot.add_child(price_label)
+		if discount > 0:
+			var badge := _label("-%d%%" % discount, 7, SALE_COLOR)
+			badge.name = "Discount"
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge.position = Vector2(2, 0)
+			slot.add_child(badge)
+		elif _selling:
+			var count := _label(str(int(inventory.call("get_item_count", item_id))), 7, TEXT)
+			count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			count.position = Vector2(2, 0)
+			slot.add_child(count)
 		var captured_id: StringName = item_id
 		slot.pressed.connect(func() -> void: select_item(captured_id))
 		_grid.add_child(slot)
-	for i in range(items.size(), GRID_COLUMNS * GRID_ROWS):
+	var rows := maxi(GRID_ROWS, ceili(items.size() / float(GRID_COLUMNS)))
+	for i in range(items.size(), GRID_COLUMNS * rows):
 		var empty := Panel.new()
 		empty.custom_minimum_size = SLOT_SIZE
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,28 +236,42 @@ func refresh() -> void:
 	_amount_spin.editable = has_item
 	if not has_item:
 		_detail_icon.texture = null
-		_detail_name.text = "Chọn một món"
+		_detail_name.text = "Túi không có món bán được" if _selling else "Chọn một món"
 		_detail_info.text = ""
 		_detail_desc.text = ""
 		_total_label.text = ""
 		_buy_button.disabled = true
 		return
 	var item_def = inventory.call("get_item_def", _selected)
-	var unit := int(base.SHOP_PRICES[_selected])
+	var unit := _unit_price(_selected)
+	var owned := int(inventory.call("get_item_count", _selected))
+	_amount_spin.max_value = maxi(owned, 1) if _selling else 99
 	var quantity := int(_amount_spin.value)
 	_detail_icon.texture = item_def.icon
 	_detail_name.text = item_def.name
-	_detail_info.text = "%s • Giá %d vàng • Đang có %d" % [item_def.get_category_name(), unit, int(inventory.call("get_item_count", _selected))]
+	var price_text := "Giá %d vàng" % unit
+	if _selling:
+		price_text = "Giá bán %d vàng" % unit
+	elif int(stock.get(_selected, 0)) > 0:
+		price_text = "Giá %d vàng (gốc %d, giảm %d%%)" % [unit, int(base.SHOP_PRICES[_selected]), int(stock[_selected])]
+	_detail_info.text = "%s • %s • Đang có %d" % [item_def.get_category_name(), price_text, owned]
 	_detail_desc.text = item_def.description
-	_total_label.text = "Tổng: %d vàng" % (unit * quantity)
-	_total_label.add_theme_color_override("font_color", ACCENT if gold >= unit * quantity else Color(0.85, 0.45, 0.4))
-	_buy_button.disabled = gold < unit * quantity
+	_total_label.text = ("Nhận: %d vàng" if _selling else "Tổng: %d vàng") % (unit * quantity)
+	var ok := owned >= quantity if _selling else gold >= unit * quantity
+	_total_label.add_theme_color_override("font_color", ACCENT if ok else SHORT_COLOR)
+	_buy_button.text = "Bán" if _selling else "Mua"
+	_buy_button.disabled = not ok
 
 func _on_buy_pressed() -> void:
 	if _selected == &"":
 		return
 	_amount_spin.get_line_edit().release_focus()
-	get_node("/root/BaseManager").call("buy_shop_item", _selected, int(_amount_spin.value))
+	var base := get_node("/root/BaseManager")
+	if _selling:
+		base.call("sell_shop_item", _selected, int(_amount_spin.value))
+		_amount_spin.value = 1
+	else:
+		base.call("buy_shop_item", _selected, int(_amount_spin.value))
 	refresh()
 
 func _category_name(category: int) -> String:
@@ -241,8 +314,20 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	var title := _label("Cửa hàng", 12, TEXT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	_mode_buy = _button("Mua")
+	_mode_buy.name = "ModeBuy"
+	_mode_buy.toggle_mode = true
+	_mode_buy.pressed.connect(func() -> void: set_selling(false))
+	header.add_child(_mode_buy)
+	_mode_sell = _button("Bán")
+	_mode_sell.name = "ModeSell"
+	_mode_sell.toggle_mode = true
+	_mode_sell.pressed.connect(func() -> void: set_selling(true))
+	header.add_child(_mode_sell)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
 	_gold_label = _label("", 9, ACCENT)
 	_gold_label.name = "GoldLabel"
 	header.add_child(_gold_label)
@@ -325,7 +410,9 @@ func _build() -> void:
 	_buy_button.pressed.connect(_on_buy_pressed)
 	detail.add_child(_buy_button)
 
-	box.add_child(_label("Bấm ô để xem, nhập số lượng rồi bấm Mua. F hoặc Esc để đóng.", 8, MUTED))
+	_hint = _label("", 8, MUTED)
+	_hint.name = "Hint"
+	box.add_child(_hint)
 
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
