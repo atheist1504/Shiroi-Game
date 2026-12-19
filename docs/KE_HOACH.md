@@ -30,7 +30,7 @@ Tài liệu của một mảng chỉ được tạo khi bắt đầu làm mảng
 | 1 | Cốt truyện, nhiệm vụ | `docs/COT_TRUYEN.md`, `docs/NHIEM_VU.md` | `narrative_ui.gd`, `quest_manager.gd` |
 | 2 | Nhân vật | `docs/NHAN_VAT.md` | `party_manager.gd` |
 | 3 | Kỹ năng, chiến đấu | `docs/KY_NANG.md` (chưa tạo) | `skill_component.gd`, `player.gd` |
-| 4 | Gacha | `docs/GACHA.md` (chưa tạo) | `gacha_manager.gd`, `gacha_ui.gd` |
+| 4 | Gacha | `docs/GACHA.md` | `gacha_manager.gd`, `gacha_ui.gd` |
 | 5 | Quái, boss | `docs/QUAI_BOSS.md` (chưa tạo) | |
 | 6 | Bản đồ, khám phá | `docs/BAN_DO.md` | `world_terrain.gd`, `map_zone.gd`, `region_gate.gd` |
 | 7 | Tài nguyên, kinh tế | `docs/KINH_TE.md` | `inventory_manager.gd`, `crafting_manager.gd`, `resource_node.gd`, `wallet_manager.gd` |
@@ -63,6 +63,60 @@ Mới dự kiến, trừ màn hướng dẫn đêm đầu (đã làm 2026-11-10,
 | Ký ức nhân vật gacha chỉ mở khi đưa họ tới đúng vùng liên quan | 2 | 6 |
 | Sổ Sự Thật trong bảng nhiệm vụ | 1 | 11 |
 | Chốt nhân vật gacha có thân xác, có thể "chết" không | 2 | 3 |
+
+## Việc cụ thể theo lớp (dự kiến, thêm 2026-12-19)
+
+Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số trong ngoặc là mảng chính. ★ là việc sát với đề tài đồ án (gacha, khám phá, căn cứ sinh tồn), nên làm trước. Con số, tên gọi do Claude đề xuất khi bắt đầu làm; phần dính lore phải hỏi chủ dự án trước.
+
+### Lớp 3 — khép lại vòng tiến trình
+- ★ Thử tay nâng cấp công trình, commit (8).
+- Hình công trình đổi theo cấp cho Kho, tháp, rào, trạm (9, 8).
+- Nâng cấp vũ khí bằng nguyên liệu + vàng, giới hạn theo cấp nhân vật (7, 3).
+- Cửa hàng: mỗi cấp Cửa hàng bày thêm món/giảm giá sâu hơn (7).
+- Cân bằng giá: bảng thu nhập vàng mỗi giờ chơi so với chi phí xây, nâng, thuê (7).
+
+### Lớp 4 — Nhân vật
+- ★ Cây kỹ năng nhân vật chính (3, 11) — đã làm 2026-12-19, mua bằng Tinh Vẫn, xem `docs/KY_NANG.md`.
+- Combo khi đổi người: đổi nhân vật ngay sau khi dùng kỹ năng thì người vào sân ra đòn nối (3).
+- Hình hiệu ứng riêng cho từng kỹ năng (đang dùng lại lưỡi gió/lốc/vòng sáng) (9, 3).
+- ★ Gacha (4) — đã làm 2026-12-19: mục tiêu 50/50, lịch sử, Tinh Hồn dư đổi Tinh Vẫn, đổi vàng; xem `docs/GACHA.md`.
+- Độ thân thiết với từng nhân vật: tăng khi cùng đi, mở dòng hồ sơ (2).
+- Tên và hồ sơ thật cho nhân vật gacha (2) — cần chủ dự án định hình.
+
+### Lớp 5 — Khám phá
+- ★ Vùng đất phía nam: tài nguyên, quái, 2–3 nhiệm vụ (6, 5, 1).
+- ★ Mỗi vùng một loại quái riêng và một boss có đòn đặc trưng, rớt nguyên liệu hiếm (5).
+- Bản đồ nhỏ che theo chỗ đã đi (6, 11).
+- Điểm khám phá: rương ẩn, di tích, câu đố nhỏ (đẩy đá, công tắc) (6).
+- Nhiệm vụ thế giới mở khóa vũ khí; bảng nhiệm vụ lặp lại hằng ngày (1, 7).
+- Điểm dịch chuyển nhanh giữa các vùng đã mở (6, 11).
+- Chu kỳ ngày đêm: quái đêm mạnh hơn, một số thứ chỉ hiện ban đêm (6, 12).
+
+### Lớp 6 — Cộng đồng căn cứ
+- ★ Áp lực đột kích tăng theo quy mô căn cứ (tổng cấp công trình), báo trước đợt tấn công (8, 5).
+- ★ NPC thuê có thân đi lại thật giữa trạm và Kho (8).
+- Dân làng có nhu cầu (ăn, ngủ): thiếu thì làm chậm; cần bếp và nhà ở đủ chỗ (8, 7).
+- Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8).
+- Thợ rèn và Dược sư chế tạo tại căn cứ theo đơn đặt (8, 7).
+- Công trình mới: bếp, ruộng, giếng, tường đá, cổng (8, 7).
+- Sửa công trình bị hỏng bằng nguyên liệu (8).
+
+### Lớp 7 — Thế giới sống
+- Thế giới tiếp tục chạy khi người chơi đi xa: trạm sinh, dân làm, đột kích xảy ra (12, 8).
+- Tài nguyên ngoài thế giới cạn dần nếu khai thác quá mức, hồi chậm (7, 6).
+- Sự kiện ngẫu nhiên: thương nhân lang thang, bão, đàn quái di cư (1, 6).
+- Lựa chọn trong nhiệm vụ để lại hậu quả (NPC ở lại/rời đi, vùng đổi trạng thái) (1).
+- Quan hệ phe phái (1) — chờ chốt lore.
+
+### Lớp 8 — Hoàn thiện
+- ★ Sửa lỗi xuất bản tự tắt sau 9 giây, có bản `.exe` chạy được (12).
+- ★ Âm thanh: nhạc nền theo vùng, tiếng đánh, nhặt đồ, giao diện (10).
+- Font pixel tiếng Việt (11) — chủ dự án chọn.
+- Đổi khung pixel cho các bảng mở bằng phím còn lại (11).
+- Cài đặt (11) — đã làm 2026-12-19: toàn màn hình, âm lượng, xem phím tắt; còn đổi phím.
+- Màn hướng dẫn ngắn cho các hệ thống chính (1, 11).
+- Cân bằng toàn game, người ngoài chơi thử, ghi nhận phản hồi (12).
+- Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12).
 
 ## Quyết định chung
 

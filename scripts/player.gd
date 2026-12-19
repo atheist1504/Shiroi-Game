@@ -33,6 +33,7 @@ const JUMP_PROBE_CELLS: float = 3.5
 @export var max_stamina: float = 100.0
 @export var sprint_stamina_cost: float = 12.0 # 12 điểm / giây
 @export var stamina_regen_rate: float = 18.0    # 18 điểm / giây
+const STAMINA_REGEN_BASE: float = 18.0
 @export var stamina_regen_delay: float = 0.8   # 0.8 giây trễ trước khi hồi phục
 
 # Cơ chế Chiến đấu (Combat & HP)
@@ -127,7 +128,9 @@ func apply_party_member(profile: Dictionary, health: float) -> void:
 	weapon_type = StringName(profile.get("weapon_type", &"sword"))
 	if not WEAPON_STYLES.has(weapon_type):
 		weapon_type = &"sword"
-	attack_cooldown = float(WEAPON_STYLES[weapon_type]["cooldown"])
+	# Cây kỹ năng nhân vật chính: đánh nhanh hơn, thể lực hồi nhanh hơn (người khác 0).
+	attack_cooldown = float(WEAPON_STYLES[weapon_type]["cooldown"]) * (1.0 - float(profile.get("attack_speed", 0.0)))
+	stamina_regen_rate = STAMINA_REGEN_BASE * (1.0 + float(profile.get("stamina_regen", 0.0)))
 	var party := get_node_or_null("/root/PartyManager")
 	if party and party.ELEMENTS.has(profile.get("element", &"")):
 		element_color = party.ELEMENTS[profile["element"]]["color"]

@@ -2,7 +2,7 @@
 
 Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScript. Scene chính `main.tscn`, script trong `scripts/`. Đồ án 10 tuần (2026-11-09 là tuần 5); đề tài nhấn mạnh gacha, khám phá, căn cứ sinh tồn.
 
-- Kế hoạch: `docs/KE_HOACH.md` (8 lớp, 12 mảng). **Lớp 1 xong**; `level-system` (cấp độ, vũ khí, bảng Nhân vật) merge vào `main` 2026-12-01 (thử tay ổn, `week5-foundation` đã merge vào `main` 2026-11-17); **đang ở lớp 3** (vòng tiến trình): cấp độ, vũ khí, cửa hàng đã làm, còn nâng cấp công trình.
+- Kế hoạch: `docs/KE_HOACH.md` (8 lớp, 12 mảng). **Lớp 1 xong**; `level-system` (cấp độ, vũ khí, bảng Nhân vật) merge vào `main` 2026-12-01 (thử tay ổn, `week5-foundation` đã merge vào `main` 2026-11-17); **lớp 3** (vòng tiến trình): cấp độ, vũ khí, cửa hàng, nâng cấp công trình đã làm (nâng cấp công trình chưa thử tay).
 - Lịch sử kiểm thử và mô tả chi tiết cũ: `docs/NHAT_KY_KIEM_THU.md`. Chỉ đọc khi cần tra.
 - Thiết kế từng mảng: xem tài liệu của mảng trong `docs/`.
 
@@ -40,6 +40,9 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-19, thu nhỏ vật trên bản đồ cho hợp cỡ nhân vật: cụm đá mỏ, quặng sắt, vàng, Tinh ngân, bụi hoa vẽ 20px (trước 32px); bụi thảo dược còn 65%; đồ rơi luôn rộng 12px (trước icon 24px × 0,8). Vùng thu thập/nhặt giữ nguyên. Chạy `test_drop_and_quantity` 15/15, `test_pickup_all` 14/14, `test_step17` PASS, `test_week8_world` 61/62 (mục tốc độ lưới đường lỗi sẵn, trước khi sửa cũng lỗi). Chưa thử tay, chưa chụp.
+- 2026-12-19, thu nhỏ slime (vẫn là icon Godot nhuộm xanh): hình từ ~28×23 xuống ~17×13px (`SCALE_NORMAL` 0,13×0,105), khung va chạm 16×12 (trước 24×18), thanh máu 16px sát đầu (`slime.tscn`). Sói đêm đầu dùng chung scene nên khung va chạm cũng nhỏ theo, cỡ hình sói giữ nguyên. Chạy `test_camp`, `test_first_night`, `test_levels`, `test_skill_kits`, `test_step16`, `test_step18`, `test_step19`, `test_weapons`, `test_week7_party`: không mục nào FAIL (lỗi "Parse JSON" ở `test_step16` có sẵn trước khi sửa). Chưa thử tay.
+
 - 2026-11-24 (sau), sửa theo thử tay: Shiroi đi chéo xuống bị ngược (đổi hàng 5/6 trong `tools/make_char_sheets.gd`, cắt lại sheet); nhả hai phím chéo lệch nhau dưới 120 ms thì vẫn đứng hướng chéo (`player_anim_controller.gd`). File mới `test_anim_8dir.gd` 6/6; toàn bộ test PASS. Chưa thử tay lại.
 
 - 2026-11-24, thử model 8 hướng cho Shiroi và Tiểu Mộng: toàn bộ test PASS (lần đầu `test_step21_1_2`, `test_step21_3` lỗi tải save, chạy lại riêng thì PASS). Sửa `test_step16`, `test_week7_party` theo sheet mới. Chụp `docs/screenshots/nhan_vat_8_huong.png`, `nhan_vat_8_huong_gan.png` (đứng yên, đủ 8 hướng). Chưa thử tay khi đi; chưa có hoạt ảnh tấn công/né/nhảy riêng (dùng khung đi bộ).
@@ -67,9 +70,25 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Lỗi chờ sửa (ghi trước, sửa sau khi chủ dự án báo hết)
 
-(Trống.)
+- 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-19 (mảng 11): bảng Hệ thống thêm ô **Lưu game (F5)**, **Tải game (F9)**, **Cài đặt** (mở menu Esc ở bảng Cài đặt) theo yêu cầu "thêm hết nút còn thiếu"; không thêm Debug (F3, chỉ để phát triển) và Chế tạo (phải đứng cạnh bàn). 11 ô, thu ô 92 -> 84 cho vừa 3 hàng. `test_system_menu` 43/43; toàn bộ 40 file: 39 PASS, `test_week8_world` trượt mục đo tốc độ như trước. Ảnh `bang_he_thong.png` chụp lại. Chưa thử tay, chưa commit.
+
+- 2026-12-19 (mảng 11): **Làm lại menu Esc** theo chọn của chủ dự án (menu gọn + bảng Cài đặt): 5 nút Tiếp tục / Lưu / Tải / Cài đặt / Về màn hình chính (bấm 2 lần, thay Khởi động lại); bảng Cài đặt có toàn màn hình, âm lượng tổng (chưa có âm thanh, làm sẵn), phím tắt 2 cột; lưu `user://settings.cfg`. Chi tiết `docs/GIAO_DIEN.md`. Test mới `test_pause_settings.gd` 13/13 (giữ nguyên file cài đặt thật của máy); toàn bộ 40 file PASS (lần này cả `test_week8_world`). Chụp `menu_esc.png`, `cai_dat.png` (lần đầu bảng Cài đặt tràn đáy, đã xếp phím tắt 2 cột). Chưa thử tay, chưa commit.
+
+- 2026-12-19 (mảng 11): bảng Hệ thống thêm ô **Cửa hàng** theo yêu cầu chủ dự án: mở bảng Cửa hàng từ xa nếu đã xây Cửa hàng ở Trại, chưa xây thì báo (giả định của Claude, chưa hỏi). Icon túi tiền vẽ bằng code. `test_system_menu` thêm 4 mục, 36/36; chạy lại `test_shop`, `test_view`, `test_title_menu` PASS. Chưa xem bằng mắt, chưa thử tay, chưa commit.
+
+- 2026-12-19 (mảng 4): **Gacha** thêm theo chọn của chủ dự án: nhân vật mục tiêu (50%, trượt thì lần sau chắc chắn), lịch sử 50 lượt, Tinh Hồn dư (đủ 5 bậc) đổi 25 Tinh Vẫn, đổi 200 vàng lấy 10 Tinh Vẫn (tối đa 50/ngày). Bảo hiểm 40 lượt và Tinh Hồn có từ trước. Tạo `docs/GACHA.md`. Test mới `test_gacha_target.gd` 23/23; sửa lỗi lịch sử tải từ JSON bị số thực (làm `test_week6_gacha` trượt, nay PASS). Toàn bộ 39 file: 38 PASS, `test_week8_world` trượt mục đo tốc độ như trước. Chưa xem bảng gacha bằng mắt, chưa thử tay, chưa commit (chủ dự án muốn thử tay rồi commit chung với nâng cấp công trình và cây kỹ năng).
+
+- 2026-12-19 (mảng 3, lớp 4): **Cây kỹ năng nhân vật chính** theo chốt của chủ dự án (Tinh Vẫn, 3 nhánh Kiếm/Phong/Sinh tồn × 5 nút, chỉ số + đổi E/R, tẩy điểm 100 vàng hoàn Tinh Vẫn). Giá 5/10/15/20/30 Tinh Vẫn, cần cấp 1/4/8/12/16. Tab 5 "Cây kỹ năng" ở bảng C. Chi tiết `docs/KY_NANG.md`. Save: `party.skill_tree`. Test mới `test_skill_tree.gd` 34/34; toàn bộ 38 file: 37 PASS, `test_week8_world` trượt mục đo tốc độ như trước. Chưa chụp ảnh, chưa xem tab bằng mắt, chưa thử tay, chưa cân bằng, chưa commit. Còn lại: combo khi đổi người.
+
+- 2026-12-19: thêm mục "Việc cụ thể theo lớp" vào `docs/KE_HOACH.md` (danh sách việc dự kiến cho lớp 3–8, đánh ★ việc sát đề tài). Không đụng code.
+
+- 2026-12-19 (mảng 8): **Nâng cấp công trình** theo đề xuất chủ dự án chốt: Kho chứa, tháp canh, rào, 5 trạm khai thác tối đa cấp 3, trả vàng + nguyên liệu; mỗi cấp +30% máu; Kho 30/40/50 ô, tháp 12/16/20 sát thương và tầm 160/176/192, trạm kho 30/45/60 và tự sinh 1/2/3. Nâng qua bảng Kho, bảng giao việc, F cạnh rào. Chi tiết, giá: `docs/CAN_CU.md`. Test mới `test_building_upgrade.gd` 30/30; sửa `test_step20_2`, `test_step20_3` (tiêu đề "Kho chứa cấp 1", đếm ô hiện). Toàn bộ 38 file: 37 PASS, `test_week8_world` trượt mục đo tốc độ lưới đường như trước. Chưa chụp ảnh, chưa xem bảng Kho bằng mắt, chưa thử tay, chưa commit. Còn lại: hình công trình đổi theo cấp; áp lực đột kích tăng theo căn cứ.
+
+- 2026-12-15: ghi tuần 10 (13/12) vào phiếu theo dõi đang mở trong WPS (`C:\Users\betub\Downloads\NguyenVanDat_2280600626_DACN.doc`, dòng tuần 10, 6 ý theo nhật ký 15/12: cửa hàng, số lượng + vứt đồ, nhân vật 70% + chữ, bảng tràn màn, đường quanh cầu, kiểm thử), chưa lưu file. Không đụng code.
 
 - 2026-12-15 (mảng 7, Cửa hàng: bán đồ, hàng theo ngày, giảm giá): theo lựa chọn của chủ dự án: ngày theo lịch máy; bán mọi món có giá trừ đồ nhiệm vụ, 50% giá gốc; mỗi ngày 6 món từ `SHOP_POOL`, 1–2 món giảm 10–40%. `SHOP_PRICES` giờ là giá gốc cho mọi vật phẩm (3 món cũ giữ giá); `get_shop_day/get_shop_stock/get_shop_buy_price/get_shop_sell_price/sell_shop_item` trong `base_manager.gd`; hàng gieo ngẫu nhiên theo ngày nên không đổi save. Bảng có nút Mua/Bán, nhãn "-x%", ô bán hiện số lượng, lưới tự thêm hàng khi nhiều món. F3 thêm nút "Cửa hàng sang ngày mới" (không lưu). `test_shop` viết lại, 36/36; toàn bộ 36 file PASS (lần này `test_week8_world` cũng qua mục đo tốc độ). Ảnh `cua_hang_bang.png`, `cua_hang_ban.png`. Chưa thử tay. Commit theo yêu cầu chủ dự án, chung với phần sửa đường quanh cầu.
 

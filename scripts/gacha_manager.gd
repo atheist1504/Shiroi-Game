@@ -15,6 +15,15 @@ const RANK_SPEED_BONUS: float = 0.1
 const RANK_COMBAT_BONUS: float = 0.1
 const GOLD_PER_OVERFLOW_ITEM: int = 5
 const LEGACY_SAVE_SEED: String = "shiroi_legacy_save"
+# (2026-12-19) docs/GACHA.md. Nhân vật mục tiêu: ra nhân vật thì TARGET_RATE đúng mục tiêu, trượt thì lần sau chắc chắn.
+const TARGET_RATE: float = 0.5
+const HISTORY_SIZE: int = 50
+# Trùng khi đã đủ Tinh Hồn cho mọi bậc cung mệnh thì đổi thành Tinh Vẫn.
+const EXCESS_SOUL_TINH_VAN: int = 25
+# Đổi vàng lấy Tinh Vẫn: EXCHANGE_GOLD_PER vàng mỗi Tinh Vẫn, đổi theo gói EXCHANGE_STEP, tối đa EXCHANGE_DAILY_MAX mỗi ngày.
+const EXCHANGE_GOLD_PER: int = 20
+const EXCHANGE_STEP: int = 10
+const EXCHANGE_DAILY_MAX: int = 50
 
 # Dữ liệu tạm: tên, nghề và màu sẽ được thay khi có thiết kế chính thức.
 const CHARACTERS: Array = [
@@ -39,6 +48,11 @@ var _seed: String = ""
 var _total_pulls: int = 0
 var _pity: int = 0
 var _roster: Dictionary = {} # character_id -> {"rank": int, "souls": int}
+var _target: StringName = &"" # nhân vật mục tiêu; rỗng = ra ngẫu nhiên như cũ
+var _target_guaranteed: bool = false # lần ra nhân vật trước trượt mục tiêu
+var _history: Array = [] # kết quả gần nhất (mới nhất ở cuối), tối đa HISTORY_SIZE
+var _exchange_day: String = ""
+var _exchanged_today: int = 0
 
 func _ready() -> void:
 	_seed = str(randi())
@@ -76,6 +90,46 @@ func get_work_speed(character_id: StringName) -> float:
 func get_combat_multiplier(character_id: StringName) -> float:
 	return 1.0 + RANK_COMBAT_BONUS * get_rank(character_id)
 
+func get_target() -> StringName:
+	return _target
+
+func is_target_guaranteed() -> bool:
+	return _target_guaranteed
+
+# Đổi mục tiêu giữ nguyên trạng thái "lần sau chắc chắn" (áp cho mục tiêu mới).
+func set_target(character_id: StringName) -> bool:
+	if character_id != &"" and get_character(character_id).is_empty():
+		return false
+	_target = character_id
+	roster_changed.emit()
+	return true
+
+func get_history() -> Array:
+	return _history.duplicate(true)
+
+# Ngày đổi Tinh Vẫn theo lịch máy, dùng chung ngày của Cửa hàng (BaseManager.get_shop_day).
+func _today() -> String:
+	var base := get_node_or_null("/root/BaseManager")
+	return str(base.call("get_shop_day")) if base else Time.get_date_string_from_system()
+
+func get_exchange_left() -> int:
+	return EXCHANGE_DAILY_MAX - (_exchanged_today if _exchange_day == _today() else 0)
+
+# Đổi một gói EXCHANGE_STEP Tinh Vẫn. Trả về lý do thất bại, rỗng nếu thành công.
+func exchange_gold() -> String:
+	if get_exchange_left() < EXCHANGE_STEP:
+		return "Hôm nay đã đổi đủ %d Tinh Vẫn." % EXCHANGE_DAILY_MAX
+	var wallet := get_node("/root/WalletManager")
+	var gold := EXCHANGE_GOLD_PER * EXCHANGE_STEP
+	if not bool(wallet.call("spend_gold", gold)):
+		return "Cần %d vàng." % gold
+	if _exchange_day != _today():
+		_exchange_day = _today()
+		_exchanged_today = 0
+	_exchanged_today += EXCHANGE_STEP
+	wallet.call("add_tinh_van", EXCHANGE_STEP)
+	return ""
+
 # Chỉ dùng cho nút debug F3 khi kiểm thử và demo tổ đội.
 func debug_unlock_all() -> void:
 	for character in CHARACTERS:
@@ -97,7 +151,11 @@ func pull(count: int) -> Dictionary:
 		return _failure("Không đủ Tinh Vẫn.")
 	var results: Array = []
 	for _i in count:
-		results.append(_resolve_pull(wallet, inventory))
+		var result := _resolve_pull(wallet, inventory)
+		results.append(result)
+		_history.append(result.duplicate())
+	while _history.size() > HISTORY_SIZE:
+		_history.pop_front()
 	var event_bus := get_node_or_null("/root/EventBus")
 	if event_bus:
 		event_bus.gacha_pulled.emit(count)
@@ -125,15 +183,33 @@ func _resolve_pull(wallet: Node, inventory: Node) -> Dictionary:
 	return _grant_loot(rng, wallet, inventory)
 
 func _grant_character(rng: RandomNumberGenerator) -> Dictionary:
-	var character: Dictionary = CHARACTERS[rng.randi_range(0, CHARACTERS.size() - 1)]
-	var character_id: StringName = character["id"]
+	var character_id := _pick_character(rng)
 	var is_new := not is_owned(character_id)
+	var result := {"type": "character", "character_id": character_id, "is_new": is_new, "tinh_van": 0}
 	if is_new:
 		_roster[character_id] = {"rank": 0, "souls": 0}
+	elif get_rank(character_id) + get_souls(character_id) >= MAX_RANK:
+		# Đã đủ Tinh Hồn cho mọi bậc: đổi thành Tinh Vẫn thay vì cộng Tinh Hồn vô dụng.
+		get_node("/root/WalletManager").call("add_tinh_van", EXCESS_SOUL_TINH_VAN)
+		result["tinh_van"] = EXCESS_SOUL_TINH_VAN
 	else:
 		_roster[character_id]["souls"] = get_souls(character_id) + 1
 	roster_changed.emit()
-	return {"type": "character", "character_id": character_id, "is_new": is_new}
+	return result
+
+# Có mục tiêu: chắc chắn (sau một lần trượt) hoặc TARGET_RATE ra mục tiêu, trượt thì ra một người khác.
+func _pick_character(rng: RandomNumberGenerator) -> StringName:
+	if _target == &"":
+		return CHARACTERS[rng.randi_range(0, CHARACTERS.size() - 1)]["id"]
+	if _target_guaranteed or rng.randf() < TARGET_RATE:
+		_target_guaranteed = false
+		return _target
+	_target_guaranteed = true
+	var others: Array[StringName] = []
+	for character in CHARACTERS:
+		if character["id"] != _target:
+			others.append(character["id"])
+	return others[rng.randi_range(0, others.size() - 1)]
 
 func _grant_loot(rng: RandomNumberGenerator, wallet: Node, inventory: Node) -> Dictionary:
 	var entry := _pick_loot_entry(rng)
@@ -166,7 +242,16 @@ func to_dict() -> Dictionary:
 	var roster_safe: Dictionary = {}
 	for character_id in _roster:
 		roster_safe[str(character_id)] = _roster[character_id].duplicate()
-	return {"schema_version": SCHEMA_VERSION, "seed": _seed, "total_pulls": _total_pulls, "pity": _pity, "roster": roster_safe}
+	var history_safe: Array = []
+	for entry in _history:
+		var safe: Dictionary = entry.duplicate()
+		for key in ["character_id", "item_id"]:
+			if safe.has(key):
+				safe[key] = str(safe[key])
+		history_safe.append(safe)
+	return {"schema_version": SCHEMA_VERSION, "seed": _seed, "total_pulls": _total_pulls, "pity": _pity, "roster": roster_safe,
+		"target": str(_target), "target_guaranteed": _target_guaranteed, "history": history_safe,
+		"exchange_day": _exchange_day, "exchanged_today": _exchanged_today}
 
 static func is_valid_snapshot(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("schema_version", 0)) > SCHEMA_VERSION:
@@ -178,6 +263,11 @@ static func is_valid_snapshot(data: Variant) -> bool:
 		return false
 	for entry in roster.values():
 		if not entry is Dictionary or int(entry.get("rank", 0)) < 0 or int(entry.get("souls", 0)) < 0:
+			return false
+	if not data.get("history", []) is Array or int(data.get("exchanged_today", 0)) < 0:
+		return false
+	for entry in data.get("history", []):
+		if not entry is Dictionary or not str(entry.get("type", "")) in ["character", "gold", "item"]:
 			return false
 	return true
 
@@ -194,5 +284,25 @@ func load_from_dict(data: Dictionary) -> bool:
 		var character_id := StringName(str(raw_id))
 		if not get_character(character_id).is_empty():
 			_roster[character_id] = {"rank": mini(int(roster[raw_id].get("rank", 0)), MAX_RANK), "souls": int(roster[raw_id].get("souls", 0))}
+	# Save cũ không có các mục dưới: không mục tiêu, lịch sử trống, chưa đổi Tinh Vẫn hôm nay.
+	_target = StringName(str(data.get("target", "")))
+	if get_character(_target).is_empty():
+		_target = &""
+	_target_guaranteed = bool(data.get("target_guaranteed", false))
+	_history.clear()
+	for entry in data.get("history", []):
+		var restored: Dictionary = entry.duplicate()
+		for key in ["character_id", "item_id"]:
+			if restored.has(key):
+				restored[key] = StringName(str(restored[key]))
+		# JSON đọc số thành số thực; đưa về số nguyên như lúc quay.
+		for key in ["amount", "converted_gold", "tinh_van"]:
+			if restored.has(key):
+				restored[key] = int(restored[key])
+		_history.append(restored)
+	while _history.size() > HISTORY_SIZE:
+		_history.pop_front()
+	_exchange_day = str(data.get("exchange_day", ""))
+	_exchanged_today = mini(int(data.get("exchanged_today", 0)), EXCHANGE_DAILY_MAX)
 	roster_changed.emit()
 	return true

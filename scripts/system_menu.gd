@@ -3,6 +3,8 @@ extends CanvasLayer
 # Bảng Hệ thống (docs/GIAO_DIEN.md): mở bằng nút Hệ thống cạnh bản đồ nhỏ.
 # Bên trái ảnh nhân vật chính và tên; bên phải lưới chức năng có icon.
 # Bấm một chức năng thì đóng bảng rồi gửi phím tắt của chức năng đó.
+# Cửa hàng không có phím tắt: mở thẳng bảng Cửa hàng (cần đã xây Cửa hàng ở Trại).
+# Cài đặt không có phím tắt: mở menu Esc ở bảng Cài đặt.
 
 signal item_chosen(keycode: Key)
 
@@ -13,8 +15,10 @@ const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.p
 const ITEMS := [
 	["Túi đồ", KEY_B, &"bag"], ["Nhiệm vụ", KEY_J, &"quest"], ["Xây dựng", KEY_G, &"build"],
 	["Triệu hồi", KEY_H, &"summon"], ["Tổ đội", KEY_P, &"party"], ["Bản đồ", KEY_M, &"map"],
-	["Nhân vật", KEY_C, &"character"],
+	["Nhân vật", KEY_C, &"character"], ["Cửa hàng", KEY_NONE, &"shop"],
+	["Lưu game", KEY_F5, &"save"], ["Tải game", KEY_F9, &"load"], ["Cài đặt", KEY_NONE, &"settings"],
 ]
+const ITEM_SIZE := 84.0 # 11 ô, 4 cột × 3 hàng vừa màn 360
 const COLUMNS := 4
 
 # Tông xanh hợp với viền bản đồ nhỏ, váy và tóc Shiroi.
@@ -56,6 +60,15 @@ func _input(event: InputEvent) -> void:
 func choose(index: int) -> void:
 	var keycode: Key = ITEMS[index][1]
 	set_open(false)
+	if ITEMS[index][2] == &"shop":
+		get_node("/root/BaseManager").call("open_shop_from_menu")
+		return
+	if ITEMS[index][2] == &"settings":
+		var pause_menu := get_tree().get_first_node_in_group("pause_menu")
+		if pause_menu:
+			pause_menu.call("pause_game")
+			pause_menu.call("open_settings")
+		return
 	item_chosen.emit(keycode)
 
 func _refresh_name() -> void:
@@ -153,19 +166,19 @@ func _build() -> void:
 		var button := Button.new()
 		button.name = "Item%d" % i
 		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(92, 92)
+		button.custom_minimum_size = Vector2(ITEM_SIZE, ITEM_SIZE)
 		button.add_theme_stylebox_override("normal", normal)
 		button.add_theme_stylebox_override("hover", hover)
 		button.add_theme_stylebox_override("pressed", hover)
 		var icon: Control = UI_ICON.new()
 		icon.set("kind", ITEMS[i][2])
-		icon.position = Vector2(26, 14)
-		icon.size = Vector2(40, 40)
+		icon.position = Vector2((ITEM_SIZE - 36.0) / 2.0, 12)
+		icon.size = Vector2(36, 36)
 		button.add_child(icon)
 		var text := _label(ITEMS[i][0], 10, TEXT)
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		text.position = Vector2(0, 62)
-		text.size = Vector2(92, 16)
+		text.position = Vector2(0, 56)
+		text.size = Vector2(ITEM_SIZE, 16)
 		button.add_child(text)
 		button.pressed.connect(choose.bind(i))
 		grid.add_child(button)

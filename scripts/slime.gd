@@ -50,7 +50,7 @@ var is_dead: bool = false
 # Màu và cỡ thân có thể đổi để dùng lại cho loài khác (sói đêm đầu).
 var COLOR_NORMAL := Color(0.25, 0.85, 0.35, 1.0)
 const COLOR_WINDUP := Color(1.0, 0.5, 0.15, 1.0)
-var SCALE_NORMAL := Vector2(0.22, 0.18)
+var SCALE_NORMAL := Vector2(0.13, 0.105) # thu nhỏ 2026-12-19 (trước 0.22, 0.18)
 
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var health_bar: ProgressBar = $HealthBar

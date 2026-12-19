@@ -8,7 +8,9 @@ const BASE_ID: StringName = &"hope_valley_base"
 const BASE_NAME: String = "Trại"
 const BASE_REGION_ID: StringName = &"forest_clearing"
 const GRID_SIZE: int = 16
-const STORAGE_SLOT_COUNT: int = 30
+const STORAGE_SLOT_COUNT: int = 30 # Kho chứa cấp 1
+const STORAGE_SLOTS_PER_LEVEL: int = 10
+const STORAGE_MAX_SLOT_COUNT: int = 50
 const STORAGE_INTERACTION_RANGE: float = 48.0
 # Trại là một vòng tròn quanh đống lửa, nở rộng thêm mỗi khi xây một công trình.
 const CAMP_CENTER: Vector2 = Vector2(944, 600)
@@ -17,6 +19,15 @@ const CAMP_RADIUS_STEP: float = 32.0 # mỗi cấp Nhà ở
 # Giá nâng Nhà ở lên cấp tương ứng.
 const HOUSE_UPGRADE_COSTS: Dictionary = {2: {"wooden_plank": 10, "processed_stone": 4}, 3: {"wooden_plank": 14, "processed_stone": 8, "basic_building_kit": 1}}
 const HOUSE_INTERACTION_RANGE: float = 28.0
+# Nâng cấp công trình (docs/CAN_CU.md): cấp đích -> {"gold": vàng, "items": nguyên liệu}.
+const UPGRADE_COST_STANDARD: Dictionary = {
+	2: {"gold": 100, "items": {"wooden_plank": 6, "processed_stone": 3}},
+	3: {"gold": 250, "items": {"wooden_plank": 10, "processed_stone": 6, "basic_building_kit": 1}},
+}
+const UPGRADE_COST_FENCE: Dictionary = {
+	2: {"gold": 20, "items": {"wooden_plank": 2}},
+	3: {"gold": 50, "items": {"wooden_plank": 3, "processed_stone": 2}},
+}
 # Trạm khai thác xây ngoài Trại, trong khu đã khám phá của loại tài nguyên đó (Dược viên đặt đâu cũng được).
 const STATION_REGIONS: Dictionary = {&"lumber_camp": &"zone_forest", &"stone_quarry": &"zone_stone_mine", &"iron_mine": &"zone_iron_mine", &"gold_mine": &"zone_gold_mine", &"herb_garden": &""}
 const STATION_HIRE_GOLD: int = 50
@@ -80,6 +91,8 @@ var is_storage_interaction_open: bool = false
 var _storage_ui: CanvasLayer = null
 var _storage_panel: PanelContainer = null
 var _storage_status_label: Label = null
+var _storage_title: Label = null
+var _storage_upgrade_button: Button = null
 var _storage_inventory_status: Label = null
 var _storage_selection_label: Label = null
 var _storage_feedback_label: Label = null
@@ -563,14 +576,14 @@ func validate_save_data(data: Variant) -> bool:
 			return false
 		seen[instance_id] = true
 		if type_id == &"storage":
-			storage_buildings[instance_id] = true
+			storage_buildings[instance_id] = _storage_slots_for_level(clampi(int(entry.get("level", 1)), 1, BaseBuilding.MAX_LEVEL))
 		if abs(int(entry.get("grid_x", 0))) > 100000 or abs(int(entry.get("grid_y", 0))) > 100000:
 			return false
 		var saved_health := float(entry.get("health", 1.0))
 		if not is_finite(saved_health) or saved_health <= 0.0:
 			return false
 		var saved_level := int(entry.get("level", 1))
-		if saved_level < 1 or saved_level > BaseBuilding.HOUSE_MAX_LEVEL:
+		if saved_level < 1 or saved_level > BaseBuilding.MAX_LEVEL:
 			return false
 		var saved_hired := int(entry.get("hired", 0))
 		if saved_hired < 0 or saved_hired > BaseBuilding.STATION_MAX_HIRED or not entry.get("stock", {}) is Dictionary:
@@ -583,7 +596,7 @@ func validate_save_data(data: Variant) -> bool:
 			var building_id := str(raw_building_id)
 			if not storage_buildings.has(building_id):
 				return false
-			if not _validate_storage_slots(inventories[raw_building_id]):
+			if not _validate_storage_slots(inventories[raw_building_id], int(storage_buildings[building_id])):
 				return false
 	return true
 
@@ -604,13 +617,13 @@ func load_from_dict(data: Dictionary) -> bool:
 			return false
 		building.call("configure", definition, instance_id, StringName(str(entry["base_id"])), Vector2i(int(entry["grid_x"]), int(entry["grid_y"])), false)
 		building.rotation = float(entry.get("rotation", 0.0))
-		building.call("restore_health", float(entry.get("health", -1.0)))
 		building.call("set_level", int(entry.get("level", 1)))
+		building.call("restore_health", float(entry.get("health", -1.0)))
 		var saved_stock: Variant = entry.get("stock", {})
 		building.call("restore_station", saved_stock if saved_stock is Dictionary else {}, int(entry.get("hired", 0)), float(entry.get("haul_left", -1.0)))
 		staged.append(building)
 		if type_id == &"storage":
-			staged_storage[instance_id] = _deserialize_storage_slots(saved_storage.get(str(instance_id), {}))
+			staged_storage[instance_id] = _deserialize_storage_slots(saved_storage.get(str(instance_id), {}), _storage_slots_for_level(int(entry.get("level", 1))))
 
 	var current_scene := get_tree().current_scene
 	if not current_scene:
@@ -696,6 +709,56 @@ func upgrade_house(building: BaseBuilding) -> bool:
 	_notify("Nhà ở lên cấp %d — Trại rộng ra." % next_level)
 	return true
 
+# Chi phí lên cấp kế tiếp; rỗng nếu không nâng được hoặc đã tối đa.
+func get_upgrade_cost(building: BaseBuilding) -> Dictionary:
+	if not building or not building.is_upgradable() or building.level >= BaseBuilding.MAX_LEVEL:
+		return {}
+	var table: Dictionary = UPGRADE_COST_FENCE if building.building_type_id == &"fence" else UPGRADE_COST_STANDARD
+	return table[building.level + 1]
+
+func format_upgrade_cost(cost: Dictionary) -> String:
+	var text := "%d vàng" % int(cost.get("gold", 0))
+	var items: Dictionary = cost.get("items", {})
+	if not items.is_empty():
+		text += ", " + _format_costs(items)
+	return text
+
+# Nâng công trình (trừ Nhà ở) lên một cấp: trừ vàng và nguyên liệu cùng lúc, thiếu thứ nào thì không trừ gì.
+func upgrade_building(building: BaseBuilding) -> bool:
+	if building and building.building_type_id == &"house":
+		return upgrade_house(building)
+	if not building or not building.is_upgradable():
+		return false
+	var display_name := str(get_definition(building.building_type_id).display_name)
+	if building.level >= BaseBuilding.MAX_LEVEL:
+		_notify("%s đã đạt cấp tối đa." % display_name, true)
+		return false
+	var cost := get_upgrade_cost(building)
+	var gold := int(cost.get("gold", 0))
+	var wallet := get_node_or_null("/root/WalletManager")
+	var inventory := get_node_or_null("/root/InventoryManager")
+	if not wallet or not inventory or int(wallet.call("get_gold")) < gold:
+		_notify("Không đủ vàng: cần %s." % format_upgrade_cost(cost), true)
+		return false
+	if not bool(inventory.call("remove_items_atomic", cost.get("items", {}))):
+		_notify("Thiếu nguyên liệu: cần %s." % format_upgrade_cost(cost), true)
+		return false
+	wallet.call("spend_gold", gold)
+	building.set_level(building.level + 1)
+	if building.building_type_id == &"storage":
+		var slots := _get_or_create_storage_slots(building.instance_id)
+		while slots.size() < _storage_slots_for_level(building.level):
+			slots.append({"item_id": StringName(), "amount": 0})
+		storage_changed.emit(building.instance_id)
+	_notify("%s lên cấp %d." % [display_name, building.level])
+	return true
+
+func _storage_slots_for_level(for_level: int) -> int:
+	return STORAGE_SLOT_COUNT + STORAGE_SLOTS_PER_LEVEL * (for_level - 1)
+
+func get_storage_slot_count(building_id: StringName) -> int:
+	return _get_or_create_storage_slots(building_id).size()
+
 # "Khai thác lâu dài": thuê NPC làm ở trạm, tốn vàng, tối đa STATION_MAX_HIRED mỗi trạm.
 func hire_station_npc(building: BaseBuilding) -> bool:
 	if not building or not building.is_staffable():
@@ -750,13 +813,13 @@ func _gacha_staff_count(building: BaseBuilding) -> int:
 func staff_summary(building: BaseBuilding) -> String:
 	var job_name := str(STAFF_JOB_NAMES.get(building.building_type_id, "Thợ"))
 	if building.building_type_id == &"watchtower":
-		var text := "Tháp canh • NPC %d/%d • %s %d" % [building.hired, BaseBuilding.STATION_MAX_HIRED, job_name, _gacha_staff_count(building)]
+		var text := "Tháp canh cấp %d • NPC %d/%d • %s %d" % [building.level, building.hired, BaseBuilding.STATION_MAX_HIRED, job_name, _gacha_staff_count(building)]
 		if not building.is_manned():
 			text += "\nKhông có người canh: tháp không bắn."
 		return text
 	var item_def = get_node("/root/InventoryManager").call("get_item_def", building.get_station_item())
 	var item_name := str(item_def.name) if item_def else str(building.get_station_item())
-	return "%s • Kho %d/%d • NPC %d/%d • %s %d" % [item_name, building.get_stock_total(), BaseBuilding.STATION_CAPACITY, building.hired, BaseBuilding.STATION_MAX_HIRED, job_name, _gacha_staff_count(building)]
+	return "%s cấp %d • Kho %d/%d • NPC %d/%d • %s %d" % [item_name, building.level, building.get_stock_total(), building.get_station_capacity(), building.hired, BaseBuilding.STATION_MAX_HIRED, job_name, _gacha_staff_count(building)]
 
 func _station_status_text(station: BaseBuilding, near: bool) -> String:
 	var text := staff_summary(station)
@@ -779,6 +842,15 @@ func open_shop_panel() -> bool:
 	return true
 
 # Ngày của cửa hàng theo lịch máy (giờ địa phương), "YYYY-MM-DD".
+# Nút Cửa hàng ở bảng Hệ thống: mở bảng từ xa, nhưng phải đã xây Cửa hàng ở Trại.
+func open_shop_from_menu() -> bool:
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if building and not building.is_preview and building.building_type_id == &"shop" and not building.is_queued_for_deletion():
+			return open_shop_panel()
+	_notify("Chưa có Cửa hàng: hãy xây Cửa hàng ở Trại (G).", true)
+	return false
+
 func get_shop_day() -> String:
 	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + bias + shop_day_offset * 86400)
@@ -894,7 +966,7 @@ func _try_upgrade_nearby_house() -> bool:
 	elif house.building_type_id == &"shop":
 		open_shop_panel()
 	else:
-		upgrade_house(house)
+		upgrade_building(house)
 	return true
 
 func _update_house_prompt() -> void:
@@ -912,6 +984,9 @@ func _update_house_prompt() -> void:
 			text = _station_status_text(building, building == target)
 		elif building.building_type_id == &"shop":
 			text = "[F] Mở cửa hàng" if building == target else ""
+		elif building.building_type_id == &"fence":
+			if building == target:
+				text = "Hàng rào cấp %d (tối đa)" % building.level if building.level >= BaseBuilding.MAX_LEVEL else "[F] Nâng rào lên cấp %d: %s" % [building.level + 1, format_upgrade_cost(get_upgrade_cost(building))]
 		elif building == target:
 			if building.level >= BaseBuilding.HOUSE_MAX_LEVEL:
 				text = "Nhà ở cấp %d (tối đa)" % building.level
@@ -919,9 +994,9 @@ func _update_house_prompt() -> void:
 				text = "[F] Nâng cấp nhà lên cấp %d: %s" % [building.level + 1, _format_costs(HOUSE_UPGRADE_COSTS[building.level + 1])]
 		building.set_upgrade_prompt(text)
 
-# Công trình có chữ nhắc và bấm F được: Nhà ở, trạm, tháp canh, Cửa hàng.
+# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng.
 func _has_building_prompt(building: BaseBuilding) -> bool:
-	return building.building_type_id in [&"house", &"shop"] or building.is_staffable()
+	return building.building_type_id in [&"house", &"shop", &"fence"] or building.is_staffable()
 
 func _is_interact_pressed(event: InputEvent) -> bool:
 	return event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F)
@@ -1009,7 +1084,17 @@ func _update_storage_panel() -> void:
 	for slot in contents:
 		if slot["item_id"] != StringName() and int(slot["amount"]) > 0:
 			used_slots += 1
-	_storage_status_label.text = "%d/%d ô" % [used_slots, STORAGE_SLOT_COUNT]
+	var slot_count := contents.size()
+	_storage_status_label.text = "%d/%d ô" % [used_slots, slot_count]
+	var storage := _find_building_by_id(_active_storage_building_id)
+	if storage and _storage_title:
+		_storage_title.text = "Kho chứa cấp %d" % storage.level
+	if storage and _storage_upgrade_button:
+		var cost := get_upgrade_cost(storage)
+		_storage_upgrade_button.disabled = cost.is_empty()
+		_storage_upgrade_button.text = "Đã tối đa" if cost.is_empty() else "Nâng cấp (+%d ô): %s" % [STORAGE_SLOTS_PER_LEVEL, format_upgrade_cost(cost)]
+	for index in _base_storage_slots.size():
+		_base_storage_slots[index].visible = index < slot_count
 	var inventory := get_node_or_null("/root/InventoryManager")
 	var player_slots: Array[Dictionary] = inventory.call("get_all_slots") if inventory else []
 	var player_used := 0
@@ -1223,6 +1308,7 @@ func _create_storage_ui() -> void:
 	var title := Label.new()
 	title.name = "Title"
 	title.text = "Kho chứa"
+	_storage_title = title
 	title.add_theme_color_override("font_color", Color(0.55, 0.95, 0.72))
 	title.add_theme_font_size_override("font_size", 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1287,6 +1373,16 @@ func _create_storage_ui() -> void:
 	_storage_status_label = Label.new()
 	_storage_status_label.add_theme_font_size_override("font_size", 8)
 	footer.add_child(_storage_status_label)
+	_storage_upgrade_button = Button.new()
+	_storage_upgrade_button.name = "UpgradeButton"
+	_storage_upgrade_button.add_theme_font_size_override("font_size", 8)
+	_storage_upgrade_button.focus_mode = Control.FOCUS_NONE
+	_storage_upgrade_button.pressed.connect(func() -> void:
+		var storage := _find_building_by_id(_active_storage_building_id)
+		if storage:
+			upgrade_building(storage)
+			_update_storage_panel())
+	footer.add_child(_storage_upgrade_button)
 	_storage_feedback_label = Label.new()
 	_storage_feedback_label.add_theme_font_size_override("font_size", 8)
 	_storage_feedback_label.add_theme_color_override("font_color", Color(0.65, 0.9, 0.7))
@@ -1313,8 +1409,17 @@ func _create_storage_grid_column(heading: String, is_player: bool) -> VBoxContai
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 3)
 	grid.add_theme_constant_override("v_separation", 3)
-	column.add_child(grid)
-	var slot_count := InventoryManager.MAX_SLOTS if is_player else STORAGE_SLOT_COUNT
+	if is_player:
+		column.add_child(grid)
+	else:
+		# Kho cấp cao hơn 30 ô: cuộn trong khung cao 5 hàng cho vừa màn hình.
+		var scroll := ScrollContainer.new()
+		scroll.name = "StorageScroll"
+		scroll.custom_minimum_size = Vector2(0, 5 * 37)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.add_child(grid)
+		column.add_child(scroll)
+	var slot_count := InventoryManager.MAX_SLOTS if is_player else STORAGE_MAX_SLOT_COUNT
 	var source: StringName = &"player" if is_player else &"storage"
 	var destination := _player_storage_slots if is_player else _base_storage_slots
 	for index in range(slot_count):
@@ -1461,15 +1566,16 @@ func _get_item_definition(item_id: StringName) -> ItemDefinition:
 	var inventory := get_node_or_null("/root/InventoryManager")
 	return inventory.call("get_item_def", item_id) as ItemDefinition if inventory else null
 
-func _create_empty_storage_slots() -> Array[Dictionary]:
+func _create_empty_storage_slots(slot_count: int = STORAGE_SLOT_COUNT) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
-	for _index in STORAGE_SLOT_COUNT:
+	for _index in slot_count:
 		slots.append({"item_id": StringName(), "amount": 0})
 	return slots
 
 func _get_or_create_storage_slots(building_id: StringName) -> Array[Dictionary]:
 	if not _storage_inventories.has(building_id):
-		_storage_inventories[building_id] = _create_empty_storage_slots()
+		var building := _find_building_by_id(building_id)
+		_storage_inventories[building_id] = _create_empty_storage_slots(_storage_slots_for_level(building.level if building else 1))
 	return _storage_inventories[building_id] as Array[Dictionary]
 
 func _copy_storage_slots(slots: Array[Dictionary]) -> Array[Dictionary]:
@@ -1532,10 +1638,14 @@ func _serialize_storage_slots(slots: Array[Dictionary]) -> Dictionary:
 		var slot := slots[index]
 		if slot["item_id"] != StringName() and int(slot["amount"]) > 0:
 			data.append({"slot": index, "id": str(slot["item_id"]), "amount": int(slot["amount"])})
-	return {"schema_version": 1, "max_slots": STORAGE_SLOT_COUNT, "slots": data}
+	return {"schema_version": 1, "max_slots": slots.size(), "slots": data}
 
-func _validate_storage_slots(data: Variant) -> bool:
-	if not data is Dictionary or int(data.get("schema_version", 0)) > 1 or int(data.get("max_slots", 0)) != STORAGE_SLOT_COUNT:
+# Kho cũ ghi 30 ô; kho đã nâng ghi số ô của cấp nó. Không cho vượt số ô của cấp đã lưu.
+func _validate_storage_slots(data: Variant, slot_count: int = STORAGE_SLOT_COUNT) -> bool:
+	if not data is Dictionary or int(data.get("schema_version", 0)) > 1:
+		return false
+	var max_slots := int(data.get("max_slots", 0))
+	if max_slots < STORAGE_SLOT_COUNT or max_slots > slot_count:
 		return false
 	var slots: Variant = data.get("slots", [])
 	if not slots is Array:
@@ -1548,14 +1658,14 @@ func _validate_storage_slots(data: Variant) -> bool:
 		var item_id := StringName(str(entry.get("id", "")))
 		var quantity := int(entry.get("amount", 0))
 		var item_def := _get_item_definition(item_id)
-		if slot_index < 0 or slot_index >= STORAGE_SLOT_COUNT or seen_slots.has(slot_index) or not item_def or quantity <= 0 or quantity > item_def.max_stack:
+		if slot_index < 0 or slot_index >= max_slots or seen_slots.has(slot_index) or not item_def or quantity <= 0 or quantity > item_def.max_stack:
 			return false
 		seen_slots[slot_index] = true
 	return true
 
-func _deserialize_storage_slots(data: Variant) -> Array[Dictionary]:
-	var slots := _create_empty_storage_slots()
-	if not _validate_storage_slots(data):
+func _deserialize_storage_slots(data: Variant, slot_count: int = STORAGE_SLOT_COUNT) -> Array[Dictionary]:
+	var slots := _create_empty_storage_slots(slot_count)
+	if not _validate_storage_slots(data, slot_count):
 		return slots
 	for entry in data.get("slots", []):
 		var slot_index := int(entry["slot"])

@@ -1,31 +1,49 @@
 extends CanvasLayer
 
-# Menu Tạm dừng (Pause Menu) - Bước 16
+# Menu Tạm dừng (Esc), làm lại 2026-12-19 (docs/GIAO_DIEN.md): Tiếp tục, Lưu, Tải, Cài đặt,
+# Về màn hình chính. Bảng Cài đặt dựng bằng code: toàn màn hình, âm lượng tổng, phím tắt.
+# Cài đặt lưu ở user://settings.cfg, tách khỏi file save game.
+
+const SETTINGS_PATH := "user://settings.cfg"
+const FRAME_TEXTURE := preload("res://assets/ui/frame_panel.png")
+const TITLE_COLOR := Color(0.9, 0.765, 0.6, 1)
+const TEXT_COLOR := Color(0.88, 0.84, 0.78, 1)
+const MUTED_COLOR := Color(0.7, 0.66, 0.6, 1)
+# Phím tắt, xếp 2 cột trong bảng Cài đặt.
+const CONTROLS: Array[String] = [
+	"WASD: Di chuyển", "Chuột trái: Đánh", "Chuột phải: Chạy", "Space: Né",
+	"E / R: Kỹ năng", "1 / 2 / 3: Đổi người", "F: Tương tác", "G: Xây dựng",
+	"B: Túi đồ", "J: Nhiệm vụ", "C: Nhân vật", "P: Tổ đội",
+	"H: Triệu hồi", "M: Bản đồ", "F5 / F9: Lưu / Tải", "F11: Toàn màn hình",
+]
+
 @onready var color_rect: ColorRect = $ColorRect
 @onready var panel_container: PanelContainer = $PanelContainer
 @onready var resume_btn: Button = $PanelContainer/Margin/VBox/ResumeBtn
 @onready var save_btn: Button = $PanelContainer/Margin/VBox/SaveBtn
 @onready var load_btn: Button = $PanelContainer/Margin/VBox/LoadBtn
-@onready var restart_btn: Button = $PanelContainer/Margin/VBox/RestartBtn
-@onready var fullscreen_btn: Button = $PanelContainer/Margin/VBox/FullscreenBtn
+@onready var settings_btn: Button = $PanelContainer/Margin/VBox/SettingsBtn
+@onready var title_btn: Button = $PanelContainer/Margin/VBox/TitleBtn
 @onready var status_label: Label = $PanelContainer/Margin/VBox/StatusLabel
+
+var settings_panel: PanelContainer
+var fullscreen_check: CheckButton
+var volume_slider: HSlider
+var _volume_label: Label
+var _title_confirm: bool = false # bấm "Về màn hình chính" lần hai mới thật sự về
+var master_volume: float = 1.0 # 0..1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	add_to_group("pause_menu")
-
-	if resume_btn:
-		resume_btn.pressed.connect(resume_game)
-	if save_btn:
-		save_btn.pressed.connect(_on_save_pressed)
-	if load_btn:
-		load_btn.pressed.connect(_on_load_pressed)
-	if restart_btn:
-		restart_btn.pressed.connect(_on_restart_pressed)
-	if fullscreen_btn:
-		fullscreen_btn.pressed.connect(toggle_fullscreen)
-	_update_fullscreen_text()
+	resume_btn.pressed.connect(resume_game)
+	save_btn.pressed.connect(_on_save_pressed)
+	load_btn.pressed.connect(_on_load_pressed)
+	settings_btn.pressed.connect(open_settings)
+	title_btn.pressed.connect(_on_title_pressed)
+	_build_settings()
+	load_settings()
 
 # F11 hoặc Alt+Enter bật/tắt toàn màn hình ở mọi lúc (cả khi đang đặt tên hay xem màn chữ).
 # Alt+Enter cho laptop có F11 là phím đa phương tiện (phải giữ Fn).
@@ -39,17 +57,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		var root := get_tree().current_scene
 		if root:
 			# Nếu QuestJournal hoặc DebugPanel đang mở thì nhường cho chúng đóng trước
-			var journal = root.get_node_or_null("QuestJournal")
-			if journal and journal.visible:
-				return
-			var debug_p = root.get_node_or_null("DebugPanel")
-			if debug_p and debug_p.visible:
-				return
-			var inv_ui = root.get_node_or_null("InventoryUI")
-			if inv_ui and inv_ui.visible:
-				return
-
-		if visible:
+			for panel_name in ["QuestJournal", "DebugPanel", "InventoryUI"]:
+				var panel := root.get_node_or_null(panel_name)
+				if panel and panel.visible:
+					return
+		if visible and is_settings_open():
+			close_settings()
+		elif visible:
 			resume_game()
 		else:
 			pause_game()
@@ -65,50 +79,102 @@ func is_fullscreen() -> bool:
 	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 
 func toggle_fullscreen() -> void:
-	var mode := DisplayServer.WINDOW_MODE_WINDOWED if is_fullscreen() else DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(mode)
-	_update_fullscreen_text()
+	set_fullscreen(not is_fullscreen())
 
-func _update_fullscreen_text() -> void:
-	if fullscreen_btn:
-		fullscreen_btn.text = "Thoát toàn màn hình (F11 / Alt+Enter)" if is_fullscreen() else "Toàn màn hình (F11 / Alt+Enter)"
+func set_fullscreen(enabled: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
+	if fullscreen_check:
+		fullscreen_check.set_pressed_no_signal(enabled)
+	save_settings(enabled)
+
+# Âm lượng tổng (bus Master), 0..1. Game chưa có âm thanh, thanh trượt làm sẵn.
+func set_master_volume(value: float) -> void:
+	master_volume = clampf(value, 0.0, 1.0)
+	var bus := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_volume_db(bus, linear_to_db(master_volume))
+	AudioServer.set_bus_mute(bus, master_volume <= 0.0)
+	if volume_slider:
+		volume_slider.set_value_no_signal(master_volume * 100.0)
+	if _volume_label:
+		_volume_label.text = "%d%%" % roundi(master_volume * 100.0)
+
+func save_settings(fullscreen: bool = is_fullscreen()) -> void:
+	var config := ConfigFile.new()
+	config.set_value("display", "fullscreen", fullscreen)
+	config.set_value("audio", "master_volume", master_volume)
+	config.save(SETTINGS_PATH)
+
+# Chưa có file thì giữ mặc định (cửa sổ, âm lượng 100%). Bản chạy thử headless không đổi cửa sổ.
+func load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) != OK:
+		set_master_volume(1.0)
+		return
+	set_master_volume(float(config.get_value("audio", "master_volume", 1.0)))
+	var fullscreen := bool(config.get_value("display", "fullscreen", false))
+	if fullscreen_check:
+		fullscreen_check.set_pressed_no_signal(fullscreen)
+	if DisplayServer.get_name() != "headless" and fullscreen != is_fullscreen():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 
 func pause_game() -> void:
 	visible = true
 	get_tree().paused = true
+	close_settings()
+	_reset_title_confirm()
 	_update_slot_status()
 
 func resume_game() -> void:
 	visible = false
+	close_settings()
 	var root := get_tree().current_scene
 	if root:
-		var inv = root.get_node_or_null("InventoryUI")
-		if inv and inv.visible:
-			return
-		var qj = root.get_node_or_null("QuestJournal")
-		if qj and qj.visible:
-			return
-		var dbg = root.get_node_or_null("DebugPanel")
-		if dbg and dbg.visible:
-			return
+		for panel_name in ["InventoryUI", "QuestJournal", "DebugPanel"]:
+			var panel := root.get_node_or_null(panel_name)
+			if panel and panel.visible:
+				return
 	get_tree().paused = false
+
+func is_settings_open() -> bool:
+	return settings_panel != null and settings_panel.visible
+
+func open_settings() -> void:
+	panel_container.visible = false
+	settings_panel.visible = true
+	fullscreen_check.set_pressed_no_signal(is_fullscreen())
+	set_master_volume(master_volume)
+
+func close_settings() -> void:
+	if settings_panel:
+		settings_panel.visible = false
+	panel_container.visible = true
 
 func _on_save_pressed() -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")
 	if save_mgr and save_mgr.has_method("save_game"):
-		var ok: bool = save_mgr.save_game(1)
+		save_mgr.save_game(1)
 		_update_slot_status()
 
 func _on_load_pressed() -> void:
 	var save_mgr = get_node_or_null("/root/SaveManager")
 	if save_mgr and save_mgr.has_method("load_game"):
-		var ok: bool = save_mgr.load_game(1)
-		if ok:
+		if save_mgr.load_game(1):
 			resume_game()
 
-func _on_restart_pressed() -> void:
+# Về màn hình chính: nạp lại cảnh chính, màn bắt đầu tự mở. Bấm hai lần vì phần chưa lưu sẽ mất.
+func _on_title_pressed() -> void:
+	if not _title_confirm:
+		_title_confirm = true
+		title_btn.text = "Bấm lần nữa: chưa lưu sẽ mất"
+		return
+	_reset_title_confirm()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+func _reset_title_confirm() -> void:
+	_title_confirm = false
+	if title_btn:
+		title_btn.text = "Về màn hình chính"
 
 func _update_slot_status() -> void:
 	if not status_label:
@@ -121,3 +187,95 @@ func _update_slot_status() -> void:
 		else:
 			status_label.text = "Slot 1: Trống (Chưa có file lưu)"
 			status_label.modulate = Color(0.7, 0.7, 0.7)
+
+# --- Bảng Cài đặt ---
+
+func _build_settings() -> void:
+	settings_panel = PanelContainer.new()
+	settings_panel.name = "SettingsPanel"
+	settings_panel.visible = false
+	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	settings_panel.offset_left = -130
+	settings_panel.offset_right = 130
+	settings_panel.offset_top = -150
+	settings_panel.offset_bottom = 150
+	settings_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	settings_panel.add_theme_stylebox_override("panel", panel_container.get_theme_stylebox("panel"))
+	add_child(settings_panel)
+	var margin := MarginContainer.new()
+	for side in ["margin_left", "margin_right"]:
+		margin.add_theme_constant_override(side, 14)
+	for side in ["margin_top", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 10)
+	settings_panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	margin.add_child(box)
+
+	var title := _label("CÀI ĐẶT", 14, TITLE_COLOR)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	var screen_row := HBoxContainer.new()
+	box.add_child(screen_row)
+	var screen_label := _label("Toàn màn hình (F11)", 10, TEXT_COLOR)
+	screen_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen_row.add_child(screen_label)
+	fullscreen_check = CheckButton.new()
+	fullscreen_check.name = "FullscreenCheck"
+	fullscreen_check.focus_mode = Control.FOCUS_NONE
+	fullscreen_check.toggled.connect(set_fullscreen)
+	screen_row.add_child(fullscreen_check)
+
+	var volume_row := HBoxContainer.new()
+	volume_row.add_theme_constant_override("separation", 6)
+	box.add_child(volume_row)
+	volume_row.add_child(_label("Âm lượng", 10, TEXT_COLOR))
+	volume_slider = HSlider.new()
+	volume_slider.name = "VolumeSlider"
+	volume_slider.min_value = 0
+	volume_slider.max_value = 100
+	volume_slider.step = 5
+	volume_slider.focus_mode = Control.FOCUS_NONE
+	volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	volume_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	volume_slider.value_changed.connect(func(value: float) -> void:
+		set_master_volume(value / 100.0)
+		save_settings())
+	volume_row.add_child(volume_slider)
+	_volume_label = _label("100%", 9, MUTED_COLOR)
+	_volume_label.custom_minimum_size = Vector2(30, 0)
+	volume_row.add_child(_volume_label)
+	var volume_note := _label("Game chưa có âm thanh; thanh này dùng khi có.", 8, MUTED_COLOR)
+	box.add_child(volume_note)
+
+	var line := HSeparator.new()
+	box.add_child(line)
+	var controls_title := _label("Phím tắt", 11, TITLE_COLOR)
+	box.add_child(controls_title)
+	var controls := GridContainer.new()
+	controls.name = "Controls"
+	controls.columns = 2
+	controls.add_theme_constant_override("h_separation", 12)
+	controls.add_theme_constant_override("v_separation", 0)
+	box.add_child(controls)
+	for entry in CONTROLS:
+		controls.add_child(_label(entry, 8, TEXT_COLOR))
+
+	var back := Button.new()
+	back.name = "BackButton"
+	back.text = "Quay lại (Esc)"
+	back.focus_mode = Control.FOCUS_NONE
+	back.custom_minimum_size = Vector2(0, 22)
+	back.add_theme_font_size_override("font_size", 10)
+	for state in ["normal", "hover", "pressed"]:
+		back.add_theme_stylebox_override(state, resume_btn.get_theme_stylebox("hover" if state != "normal" else "normal"))
+	back.pressed.connect(close_settings)
+	box.add_child(back)
+
+func _label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label

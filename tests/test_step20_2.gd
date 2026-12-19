@@ -46,7 +46,7 @@ func _run() -> void:
 	base.call("_input", f_key)
 	_check(bool(base.get("is_storage_interaction_open")) and base.call("get_active_storage_building_id") == storage_a, "F opens the nearest Storage using its unique building ID")
 	_check(bool(base.get("_storage_ui").get("visible")), "Storage interaction panel is visible")
-	_check(str(base.get("_storage_panel").get_node("VBoxContainer/Title").get("text")) == "Kho chứa", "Storage panel title is localized")
+	_check(str(base.get("_storage_panel").get_node("VBoxContainer/Title").get("text")) == "Kho chứa cấp 1", "Storage panel title is localized")
 	_check(str(base.get("_storage_status_label").get("text")) == "0/30 ô", "Storage panel shows used slots and capacity")
 	_check(not building_a.is_storage_prompt_visible() and not building_b.is_storage_prompt_visible(), "Storage prompt hides while the panel is open")
 	_check(bool(player.call("_is_ui_modal_open")), "Storage panel is treated as a gameplay modal")

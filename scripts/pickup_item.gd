@@ -14,6 +14,7 @@ var player_inside: bool = false
 var is_being_picked: bool = false
 var _initial_pos_y: float = 0.0
 var _anim_time: float = 0.0
+const DROP_WORLD_SIZE: float = 12.0
 
 func _ready() -> void:
 	collision_layer = 0
@@ -49,7 +50,10 @@ func _update_appearance() -> void:
 		var def = inv_mgr.get_item_def(item_id)
 		if def and sprite_2d:
 			sprite_2d.texture = def.icon
-			sprite_2d.scale = Vector2(0.8, 0.8)
+			# Đồ rơi luôn rộng ~12px dù icon cỡ nào (2026-12-19).
+			var icon_w: float = maxf(1.0, def.icon.get_width()) if def.icon else 24.0
+			var s := DROP_WORLD_SIZE / icon_w
+			sprite_2d.scale = Vector2(s, s)
 		if def:
 			color = def.get_type_color()
 

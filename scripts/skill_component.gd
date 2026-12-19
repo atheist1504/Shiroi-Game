@@ -64,6 +64,9 @@ var shield_reduction: float = 0.0
 var is_charging: bool = false
 var charge_elapsed: float = 0.0
 var _damage_scale: float = 1.0
+# Cây kỹ năng nhân vật chính (PartyManager.SKILL_TREE): giảm sát thương nhận cố định, Năng lượng thêm khi chém trúng.
+var passive_reduction: float = 0.0
+var sword_energy_bonus: float = 0.0
 var _charge_aim: Node2D = null
 
 func _ready() -> void:
@@ -100,6 +103,9 @@ func apply_member_kit(kit: Dictionary, energy: float, e_remaining: float, r_rema
 	r_damage_radius = float(r_spec.get("radius", r_damage_radius))
 	r_pull_radius = r_damage_radius * 1.5 if bool(r_spec.get("pull", false)) else r_damage_radius
 	shield_timer = 0.0
+	energy_regen_bonus = float(kit.get("energy_regen_bonus", 0.0))
+	sword_energy_bonus = float(kit.get("sword_energy_bonus", 0.0))
+	passive_reduction = float(kit.get("damage_reduction", 0.0))
 	current_energy = clampf(energy, 0.0, max_energy)
 	e_cooldown_timer = e_remaining
 	r_cooldown_timer = r_remaining
@@ -110,7 +116,10 @@ func apply_member_kit(kit: Dictionary, energy: float, e_remaining: float, r_rema
 
 # Player.take_damage nhân sát thương nhận với hệ số này.
 func get_damage_taken_multiplier() -> float:
-	return 1.0 - shield_reduction if shield_timer > 0.0 else 1.0
+	var multiplier := 1.0 - passive_reduction
+	if shield_timer > 0.0:
+		multiplier *= 1.0 - shield_reduction
+	return multiplier
 
 # Player nhân tốc độ đi với hệ số này (đang gồng R thì đi chậm 50%).
 func get_move_speed_multiplier() -> float:
@@ -206,6 +215,11 @@ func try_cast_e() -> bool:
 			_spawn_shield_aura()
 			skill_feedback.emit("%s: giảm %d%% sát thương nhận trong %ds" % [e_skill_name, roundi(shield_reduction * 100.0), roundi(shield_timer)])
 
+	# Phong Thuẫn (cây kỹ năng): E kèm khiên gió ngắn.
+	if e_spec.has("self_shield"):
+		shield_reduction = float(e_spec["self_shield"])
+		shield_timer = float(e_spec.get("self_shield_time", 2.0))
+		_spawn_shield_aura()
 	e_cooldown_timer = e_cooldown
 	cooldown_changed.emit("E", e_cooldown, e_cooldown)
 	skill_used.emit("E")
@@ -466,7 +480,7 @@ func add_energy(amount: float) -> void:
 
 # Đòn chém kiếm trúng đích: +5 năng lượng mỗi mục tiêu
 func on_sword_hit(enemy: Node2D) -> void:
-	add_energy(sword_energy_gain)
+	add_energy(sword_energy_gain + sword_energy_bonus)
 	skill_hit.emit("Sword", enemy, 20.0)
 
 # Cấu hình dự phòng nếu Project Settings chưa có Action

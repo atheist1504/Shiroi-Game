@@ -1,7 +1,7 @@
 extends Node
 
 # (2026-12-01) Bảng Nhân vật (phím C, nút trong bảng Hệ thống, bấm thẻ ở bảng Tổ đội).
-# Giữa: ảnh toàn thân. Phải: nhân vật đã có. Trái cùng: 4 tab Nhân vật / Vũ khí / Cung mệnh / Kỹ năng.
+# Giữa: ảnh toàn thân. Phải: nhân vật đã có. Trái cùng: 5 tab Nhân vật / Vũ khí / Cung mệnh / Kỹ năng / Cây kỹ năng.
 # Cột trái: chỉ số + nâng cấp bằng Bình kinh nghiệm; vũ khí đang cầm; nút cung mệnh đang chọn.
 # Chi tiết docs/NHAN_VAT.md mục "Bảng Nhân vật".
 
@@ -24,7 +24,7 @@ const MUTED := FANTASY_FRAME.UI_MUTED
 const GOLD := Color(1.0, 0.85, 0.35)
 const LOCKED := Color(0.75, 0.25, 0.3, 0.85)
 
-const TABS := [["Nhân vật", &"character"], ["Vũ khí", &"weapon"], ["Cung mệnh", &"constellation"], ["Kỹ năng", &"skill"]]
+const TABS := [["Nhân vật", &"character"], ["Vũ khí", &"weapon"], ["Cung mệnh", &"constellation"], ["Kỹ năng", &"skill"], ["Cây kỹ năng", &"tree"]]
 const AVATAR_SIZE := 34.0
 const NODE_SIZE := 30.0
 const WEAPON_STYLE_TEXT := {
@@ -49,6 +49,7 @@ var _node_index: int = 0 # nút cung mệnh đang chọn (0..MAX_RANK-1)
 var _avatars: Dictionary = {}
 var _weapon_picking: bool = false # tab Vũ khí đang mở kho vũ khí
 var _picked_index: int = 0 # ô đang chọn trong kho vũ khí
+var _tree_node: String = "blade_1" # nút cây kỹ năng đang chọn
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -102,6 +103,20 @@ func select_tab(tab: int) -> void:
 func select_node(index: int) -> void:
 	_node_index = index
 	_refresh()
+
+func select_tree_node(node_id: String) -> void:
+	_tree_node = node_id
+	_refresh()
+
+func unlock_tree_node() -> String:
+	var reason := _feedback(_party().unlock_tree_node(_tree_node))
+	_refresh()
+	return reason
+
+func reset_skill_tree() -> String:
+	var reason := _feedback(_party().reset_skill_tree())
+	_refresh()
+	return reason
 
 func level_up() -> String:
 	return _feedback(_party().use_exp_potion(_character_id))
@@ -255,6 +270,10 @@ func _refresh() -> void:
 			_build_constellation(profile)
 		3:
 			_build_skills(profile)
+		4:
+			_build_tree()
+	# Tab cây kỹ năng vẽ các nút đè lên ảnh nên làm mờ ảnh.
+	_art.modulate = Color(1, 1, 1, 0.22) if _tab == 4 and _character_id == party.PROTAGONIST_ID else Color.WHITE
 
 func _set_art(profile: Dictionary) -> void:
 	var own_art := str(profile.get("art", ""))
@@ -673,6 +692,118 @@ func _build_constellation(profile: Dictionary) -> void:
 		activate.name = "ActivateButton"
 		activate.pressed.connect(activate_constellation)
 		_left.add_child(activate)
+
+# --- Tab Cây kỹ năng (2026-12-19, docs/KY_NANG.md mục "Cây kỹ năng nhân vật chính") ---
+
+const TREE_COLUMN_X: Array[float] = [300.0, 386.0, 472.0]
+const TREE_TOP: float = 70.0
+const TREE_ROW: float = 56.0
+
+func _build_tree() -> void:
+	var party := _party()
+	if _character_id != party.PROTAGONIST_ID:
+		var note := _label("Chỉ nhân vật chính có cây kỹ năng.\nNhân vật triệu hồi mạnh lên bằng cung mệnh.", 10, MUTED)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.size = Vector2(186, 80)
+		_left.add_child(note)
+		return
+	# Ba cột nhánh, nút trên cùng là bậc 1; đường nối sáng khi nút dưới đã mở.
+	for b in party.SKILL_TREE.size():
+		var branch: Dictionary = party.SKILL_TREE[b]
+		var x: float = TREE_COLUMN_X[b]
+		var head := _label(str(branch["name"]), 11, GOLD)
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.position = Vector2(x - 40, TREE_TOP - 36)
+		head.size = Vector2(80, 16)
+		_overlay.add_child(head)
+		var nodes: Array = branch["nodes"]
+		for tier in nodes.size():
+			var node: Dictionary = nodes[tier]
+			var node_id := str(node["id"])
+			var center := Vector2(x, TREE_TOP + tier * TREE_ROW)
+			var unlocked: bool = party.is_tree_node_unlocked(node_id)
+			if tier > 0:
+				var link := ColorRect.new()
+				link.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				link.color = ACCENT if unlocked else LINE
+				link.position = Vector2(x - 1, center.y - TREE_ROW + 15)
+				link.size = Vector2(2, TREE_ROW - 30)
+				_overlay.add_child(link)
+			var available: bool = not unlocked and party.tree_unlock_block_reason(node_id).is_empty()
+			var ring := GOLD if node_id == _tree_node else (ACCENT if unlocked or available else LINE)
+			var fill := Color(ACCENT, 0.55) if unlocked else Color(0.1, 0.06, 0.05, 0.9)
+			var button := Button.new()
+			button.name = "Tree_" + node_id
+			button.focus_mode = Control.FOCUS_NONE
+			button.tooltip_text = str(node["name"])
+			button.text = str(tier + 1)
+			button.add_theme_font_size_override("font_size", 10)
+			button.add_theme_color_override("font_color", TEXT if unlocked or available else MUTED)
+			button.size = Vector2(30, 30)
+			button.position = center - button.size / 2.0
+			for state in ["normal", "hover", "pressed"]:
+				button.add_theme_stylebox_override(state, _box(fill, ring if state == "normal" else ACCENT, 0))
+			button.pressed.connect(select_tree_node.bind(node_id))
+			_overlay.add_child(button)
+			var name_label := _label(str(node["name"]), 7, TEXT if unlocked else MUTED)
+			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			name_label.position = Vector2(x - 42, center.y + 15)
+			name_label.size = Vector2(84, 10)
+			_overlay.add_child(name_label)
+
+	# Cột trái: chi tiết nút đang chọn.
+	var found: Dictionary = party._find_tree_node(_tree_node)
+	if found.is_empty():
+		_tree_node = "blade_1"
+		found = party._find_tree_node(_tree_node)
+	var node: Dictionary = found["node"]
+	var title := _label(str(node["name"]), 15, TEXT)
+	title.name = "TreeNodeName"
+	_left.add_child(title)
+	var where := _label("Nhánh %s · bậc %d" % [found["branch"]["name"], int(found["tier"]) + 1], 9, MUTED)
+	where.position = Vector2(0, 26)
+	_left.add_child(where)
+	var line := ColorRect.new()
+	line.color = LINE
+	line.position = Vector2(0, 44)
+	line.size = Vector2(186, 1)
+	_left.add_child(line)
+	var desc := _label(str(node["desc"]), 10, TEXT)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.position = Vector2(0, 52)
+	desc.size = Vector2(186, 60)
+	_left.add_child(desc)
+	var wallet := get_node("/root/WalletManager")
+	var cost_text := "Giá: %d Tinh Vẫn · cần cấp %d\nĐang có: %d Tinh Vẫn" % [party.get_tree_node_cost(_tree_node), party.get_tree_node_level(_tree_node), int(wallet.get_tinh_van())]
+	var cost := _label(cost_text, 9, ACCENT)
+	cost.name = "TreeNodeCost"
+	cost.position = Vector2(0, 120)
+	_left.add_child(cost)
+	var spent := _label("Đã dùng %d Tinh Vẫn cho cây kỹ năng." % party.get_tree_spent(), 8, MUTED)
+	spent.position = Vector2(0, 158)
+	_left.add_child(spent)
+	var reset := _pill("Tẩy điểm (%d vàng)" % party.TREE_RESET_GOLD, Vector2(0, 176), Vector2(186, 22))
+	reset.name = "TreeResetButton"
+	reset.add_theme_font_size_override("font_size", 9)
+	reset.disabled = party.get_tree_spent() == 0
+	reset.pressed.connect(reset_skill_tree)
+	_left.add_child(reset)
+	var reset_note := _label("Tẩy điểm hoàn lại toàn bộ Tinh Vẫn đã dùng.", 8, MUTED)
+	reset_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reset_note.position = Vector2(0, 202)
+	reset_note.size = Vector2(186, 24)
+	_left.add_child(reset_note)
+
+	var reason: String = party.tree_unlock_block_reason(_tree_node)
+	if party.is_tree_node_unlocked(_tree_node):
+		_status_bar("Đã mở", Color(ACCENT, 0.35))
+	elif not reason.is_empty():
+		_status_bar(reason, LOCKED)
+	else:
+		var unlock := _pill("Mở khóa", Vector2(0, 278), Vector2(186, 26))
+		unlock.name = "TreeUnlockButton"
+		unlock.pressed.connect(unlock_tree_node)
+		_left.add_child(unlock)
 
 # --- Tab Kỹ năng (2026-12-01, docs/KY_NANG.md mục "Kỹ năng riêng") ---
 

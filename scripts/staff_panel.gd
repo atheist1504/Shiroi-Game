@@ -74,6 +74,22 @@ func refresh() -> void:
 		refresh())
 	hire_row.add_child(hire)
 
+	# Nâng cấp công trình (docs/CAN_CU.md): trạm chứa và sinh nhiều hơn, tháp bắn mạnh và xa hơn.
+	var upgrade_row := _row()
+	var cost: Dictionary = base.call("get_upgrade_cost", _building)
+	var upgrade_text := "Cấp %d (tối đa)" % _building.level if cost.is_empty() else "Cấp %d → %d: %s" % [_building.level, _building.level + 1, str(base.call("format_upgrade_cost", cost))]
+	var upgrade_label := _label(upgrade_text, 9, TEXT)
+	upgrade_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	upgrade_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	upgrade_row.add_child(upgrade_label)
+	var upgrade := _button("Nâng cấp")
+	upgrade.name = "UpgradeButton"
+	upgrade.disabled = cost.is_empty()
+	upgrade.pressed.connect(func() -> void:
+		base.call("upgrade_building", _building)
+		refresh())
+	upgrade_row.add_child(upgrade)
+
 	var candidates: Array = workers.call("get_candidates", _building) if workers else []
 	if candidates.is_empty():
 		_list.add_child(_label("Chưa có nhân vật đúng nghề (%s)." % str(base.call("staff_job_hint", _building)), 9, MUTED))

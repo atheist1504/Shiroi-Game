@@ -95,6 +95,38 @@ const SKILL_KITS: Dictionary = {
 	}
 }
 
+# (2026-12-19) Cây kỹ năng nhân vật chính, docs/KY_NANG.md mục "Cây kỹ năng nhân vật chính".
+# 3 nhánh × 5 nút, mở theo thứ tự trong nhánh; nút bậc i tốn TREE_COSTS[i] Tinh Vẫn và cần cấp TREE_LEVELS[i].
+# Khóa hiệu ứng (cộng dồn): attack, health (tỉ lệ cộng thêm), attack_speed (giảm thời gian chờ đánh tay),
+# sword_energy, energy_regen, e_cooldown (giây bớt đi), r_radius, skill_damage, stamina_regen, damage_reduction,
+# e_count (số lưỡi Phong Nhận), r_ticks (đợt Bão Phong thêm), r_cost (Năng lượng R bớt đi), e_shield / e_shield_time.
+const TREE_COSTS: Array[int] = [5, 10, 15, 20, 30]
+const TREE_LEVELS: Array[int] = [1, 4, 8, 12, 16]
+const TREE_RESET_GOLD: int = 100
+const SKILL_TREE: Array[Dictionary] = [
+	{"id": "blade", "name": "Kiếm", "nodes": [
+		{"id": "blade_1", "name": "Lưỡi Bén", "desc": "+10% sát thương.", "effects": {"attack": 0.10}},
+		{"id": "blade_2", "name": "Nhịp Kiếm", "desc": "Đánh thường nhanh hơn 15%.", "effects": {"attack_speed": 0.15}},
+		{"id": "blade_3", "name": "Hấp Linh", "desc": "Mỗi đòn đánh thường trúng nhận thêm 3 Năng lượng.", "effects": {"sword_energy": 3.0}},
+		{"id": "blade_4", "name": "Lưỡi Bén II", "desc": "+15% sát thương.", "effects": {"attack": 0.15}},
+		{"id": "blade_5", "name": "Song Phong Nhận", "desc": "Phong Nhận phóng 2 lưỡi gió tỏa ra.", "effects": {"e_count": 2}},
+	]},
+	{"id": "wind", "name": "Phong", "nodes": [
+		{"id": "wind_1", "name": "Gió Lành", "desc": "Năng lượng tự hồi nhanh hơn 50%.", "effects": {"energy_regen": 0.5}},
+		{"id": "wind_2", "name": "Gió Nhanh", "desc": "Hồi chiêu Phong Nhận giảm 1 giây.", "effects": {"e_cooldown": 1.0}},
+		{"id": "wind_3", "name": "Bão Lớn", "desc": "Bão Phong rộng thêm 25%.", "effects": {"r_radius": 0.25}},
+		{"id": "wind_4", "name": "Gió Mạnh", "desc": "Sát thương kỹ năng E và R +20%.", "effects": {"skill_damage": 0.20}},
+		{"id": "wind_5", "name": "Cuồng Phong", "desc": "Bão Phong đánh 6 đợt thay vì 4 và chỉ tốn 80 Năng lượng.", "effects": {"r_ticks": 2, "r_cost": 20.0}},
+	]},
+	{"id": "guard", "name": "Sinh tồn", "nodes": [
+		{"id": "guard_1", "name": "Da Dày", "desc": "+15% máu tối đa.", "effects": {"health": 0.15}},
+		{"id": "guard_2", "name": "Bền Bỉ", "desc": "Thể lực hồi nhanh hơn 25%.", "effects": {"stamina_regen": 0.25}},
+		{"id": "guard_3", "name": "Vững Chân", "desc": "Giảm 10% sát thương nhận.", "effects": {"damage_reduction": 0.10}},
+		{"id": "guard_4", "name": "Da Dày II", "desc": "+20% máu tối đa.", "effects": {"health": 0.20}},
+		{"id": "guard_5", "name": "Phong Thuẫn", "desc": "Dùng Phong Nhận thì được khiên gió giảm 30% sát thương nhận trong 2 giây.", "effects": {"e_shield": 0.3, "e_shield_time": 2.0}},
+	]},
+]
+
 # Khóa là hai nguyên tố đã sắp xếp theo bảng chữ cái.
 const COMBOS: Dictionary = {
 	"fire+wind": {"name": "Hỏa Phong", "damage": 60.0},
@@ -115,6 +147,7 @@ var _wiped: bool = false
 var _player: Node = null
 var _levels: Dictionary = {} # character_id -> {"level": int, "xp": int}; thiếu thì cấp 1
 var _weapons: Dictionary = {} # character_id -> mã vũ khí đang cầm; thiếu thì tay không
+var _tree_nodes: Dictionary = {} # mã nút cây kỹ năng nhân vật chính đã mở -> true
 
 func _ready() -> void:
 	_gacha().roster_changed.connect(_on_roster_changed)
@@ -163,8 +196,10 @@ func get_profile(character_id: StringName) -> Dictionary:
 	if character_id == PROTAGONIST_ID:
 		profile = PROTAGONIST_PROFILE.duplicate()
 		profile["name"] = get_player_name()
-		profile["max_health"] = float(PROTAGONIST_PROFILE["max_health"]) * level_multiplier(character_id)
-		profile["attack_damage"] = float(PROTAGONIST_PROFILE["attack_damage"]) * level_multiplier(character_id)
+		profile["max_health"] = float(PROTAGONIST_PROFILE["max_health"]) * level_multiplier(character_id) * (1.0 + tree_bonus("health"))
+		profile["attack_damage"] = float(PROTAGONIST_PROFILE["attack_damage"]) * level_multiplier(character_id) * (1.0 + tree_bonus("attack"))
+		profile["attack_speed"] = tree_bonus("attack_speed")
+		profile["stamina_regen"] = tree_bonus("stamina_regen")
 	else:
 		var character: Dictionary = _gacha().get_character(character_id)
 		if character.is_empty():
@@ -338,7 +373,108 @@ func set_player_name(player_name: String) -> bool:
 
 # --- Kỹ năng riêng (docs/KY_NANG.md) ---
 
+# --- Cây kỹ năng nhân vật chính ---
+
+func _find_tree_node(node_id: String) -> Dictionary:
+	for branch in SKILL_TREE:
+		var nodes: Array = branch["nodes"]
+		for tier in nodes.size():
+			if nodes[tier]["id"] == node_id:
+				return {"node": nodes[tier], "tier": tier, "branch": branch}
+	return {}
+
+func is_tree_node_unlocked(node_id: String) -> bool:
+	return _tree_nodes.has(node_id)
+
+func get_tree_node_cost(node_id: String) -> int:
+	var found := _find_tree_node(node_id)
+	return TREE_COSTS[found["tier"]] if not found.is_empty() else 0
+
+func get_tree_node_level(node_id: String) -> int:
+	var found := _find_tree_node(node_id)
+	return TREE_LEVELS[found["tier"]] if not found.is_empty() else 0
+
+# Tổng hiệu ứng `key` của các nút đã mở.
+func tree_bonus(key: String) -> float:
+	var total := 0.0
+	for node_id in _tree_nodes:
+		var found := _find_tree_node(node_id)
+		if not found.is_empty():
+			total += float(found["node"]["effects"].get(key, 0.0))
+	return total
+
+# Lý do chưa mở được nút; rỗng nếu mở được (chưa tính Tinh Vẫn).
+func tree_unlock_block_reason(node_id: String) -> String:
+	var found := _find_tree_node(node_id)
+	if found.is_empty():
+		return "Không có nút này."
+	if is_tree_node_unlocked(node_id):
+		return "Đã mở."
+	var tier: int = found["tier"]
+	if tier > 0 and not is_tree_node_unlocked(found["branch"]["nodes"][tier - 1]["id"]):
+		return "Cần mở %s trước." % found["branch"]["nodes"][tier - 1]["name"]
+	if get_level(PROTAGONIST_ID) < TREE_LEVELS[tier]:
+		return "Cần nhân vật chính cấp %d." % TREE_LEVELS[tier]
+	return ""
+
+# Mở một nút, trừ Tinh Vẫn. Trả về lý do thất bại, rỗng nếu thành công.
+func unlock_tree_node(node_id: String) -> String:
+	var reason := tree_unlock_block_reason(node_id)
+	if not reason.is_empty():
+		return reason
+	var cost := get_tree_node_cost(node_id)
+	if not bool(get_node("/root/WalletManager").call("spend_tinh_van", cost)):
+		return "Cần %d Tinh Vẫn." % cost
+	_tree_nodes[node_id] = true
+	_on_tree_changed()
+	return ""
+
+func get_tree_spent() -> int:
+	var total := 0
+	for node_id in _tree_nodes:
+		total += get_tree_node_cost(node_id)
+	return total
+
+# Tẩy điểm: trả TREE_RESET_GOLD vàng, hoàn toàn bộ Tinh Vẫn đã tiêu.
+func reset_skill_tree() -> String:
+	if _tree_nodes.is_empty():
+		return "Chưa mở nút nào."
+	var wallet := get_node("/root/WalletManager")
+	if not bool(wallet.call("spend_gold", TREE_RESET_GOLD)):
+		return "Cần %d vàng để tẩy điểm." % TREE_RESET_GOLD
+	wallet.call("add_tinh_van", get_tree_spent())
+	_tree_nodes.clear()
+	_on_tree_changed()
+	return ""
+
+func _on_tree_changed() -> void:
+	_sync_active_from_player()
+	# Máu hiện tại không vượt máu tối đa mới (khi tẩy điểm mất nút cộng máu).
+	var state := _get_state(PROTAGONIST_ID)
+	state["hp"] = minf(float(state["hp"]), float(get_profile(PROTAGONIST_ID)["max_health"]))
+	_apply_active_to_player()
+	party_changed.emit()
+
+# Bộ E/R của nhân vật chính sau khi áp các nút đổi kỹ năng.
+func _protagonist_kit() -> Dictionary:
+	var e: Dictionary = SKILL_KITS[PROTAGONIST_ID]["e"].duplicate()
+	var r: Dictionary = SKILL_KITS[PROTAGONIST_ID]["r"].duplicate()
+	e["cooldown"] = float(e["cooldown"]) - tree_bonus("e_cooldown")
+	var e_count := int(tree_bonus("e_count"))
+	if e_count > 1:
+		e["kind"] = "fan"
+		e["count"] = e_count
+	if tree_bonus("e_shield") > 0.0:
+		e["self_shield"] = tree_bonus("e_shield")
+		e["self_shield_time"] = tree_bonus("e_shield_time")
+	r["radius"] = float(r["radius"]) * (1.0 + tree_bonus("r_radius"))
+	r["ticks"] = int(r["ticks"]) + int(tree_bonus("r_ticks"))
+	r["cost"] = float(r["cost"]) - tree_bonus("r_cost")
+	return {"e": e, "r": r}
+
 func get_skill_kit(character_id: StringName) -> Dictionary:
+	if character_id == PROTAGONIST_ID:
+		return _protagonist_kit()
 	return SKILL_KITS.get(character_id, SKILL_KITS[PROTAGONIST_ID])
 
 # Cầu nằm lại khi đánh tay của người đang ra sân (bị động có "orb_heal"); rỗng nếu không có.
@@ -520,7 +656,10 @@ func to_dict() -> Dictionary:
 	var weapons: Dictionary = {}
 	for character_id in _weapons:
 		weapons[str(character_id)] = str(_weapons[character_id])
-	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels, "weapons": weapons}
+	var tree_nodes: Array = []
+	for node_id in _tree_nodes:
+		tree_nodes.append(str(node_id))
+	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels, "weapons": weapons, "skill_tree": tree_nodes}
 
 static func is_valid_snapshot(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("schema_version", 0)) > SCHEMA_VERSION:
@@ -556,7 +695,20 @@ static func is_valid_snapshot(data: Variant) -> bool:
 	for weapon_id in weapons.values():
 		if not weapon_id is String or INVENTORY_SCRIPT.get_weapon_info(StringName(weapon_id)).is_empty():
 			return false
+	var tree_nodes: Variant = data.get("skill_tree", [])
+	if not tree_nodes is Array:
+		return false
+	for node_id in tree_nodes:
+		if not node_id is String or not _is_tree_node_id(node_id):
+			return false
 	return true
+
+static func _is_tree_node_id(node_id: String) -> bool:
+	for branch in SKILL_TREE:
+		for node in branch["nodes"]:
+			if node["id"] == node_id:
+				return true
+	return false
 
 # Save cũ không có dữ liệu tổ đội sẽ trở về đội chỉ có nhân vật chính.
 func load_from_dict(data: Dictionary) -> bool:
@@ -571,6 +723,10 @@ func load_from_dict(data: Dictionary) -> bool:
 		var level := mini(int(saved_levels[raw_id].get("level", 1)), MAX_LEVEL)
 		var xp := 0 if level >= MAX_LEVEL else mini(int(saved_levels[raw_id].get("xp", 0)), xp_to_next(level) - 1)
 		_levels[StringName(str(raw_id))] = {"level": level, "xp": xp}
+	# Cây kỹ năng cũng đổi máu tối đa nên nạp trước máu. Save cũ không có thì chưa mở nút nào.
+	_tree_nodes.clear()
+	for node_id in data.get("skill_tree", []):
+		_tree_nodes[str(node_id)] = true
 	# Nạp vũ khí trước máu vì cũng đổi chỉ số. Save cũ không có vũ khí thì mọi người tay không;
 	# vũ khí sai loại với nhân vật (vd. Lính canh đổi kiếm sang thương 2026-12-01) được trả về túi
 	# sau khi túi đồ nạp xong (túi nạp sau tổ đội nên phải chờ tới khung hình sau).
@@ -687,6 +843,11 @@ func _apply_active_to_player() -> void:
 		var element: Dictionary = ELEMENTS[profile["element"]]
 		var own_kit := get_skill_kit(character_id)
 		var kit := {"e": own_kit["e"], "r": own_kit["r"], "tint": element["color"], "damage_scale": float(profile["attack_damage"]) / BASE_ATTACK}
+		if character_id == PROTAGONIST_ID:
+			kit["damage_scale"] = float(kit["damage_scale"]) * (1.0 + tree_bonus("skill_damage"))
+			kit["energy_regen_bonus"] = tree_bonus("energy_regen")
+			kit["sword_energy_bonus"] = tree_bonus("sword_energy")
+			kit["damage_reduction"] = tree_bonus("damage_reduction")
 		skill.call("apply_member_kit", kit, float(state["energy"]), float(state["e_cd"]), float(state["r_cd"]))
 
 func _on_roster_changed() -> void:

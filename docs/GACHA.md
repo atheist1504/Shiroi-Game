@@ -1,0 +1,25 @@
+# Gacha (mảng 4)
+
+Trạng thái thực tế xem `PROJECT_STATUS.md`. Code `scripts/gacha_manager.gd`, giao diện `scripts/gacha_ui.gd` (phím H). Con số chỉnh trong hằng số đầu `gacha_manager.gd`.
+
+## Đã có từ trước (tuần 6)
+
+- Mỗi lượt 10 Tinh Vẫn, quay 1 hoặc 10. Tỉ lệ nhân vật 5★ 2%, chắc chắn có sau tối đa 40 lượt (bảo hiểm).
+- Lượt không ra nhân vật: vàng hoặc nguyên liệu (túi đầy thì đổi phần dư ra vàng).
+- Trùng nhân vật: +1 Tinh Hồn, dùng tăng bậc cung mệnh (tối đa 5), mỗi bậc +10% máu/tấn công và tốc độ làm việc.
+- Kết quả chỉ phụ thuộc seed và số lượt đã quay (đều trong save), nên lưu rồi tải lại không đổi được kết quả.
+
+## Thêm 2026-12-19 (chưa thử tay)
+
+Chủ dự án chọn cả bốn phần; con số Claude đặt.
+
+- **Nhân vật mục tiêu:** bấm "Mục tiêu" ở dòng nhân vật (chọn được cả nhân vật chưa có), "Bỏ" để quay ngẫu nhiên như cũ. Khi ra nhân vật: 50% đúng mục tiêu; trượt thì lần ra nhân vật kế tiếp chắc chắn đúng. Đổi mục tiêu giữa chừng vẫn giữ "lần sau chắc chắn". Dòng dưới nút quay ghi mục tiêu và trạng thái.
+- **Lịch sử:** nút "Lịch sử" hiện 50 lượt gần nhất (mới nhất lên đầu) ở cột kết quả.
+- **Tinh Hồn dư:** nếu bậc + Tinh Hồn đang có đã đủ 5 thì lần trùng tới đổi thành 25 Tinh Vẫn thay vì cộng Tinh Hồn.
+- **Đổi vàng lấy Tinh Vẫn:** nút "Đổi 10 Tinh Vẫn (200 vàng)", tối đa 50 Tinh Vẫn mỗi ngày (5 lần). Ngày theo lịch máy, dùng chung ngày của Cửa hàng (`BaseManager.get_shop_day`).
+- Save (mục `gacha`): thêm `target`, `target_guaranteed`, `history`, `exchange_day`, `exchanged_today`. Save cũ không có thì không mục tiêu, lịch sử trống, chưa đổi hôm nay.
+- Test `tests/test_gacha_target.gd` (seed cố định).
+
+## Nguồn Tinh Vẫn hiện có
+
+Nhiệm vụ (một lần, khoảng 900 tổng cộng), thắng đột kích 15 mỗi lần, đổi vàng tối đa 50 mỗi ngày. Chi tiêu: triệu hồi 10/lượt, cây kỹ năng nhân vật chính 240 cho cả cây (`docs/KY_NANG.md`). Chưa cân bằng.

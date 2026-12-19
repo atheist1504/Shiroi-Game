@@ -67,7 +67,7 @@ func _run() -> void:
 		["Nhân vật", func() -> bool: return bool(scene.get_node("CharacterUI").call("is_open"))],
 	]
 	var items: Node = menu.find_child("Items", true, false)
-	_check(items != null and items.get_child_count() == cases.size(), "Bảng có 7 chức năng")
+	_check(items != null and items.get_child_count() == cases.size() + 4, "Bảng có 11 chức năng (thêm Cửa hàng, Lưu, Tải, Cài đặt)")
 	for i in cases.size():
 		var is_open: Callable = cases[i][1]
 		var item := items.get_child(i) as Button
@@ -86,6 +86,69 @@ func _run() -> void:
 			hud.call("press_shortcut", KEY_G if cases[i][0] == "Xây dựng" else KEY_ESCAPE)
 			await _frames(3)
 		_check(not is_open.call() and not paused, "Đóng lại được, game chạy tiếp (%s)" % cases[i][0])
+
+	# (2026-12-19) Ô Cửa hàng: chưa xây thì chỉ báo, đã xây thì mở bảng Cửa hàng từ xa.
+	var shop_item := items.get_child(cases.size()) as Button
+	var shop_label_ok := false
+	for label in shop_item.find_children("*", "Label", true, false):
+		shop_label_ok = shop_label_ok or (label as Label).text == "Cửa hàng"
+	_check(shop_label_ok and shop_item.get_child(0).get("kind") == &"shop", "Ô Cửa hàng có icon và tên")
+	var shop_panel: CanvasLayer = base_manager.get("_shop_panel")
+	button.pressed.emit()
+	await _frames(2)
+	shop_item.pressed.emit()
+	await _frames(3)
+	_check(not bool(menu.call("is_open")) and not shop_panel.visible and not paused, "Chưa xây Cửa hàng: không mở bảng, game chạy tiếp")
+	var shop := (load("res://scenes/base_building.tscn") as PackedScene).instantiate()
+	shop.call("configure", base_manager.get_definition(&"shop"), &"test_menu_shop", base_manager.BASE_ID, Vector2i(10, 10), false)
+	scene.add_child(shop)
+	await _frames(1)
+	button.pressed.emit()
+	await _frames(2)
+	shop_item.pressed.emit()
+	await _frames(3)
+	_check(not bool(menu.call("is_open")) and shop_panel.visible and paused, "Đã xây Cửa hàng: chọn Cửa hàng mở bảng từ xa")
+	shop_panel.call("close")
+	await _frames(2)
+	_check(not shop_panel.visible and not paused, "Đóng bảng Cửa hàng, game chạy tiếp")
+
+	# (2026-12-19) Ô Lưu game, Tải game (gửi F5/F9) và Cài đặt (mở menu Esc ở bảng Cài đặt).
+	var save_manager := root.get_node("SaveManager")
+	var save_path := ProjectSettings.globalize_path(str(save_manager.call("get_save_path", 1)))
+	DirAccess.remove_absolute(save_path)
+	var labels := ["Lưu game", "Tải game", "Cài đặt"]
+	var kinds := [&"save", &"load", &"settings"]
+	for k in 3:
+		var extra := items.get_child(cases.size() + 1 + k) as Button
+		var ok := false
+		for label in extra.find_children("*", "Label", true, false):
+			ok = ok or (label as Label).text == labels[k]
+		_check(ok and extra.get_child(0).get("kind") == kinds[k], "Ô %s có icon và tên" % labels[k])
+	save_manager.set("is_busy", false)
+	save_manager.set("_last_op_tick", 0)
+	button.pressed.emit()
+	await _frames(2)
+	items.get_child(cases.size() + 1).pressed.emit()
+	await _frames(4)
+	_check(FileAccess.file_exists(save_path) and not bool(menu.call("is_open")) and not paused, "Chọn Lưu game: ghi slot 1, game chạy tiếp")
+	save_manager.set("is_busy", false)
+	save_manager.set("_last_op_tick", 0)
+	var load_signal := [false]
+	save_manager.connect("load_completed", func(_slot, success, _msg): load_signal[0] = success, CONNECT_ONE_SHOT)
+	button.pressed.emit()
+	await _frames(2)
+	items.get_child(cases.size() + 2).pressed.emit()
+	await _frames(6)
+	_check(load_signal[0] and not bool(menu.call("is_open")), "Chọn Tải game: tải slot 1")
+	var pause_menu: CanvasLayer = scene.get_node("PauseMenu")
+	button.pressed.emit()
+	await _frames(2)
+	items.get_child(cases.size() + 3).pressed.emit()
+	await _frames(3)
+	_check(not bool(menu.call("is_open")) and pause_menu.visible and bool(pause_menu.call("is_settings_open")) and paused, "Chọn Cài đặt: mở bảng Cài đặt, game dừng")
+	pause_menu.call("resume_game")
+	await _frames(2)
+	_check(not pause_menu.visible and not paused, "Đóng Cài đặt, game chạy tiếp")
 
 	print("System menu checks: %d/%d passed" % [_passed, _total])
 	quit(0 if _passed == _total else 1)

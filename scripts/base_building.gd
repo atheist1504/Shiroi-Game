@@ -20,9 +20,16 @@ var _upgrade_prompt: Label = null
 # Cấp nhà ở: mỗi cấp làm vòng Trại rộng thêm (BaseManager.get_camp_radius).
 var level: int = 1
 const HOUSE_MAX_LEVEL: int = 3
+# Nâng cấp công trình (docs/CAN_CU.md): mọi loại tối đa cấp 3, mỗi cấp +30% máu.
+const MAX_LEVEL: int = 3
+const HEALTH_PER_LEVEL: float = 0.3
+# Công trình nâng cấp bằng vàng + nguyên liệu (Nhà ở nâng riêng bằng nguyên liệu, Cửa hàng không nâng).
+const UPGRADABLE_TYPES: Array[StringName] = [&"storage", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden"]
 # Tháp canh bắn quái đã vào trong vòng Trại.
 const TOWER_RANGE: float = 160.0
+const TOWER_RANGE_PER_LEVEL: float = 16.0
 const TOWER_DAMAGE: float = 12.0
+const TOWER_DAMAGE_PER_LEVEL: float = 4.0
 const TOWER_COOLDOWN: float = 1.0
 const ARROW_SCRIPT := preload("res://scripts/tower_arrow.gd")
 var _tower_timer: float = 0.0
@@ -32,6 +39,7 @@ const STATION_ITEMS: Dictionary = {&"lumber_camp": &"wood", &"stone_quarry": &"s
 const STATION_SPECIAL_ITEMS: Dictionary = {&"lumber_camp": &"wooden_plank", &"stone_quarry": &"processed_stone", &"iron_mine": &"basic_building_kit", &"gold_mine": &"gold_ore", &"herb_garden": &"small_health_potion"}
 const STATION_SPECIAL_EVERY: int = 5
 const STATION_CAPACITY: int = 30
+const STATION_CAPACITY_PER_LEVEL: int = 15
 const STATION_MAX_HIRED: int = 3
 const STATION_SECONDS_PER_UNIT: float = 30.0
 const STATION_HAUL_SECONDS: float = 20.0
@@ -51,7 +59,7 @@ func _ready() -> void:
 	_configure_collision()
 	if not is_preview and building_type_id == &"storage":
 		_create_storage_prompt()
-	if not is_preview and (building_type_id in [&"house", &"shop"] or is_staffable()):
+	if not is_preview and (building_type_id in [&"house", &"shop", &"fence"] or is_staffable()):
 		_upgrade_prompt = _make_prompt("UpgradePrompt", "")
 
 func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false) -> void:
@@ -62,7 +70,7 @@ func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base
 	_footprint = Vector2(definition.footprint_cells) * 16.0
 	_building_color = definition.color
 	is_preview = preview
-	max_health = float(MAX_HEALTH_BY_TYPE.get(building_type_id, DEFAULT_MAX_HEALTH))
+	max_health = _max_health_for_level(level)
 	current_health = max_health
 	position = Vector2(grid_position) * 16.0
 	if is_inside_tree():
@@ -139,9 +147,28 @@ func is_upgrade_prompt_visible() -> bool:
 	return is_instance_valid(_upgrade_prompt) and _upgrade_prompt.visible
 
 func set_level(new_level: int) -> void:
-	level = clampi(new_level, 1, HOUSE_MAX_LEVEL)
+	level = clampi(new_level, 1, MAX_LEVEL)
+	# Máu tối đa tăng theo cấp; phần tăng thêm cộng vào máu hiện tại.
+	var new_max := _max_health_for_level(level)
+	current_health = clampf(current_health + new_max - max_health, 1.0, new_max)
+	max_health = new_max
 	_configure_collision()
 	queue_redraw()
+
+func _max_health_for_level(for_level: int) -> float:
+	return float(MAX_HEALTH_BY_TYPE.get(building_type_id, DEFAULT_MAX_HEALTH)) * (1.0 + HEALTH_PER_LEVEL * (for_level - 1))
+
+func is_upgradable() -> bool:
+	return building_type_id in UPGRADABLE_TYPES
+
+func get_station_capacity() -> int:
+	return STATION_CAPACITY + STATION_CAPACITY_PER_LEVEL * (level - 1)
+
+func get_tower_damage() -> float:
+	return TOWER_DAMAGE + TOWER_DAMAGE_PER_LEVEL * (level - 1)
+
+func get_tower_range() -> float:
+	return TOWER_RANGE + TOWER_RANGE_PER_LEVEL * (level - 1)
 
 func is_station() -> bool:
 	return STATION_ITEMS.has(building_type_id)
@@ -165,9 +192,9 @@ func _gacha_worker_count() -> int:
 		return 0
 	return int(workers.call("count_station_workers", instance_id))
 
-# Đơn vị tài nguyên mỗi giây: trạm tự sinh 1, mỗi NPC thuê +1, mỗi nhân vật gacha đúng nghề +2.
+# Đơn vị tài nguyên mỗi giây: trạm tự sinh theo cấp (1/2/3), mỗi NPC thuê +1, mỗi nhân vật gacha đúng nghề +2.
 func get_production_rate() -> float:
-	return (1.0 + hired + 2.0 * _gacha_worker_count()) / STATION_SECONDS_PER_UNIT
+	return (float(level) + hired + 2.0 * _gacha_worker_count()) / STATION_SECONDS_PER_UNIT
 
 # Công trình nhận người: trạm khai thác và tháp canh (bảng giao việc, NPC thuê).
 func is_staffable() -> bool:
@@ -190,7 +217,7 @@ func _update_station(delta: float) -> void:
 		if _haul_left <= 0.0:
 			_finish_haul()
 		return
-	if get_stock_total() >= STATION_CAPACITY:
+	if get_stock_total() >= get_station_capacity():
 		# Đầy: có người làm thì chở về kho, không có thì đứng chờ.
 		if hired + _gacha_worker_count() > 0:
 			_haul_left = STATION_HAUL_SECONDS
@@ -200,12 +227,12 @@ func _update_station(delta: float) -> void:
 		return
 	station_status = ""
 	_produce_progress += get_production_rate() * delta
-	while _produce_progress >= 1.0 and get_stock_total() < STATION_CAPACITY:
+	while _produce_progress >= 1.0 and get_stock_total() < get_station_capacity():
 		_produce_progress -= 1.0
 		_add_stock(get_station_item(), 1)
 		if _gacha_worker_count() > 0:
 			_special_progress += 1
-			if _special_progress >= STATION_SPECIAL_EVERY and STATION_SPECIAL_ITEMS.has(building_type_id) and get_stock_total() < STATION_CAPACITY:
+			if _special_progress >= STATION_SPECIAL_EVERY and STATION_SPECIAL_ITEMS.has(building_type_id) and get_stock_total() < get_station_capacity():
 				_special_progress = 0
 				_add_stock(STATION_SPECIAL_ITEMS[building_type_id], 1)
 	queue_redraw()
@@ -248,7 +275,7 @@ func _physics_process(delta: float) -> void:
 func _find_tower_target() -> Node2D:
 	var base := get_node_or_null("/root/BaseManager")
 	var best: Node2D = null
-	var best_distance := TOWER_RANGE
+	var best_distance := get_tower_range()
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Node2D
 		if not enemy or enemy.is_in_group("training_targets") or enemy.get("is_dead") == true:
@@ -265,7 +292,7 @@ func shoot_at(target: Node2D) -> void:
 	var arrow := Node2D.new()
 	arrow.set_script(ARROW_SCRIPT)
 	arrow.set("target", target)
-	arrow.set("damage", TOWER_DAMAGE)
+	arrow.set("damage", get_tower_damage())
 	get_parent().add_child(arrow)
 	arrow.global_position = global_position + Vector2(0, -_footprint.y * 0.5)
 
@@ -337,7 +364,7 @@ func _draw_station_status() -> void:
 		draw_circle(Vector2(-_footprint.x * 0.5 + 6 + i * 8, _footprint.y * 0.5 + 6), 3.0, Color(0.35, 0.7, 0.95, 1))
 	if not is_station():
 		return
-	var fill_ratio := float(get_stock_total()) / float(STATION_CAPACITY)
+	var fill_ratio := float(get_stock_total()) / float(get_station_capacity())
 	var stock_bar := Rect2(-_footprint.x * 0.5, _footprint.y * 0.5 + 12, _footprint.x, 3)
 	draw_rect(stock_bar, Color(0.1, 0.1, 0.12, 0.9), true)
 	draw_rect(Rect2(stock_bar.position, Vector2(stock_bar.size.x * fill_ratio, 3)), Color(0.95, 0.8, 0.3, 1), true)

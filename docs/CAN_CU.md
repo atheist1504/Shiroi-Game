@@ -1,10 +1,24 @@
 # Căn cứ và NPC
 
-Mảng 8. Phần "Nâng cấp công trình" (nâng bằng vàng) chưa triển khai. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
+Mảng 8. Các con số là đề xuất khởi điểm, chỉnh sau khi chơi thử.
 
-## Nâng cấp công trình
+## Nâng cấp công trình (đã làm 2026-12-19, chưa thử tay)
 
-3 cấp, tốn 100, 250, 500 vàng. Mỗi cấp +30% máu; kho thêm 10 ô.
+Chủ dự án chốt: nâng được Kho chứa, tháp canh, rào, 5 trạm khai thác; tối đa cấp 3; trả nguyên liệu + vàng; mỗi cấp tăng chỉ số chính. Con số do Claude chọn. Nhà ở vẫn nâng riêng bằng nguyên liệu như cũ; Cửa hàng không nâng.
+
+| Lên cấp | Kho, tháp, trạm | Rào |
+|---|---|---|
+| 2 | 100 vàng, 6 Ván gỗ, 3 Đá chế biến | 20 vàng, 2 Ván gỗ |
+| 3 | 250 vàng, 10 Ván gỗ, 6 Đá chế biến, 1 Bộ dụng cụ xây dựng | 50 vàng, 3 Ván gỗ, 2 Đá chế biến |
+
+- Mọi công trình (cả Nhà ở): mỗi cấp +30% máu tối đa, phần tăng cộng vào máu hiện tại.
+- Kho chứa: 30 / 40 / 50 ô. Bảng Kho ghi "Kho chứa cấp N", cột kho cuộn được (khung cao 5 hàng), nút "Nâng cấp (+10 ô)" ở chân bảng.
+- Tháp canh: sát thương 12 / 16 / 20, tầm 160 / 176 / 192.
+- Trạm khai thác: kho trạm 30 / 45 / 60; tự sinh 1 / 2 / 3 đơn vị mỗi 30 giây (NPC thuê, nhân vật gacha cộng thêm như cũ).
+- Cách nâng: Kho chứa bằng nút trong bảng Kho (F); trạm và tháp bằng dòng "Nâng cấp" trong bảng giao việc (F); rào đứng cạnh bấm F (chữ nhắc hiện giá).
+- Thiếu vàng hoặc nguyên liệu thì không trừ gì. Code: `base_manager.gd` `upgrade_building`, `get_upgrade_cost`; chỉ số theo cấp ở `base_building.gd`.
+- Save: dùng trường `level` có sẵn; Kho đã nâng lưu `max_slots` bằng số ô của cấp (save cũ 30 ô vẫn đọc được).
+- Chưa làm: hình công trình không đổi theo cấp (trừ Nhà ở).
 
 ## Đột kích
 

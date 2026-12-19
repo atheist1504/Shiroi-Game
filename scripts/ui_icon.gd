@@ -60,6 +60,41 @@ func _draw() -> void:
 			# Tia chớp: kỹ năng E/R.
 			draw_colored_polygon(PackedVector2Array([_p(9.5, 1.5), _p(3.5, 9), _p(7.5, 9), _p(6.5, 14.5), _p(12.5, 6.5), _p(8.5, 6.5)]), color)
 			return
+		&"shop":
+			# Cửa hàng: túi tiền buộc dây, đồng vàng phía trước.
+			draw_colored_polygon(PackedVector2Array([_p(6, 4.5), _p(10, 4.5), _p(13, 9), _p(13, 13.5), _p(3, 13.5), _p(3, 9)]), color)
+			draw_line(_p(5.5, 4.5), _p(10.5, 4.5), Color(0.55, 0.9, 1.0), _w(1.4), true)
+			draw_colored_polygon(PackedVector2Array([_p(6.5, 1.5), _p(9.5, 1.5), _p(8, 4)]), color)
+			draw_circle(_p(10.5, 11), _w(2.6), Color(1.0, 0.85, 0.35))
+			return
+		&"save":
+			# Lưu: đĩa mềm.
+			draw_colored_polygon(PackedVector2Array([_p(2.5, 2.5), _p(11.5, 2.5), _p(13.5, 4.5), _p(13.5, 13.5), _p(2.5, 13.5)]), color)
+			draw_rect(Rect2(_p(5, 2.5), _p(10.5, 6.5) - _p(5, 2.5)), Color(0.17, 0.1, 0.08), true)
+			draw_rect(Rect2(_p(4.5, 9), _p(11.5, 13.5) - _p(4.5, 9)), Color(0.55, 0.9, 1.0), true)
+			return
+		&"load":
+			# Tải: mũi tên đi lên ra khỏi khay.
+			draw_colored_polygon(PackedVector2Array([_p(8, 2), _p(12.5, 7), _p(9.6, 7), _p(9.6, 10.5), _p(6.4, 10.5), _p(6.4, 7), _p(3.5, 7)]), color)
+			draw_line(_p(2.5, 10.5), _p(2.5, 13.5), color, _w(1.4))
+			draw_line(_p(2.5, 13.5), _p(13.5, 13.5), color, _w(1.4))
+			draw_line(_p(13.5, 13.5), _p(13.5, 10.5), color, _w(1.4))
+			return
+		&"settings":
+			# Cài đặt: bánh răng.
+			for i in 8:
+				var angle := TAU * i / 8.0
+				draw_line(_p(8, 8) + Vector2.from_angle(angle) * _w(4.0), _p(8, 8) + Vector2.from_angle(angle) * _w(6.6), color, _w(2.2))
+			draw_circle(_p(8, 8), _w(4.6), color)
+			draw_circle(_p(8, 8), _w(2.0), Color(0.17, 0.1, 0.08))
+			return
+		&"tree":
+			# Cây kỹ năng: một nút gốc tỏa ra ba nhánh.
+			for end in [Vector2(3.5, 3.5), Vector2(8, 2.5), Vector2(12.5, 3.5)]:
+				draw_line(_p(8, 12), _p(end.x, end.y), color, _w(1.2), true)
+				draw_circle(_p(end.x, end.y), _w(1.9), color)
+			draw_circle(_p(8, 12.5), _w(2.3), color)
+			return
 		&"constellation":
 			draw_colored_polygon(PackedVector2Array([_p(8, 1.5), _p(9.3, 6.7), _p(14.5, 8), _p(9.3, 9.3), _p(8, 14.5), _p(6.7, 9.3), _p(1.5, 8), _p(6.7, 6.7)]), color)
 			draw_circle(_p(8, 8), _w(1.2), Color(0.55, 0.9, 1.0))

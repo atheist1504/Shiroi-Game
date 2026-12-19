@@ -14,6 +14,8 @@ var _results_list: VBoxContainer
 var _roster_list: VBoxContainer
 var _pull_one_button: Button
 var _pull_ten_button: Button
+var _exchange_button: Button
+var _exchange_label: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -56,6 +58,19 @@ func pull_and_show(count: int) -> void:
 	_clear_children(_results_list)
 	for entry in result["results"]:
 		_add_result_row(entry)
+	_refresh()
+
+# 50 kết quả gần nhất, mới nhất lên đầu.
+func show_history() -> void:
+	var history: Array = _gacha().get_history()
+	_status_label.text = "Lịch sử %d lượt gần nhất:" % history.size() if not history.is_empty() else "Chưa có lượt quay nào."
+	_clear_children(_results_list)
+	for i in range(history.size() - 1, -1, -1):
+		_add_result_row(history[i])
+
+func exchange_gold() -> void:
+	var reason: String = _gacha().exchange_gold()
+	_status_label.text = reason if not reason.is_empty() else "Đã đổi %d Tinh Vẫn." % _gacha().EXCHANGE_STEP
 	_refresh()
 
 func _gacha() -> Node:
@@ -112,6 +127,19 @@ func _build_layout() -> void:
 	_pull_ten_button = _button("Quay 10 lượt")
 	_pull_ten_button.pressed.connect(pull_and_show.bind(10))
 	pull_row.add_child(_pull_ten_button)
+	var history_button := _button("Lịch sử")
+	history_button.name = "HistoryButton"
+	history_button.pressed.connect(show_history)
+	pull_row.add_child(history_button)
+	var exchange_row := HBoxContainer.new()
+	left.add_child(exchange_row)
+	var gacha := _gacha()
+	_exchange_button = _button("Đổi %d Tinh Vẫn (%d vàng)" % [gacha.EXCHANGE_STEP, gacha.EXCHANGE_STEP * gacha.EXCHANGE_GOLD_PER])
+	_exchange_button.name = "ExchangeButton"
+	_exchange_button.pressed.connect(exchange_gold)
+	exchange_row.add_child(_exchange_button)
+	_exchange_label = _label("", 8, MUTED_COLOR)
+	exchange_row.add_child(_exchange_label)
 	_pity_label = _label("", 9, MUTED_COLOR)
 	left.add_child(_pity_label)
 	_status_label = _label("", 9, NORMAL_COLOR)
@@ -139,6 +167,14 @@ func _refresh() -> void:
 	var tinh_van := int(wallet.get_tinh_van())
 	_wallet_label.text = "Tinh Vẫn: %d   Vàng: %d   " % [tinh_van, int(wallet.get_gold())]
 	_pity_label.text = "Chắc chắn có nhân vật 5★ sau tối đa %d lượt nữa." % (gacha.PITY_PULLS - int(gacha.get_pity()))
+	var target: StringName = gacha.get_target()
+	if target == &"":
+		_pity_label.text += "\nChưa chọn mục tiêu: nhân vật ra ngẫu nhiên."
+	else:
+		_pity_label.text += "\nMục tiêu: %s — %s" % [gacha.get_character(target)["name"], "lần ra nhân vật tới chắc chắn đúng." if gacha.is_target_guaranteed() else "%d%% ra đúng, trượt thì lần sau chắc chắn." % roundi(gacha.TARGET_RATE * 100.0)]
+	var exchange_left: int = gacha.get_exchange_left()
+	_exchange_label.text = " Hôm nay còn đổi %d" % exchange_left
+	_exchange_button.disabled = exchange_left < gacha.EXCHANGE_STEP or int(wallet.get_gold()) < gacha.EXCHANGE_STEP * gacha.EXCHANGE_GOLD_PER
 	_pull_one_button.disabled = tinh_van < gacha.COST_PER_PULL
 	_pull_ten_button.disabled = tinh_van < gacha.COST_PER_PULL * 10
 	_clear_children(_roster_list)
@@ -155,14 +191,19 @@ func _add_roster_row(character: Dictionary) -> void:
 	swatch.custom_minimum_size = Vector2(14, 14)
 	swatch.color = character["color"] if owned else Color(0.25, 0.27, 0.32)
 	row.add_child(swatch)
-	var text := "%s – %s" % [character["name"], character["job_name"]]
+	var is_target: bool = gacha.get_target() == character_id
+	var text := ("◎ " if is_target else "") + "%s – %s" % [character["name"], character["job_name"]]
 	if owned:
-		text += " | Bậc %d | Tinh Hồn: %d" % [gacha.get_rank(character_id), gacha.get_souls(character_id)]
+		text += " | Bậc %d · Tinh Hồn %d" % [gacha.get_rank(character_id), gacha.get_souls(character_id)]
 	else:
-		text += " | Chưa sở hữu"
-	var info := _label(text, 9, NORMAL_COLOR if owned else MUTED_COLOR)
+		text += " | Chưa có"
+	var info := _label(text, 9, GOLD_COLOR if is_target else (NORMAL_COLOR if owned else MUTED_COLOR))
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
+	var target_button := _button("Bỏ" if is_target else "Mục tiêu")
+	target_button.name = "Target_%s" % str(character_id)
+	target_button.pressed.connect(func(): gacha.set_target(&"" if is_target else character_id))
+	row.add_child(target_button)
 	if owned:
 		var upgrade := _button("Tăng bậc")
 		upgrade.disabled = gacha.get_souls(character_id) < 1 or gacha.get_rank(character_id) >= gacha.MAX_RANK
@@ -176,7 +217,12 @@ func _add_result_row(entry: Dictionary) -> void:
 		"character":
 			var character: Dictionary = _gacha().get_character(entry["character_id"])
 			text = "★★★★★ %s – %s" % [character["name"], character["job_name"]]
-			text += " (MỚI!)" if entry["is_new"] else " (trùng: +1 Tinh Hồn)"
+			if entry["is_new"]:
+				text += " (MỚI!)"
+			elif int(entry.get("tinh_van", 0)) > 0:
+				text += " (đủ cung mệnh: +%d Tinh Vẫn)" % int(entry["tinh_van"])
+			else:
+				text += " (trùng: +1 Tinh Hồn)"
 			color = GOLD_COLOR
 		"gold":
 			text = "Vàng x%d" % int(entry["amount"])

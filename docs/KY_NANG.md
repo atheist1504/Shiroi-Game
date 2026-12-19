@@ -53,9 +53,29 @@ Chủ dự án chốt: mỗi nhân vật một bộ E/R riêng; thêm tab Kỹ n
 - HUD ô E ghi sát thương E (Khiên Đá ghi "Giảm ST"), bỏ chữ "(5s)" cố định.
 - Code: `skill_component.gd` (kiểu blade, fan, slam, shield, cyclone, heal), `cyclone.gd` (`pull_enabled`), `player.gd` (`take_damage` nhân hệ số khiên), `party_manager.gd` (`SKILL_KITS`, `get_skill_kit`, `heal_party`), `character_ui.gd`, `ui_icon.gd` (biểu tượng `skill`). Test `tests/test_skill_kits.gd`.
 
+## Cây kỹ năng nhân vật chính (lớp 4, đã làm 2026-12-19, chưa thử tay)
+
+Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng chỉ số, nút cuối nhánh đổi E/R; tẩy điểm tốn vàng. Tên, con số Claude đề xuất, chỉnh trong `PartyManager.SKILL_TREE`, `TREE_COSTS`, `TREE_LEVELS`, `TREE_RESET_GOLD` (`scripts/party_manager.gd`).
+
+- Mở theo thứ tự trong nhánh. Bậc 1–5 tốn 5 / 10 / 15 / 20 / 30 Tinh Vẫn (một nhánh 80, cả cây 240 = 24 lần triệu hồi) và cần nhân vật chính cấp 1 / 4 / 8 / 12 / 16.
+- Tẩy điểm: 100 vàng, hoàn lại toàn bộ Tinh Vẫn đã dùng.
+- Chỉ nhân vật chính nhận hiệu ứng; người khác ra sân thì không.
+
+| Bậc | Kiếm | Phong | Sinh tồn |
+|---|---|---|---|
+| 1 | Lưỡi Bén: +10% sát thương | Gió Lành: Năng lượng tự hồi +50% | Da Dày: +15% máu tối đa |
+| 2 | Nhịp Kiếm: đánh thường nhanh hơn 15% | Gió Nhanh: hồi chiêu Phong Nhận −1 giây | Bền Bỉ: thể lực hồi nhanh hơn 25% |
+| 3 | Hấp Linh: chém trúng +3 Năng lượng | Bão Lớn: Bão Phong rộng +25% | Vững Chân: giảm 10% sát thương nhận |
+| 4 | Lưỡi Bén II: +15% sát thương | Gió Mạnh: sát thương E/R +20% | Da Dày II: +20% máu tối đa |
+| 5 | Song Phong Nhận: E phóng 2 lưỡi tỏa | Cuồng Phong: R 6 đợt, tốn 80 Năng lượng | Phong Thuẫn: dùng E có khiên giảm 30% sát thương 2 giây |
+
+- Giao diện: bảng Nhân vật (C), tab 5 "Cây kỹ năng" (biểu tượng `tree` trong `ui_icon.gd`): 3 cột nút đè lên ảnh (ảnh làm mờ), cột trái ghi chi tiết, giá, Tinh Vẫn đang có, nút Mở khóa, Tẩy điểm. Nhân vật triệu hồi hiện ghi chú.
+- Code: `party_manager.gd` (`unlock_tree_node`, `reset_skill_tree`, `tree_bonus`, `_protagonist_kit`), `skill_component.gd` (`passive_reduction`, `sword_energy_bonus`, `self_shield` của E), `player.gd` (`attack_speed`, `stamina_regen` trong profile), `character_ui.gd` (`_build_tree`).
+- Save: mục `party` thêm `skill_tree` (danh sách mã nút). Save cũ không có thì chưa mở nút nào.
+- Test `tests/test_skill_tree.gd`.
+
 ## Dự kiến
 
-- Cây kỹ năng nhân vật chính (lớp 4, để sau).
 - Kỹ năng phụ theo khu vực (nút Q), đầu tiên là Lưu Ảnh ở Rừng Nguyệt Ảnh.
 
 ## Hồi Năng lượng (mana) (đã làm 2026-11-19)

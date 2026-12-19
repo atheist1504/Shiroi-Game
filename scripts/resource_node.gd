@@ -267,12 +267,16 @@ const ART_NECTAR := Rect2(80, 31 * 16, 32, 32)
 const ART_SILVER := Rect2(32, 31 * 16, 32, 32)
 const ART_SNOW_HERB := Rect2(64, 31 * 16, 16, 16)
 
+# (2026-12-19) Cụm quặng và bụi hoa vẽ 20px thay vì 32px cho hợp cỡ nhân vật.
+const CLUSTER_RECT := Rect2(-10, -14, 20, 20)
+const HERB_SCALE: float = 0.65
+
 func _draw() -> void:
 	match node_type:
 		"tree":
 			draw_texture_rect_region(ART, Rect2(-24, -42, 48, 48), ART_TREE)
 		"rock":
-			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_ROCK)
+			draw_texture_rect_region(ART, CLUSTER_RECT, ART_ROCK)
 		"shell":
 			draw_texture_rect_region(ART, Rect2(-8, -10, 16, 16), ART_SHELL)
 		"pebble":
@@ -280,16 +284,17 @@ func _draw() -> void:
 		"stump":
 			draw_texture_rect_region(ART, Rect2(-8, -10, 16, 16), ART_STUMP)
 		"iron":
-			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_IRON)
+			draw_texture_rect_region(ART, CLUSTER_RECT, ART_IRON)
 		"gold":
-			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_GOLD)
+			draw_texture_rect_region(ART, CLUSTER_RECT, ART_GOLD)
 		"pine":
 			draw_texture_rect_region(ART, Rect2(-16, -26, 32, 32), ART_PINE)
 		"nectar":
-			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_NECTAR)
+			draw_texture_rect_region(ART, CLUSTER_RECT, ART_NECTAR)
 		"silver":
-			draw_texture_rect_region(ART, Rect2(-16, -24, 32, 32), ART_SILVER)
+			draw_texture_rect_region(ART, CLUSTER_RECT, ART_SILVER)
 		"snow_herb":
 			draw_texture_rect_region(ART, Rect2(-8, -10, 16, 16), ART_SNOW_HERB)
 		"herb":
-			draw_texture(ART_HERB, Vector2(-ART_HERB.get_width() * 0.5, 8 - ART_HERB.get_height()))
+			var herb_size := ART_HERB.get_size() * HERB_SCALE
+			draw_texture_rect(ART_HERB, Rect2(-herb_size.x * 0.5, 6 - herb_size.y, herb_size.x, herb_size.y), false)
