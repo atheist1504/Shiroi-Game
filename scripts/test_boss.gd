@@ -20,6 +20,7 @@ var current_health: float = 200.0
 var attack_timer: float = 0.0
 var is_dead: bool = false
 var knockback_velocity: Vector2 = Vector2.ZERO
+var _anim_time: float = 0.0
 
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var health_bar: ProgressBar = $BossUI/HealthBar
@@ -53,6 +54,10 @@ func _physics_process(delta: float) -> void:
 
 	if attack_timer > 0.0:
 		attack_timer -= delta
+	# (2026-12-19) Hình pixel 5 khung (assets/enemies/slime_boss.png): 0-3 nhún, 4 đập đất.
+	if sprite_2d and sprite_2d.frame != 4:
+		_anim_time += delta * (6.0 if velocity.length() > 8.0 else 3.0)
+		sprite_2d.frame = int(_anim_time) % 4
 
 	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 500.0 * delta)
 
@@ -89,8 +94,10 @@ func _perform_boss_attack() -> void:
 	if sprite_2d:
 		# Gồng đập đất
 		var tween := create_tween()
-		tween.tween_property(sprite_2d, "scale", Vector2(0.55, 0.28), 0.2)
-		tween.tween_property(sprite_2d, "scale", Vector2(0.45, 0.45), 0.15)
+		sprite_2d.frame = 4
+		tween.tween_property(sprite_2d, "scale", Vector2(1.1, 0.85), 0.2)
+		tween.tween_property(sprite_2d, "scale", Vector2.ONE, 0.15)
+		tween.tween_callback(func(): sprite_2d.frame = 0)
 		tween.tween_callback(func():
 			if is_instance_valid(player_ref) and not is_dead:
 				var dist := global_position.distance_to(player_ref.global_position)
@@ -117,7 +124,7 @@ func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 	if sprite_2d:
 		sprite_2d.modulate = Color(1.0, 0.35, 0.35, 1.0)
 		var tween := create_tween()
-		var normal_color := Color(0.85, 0.35, 0.85, 1.0)
+		var normal_color := Color.WHITE
 		tween.tween_property(sprite_2d, "modulate", normal_color, 0.12)
 
 	if current_health <= 0.0:
@@ -162,8 +169,8 @@ func restore_persistence_data(data: Dictionary) -> void:
 		col.set_deferred("disabled", is_dead)
 	visible = not is_dead
 	if sprite_2d and not is_dead:
-		sprite_2d.modulate = Color(0.85, 0.35, 0.85, 1.0)
-		sprite_2d.scale = Vector2(0.45, 0.45)
+		sprite_2d.modulate = Color.WHITE
+		sprite_2d.scale = Vector2.ONE
 
 func _die() -> void:
 	if is_dead:
@@ -196,7 +203,7 @@ func _die() -> void:
 	if sprite_2d:
 		var tween := create_tween()
 		tween.set_parallel(true)
-		tween.tween_property(sprite_2d, "scale", Vector2(0.6, 0.05), 0.35)
+		tween.tween_property(sprite_2d, "scale", Vector2(1.33, 0.11), 0.35)
 		tween.tween_property(sprite_2d, "modulate:a", 0.0, 0.35)
 		tween.finished.connect(func(): visible = false)
 	else:

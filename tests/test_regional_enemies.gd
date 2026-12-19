@@ -35,7 +35,12 @@ func _run() -> void:
 	_check(rock.get("enemy_id") == &"slime_rock" and is_equal_approx(rock.get("attack_damage"), 16.0) and rock.get("drop_item_id") == &"iron_ore", "Slime đá: sát thương 16, rơi quặng sắt")
 	_check(elite.get("enemy_id") == &"slime_rock_elite" and is_equal_approx(elite.get("max_health"), 520.0) and elite.get("drop_item_id") == &"gold_bar" and is_equal_approx(elite.get("drop_item_chance"), 1.0), "Tinh anh phía đông: 520 máu, chắc chắn rơi Vàng khối")
 	var elite_col := elite.get_node("CollisionShape2D") as Node2D
-	_check(elite_col.scale.x > 1.5 and (elite.get_node("Sprite2D") as Sprite2D).scale.x > rock.get_node("Sprite2D").scale.x, "Tinh anh to hơn, khung va chạm to theo")
+	# (2026-12-19) Mỗi loài một ảnh riêng, khung khác cỡ: so bề ngang hiển thị thật.
+	var elite_sprite := elite.get_node("Sprite2D") as Sprite2D
+	var rock_sprite := rock.get_node("Sprite2D") as Sprite2D
+	_check(elite_col.scale.x > 1.5 and elite_sprite.get_rect().size.x * elite_sprite.scale.x > rock_sprite.get_rect().size.x * rock_sprite.scale.x * 1.4, "Tinh anh to hơn, khung va chạm to theo")
+	_check(elite_sprite.texture.resource_path.ends_with("slime_rock_elite.png") and elite_sprite.hframes == 5, "Tinh anh dùng ảnh pixel riêng, 5 khung")
+	_check(rock_sprite.texture.resource_path.ends_with("slime_rock.png"), "Slime đá dùng ảnh riêng")
 	_check(int(party.ENEMY_XP.get(&"slime_rock_elite", 0)) == 100 and int(party.ENEMY_XP.get(&"slime_moss", 0)) == 15, "Có KN cho loài mới")
 	var plain: Node = scene.get_node("Slime1")
 	_check(plain.get("enemy_id") == &"slime" and is_equal_approx(plain.get("max_health"), 60.0), "Slime thường không đổi")

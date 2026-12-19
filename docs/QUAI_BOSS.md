@@ -1,6 +1,6 @@
 # Quái, boss (mảng 5)
 
-Trạng thái: phần dưới là những gì source có. Hình quái vẫn là icon Godot nhuộm màu (chờ mảng 9).
+Trạng thái: phần dưới là những gì source có. Hình quái: pixel art vẽ bằng code (2026-12-19), xem mục Hình quái.
 
 ## Quái hiện có
 
@@ -33,8 +33,19 @@ Trạng thái: phần dưới là những gì source có. Hình quái vẫn là 
 
 (2026-12-19) Quái đặt sẵn trên bản đồ chết thì hồi lại tại chỗ cũ, đầy máu, sau `respawn_seconds` = 300 giây giờ game (đồng hồ chỉ chạy khi chơi), và chỉ khi người chơi cách chỗ đó từ 320 trở lên. Quái sinh lúc chạy (đêm đầu, đột kích) không hồi. Giờ chết (`dead_at`) lưu cùng save; save cũ không có thì tính từ lúc nạp. Thủ Lĩnh Slime dùng script riêng, chưa hồi.
 
+## Hình quái
+
+(2026-12-19) `tools/make_enemy_sprites.gd` vẽ pixel art bằng code vào `assets/enemies/<enemy_id>.png`; chạy lại tool rồi `--import` khi sửa. Mỗi ảnh 5 khung ngang cùng cỡ: 0–3 đi/nhún (lặp, nhanh hơn khi đang di chuyển), 4 ra đòn (gồng, cắn, dậm). Hình quay phải.
+
+- `slime.gd` (`_setup_sheet`) nạp ảnh theo `enemy_id`, không có thì dùng `slime.png` (quái đột kích dùng slime thường). Cỡ hiển thị giữ như cũ: `SCALE_NORMAL` cũ theo icon 128px được đổi sang cỡ khung, nên `first_night.gd` vẫn đặt cỡ sói như trước.
+- Thủ Lĩnh Slime (`test_boss.gd`) dùng `slime_boss.png`, khung 4 khi đập đất.
+- Thay bằng hình vẽ tay/AI: giữ bố cục 5 khung ngang, cỡ khung tuỳ ý (game tự tính tỉ lệ theo bề ngang khung).
+- Tinh anh dậm đất: ngoài vòng đỏ báo trước, lúc dậm có vết nứt toả ra và mảnh đá văng.
+
+Ảnh: `docs/screenshots/quai_pixel.png`.
+
 ## Chưa làm
 
-- Hình riêng cho từng loài; đòn đặc trưng thứ hai (vd. phun chất làm chậm).
+- Đòn đặc trưng thứ hai (vd. phun chất làm chậm).
 - Nhiệm vụ cho vùng tây/đông (cần chủ dự án định hình).
 - Tên vùng tây/đông trên bản đồ (dính lore, chờ chủ dự án).

@@ -76,6 +76,47 @@ const VARIANTS: Dictionary = {
 		"slam": {"radius": 56.0, "damage_mult": 1.6, "windup": 0.9, "cooldown": 6.0, "range": 64.0}},
 }
 
+# (2026-12-19) Hình pixel từng loài (tools/make_enemy_sprites.gd): assets/enemies/<enemy_id>.png,
+# 5 khung ngang: 0-3 đi/đứng, 4 ra đòn. Không có ảnh riêng thì dùng ảnh slime.
+const SPRITE_DIR := "res://assets/enemies/"
+const SPRITE_FRAMES := 5
+const OLD_ICON_PX := 128.0 # SCALE_NORMAL cũ tính theo icon 128px, đổi sang cỡ khung mới
+var _has_sheet: bool = false
+var _anim_time: float = 0.0
+# Mức co giãn khi gồng/cắn; khung 4 đã vẽ tư thế ra đòn nên chỉ co giãn nhẹ thêm.
+var _squash_k: float = 1.0
+
+func _setup_sheet() -> void:
+	if not sprite_2d:
+		return
+	var path := SPRITE_DIR + str(enemy_id) + ".png"
+	if not ResourceLoader.exists(path):
+		path = SPRITE_DIR + "slime.png"
+	var tex := load(path) as Texture2D
+	if not tex:
+		return
+	sprite_2d.texture = tex
+	sprite_2d.hframes = SPRITE_FRAMES
+	sprite_2d.frame = 0
+	var frame_w := float(tex.get_width()) / SPRITE_FRAMES
+	SCALE_NORMAL = Vector2.ONE * (SCALE_NORMAL.x * OLD_ICON_PX / frame_w)
+	COLOR_NORMAL = Color.WHITE
+	_squash_k = 0.25 if str(enemy_id).begins_with("wolf") else 0.4
+	_has_sheet = true
+
+func _squash(ratio: Vector2) -> Vector2:
+	return SCALE_NORMAL * Vector2.ONE.lerp(ratio, _squash_k)
+
+func _update_anim(delta: float) -> void:
+	if not _has_sheet:
+		return
+	if current_state == State.WINDUP or current_state == State.LUNGE or current_state == State.SLAM:
+		sprite_2d.frame = 4
+		return
+	var moving := velocity.length() > 8.0
+	_anim_time += delta * (8.0 if moving else 3.5)
+	sprite_2d.frame = int(_anim_time) % 4
+
 # Đòn dậm đất của tinh anh; rỗng là không có.
 var _slam: Dictionary = {}
 var _slam_timer: float = 0.0
@@ -128,6 +169,7 @@ func _ready() -> void:
 	if persistent_id == StringName():
 		persistent_id = StringName("%s:%s" % [str(region_id), str(get_path())])
 	_apply_variant()
+	_setup_sheet()
 	_home_position = global_position
 	current_health = max_health
 	if sprite_2d:
@@ -147,6 +189,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		_try_respawn()
 		return
+	_update_anim(delta)
 
 	# Hồi chiêu đòn đánh
 	if attack_timer > 0.0:
@@ -313,7 +356,7 @@ func start_slam() -> void:
 	if sprite_2d:
 		sprite_2d.modulate = COLOR_WINDUP
 		var tween := create_tween()
-		tween.tween_property(sprite_2d, "scale", SCALE_NORMAL * Vector2(1.2, 0.7), state_timer)
+		tween.tween_property(sprite_2d, "scale", _squash(Vector2(1.2, 0.7)), state_timer)
 	queue_redraw()
 
 # Trúng mọi thứ trong vòng tròn quanh mình lúc dậm; người chơi đang lướt né thì miễn (I-frame trong player).
@@ -336,6 +379,20 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(SLAM_COLOR, 0.85), 1.5)
 	elif _slam_flash > 0.0:
 		draw_arc(Vector2.ZERO, radius * (1.0 - _slam_flash), 0.0, TAU, 48, Color(1, 0.9, 0.6, _slam_flash * 3.0), 2.0)
+		# (2026-12-19) Vết nứt toả ra và mảnh đá văng lúc dậm.
+		var t := 1.0 - _slam_flash / 0.25
+		var crack := Color(0.22, 0.16, 0.12, 0.8 * (1.0 - t))
+		var chip := Color(0.55, 0.5, 0.45, 1.0 - t)
+		for i in 8:
+			var a := TAU * i / 8.0 + 0.3 * (i % 2)
+			var dir := Vector2.from_angle(a)
+			var bend := dir.rotated(0.35 if i % 2 == 0 else -0.35)
+			var p1 := dir * radius * 0.25
+			var p2 := p1 + dir * radius * 0.3
+			var p3 := p2 + bend * radius * 0.25
+			draw_polyline(PackedVector2Array([p1, p2, p3]), crack, 1.0)
+			var c := dir.rotated(0.4) * radius * (0.3 + 0.6 * t) + Vector2(0, -10.0 * sin(PI * t))
+			draw_rect(Rect2(c - Vector2(1, 1), Vector2(2, 2)), chip)
 
 # Giai đoạn 1: Báo hiệu trước đòn đánh (Wind-up / Telegraph)
 func _start_windup(target_dir: Vector2) -> void:
@@ -347,7 +404,7 @@ func _start_windup(target_dir: Vector2) -> void:
 	if sprite_2d:
 		sprite_2d.modulate = COLOR_WINDUP
 		var tween := create_tween()
-		tween.tween_property(sprite_2d, "scale", SCALE_NORMAL * Vector2(1.27, 0.61), windup_time)
+		tween.tween_property(sprite_2d, "scale", _squash(Vector2(1.27, 0.61)), windup_time)
 
 # Giai đoạn 2: Phóng tới chồm cắn (Lunge)
 func _execute_lunge() -> void:
@@ -360,7 +417,7 @@ func _execute_lunge() -> void:
 	# Kéo dãn cơ thể khi phóng
 	if sprite_2d:
 		var tween := create_tween()
-		tween.tween_property(sprite_2d, "scale", SCALE_NORMAL * Vector2(0.82, 1.33), 0.08)
+		tween.tween_property(sprite_2d, "scale", _squash(Vector2(0.82, 1.33)), 0.08)
 
 	# Kiểm tra cự ly tại thời điểm cắn
 	if is_instance_valid(player_ref):
