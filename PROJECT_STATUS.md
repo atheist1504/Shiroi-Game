@@ -40,6 +40,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-19, rèn vũ khí +1..+5 (bảng Tổ đội, menu nút vũ khí): file mới `test_weapon_refine.gd` 24/24; `test_weapons`, `test_levels`, `test_week7_party`, `test_skill_tree`, `test_character_ui`, `test_step21_1_2`, `test_weapon_storage` PASS. Chưa thử tay, chưa chụp menu.
+
 - 2026-12-19, áp lực đột kích theo quy mô căn cứ + báo trước 30 giây: file mới `test_raid_pressure.gd` 20/20; `test_week8_world` 61/62 (mục tốc độ lưới đường dao động, lần chạy toàn bộ trước đó đạt), `test_step21_1_2`, `test_step21_3`, `test_camp` PASS. Chưa thử tay.
 
 - 2026-12-19, thu nhỏ vật trên bản đồ cho hợp cỡ nhân vật: cụm đá mỏ, quặng sắt, vàng, Tinh ngân, bụi hoa vẽ 20px (trước 32px); bụi thảo dược còn 65%; đồ rơi luôn rộng 12px (trước icon 24px × 0,8). Vùng thu thập/nhặt giữ nguyên. Chạy `test_drop_and_quantity` 15/15, `test_pickup_all` 14/14, `test_step17` PASS, `test_week8_world` 61/62 (mục tốc độ lưới đường lỗi sẵn, trước khi sửa cũng lỗi). Chưa thử tay, chưa chụp.

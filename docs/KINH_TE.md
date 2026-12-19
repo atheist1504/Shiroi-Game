@@ -14,6 +14,7 @@ Chủ dự án chốt (2026-11-19) có 4 loại: **kiếm, búa, cung, phép** (
 - Ô vũ khí từng nhân vật nằm ở `PartyManager` (`equip_weapon`, `unequip_weapon`), lưu trong save tổ đội khóa `weapons`; save cũ không có thì tay không. Sát thương cộng thêm cộng vào `attack_damage`, nên E/R cũng mạnh lên.
 - Đổi vũ khí: bảng Tổ đội (P), nút vũ khí trên mỗi thẻ mở danh sách vũ khí đúng loại trong túi, có "Tháo vũ khí". Vũ khí cũ trả về túi.
 - Kiểu đánh trong `player.gd` (`WEAPON_STYLES`); cung và phép dùng `weapon_projectile.gd`, đạn dừng khi gặp vật cản ở lớp va chạm 1 (chưa thử xem nước có chặn đạn không). Cả 4 loại đều nạp Năng lượng khi trúng như kiếm.
+- **Rèn vũ khí (2026-12-19):** mức rèn +1..+5 gắn với ô vũ khí của từng nhân vật (đổi vũ khí vẫn giữ, tay không thì không cộng), mỗi mức +2 sát thương. Mỗi 4 cấp nhân vật mở 1 mức (cấp 20 rèn tối đa +5). Giá mức n: 40×n vàng + 3×n quặng sắt, mức 4 và 5 thêm 1 Vàng khối. Rèn trong menu nút vũ khí ở bảng Tổ đội (P); dòng rèn hiện giá, khóa kèm lý do khi chưa đủ. Lưu trong save tổ đội khóa `refine`; save cũ thì 0. Code: `party_manager.gd` (`refine_weapon`), `party_ui.gd`.
 - **Chưa làm:** giảm 20% quặng khi có Thợ rèn làm ở căn cứ; hình vũ khí trên tay; phép chưa gây hiệu ứng nguyên tố (chỉ mang màu).
 
 Không vẽ hoạt ảnh đánh riêng. Kiểu đánh khác nhau nằm ở chỉ số và hiệu ứng vẽ bằng code; sprite nhân vật chỉ nhích như cú chém hiện có. Phần đánh thuộc mảng 3 (`player.gd`, `slash_effect.gd`).

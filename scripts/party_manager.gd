@@ -148,6 +148,16 @@ var _player: Node = null
 var _levels: Dictionary = {} # character_id -> {"level": int, "xp": int}; thiếu thì cấp 1
 var _weapons: Dictionary = {} # character_id -> mã vũ khí đang cầm; thiếu thì tay không
 var _tree_nodes: Dictionary = {} # mã nút cây kỹ năng nhân vật chính đã mở -> true
+var _refine: Dictionary = {} # character_id -> mức rèn ô vũ khí (0..REFINE_MAX)
+
+# (2026-12-19) Rèn vũ khí: mức rèn gắn với ô vũ khí của nhân vật (đổi vũ khí vẫn giữ),
+# chỉ có tác dụng khi đang cầm vũ khí. Mức tối đa theo cấp nhân vật: mỗi 4 cấp mở 1 mức.
+const REFINE_MAX: int = 5
+const REFINE_LEVELS_PER_STEP: int = 4
+const REFINE_DAMAGE_PER_STEP: float = 2.0
+const REFINE_GOLD_PER_STEP: int = 40
+const REFINE_IRON_PER_STEP: int = 3
+const REFINE_GOLD_BAR_FROM: int = 4 # mức 4, 5 cần thêm 1 vàng khối
 
 func _ready() -> void:
 	_gacha().roster_changed.connect(_on_roster_changed)
@@ -213,8 +223,65 @@ func get_profile(character_id: StringName) -> Dictionary:
 	var weapon_id := get_weapon(character_id)
 	profile["weapon_id"] = weapon_id
 	if weapon_id != &"":
-		profile["attack_damage"] = float(profile["attack_damage"]) + float(INVENTORY_SCRIPT.get_weapon_info(weapon_id)["bonus"])
+		profile["attack_damage"] = float(profile["attack_damage"]) + float(INVENTORY_SCRIPT.get_weapon_info(weapon_id)["bonus"]) + get_refine_bonus(character_id)
+	profile["weapon_refine"] = get_refine(character_id)
 	return profile
+
+# --- Rèn vũ khí ---
+
+func get_refine(character_id: StringName) -> int:
+	return int(_refine.get(character_id, 0))
+
+# Sát thương cộng thêm từ mức rèn; tay không thì 0.
+func get_refine_bonus(character_id: StringName) -> float:
+	if get_weapon(character_id) == &"":
+		return 0.0
+	return REFINE_DAMAGE_PER_STEP * get_refine(character_id)
+
+func get_refine_cap(character_id: StringName) -> int:
+	return mini(REFINE_MAX, get_level(character_id) / REFINE_LEVELS_PER_STEP)
+
+# Giá để lên mức step (1..REFINE_MAX): {"gold": int, "items": {item_id: số}}.
+func get_refine_cost(step: int) -> Dictionary:
+	var items := {&"iron_ore": REFINE_IRON_PER_STEP * step}
+	if step >= REFINE_GOLD_BAR_FROM:
+		items[&"gold_bar"] = 1
+	return {"gold": REFINE_GOLD_PER_STEP * step, "items": items}
+
+# Lý do chưa rèn được; rỗng là rèn được.
+func refine_block_reason(character_id: StringName) -> String:
+	if get_profile(character_id).is_empty():
+		return "Không có nhân vật này."
+	if get_weapon(character_id) == &"":
+		return "Cần cầm vũ khí mới rèn được."
+	var next_step := get_refine(character_id) + 1
+	if next_step > REFINE_MAX:
+		return "Vũ khí đã rèn tối đa."
+	if next_step > get_refine_cap(character_id):
+		return "Cần cấp %d để rèn lên +%d." % [next_step * REFINE_LEVELS_PER_STEP, next_step]
+	var cost := get_refine_cost(next_step)
+	var wallet := get_node("/root/WalletManager")
+	if int(wallet.get_gold()) < int(cost["gold"]):
+		return "Thiếu vàng (cần %d)." % int(cost["gold"])
+	var inventory := _inventory()
+	for item_id in cost["items"]:
+		if inventory.get_item_count(item_id) < int(cost["items"][item_id]):
+			return "Thiếu %s (cần %d)." % [inventory.get_item_def(item_id).name, int(cost["items"][item_id])]
+	return ""
+
+func refine_weapon(character_id: StringName) -> String:
+	var reason := refine_block_reason(character_id)
+	if reason != "":
+		return reason
+	var next_step := get_refine(character_id) + 1
+	var cost := get_refine_cost(next_step)
+	get_node("/root/WalletManager").spend_gold(int(cost["gold"]))
+	for item_id in cost["items"]:
+		_inventory().remove_item(item_id, int(cost["items"][item_id]))
+	_refine[character_id] = next_step
+	_apply_active_to_player()
+	party_changed.emit()
+	return ""
 
 # --- Vũ khí (docs/KINH_TE.md) ---
 
@@ -656,10 +723,13 @@ func to_dict() -> Dictionary:
 	var weapons: Dictionary = {}
 	for character_id in _weapons:
 		weapons[str(character_id)] = str(_weapons[character_id])
+	var refine: Dictionary = {}
+	for character_id in _refine:
+		refine[str(character_id)] = int(_refine[character_id])
 	var tree_nodes: Array = []
 	for node_id in _tree_nodes:
 		tree_nodes.append(str(node_id))
-	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels, "weapons": weapons, "skill_tree": tree_nodes}
+	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels, "weapons": weapons, "skill_tree": tree_nodes, "refine": refine}
 
 static func is_valid_snapshot(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("schema_version", 0)) > SCHEMA_VERSION:
@@ -730,6 +800,14 @@ func load_from_dict(data: Dictionary) -> bool:
 	# Nạp vũ khí trước máu vì cũng đổi chỉ số. Save cũ không có vũ khí thì mọi người tay không;
 	# vũ khí sai loại với nhân vật (vd. Lính canh đổi kiếm sang thương 2026-12-01) được trả về túi
 	# sau khi túi đồ nạp xong (túi nạp sau tổ đội nên phải chờ tới khung hình sau).
+	# Save cũ không có mức rèn thì mọi người 0.
+	_refine.clear()
+	var saved_refine: Variant = data.get("refine", {})
+	if saved_refine is Dictionary:
+		for raw_id in saved_refine:
+			var step := clampi(int(saved_refine[raw_id]), 0, REFINE_MAX)
+			if step > 0:
+				_refine[StringName(str(raw_id))] = step
 	_weapons.clear()
 	var saved_weapons: Dictionary = data.get("weapons", {})
 	for raw_id in saved_weapons:

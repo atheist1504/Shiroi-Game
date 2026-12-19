@@ -718,6 +718,9 @@ func _make_weapon_button(character_id: StringName, profile: Dictionary) -> Butto
 	if weapon_id != &"":
 		var weapon_def = inventory.get_item_def(weapon_id)
 		button.text = "%s (+%d)" % [weapon_def.name, int(inventory.get_weapon_info(weapon_id)["bonus"])]
+		var refine := int(profile.get("weapon_refine", 0))
+		if refine > 0:
+			button.text += " · rèn +%d" % refine
 		button.icon = weapon_def.icon
 	else:
 		button.text = "Chưa cầm %s" % type_name.to_lower()
@@ -745,11 +748,27 @@ func _open_weapon_menu(character_id: StringName, anchor: Control) -> void:
 	if choices.is_empty():
 		menu.add_item("Túi đồ chưa có %s (chế ở bàn chế tạo)" % str(inventory.WEAPON_TYPE_NAMES[party.get_profile(character_id)["weapon_type"]]).to_lower())
 		menu.set_item_disabled(0, true)
+	var refine_index := -1
 	if party.get_weapon(character_id) != &"":
 		menu.add_separator()
 		menu.add_item("Tháo vũ khí")
+		# (2026-12-19) Rèn ô vũ khí: hiện giá, khóa kèm lý do nếu chưa rèn được.
+		refine_index = menu.item_count
+		menu.add_item(_refine_menu_text(character_id))
+		var block: String = party.refine_block_reason(character_id)
+		if not block.is_empty():
+			menu.set_item_disabled(refine_index, true)
+			menu.set_item_tooltip(refine_index, block)
 	menu.index_pressed.connect(func(index: int) -> void:
-		var reason: String = party.equip_weapon(character_id, choices[index]) if index < choices.size() else party.unequip_weapon(character_id)
+		var reason: String
+		if index == refine_index:
+			reason = party.refine_weapon(character_id)
+			if reason.is_empty():
+				var done := get_node_or_null("/root/NotificationManager")
+				if done:
+					done.show_success("Rèn vũ khí lên +%d." % party.get_refine(character_id))
+		else:
+			reason = party.equip_weapon(character_id, choices[index]) if index < choices.size() else party.unequip_weapon(character_id)
 		if not reason.is_empty():
 			var notif := get_node_or_null("/root/NotificationManager")
 			if notif:
@@ -757,6 +776,20 @@ func _open_weapon_menu(character_id: StringName, anchor: Control) -> void:
 	menu.popup_hide.connect(menu.queue_free)
 	_modal_layer.add_child(menu)
 	menu.popup(Rect2i(Vector2i(anchor.get_screen_position() + Vector2(0, anchor.size.y)), Vector2i.ZERO))
+
+func _refine_menu_text(character_id: StringName) -> String:
+	var party := _party()
+	var step: int = party.get_refine(character_id) + 1
+	if step > party.REFINE_MAX:
+		return "Rèn vũ khí: đã tối đa (+%d)" % party.REFINE_MAX
+	var block: String = party.refine_block_reason(character_id)
+	var cost: Dictionary = party.get_refine_cost(step)
+	var inventory := get_node("/root/InventoryManager")
+	var parts: Array[String] = ["%d vàng" % int(cost["gold"])]
+	for item_id in cost["items"]:
+		parts.append("%d %s" % [int(cost["items"][item_id]), inventory.get_item_def(item_id).name])
+	var text := "Rèn lên +%d (+%d sát thương): %s" % [step, int(party.REFINE_DAMAGE_PER_STEP), ", ".join(parts)]
+	return text + (" — " + block if not block.is_empty() else "")
 
 func _describe(character_id: StringName) -> String:
 	var party := _party()
