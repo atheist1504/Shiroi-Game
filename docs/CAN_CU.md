@@ -22,7 +22,7 @@ Chủ dự án chốt: nâng được Kho chứa, tháp canh, rào, 5 trạm kha
 
 ## Đột kích
 
-Đã chốt: căn cứ càng phát triển càng thu hút sự chú ý, áp lực đột kích tăng dần. Hiện `base_raid_manager.gd` vẫn chạy theo nhịp cố định.
+Đã chốt: căn cứ càng phát triển càng thu hút sự chú ý, áp lực đột kích tăng dần. Đã làm 2026-12-19 (`base_raid_manager.gd`): điểm căn cứ = tổng cấp các công trình; 4 điểm đầu miễn phí, mỗi điểm dư +8% máu và sát thương quái đột kích (tối đa x2,5), rút nhịp đột kích 8 giây (240 → tối thiểu 150); mỗi 4 điểm dư thêm 1 quái (tối đa 9). Báo trước 30 giây kèm số quái dự kiến. Máu tối đa và sát thương quái đột kích được lưu cùng save.
 
 ## Đã làm (2026-11-14)
 

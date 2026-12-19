@@ -93,7 +93,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Chu kỳ ngày đêm: quái đêm mạnh hơn, một số thứ chỉ hiện ban đêm (6, 12).
 
 ### Lớp 6 — Cộng đồng căn cứ
-- ★ Áp lực đột kích tăng theo quy mô căn cứ (tổng cấp công trình), báo trước đợt tấn công (8, 5).
+- ★ Áp lực đột kích tăng theo quy mô căn cứ (tổng cấp công trình), báo trước đợt tấn công (8, 5) — đã làm 2026-12-19, xem `docs/CAN_CU.md`.
 - ★ NPC thuê có thân đi lại thật giữa trạm và Kho (8).
 - Dân làng có nhu cầu (ăn, ngủ): thiếu thì làm chậm; cần bếp và nhà ở đủ chỗ (8, 7).
 - Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8).

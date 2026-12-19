@@ -333,12 +333,19 @@ func get_persistence_data(scene_root: Node) -> Dictionary:
 		"position_y": global_position.y,
 		"current_hp": current_health,
 		"is_alive": not is_dead,
-		"raid_mode": raid_mode
+		"raid_mode": raid_mode,
+		"max_hp": max_health,
+		"attack_damage": attack_damage
 	}
 
 func restore_persistence_data(data: Dictionary) -> void:
 	if bool(data.get("raid_mode", false)):
 		enable_raid_mode()
+	# Quái đột kích có máu/sát thương tăng theo quy mô căn cứ; save cũ không có thì giữ mặc định.
+	if data.has("max_hp"):
+		max_health = maxf(1.0, float(data["max_hp"]))
+	if data.has("attack_damage"):
+		attack_damage = float(data["attack_damage"])
 	current_health = clampf(float(data.get("current_hp", max_health)), 0.0, max_health)
 	is_dead = not bool(data.get("is_alive", true)) or current_health <= 0.0
 	global_position = Vector2(float(data.get("position_x", global_position.x)), float(data.get("position_y", global_position.y)))
