@@ -55,7 +55,19 @@ Chưa có.
 
 ### Vặt
 
-Chưa có.
+(2026-12-19, Claude đặt, không dính cốt truyện) 4 việc vặt hằng ngày, mở sau "Dựng Căn Cứ" (`requires: sys_02_build`), nhận/trả ở bảng J:
+
+| Mã | Việc | Thưởng |
+|---|---|---|
+| `chore_daily_slime` | Hạ 5 slime | 40 vàng, 10 KN |
+| `chore_daily_moss` | Hạ 4 Slime rêu (phía tây) | 70 vàng, 10 KN |
+| `chore_daily_rock` | Hạ 4 Slime đá (phía đông) | 90 vàng, 10 KN |
+| `chore_daily_wood` | Nộp 15 Gỗ (trừ khỏi túi khi trả) | 50 vàng, 10 KN |
+
+- `"repeat": "daily"`: sang ngày mới (lịch máy, cùng cách tính với cửa hàng) thì việc đã trả mở lại với tiến độ 0; việc đang làm dở giữ tiến độ. Ngày lưu trong save (`daily_day`); save cũ không có thì tính là hôm nay.
+- Thưởng mới `gold` (vàng). Mục tiêu `collect_item` có `"consume": true` là nộp đồ: lúc nhận tính luôn đồ đang có, lúc trả phải có đủ trong túi và bị trừ.
+- Save cũ đã qua nhiệm vụ đứng trước (vd. đã xây Kho) mà chưa biết nhiệm vụ mới thì nhiệm vụ mới mở luôn.
+- Ảnh: `docs/screenshots/viec_vat_hang_ngay.png`.
 
 ## Sửa nhiệm vụ (dữ liệu riêng, 2026-11-17)
 
@@ -72,7 +84,8 @@ Mỗi nhiệm vụ là một mục trong `"quests"`, theo thứ tự hiện tron
 | `requires` | Mã nhiệm vụ phải xong trước thì nhiệm vụ này mới mở |
 | `auto_activate` | `true`: mở là tự nhận, không cần bấm nhận |
 | `objectives` | Danh sách mục tiêu (bảng dưới) |
-| `rewards` | `tinh_van` (Tinh Vẫn), `xp` (kinh nghiệm, `docs/KY_NANG.md`), `flags` (cờ thế giới, vd. `{"base_unlocked_hope_valley_base": true}` mở Trại), `unlock_regions` (mở khu), `ledger` (dòng ghi sổ thưởng) |
+| `repeat` | `"daily"`: việc lặp lại mỗi ngày (xem mục Vặt) |
+| `rewards` | `gold` (vàng), `tinh_van` (Tinh Vẫn), `xp` (kinh nghiệm, `docs/KY_NANG.md`), `flags` (cờ thế giới, vd. `{"base_unlocked_hope_valley_base": true}` mở Trại), `unlock_regions` (mở khu), `ledger` (dòng ghi sổ thưởng) |
 
 Mục tiêu:
 

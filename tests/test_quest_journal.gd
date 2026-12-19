@@ -22,10 +22,10 @@ func _run() -> void:
 	_check(main_list != null and side_list != null and chore_list != null, "Có đủ ba ô Chính, Phụ, Vặt")
 	_check(_has_text(main_list, "Sống Sót Đến Sáng") and _has_text(main_list, "Thanh Trừng Slime"), "Nhiệm vụ Hệ thống và nhiệm vụ chính nằm ô Chính")
 	_check(_has_text(side_list, "Dấu Vết Trong Rừng") and not _has_text(side_list, "Hệ Thống"), "Nhiệm vụ phụ nằm ô Phụ")
-	_check(_has_text(chore_list, "Chưa có nhiệm vụ"), "Ô Vặt trống thì báo chưa có")
+	_check(_has_text(chore_list, "Củi cho Trại") and not _has_text(chore_list, "Hệ Thống"), "Việc vặt hằng ngày nằm ô Vặt")
 	var quests := root.get_node("QuestManager")
 	var shown := 0
-	for list in [main_list, side_list]:
+	for list in [main_list, side_list, chore_list]:
 		for child in list.get_children():
 			if child is Button:
 				shown += 1
@@ -38,7 +38,7 @@ func _run() -> void:
 
 	journal.call("_refresh_quest_list")
 	await process_frame
-	_check(_count_buttons(main_list) + _count_buttons(side_list) == shown, "Làm mới không nhân đôi danh sách")
+	_check(_count_buttons(main_list) + _count_buttons(side_list) + _count_buttons(chore_list) == shown, "Làm mới không nhân đôi danh sách")
 	journal.set_journal_visible(false)
 	_finish()
 

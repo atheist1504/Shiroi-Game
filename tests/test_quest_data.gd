@@ -10,7 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var qm_script: Script = load("res://scripts/quest_manager.gd")
 	var defs: Dictionary = qm_script.load_definitions("res://data/quests/quests.json")
-	_check(defs.size() == 10, "File dữ liệu có 10 nhiệm vụ")
+	_check(defs.size() == 14, "File dữ liệu có 14 nhiệm vụ (10 + 4 việc vặt hằng ngày)")
 	_check(defs.keys()[0] == &"main_clear_slimes" and defs.has(&"sys_06_archive"), "Giữ đúng mã và thứ tự")
 	var types_ok := true
 	var chain_ok := true
@@ -42,13 +42,13 @@ func _run() -> void:
 	var edited_defs: Dictionary = qm_script.load_definitions(path)
 	_check(edited_defs[&"main_clear_slimes"]["title"] == "Tên đã sửa" and edited_defs[&"main_clear_slimes"]["objectives"][0]["required_amount"] == 5, "Sửa tên và số lượng trong file thì nhiệm vụ đổi theo")
 	_check(edited_defs.has(&"test_new_quest") and int(edited_defs[&"test_new_quest"]["rewards"]["xp"]) == 7, "Thêm nhiệm vụ mới chỉ bằng file dữ liệu")
-	_check(not edited_defs.has(&"test_bad_quest") and edited_defs.size() == 11, "Nhiệm vụ sai bị bỏ qua, các nhiệm vụ khác vẫn còn")
+	_check(not edited_defs.has(&"test_bad_quest") and edited_defs.size() == 15, "Nhiệm vụ sai bị bỏ qua, các nhiệm vụ khác vẫn còn")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(qm_script.load_definitions("user://khong_co.json").is_empty(), "Thiếu file thì không có nhiệm vụ, không làm sập game")
 
 	# QuestManager trong game đọc từ file.
 	var quests: Node = root.get_node("QuestManager")
-	_check(quests.get_all_quest_ids().size() == 10 and str(quests.get_quest_definition(&"sys_02_build")["title"]) == "[Hệ Thống] Dựng Căn Cứ", "QuestManager dùng dữ liệu từ file")
+	_check(quests.get_all_quest_ids().size() == 14 and str(quests.get_quest_definition(&"sys_02_build")["title"]) == "[Hệ Thống] Dựng Căn Cứ", "QuestManager dùng dữ liệu từ file")
 
 	print("Quest data checks: %d/%d passed" % [_passed, _total])
 	quit(0 if _passed == _total else 1)

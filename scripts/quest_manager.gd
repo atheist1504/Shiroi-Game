@@ -86,7 +86,7 @@ static func _parse_quest(raw: Variant) -> Dictionary:
 		for flag in rewards["flags"]:
 			flags[StringName(str(flag))] = rewards["flags"][flag]
 		rewards["flags"] = flags
-	for key in ["tinh_van", "xp"]:
+	for key in ["tinh_van", "xp", "gold"]:
 		if rewards.has(key):
 			rewards[key] = int(rewards[key])
 	quest["rewards"] = rewards
@@ -99,11 +99,66 @@ var _completed_quests: Array[StringName] = []
 var _reward_ledger: Array[Dictionary] = [] # Ghi nhận phần thưởng an toàn chống trùng lặp
 
 var _is_loading: bool = false
+# (2026-12-19) Việc vặt lặp lại ("repeat": "daily"): sang ngày mới (lịch máy, như cửa hàng)
+# thì việc đã trả quay lại "Có thể nhận" với tiến độ 0.
+var _daily_day: String = ""
+var _daily_check_left: float = 0.0
+const DAILY_CHECK_SECONDS: float = 2.0
 
 func _ready() -> void:
 	_quest_definitions = load_definitions(QUEST_DATA_PATH)
 	_init_default_quest_states()
 	_connect_event_bus()
+	_daily_day = get_today()
+
+func _process(delta: float) -> void:
+	_daily_check_left -= delta
+	if _daily_check_left <= 0.0:
+		_daily_check_left = DAILY_CHECK_SECONDS
+		refresh_daily()
+
+func is_daily(quest_id: StringName) -> bool:
+	return str(_quest_definitions.get(quest_id, {}).get("repeat", "")) == "daily"
+
+# Ngày hiện tại theo lịch máy; dùng chung cách tính ngày với cửa hàng nếu có.
+func get_today() -> String:
+	var base_manager := get_node_or_null("/root/BaseManager")
+	if base_manager and base_manager.has_method("get_shop_day"):
+		return str(base_manager.call("get_shop_day"))
+	return Time.get_date_string_from_system()
+
+# Sang ngày mới: việc vặt đã trả mở lại. Trả về số việc được mở lại.
+func refresh_daily() -> int:
+	var today := get_today()
+	if today == _daily_day:
+		return 0
+	_daily_day = today
+	var reopened := 0
+	for q_id in _quest_definitions.keys():
+		if not is_daily(q_id) or _quest_status.get(q_id) != QuestStatus.COMPLETED:
+			continue
+		_quest_status[q_id] = QuestStatus.AVAILABLE
+		_completed_quests.erase(q_id)
+		for obj in _quest_definitions[q_id].get("objectives", []):
+			_quest_progress[q_id][obj["id"]] = 0
+		quest_status_changed.emit(q_id, QuestStatus.AVAILABLE)
+		reopened += 1
+	if reopened > 0:
+		quest_notification.emit("Việc vặt trong ngày đã làm mới (%d việc, J để xem)." % reopened)
+	return reopened
+
+# Mục tiêu nộp đồ ("consume": true): đủ đồ trong túi mới trả được, trả thì trừ đồ.
+func _missing_delivery(quest_id: StringName) -> String:
+	var inventory = get_node_or_null("/root/InventoryManager")
+	if not inventory:
+		return ""
+	for obj in _quest_definitions[quest_id].get("objectives", []):
+		if obj.get("type") == "collect_item" and bool(obj.get("consume", false)):
+			var need: int = obj["required_amount"]
+			if inventory.get_item_count(obj["target_id"]) < need:
+				var def = inventory.get_item_def(obj["target_id"])
+				return "Cần có %d %s trong túi để nộp." % [need, def.name if def else str(obj["target_id"])]
+	return ""
 
 # Khởi tạo trạng thái ban đầu cho các nhiệm vụ
 func _init_default_quest_states() -> void:
@@ -281,6 +336,14 @@ func activate_quest(quest_id: StringName) -> bool:
 
 	var title: String = _quest_definitions[quest_id].get("title", str(quest_id))
 	quest_notification.emit("Đã nhận nhiệm vụ: " + title)
+	# Nộp đồ: đồ đang có trong túi được tính luôn.
+	var inventory = get_node_or_null("/root/InventoryManager")
+	if inventory:
+		for obj in _quest_definitions[quest_id].get("objectives", []):
+			if obj.get("type") == "collect_item" and bool(obj.get("consume", false)):
+				var held: int = inventory.get_item_count(obj["target_id"])
+				if held > 0:
+					_advance_objective(quest_id, obj["id"], held, obj["required_amount"], obj.get("description", ""))
 	return true
 
 # Hoàn thành nhiệm vụ và nhận thưởng đúng một lần
@@ -292,8 +355,18 @@ func complete_quest(quest_id: StringName) -> bool:
 	if status != QuestStatus.READY_TO_COMPLETE:
 		return false # Phải đạt trạng thái READY_TO_COMPLETE mới được trả
 
+	var missing := _missing_delivery(quest_id)
+	if not missing.is_empty():
+		quest_notification.emit(missing)
+		return false
+
 	var def: Dictionary = _quest_definitions[quest_id]
 	var rewards: Dictionary = def.get("rewards", {})
+	var deliver_inventory = get_node_or_null("/root/InventoryManager")
+	if deliver_inventory:
+		for obj in def.get("objectives", []):
+			if obj.get("type") == "collect_item" and bool(obj.get("consume", false)):
+				deliver_inventory.remove_item(obj["target_id"], int(obj["required_amount"]))
 
 	# Áp dụng phần thưởng qua WorldState API (không sửa trực tiếp)
 	var world_state = get_node_or_null("/root/WorldState")
@@ -310,6 +383,8 @@ func complete_quest(quest_id: StringName) -> bool:
 	var wallet = get_node_or_null("/root/WalletManager")
 	if wallet:
 		wallet.add_tinh_van(int(rewards.get("tinh_van", 0)))
+		if int(rewards.get("gold", 0)) > 0:
+			wallet.add_gold(int(rewards["gold"]))
 
 	var party = get_node_or_null("/root/PartyManager")
 	if party:
@@ -399,7 +474,8 @@ func to_dict() -> Dictionary:
 		"quest_status": status_str,
 		"quest_progress": prog_str,
 		"completed_quests": comp_str,
-		"reward_ledger": _reward_ledger.duplicate(true)
+		"reward_ledger": _reward_ledger.duplicate(true),
+		"daily_day": _daily_day
 	}
 
 func load_from_dict(data: Dictionary) -> bool:
@@ -438,6 +514,15 @@ func load_from_dict(data: Dictionary) -> bool:
 			if _quest_definitions[other_id].get("requires", &"") == q_id and int(in_status.get(str(other_id), QuestStatus.LOCKED)) != QuestStatus.LOCKED:
 				_quest_status[q_id] = QuestStatus.COMPLETED
 
+	# (2026-12-19) Nhiệm vụ mới mà save cũ chưa có, đứng sau nhiệm vụ đã xong (vd. việc vặt sau
+	# khi đã xây Kho): mở luôn thay vì khóa mãi.
+	for q_id in _quest_definitions.keys():
+		if in_status.has(str(q_id)) or _quest_status.get(q_id) != QuestStatus.LOCKED:
+			continue
+		var required: StringName = _quest_definitions[q_id].get("requires", &"")
+		if required != &"" and _quest_status.get(required) == QuestStatus.COMPLETED:
+			_quest_status[q_id] = QuestStatus.ACTIVE if _quest_definitions[q_id].get("auto_activate", false) else QuestStatus.AVAILABLE
+
 	# Nạp progress
 	var in_prog: Dictionary = data["quest_progress"]
 	for q_key in in_prog.keys():
@@ -461,6 +546,8 @@ func load_from_dict(data: Dictionary) -> bool:
 		if r is Dictionary:
 			_reward_ledger.append(r)
 
+	# Save cũ không có ngày: coi như ngày hôm nay (không mở lại ngay lúc nạp).
+	_daily_day = str(data.get("daily_day", get_today()))
 	_is_loading = false
 	return true
 

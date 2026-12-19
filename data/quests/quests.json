@@ -370,6 +370,111 @@
 					"exp_potion": 1
 				}
 			}
+		},
+		{
+			"id": "chore_daily_slime",
+			"title": "[Vặt] Dọn slime quanh rừng",
+			"description": "Slime lại bò ra quanh Rừng Nguyệt Ảnh. Hạ 5 con. Việc này làm mới mỗi ngày.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_02_build",
+			"objectives": [
+				{
+					"id": "defeat_slime",
+					"description": "Hạ slime",
+					"type": "defeat_enemy",
+					"target_id": "slime",
+					"region_id": "",
+					"required_amount": 5
+				}
+			],
+			"rewards": {
+				"gold": 40,
+				"xp": 10,
+				"ledger": [
+					"40 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_moss",
+			"title": "[Vặt] Slime rêu ven hồ",
+			"description": "Slime rêu quanh hồ phía tây làm bẩn nguồn nước. Hạ 4 con. Làm mới mỗi ngày.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_02_build",
+			"objectives": [
+				{
+					"id": "defeat_moss",
+					"description": "Hạ Slime rêu",
+					"type": "defeat_enemy",
+					"target_id": "slime_moss",
+					"region_id": "",
+					"required_amount": 4
+				}
+			],
+			"rewards": {
+				"gold": 70,
+				"xp": 10,
+				"ledger": [
+					"70 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_rock",
+			"title": "[Vặt] Slime đá phía đông",
+			"description": "Slime đá phía đông chặn đường lấy quặng. Hạ 4 con. Làm mới mỗi ngày.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_02_build",
+			"objectives": [
+				{
+					"id": "defeat_rock",
+					"description": "Hạ Slime đá",
+					"type": "defeat_enemy",
+					"target_id": "slime_rock",
+					"region_id": "",
+					"required_amount": 4
+				}
+			],
+			"rewards": {
+				"gold": 90,
+				"xp": 10,
+				"ledger": [
+					"90 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_wood",
+			"title": "[Vặt] Củi cho Trại",
+			"description": "Trại cần củi đốt. Nộp 15 Gỗ (bị trừ khỏi túi khi trả). Làm mới mỗi ngày.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_02_build",
+			"objectives": [
+				{
+					"id": "deliver_wood",
+					"description": "Nộp Gỗ",
+					"type": "collect_item",
+					"target_id": "wood",
+					"region_id": "",
+					"required_amount": 15,
+					"consume": true
+				}
+			],
+			"rewards": {
+				"gold": 50,
+				"xp": 10,
+				"ledger": [
+					"50 vàng",
+					"10 KN"
+				]
+			}
 		}
 	]
 }

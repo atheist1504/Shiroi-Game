@@ -28,7 +28,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Màn bắt đầu | Chơi mới / Tiếp tục (Slot 1) / Thoát; Chơi mới: đặt tên → mở đầu → đêm đầu | `title_menu.gd` |
 | Đêm đầu | Tập lướt/chạy, đánh cọc gỗ (chém 3, E 1, R 1), Enter vào đêm: 3 sói + Sói Đầu Đàn; sáng thì +10 Tinh Vẫn → Người Đến Sau → Dựng nơi trú ngụ → Dựng Căn Cứ | `first_night.gd`, `training_dummy.gd` |
 | HUD | Khung gỗ nâu pixel phẳng (`fantasy_frame.gd`, ảnh vẽ bằng `tools/make_ui_frames.gd`). Góc dưới trái: thẻ từng thành viên (ô ảnh khung gỗ, số ô, tên, cấp, thanh máu có số, thể lực (người ra sân), năng lượng) kèm 2 ô kỹ năng tròn E/R có icon pixel (`tools/make_skill_icons.gd`), hồi chiêu phủ tối + số giây, R thiếu năng lượng phủ tối; người ra sân viền gỗ sáng. Thông báo trên trái; nút Hệ thống bên trái bản đồ nhỏ. Các bảng mở bằng phím cùng tông gỗ nâu. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
-| Tên, bảng nhiệm vụ | Tên lưu trong cờ `player_name`; bảng nhiệm vụ 3 ô Chính / Phụ / Vặt | `narrative_ui.gd`, `quest_journal.gd` |
+| Tên, bảng nhiệm vụ | Tên lưu trong cờ `player_name`; bảng nhiệm vụ 3 ô Chính / Phụ / Vặt; 4 việc vặt làm mới mỗi ngày, thưởng vàng | `narrative_ui.gd`, `quest_journal.gd` |
 
 Dữ liệu tạm: chỉ số, nguyên tố, tên kỹ năng, 5 nhân vật gacha (sprite đổi màu). Nhân vật số 2 là Tiểu Mộng (Dược sư). Shiroi và Tiểu Mộng dùng model 8 hướng thử nghiệm (sheet 4 cột × 8 hàng, khung 160×170, bóng vẽ sẵn; cắt bằng `tools/make_char_sheets.gd` từ `assets/characters/source/`); animation chéo tạo lúc chạy trong `player_anim_controller.gd`, sheet 4 hàng vẫn chạy 4 hướng; sheet cũ còn giữ. Chân dung HUD của Shiroi vẫn cắt từ sheet cũ. Quặng sắt chưa có công thức dùng.
 
@@ -39,6 +39,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 ## Kiểm thử
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
+
+- 2026-12-19, 4 việc vặt hằng ngày (thưởng vàng, nộp gỗ, làm mới theo ngày): file mới `test_daily_chores.gd` 21/21; sửa `test_quest_data` (10 → 14 nhiệm vụ) 11/11, `test_quest_journal` (ô Vặt có việc) 8/8; toàn bộ còn lại PASS trừ mục tốc độ lưới đường (dao động). Chụp `docs/screenshots/viec_vat_hang_ngay.png`. Chưa thử tay.
 
 - 2026-12-19, đòn dậm đất (vòng đỏ báo trước) cho 2 tinh anh: `test_regional_enemies.gd` 23/23; `test_first_night`, `test_step16/18/19`, `test_skill_kits`, `test_camp`, `test_raid_pressure`, `test_week9_story`, `test_week10_flow` PASS. Chụp `docs/screenshots/tinh_anh_dam_dat.png` (chạy có cửa sổ). Chưa thử tay khi đánh thật.
 
