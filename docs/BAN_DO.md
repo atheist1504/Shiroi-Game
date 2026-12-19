@@ -244,3 +244,7 @@ Còn 11 đầu đường cụt xa cầu chưa xem (có thể là đường dẫn
 - Cột đá vẽ bằng code (`scripts/waypoint_stone.gd`): chân đá xám, viên thoi trên đỉnh tắt khi chưa mở, sáng xanh nhấp nháy khi đã mở. Không chặn đường.
 - Đi tới cách cột đá 56 một lần thì mở (có thông báo); danh sách đã mở lưu trong cờ thế giới `waypoints_found`. Bản đồ M hiện ◆ xanh nhạt cho điểm đã mở, bấm để tới (đứng lệch xuống 20 so với cột đá). Đêm đầu không dịch chuyển được (luật cũ của ◆ Trại).
 - Ảnh: `docs/screenshots/diem_dich_chuyen.png`, `docs/screenshots/diem_dich_chuyen_ban_do.png`.
+
+## Bản đồ nhỏ che chỗ chưa đi (2026-12-19)
+
+Bản đồ nhỏ góc trên phải nay che chỗ chưa đi giống bản đồ M, dùng chung lưới mảng 4×4 ô (cờ `map_revealed`, `build_fog_image` trong `scripts/minimap.gd`). Lớp che (`MinimapFog`) trượt theo người chơi cùng ảnh bản đồ, cắt tròn bằng cùng shader. Bật "Mở thế giới" (F3) thì bỏ che. Ảnh: `docs/screenshots/ban_do_nho_che.png`.

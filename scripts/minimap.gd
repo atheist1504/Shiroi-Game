@@ -54,6 +54,11 @@ var _paused_before_open: bool = false
 var _revealed: Dictionary = {} # số thứ tự mảng -> true
 var _revealed_source: Variant = null # mảng trong WorldState mà _revealed đang theo
 var _reveal_timer: float = 0.0
+# (2026-12-19) Lớp che chỗ chưa đi trên bản đồ nhỏ (cùng lưới với bản đồ M).
+var _minimap_fog: TextureRect
+var _minimap_fog_source: Variant = null
+var _minimap_fog_count: int = -1
+var _minimap_fog_open: bool = false
 
 func _ready() -> void:
 	layer = 15
@@ -201,6 +206,25 @@ func _process(delta: float) -> void:
 	_player_dot.position = DISPLAY_SIZE * 0.5 - Vector2.ONE * PLAYER_DOT_SIZE * 0.5
 	# Mặt nạ tròn đi theo khung, không theo ảnh đang trượt.
 	(_map_rect.material as ShaderMaterial).set_shader_parameter("circle_center", DISPLAY_SIZE * 0.5 - _map_rect.position)
+	_update_minimap_fog()
+
+func _update_minimap_fog() -> void:
+	if not _minimap_fog:
+		return
+	_sync_revealed()
+	var world_state := get_node_or_null("/root/WorldState")
+	var source: Variant = world_state.get_flag(REVEAL_FLAG, null) if world_state else null
+	if not is_same(source, _minimap_fog_source) or _revealed.size() != _minimap_fog_count or _world_open() != _minimap_fog_open:
+		_minimap_fog_source = source
+		_minimap_fog_count = _revealed.size()
+		_minimap_fog_open = _world_open()
+		_minimap_fog.texture = ImageTexture.create_from_image(build_fog_image())
+	var origin: Vector2 = Vector2(_terrain.PLAY_FRAME_ORIGIN * _terrain.TILE_SIZE)
+	_minimap_fog.position = world_to_minimap(origin)
+	_minimap_fog.size = Vector2(_chunk_columns(), _chunk_rows()) * REVEAL_CHUNK * MINIMAP_PIXELS_PER_CELL
+	var mask := _minimap_fog.material as ShaderMaterial
+	mask.set_shader_parameter("rect_size", _minimap_fog.size)
+	mask.set_shader_parameter("circle_center", DISPLAY_SIZE * 0.5 - _minimap_fog.position)
 
 # Đổi tọa độ thế giới sang tọa độ trong khung bản đồ nhỏ (người chơi ở giữa).
 func world_to_minimap(world_position: Vector2) -> Vector2:
@@ -263,6 +287,17 @@ func _build_ui() -> void:
 	_map_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_map_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(_map_rect)
+	_minimap_fog = TextureRect.new()
+	_minimap_fog.name = "MinimapFog"
+	var fog_mask := ShaderMaterial.new()
+	fog_mask.shader = mask.shader
+	fog_mask.set_shader_parameter("radius", DISPLAY_SIZE.x * 0.5)
+	_minimap_fog.material = fog_mask
+	_minimap_fog.stretch_mode = TextureRect.STRETCH_SCALE
+	_minimap_fog.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_minimap_fog.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_minimap_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(_minimap_fog)
 	_player_dot = ColorRect.new()
 	_player_dot.size = Vector2.ONE * PLAYER_DOT_SIZE
 	_player_dot.color = Color(1.0, 0.95, 0.4)
@@ -428,7 +463,8 @@ func is_revealed(world_position: Vector2) -> bool:
 	var chunk := _chunk_of(world_position)
 	return _revealed.has(chunk.y * _chunk_columns() + chunk.x)
 
-func _add_reveal_fog() -> void:
+# Ảnh che theo lưới chỗ đã đi: mỗi mảng một điểm ảnh, chưa đi thì tối.
+func build_fog_image() -> Image:
 	_sync_revealed()
 	var columns := _chunk_columns()
 	var rows := _chunk_rows()
@@ -440,6 +476,12 @@ func _add_reveal_fog() -> void:
 			var outside: bool = _terrain.play_distance(_chunk_center(Vector2i(x, y))) < -REVEAL_CHUNK * _terrain.TILE_SIZE
 			var open := outside or _world_open() or _revealed.has(y * columns + x)
 			fog.set_pixel(x, y, Color(UNREVEALED_COLOR, 0.0 if open else 0.9))
+	return fog
+
+func _add_reveal_fog() -> void:
+	var columns := _chunk_columns()
+	var rows := _chunk_rows()
+	var fog := build_fog_image()
 	var rect := TextureRect.new()
 	rect.name = "RevealFog"
 	rect.texture = ImageTexture.create_from_image(fog)
