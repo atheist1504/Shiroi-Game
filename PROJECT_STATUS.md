@@ -23,7 +23,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Kỹ năng riêng | Mỗi nhân vật một bộ E/R (6 bộ: lưỡi bay, quạt 3 mũi, đập quanh mình, khiên, vùng nhiều đợt, hồi máu cả đội); tab Kỹ năng ở bảng C. Chưa có cây kỹ năng nhân vật chính. Chi tiết `docs/KY_NANG.md` | `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `character_ui.gd` |
 | Cấp độ | Mỗi người cấp riêng, tối đa 20, cần 30×cấp KN; mỗi cấp +8% máu và sát thương, lên cấp hồi đầy máu; KN từ quái/boss, nhiệm vụ, tự khai thác (2), xây (15); người ra sân nhận đủ, người khác nửa. Chi tiết `docs/KY_NANG.md` | `party_manager.gd`, `party_ui.gd` |
 | Bản đồ | Không có gò đất; nền đá/quặng chỉ ở 3 bãi mỏ; hòn đá nhỏ trên cỏ, đất nhặt được 1 Đá; bụi quả đỏ là thảo dược nhặt được (1 Thảo dược); gốc cây nhặt được 1 Gỗ; cây tán trơn sẫm chặt được 3 Gỗ, tảng đá đập được 3 Đá; cây và vật không che nhau; cầu rộng 3 ô, sông thẳng vuông góc ở chỗ cầu, đường mòn nở rộng tới cầu; hồ tây nam thông ra biển; không còn mảng nền lẻ dưới 30 ô; Trại không có cục đá. Vùng chơi là lục địa phía nam (khung 320×134 ô, gốc (-80, -24), mặt nạ `assets/maps/play_mask.png`), Rừng Nguyệt Ảnh giữ tọa độ cũ; ngoài vùng là mây. Vẽ bằng `tools/gen_world_art.gd` (bước layout/expand/images/paint) và hình AI ghép bằng `tools/ai_art.gd`. Cách sửa ở `docs/BAN_DO.md` | `world_terrain.gd`, `map_zone.gd`, `region_gate.gd`, `scenes/world_map.tscn` |
-| Bản đồ nhỏ, bản đồ M | Bản đồ nhỏ tròn góc trên phải, trượt theo người chơi; M mở bản đồ thế giới theo chỗ đã đi, nút ◆ ở Trại để dịch chuyển về; Ctrl + lăn chuột zoom 0,75–1,5. Bản đồ M che kín giao diện chơi, đang mở thì chỉ M/Esc chạy | `minimap.gd`, `camera_zoom.gd` |
+| Bản đồ nhỏ, bản đồ M | Bản đồ nhỏ tròn góc trên phải, trượt theo người chơi; M mở bản đồ thế giới theo chỗ đã đi, nút ◆ ở Trại để dịch chuyển về, thêm ◆ cho 2 cột đá dịch chuyển (tây nam, đông) khi đã tới; Ctrl + lăn chuột zoom 0,75–1,5. Bản đồ M che kín giao diện chơi, đang mở thì chỉ M/Esc chạy | `minimap.gd`, `camera_zoom.gd` |
 | Cốt truyện | Mở đầu, lời kết demo (nháp), 6 nhiệm vụ Hệ thống; nội dung nhiệm vụ ở `data/quests/quests.json`. Khung truyện đã chốt trong `docs/COT_TRUYEN.md`, `docs/NHIEM_VU.md`; lời thoại trong game chưa đổi theo | `narrative_ui.gd`, `quest_manager.gd` |
 | Màn bắt đầu | Chơi mới / Tiếp tục (Slot 1) / Thoát; Chơi mới: đặt tên → mở đầu → đêm đầu | `title_menu.gd` |
 | Đêm đầu | Tập lướt/chạy, đánh cọc gỗ (chém 3, E 1, R 1), Enter vào đêm: 3 sói + Sói Đầu Đàn; sáng thì +10 Tinh Vẫn → Người Đến Sau → Dựng nơi trú ngụ → Dựng Căn Cứ | `first_night.gd`, `training_dummy.gd` |
@@ -39,6 +39,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 ## Kiểm thử
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
+
+- 2026-12-19, điểm dịch chuyển nhanh (2 cột đá, mở khi tới gần, ◆ trên bản đồ M): file mới `test_waypoints.gd` 11/11; `test_view`, `test_daily_chores`, `test_quest_journal`, `test_step21_1_2`, `test_week10_flow` PASS. Chụp `docs/screenshots/diem_dich_chuyen*.png`. Chưa thử tay bằng chuột.
 
 - 2026-12-19, 4 việc vặt hằng ngày (thưởng vàng, nộp gỗ, làm mới theo ngày): file mới `test_daily_chores.gd` 21/21; sửa `test_quest_data` (10 → 14 nhiệm vụ) 11/11, `test_quest_journal` (ô Vặt có việc) 8/8; toàn bộ còn lại PASS trừ mục tốc độ lưới đường (dao động). Chụp `docs/screenshots/viec_vat_hang_ngay.png`. Chưa thử tay.
 

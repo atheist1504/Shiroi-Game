@@ -238,3 +238,9 @@ Dò ô đường hở 1 ô và đầu cụt, thấy 4 cầu lỗi; `_fix_bridge_
 - Cầu (50..52, 60..62), (60..62, −19..−16), (−4..−2, 0..3): nhánh rẽ đi quá ngã rồi vòng lại (chữ U); nối thẳng vào bãi, bỏ khúc vòng.
 Còn 11 đầu đường cụt xa cầu chưa xem (có thể là đường dẫn tới điểm đến).
 
+## Điểm dịch chuyển nhanh (2026-12-19)
+
+- Ngoài ◆ Trại, có 2 cột đá dịch chuyển: **Bờ biển tây nam** (-240, 1428) và **Vùng phía đông** (2748, 532), khai báo ở `WAYPOINTS` trong `scripts/minimap.gd`. Tên là tên tả chỗ Claude đặt tạm, chưa phải tên vùng chính thức.
+- Cột đá vẽ bằng code (`scripts/waypoint_stone.gd`): chân đá xám, viên thoi trên đỉnh tắt khi chưa mở, sáng xanh nhấp nháy khi đã mở. Không chặn đường.
+- Đi tới cách cột đá 56 một lần thì mở (có thông báo); danh sách đã mở lưu trong cờ thế giới `waypoints_found`. Bản đồ M hiện ◆ xanh nhạt cho điểm đã mở, bấm để tới (đứng lệch xuống 20 so với cột đá). Đêm đầu không dịch chuyển được (luật cũ của ◆ Trại).
+- Ảnh: `docs/screenshots/diem_dich_chuyen.png`, `docs/screenshots/diem_dich_chuyen_ban_do.png`.

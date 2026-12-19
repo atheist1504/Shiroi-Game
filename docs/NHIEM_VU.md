@@ -60,7 +60,7 @@ Chưa có.
 | Mã | Việc | Thưởng |
 |---|---|---|
 | `chore_daily_slime` | Hạ 5 slime | 40 vàng, 10 KN |
-| `chore_daily_moss` | Hạ 4 Slime rêu (phía tây) | 70 vàng, 10 KN |
+| `chore_daily_moss` | Hạ 4 Slime rêu (bờ biển tây nam) | 70 vàng, 10 KN |
 | `chore_daily_rock` | Hạ 4 Slime đá (phía đông) | 90 vàng, 10 KN |
 | `chore_daily_wood` | Nộp 15 Gỗ (trừ khỏi túi khi trả) | 50 vàng, 10 KN |
 

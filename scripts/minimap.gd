@@ -30,6 +30,16 @@ const TRAIL_COLOR := Color(0.72, 0.5, 0.28)
 const BRIDGE_COLOR := Color(0.55, 0.36, 0.2)
 # Dịch chuyển nhanh chỉ có ở Trại (đống lửa).
 const CAMP_TELEPORT_POSITION := Vector2(944, 640)
+# (2026-12-19) Điểm dịch chuyển ngoài Trại: đi tới gần (WAYPOINT_FIND_RADIUS) một lần thì mở,
+# sau đó bấm ◆ trên bản đồ M để tới. Đã mở lưu trong cờ WAYPOINT_FLAG (mảng mã).
+const WAYPOINTS: Array[Dictionary] = [
+	{"id": "west_lake", "name": "Bờ biển tây nam", "position": Vector2(-240, 1428)},
+	{"id": "east_lands", "name": "Vùng phía đông", "position": Vector2(2748, 532)},
+]
+const WAYPOINT_FLAG: StringName = &"waypoints_found"
+const WAYPOINT_FIND_RADIUS: float = 56.0
+const WAYPOINT_ARRIVE_OFFSET := Vector2(0, 20)
+var _waypoint_nodes: Dictionary = {} # mã -> cột đá
 
 var _terrain: Node
 var _player: Node2D
@@ -50,6 +60,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_terrain = get_parent().get_node_or_null("Environment/Terrain")
 	_player = get_parent().get_node_or_null("Player") as Node2D
+	_spawn_waypoint_stones.call_deferred()
 	_build_ui()
 	_build_world_map()
 	rebuild_map_texture()
@@ -183,6 +194,7 @@ func _process(delta: float) -> void:
 		if _reveal_timer <= 0.0:
 			_reveal_timer = REVEAL_INTERVAL
 			reveal_around(_player.global_position)
+			check_waypoints()
 	# Trượt ảnh bản đồ để người chơi nằm giữa khung.
 	# Ảnh là cả lục địa; góc trên trái của nó lệch REGION_OFFSET ô so với vùng chơi.
 	_map_rect.position = world_to_minimap(-Vector2(_terrain.REGION_OFFSET * _terrain.TILE_SIZE))
@@ -358,6 +370,7 @@ func _refresh_world_map() -> void:
 		label.position = center - label.size * 0.5
 		_world_labels.add_child(label)
 	_add_camp_marker()
+	_add_waypoint_markers()
 
 # --- Mở bản đồ theo chỗ đã đi ---
 
@@ -456,7 +469,72 @@ func _add_camp_marker() -> void:
 	marker.pressed.connect(teleport_to_camp)
 	_world_labels.add_child(marker)
 
+func _spawn_waypoint_stones() -> void:
+	var stone_script := preload("res://scripts/waypoint_stone.gd")
+	for waypoint in WAYPOINTS:
+		var stone := Node2D.new()
+		stone.set_script(stone_script)
+		stone.name = "Waypoint_" + str(waypoint["id"])
+		stone.position = waypoint["position"]
+		stone.y_sort_enabled = true
+		get_parent().add_child(stone)
+		_waypoint_nodes[waypoint["id"]] = stone
+	_sync_waypoint_stones()
+
+func is_waypoint_found(waypoint_id: String) -> bool:
+	var world_state := get_node_or_null("/root/WorldState")
+	if not world_state:
+		return false
+	var found: Variant = world_state.get_flag(WAYPOINT_FLAG, [])
+	return found is Array and (found as Array).has(waypoint_id)
+
+func _sync_waypoint_stones() -> void:
+	for waypoint_id in _waypoint_nodes:
+		var stone: Node2D = _waypoint_nodes[waypoint_id]
+		if is_instance_valid(stone):
+			stone.set("found", is_waypoint_found(waypoint_id))
+
+# Gọi đều đặn: người chơi tới gần cột đá chưa mở thì mở.
+func check_waypoints() -> void:
+	if not _player:
+		return
+	var world_state := get_node_or_null("/root/WorldState")
+	if not world_state:
+		return
+	for waypoint in WAYPOINTS:
+		var waypoint_id: String = waypoint["id"]
+		if is_waypoint_found(waypoint_id) or _player.global_position.distance_to(waypoint["position"]) > WAYPOINT_FIND_RADIUS:
+			continue
+		var found: Array = (world_state.get_flag(WAYPOINT_FLAG, []) as Array).duplicate() if world_state.get_flag(WAYPOINT_FLAG, []) is Array else []
+		found.append(waypoint_id)
+		world_state.set_flag(WAYPOINT_FLAG, found)
+		var notifications := get_node_or_null("/root/NotificationManager")
+		if notifications:
+			notifications.show_success("Mở điểm dịch chuyển: %s (M để dùng)." % waypoint["name"])
+	_sync_waypoint_stones()
+
+func _add_waypoint_markers() -> void:
+	for waypoint in WAYPOINTS:
+		if not is_waypoint_found(waypoint["id"]):
+			continue
+		var marker := Button.new()
+		marker.name = "Waypoint_" + str(waypoint["id"])
+		marker.text = "◆"
+		marker.flat = true
+		marker.add_theme_font_size_override("font_size", 10)
+		marker.add_theme_color_override("font_color", Color(0.55, 0.8, 1.0))
+		marker.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.6))
+		marker.size = Vector2(14, 14)
+		marker.position = world_to_world_map(waypoint["position"]) - marker.size * 0.5
+		marker.tooltip_text = "%s: bấm để dịch chuyển tới" % waypoint["name"]
+		var target: Vector2 = waypoint["position"] + WAYPOINT_ARRIVE_OFFSET
+		marker.pressed.connect(func() -> void: teleport_to(target))
+		_world_labels.add_child(marker)
+
 func teleport_to_camp() -> bool:
+	return teleport_to(CAMP_TELEPORT_POSITION)
+
+func teleport_to(target: Vector2) -> bool:
 	if not _player or bool(_player.get("is_dead")) or _paused_before_open:
 		return false
 	var night := get_parent().get_node_or_null("FirstNight")
@@ -465,7 +543,7 @@ func teleport_to_camp() -> bool:
 		if notifications:
 			notifications.show_warning("Chưa dịch chuyển được trong đêm đầu.")
 		return false
-	_player.global_position = CAMP_TELEPORT_POSITION
+	_player.global_position = target
 	_player.reset_physics_interpolation()
 	var camera := _player.get_node_or_null("Camera2D") as Camera2D
 	if camera:

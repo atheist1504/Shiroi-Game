@@ -9,7 +9,7 @@ Trạng thái: phần dưới là những gì source có. Hình quái vẫn là 
 | `slime` | Rừng Nguyệt Ảnh, mỏ, Tàn Tích | 60 | 10 | Gel 70%, Tinh thể Phong 10% | 10 |
 | `wolf`, `wolf_alpha` | Đêm đầu (sinh lúc chạy) | | | Nanh sói | 15, 60 |
 | `slime_boss` | Thủ Lĩnh Slime (`test_boss.gd`) | | | | 100 |
-| `slime_moss` (Slime rêu) | Phía tây, ven hồ tây nam (`west_lands`), 4 con | 90 | 12 | Thảo dược 60% | 15 |
+| `slime_moss` (Slime rêu) | Bờ biển tây nam (`west_lands`), 4 con | 90 | 12 | Thảo dược 60% | 15 |
 | `slime_moss_elite` (Slime rêu tinh anh) | Phía tây, 1 con | 360 | 20 | 2 Tinh thể Phong (chắc chắn) | 80 |
 | `slime_rock` (Slime đá) | Phía đông (`east_lands`), 5 con | 140 | 16 | Quặng sắt 50% | 20 |
 | `slime_rock_elite` (Slime đá tinh anh) | Phía đông, 1 con | 520 | 26 | Vàng khối (chắc chắn) | 100 |

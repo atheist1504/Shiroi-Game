@@ -61,7 +61,7 @@ var COLOR_NORMAL := Color(0.25, 0.85, 0.35, 1.0)
 const COLOR_WINDUP := Color(1.0, 0.5, 0.15, 1.0)
 var SCALE_NORMAL := Vector2(0.13, 0.105) # thu nhỏ 2026-12-19 (trước 0.22, 0.18)
 
-# Loài quái vùng đất mới (phía tây ven hồ, phía đông). "size" nhân cỡ thân và khung va chạm.
+# Loài quái vùng đất mới (bờ biển tây nam, phía đông). "size" nhân cỡ thân và khung va chạm.
 # Bản tinh anh (elite) to, trâu, chắc chắn rơi nguyên liệu hiếm.
 const VARIANTS: Dictionary = {
 	&"moss": {"enemy_id": &"slime_moss", "color": Color(0.3, 0.72, 0.62), "size": 1.1, "hp": 90.0, "damage": 12.0, "speed": 55.0,

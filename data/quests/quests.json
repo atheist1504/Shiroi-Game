@@ -399,8 +399,8 @@
 		},
 		{
 			"id": "chore_daily_moss",
-			"title": "[Vặt] Slime rêu ven hồ",
-			"description": "Slime rêu quanh hồ phía tây làm bẩn nguồn nước. Hạ 4 con. Làm mới mỗi ngày.",
+			"title": "[Vặt] Slime rêu tây nam",
+			"description": "Slime rêu bò khắp bờ biển tây nam. Hạ 4 con. Làm mới mỗi ngày.",
 			"quest_type": "chore",
 			"repeat": "daily",
 			"requires": "sys_02_build",
