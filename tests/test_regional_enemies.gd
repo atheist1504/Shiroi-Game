@@ -88,6 +88,24 @@ func _run() -> void:
 	moss.call("restore_persistence_data", alive_row)
 	_check(not bool(moss.get("is_dead")) and float(moss.get("dead_at")) < 0.0, "Quái còn sống thì không có giờ chết")
 
+	# Đòn dậm đất của tinh anh: báo trước, trúng trong vòng, né ra ngoài thì trượt.
+	var hero_hp := float(player.get("current_health"))
+	_check((rock.get("_slam") as Dictionary).is_empty() and not (elite.get("_slam") as Dictionary).is_empty(), "Chỉ tinh anh có đòn dậm đất")
+	elite.set("player_ref", player)
+	player.global_position = elite.global_position + Vector2(40, 0)
+	elite.call("start_slam")
+	_check(int(elite.get("current_state")) == 5 and float(elite.get("state_timer")) > 0.5, "Dậm đất có thời gian gồng báo trước")
+	elite.call("take_damage", 10.0, Vector2.ZERO)
+	_check(int(elite.get("current_state")) == 5, "Bị đánh khi gồng dậm thì không bị ngắt")
+	player.set("current_health", 200.0)
+	elite.call("_execute_slam")
+	_check(float(player.get("current_health")) < 200.0, "Đứng trong vòng thì trúng dậm")
+	var after_hit := float(player.get("current_health"))
+	player.global_position = elite.global_position + Vector2(120, 0)
+	elite.call("_execute_slam")
+	_check(is_equal_approx(float(player.get("current_health")), after_hit), "Né ra ngoài vòng thì trượt")
+	player.set("current_health", hero_hp)
+
 	# Quái sinh lúc chạy không hồi.
 	var spawned := (load("res://slime.tscn") as PackedScene).instantiate()
 	spawned.set("is_runtime_spawn", true)

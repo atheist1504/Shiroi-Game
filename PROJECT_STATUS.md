@@ -40,6 +40,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-19, đòn dậm đất (vòng đỏ báo trước) cho 2 tinh anh: `test_regional_enemies.gd` 23/23; `test_first_night`, `test_step16/18/19`, `test_skill_kits`, `test_camp`, `test_raid_pressure`, `test_week9_story`, `test_week10_flow` PASS. Chụp `docs/screenshots/tinh_anh_dam_dat.png` (chạy có cửa sổ). Chưa thử tay khi đánh thật.
+
 - 2026-12-19, quái vùng tây/đông (Slime rêu, Slime đá, 2 tinh anh) + quái đặt sẵn hồi sinh sau 300 giây giờ game: file mới `test_regional_enemies.gd` 18/18; `test_step19` sửa số quái 19 → 30, 58/58; toàn bộ còn lại PASS trừ mục tốc độ lưới đường của `test_week8_world` (dao động). Chưa thử tay. Chi tiết `docs/QUAI_BOSS.md`.
 
 - 2026-12-19, rèn vũ khí +1..+5 (bảng Tổ đội, menu nút vũ khí): file mới `test_weapon_refine.gd` 24/24; `test_weapons`, `test_levels`, `test_week7_party`, `test_skill_tree`, `test_character_ui`, `test_step21_1_2`, `test_weapon_storage` PASS. Chưa thử tay, chưa chụp menu.

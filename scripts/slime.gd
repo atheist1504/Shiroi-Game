@@ -8,7 +8,8 @@ enum State {
 	CHASE,
 	WINDUP,    # Báo hiệu trước khi cắn (Telegraph)
 	LUNGE,     # Phóng tới cắn
-	RECOVERY   # Khựng lại sau khi cắn
+	RECOVERY,  # Khựng lại sau khi cắn
+	SLAM       # (2026-12-19) Tinh anh gồng dậm đất, vòng đỏ báo trước vùng trúng
 }
 
 @export_group("Thuộc tính quái vật")
@@ -68,10 +69,19 @@ const VARIANTS: Dictionary = {
 	&"rock": {"enemy_id": &"slime_rock", "color": Color(0.62, 0.6, 0.56), "size": 1.15, "hp": 140.0, "damage": 16.0, "speed": 42.0,
 		"drop": &"iron_ore", "chance": 0.5, "amount": 1},
 	&"moss_elite": {"enemy_id": &"slime_moss_elite", "color": Color(0.16, 0.5, 0.42), "size": 1.7, "hp": 360.0, "damage": 20.0, "speed": 50.0,
-		"drop": &"wind_crystal", "chance": 1.0, "amount": 2},
+		"drop": &"wind_crystal", "chance": 1.0, "amount": 2,
+		"slam": {"radius": 64.0, "damage_mult": 1.3, "windup": 1.0, "cooldown": 7.0, "range": 70.0}},
 	&"rock_elite": {"enemy_id": &"slime_rock_elite", "color": Color(0.45, 0.42, 0.4), "size": 1.8, "hp": 520.0, "damage": 26.0, "speed": 38.0,
-		"drop": &"gold_bar", "chance": 1.0, "amount": 1},
+		"drop": &"gold_bar", "chance": 1.0, "amount": 1,
+		"slam": {"radius": 56.0, "damage_mult": 1.6, "windup": 0.9, "cooldown": 6.0, "range": 64.0}},
 }
+
+# Đòn dậm đất của tinh anh; rỗng là không có.
+var _slam: Dictionary = {}
+var _slam_timer: float = 0.0
+var _slam_flash: float = 0.0
+const SLAM_FIRST_DELAY: float = 2.0
+const SLAM_COLOR := Color(0.95, 0.25, 0.15)
 
 func _apply_variant() -> void:
 	if variant == StringName() or not VARIANTS.has(variant):
@@ -84,6 +94,8 @@ func _apply_variant() -> void:
 	drop_item_id = info["drop"]
 	drop_item_chance = info["chance"]
 	drop_item_amount = info["amount"]
+	_slam = info.get("slam", {})
+	_slam_timer = SLAM_FIRST_DELAY
 	COLOR_NORMAL = info["color"]
 	var size: float = info["size"]
 	SCALE_NORMAL = SCALE_NORMAL * size
@@ -139,6 +151,11 @@ func _physics_process(delta: float) -> void:
 	# Hồi chiêu đòn đánh
 	if attack_timer > 0.0:
 		attack_timer -= delta
+	if not _slam.is_empty():
+		_slam_timer = maxf(0.0, _slam_timer - delta)
+		if _slam_flash > 0.0:
+			_slam_flash = maxf(0.0, _slam_flash - delta)
+			queue_redraw()
 
 	# Giảm dần lực đẩy lùi
 	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
@@ -185,6 +202,15 @@ func _physics_process(delta: float) -> void:
 			if state_timer <= 0.0:
 				_enter_recovery()
 
+		State.SLAM:
+			# Gồng dậm đất: đứng yên, không bị ngắt đòn
+			target_vel = Vector2.ZERO
+			state_timer -= delta
+			queue_redraw()
+			if state_timer <= 0.0:
+				_execute_slam()
+				_enter_recovery()
+
 		State.RECOVERY:
 			# Khựng lại sau đòn cắn
 			target_vel = Vector2.ZERO
@@ -218,6 +244,11 @@ func _process_chase() -> Vector2:
 		# Lật sprite theo hướng người chơi
 		if sprite_2d and dir_to_player.x != 0.0:
 			sprite_2d.flip_h = (dir_to_player.x < 0.0)
+
+		# Tinh anh: tới gần thì dậm đất (ưu tiên hơn cắn)
+		if not _slam.is_empty() and _slam_timer <= 0.0 and dist_to_player <= float(_slam["range"]):
+			start_slam()
+			return Vector2.ZERO
 
 		# Nếu đủ điều kiện tấn công -> Bắt đầu giai đoạn báo hiệu (Wind-up)
 		if dist_to_player <= attack_range and attack_timer <= 0.0:
@@ -274,6 +305,37 @@ func _find_nearest_building() -> Node2D:
 func _distance_to_building(building: Node2D) -> float:
 	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5
 	return global_position.distance_to(global_position.clamp(building.global_position - half, building.global_position + half))
+
+func start_slam() -> void:
+	current_state = State.SLAM
+	state_timer = float(_slam["windup"])
+	_slam_timer = float(_slam["cooldown"])
+	if sprite_2d:
+		sprite_2d.modulate = COLOR_WINDUP
+		var tween := create_tween()
+		tween.tween_property(sprite_2d, "scale", SCALE_NORMAL * Vector2(1.2, 0.7), state_timer)
+	queue_redraw()
+
+# Trúng mọi thứ trong vòng tròn quanh mình lúc dậm; người chơi đang lướt né thì miễn (I-frame trong player).
+func _execute_slam() -> void:
+	_slam_flash = 0.25
+	queue_redraw()
+	if is_instance_valid(player_ref) and player_ref.has_method("take_damage") and not player_ref.get("is_dead"):
+		if global_position.distance_to(player_ref.global_position) <= float(_slam["radius"]):
+			player_ref.take_damage(attack_damage * float(_slam["damage_mult"]))
+
+func _draw() -> void:
+	if _slam.is_empty():
+		return
+	var radius := float(_slam["radius"])
+	if current_state == State.SLAM and not is_dead:
+		# Vòng báo trước: viền đỏ cố định, phần tô lớn dần tới lúc dậm.
+		var progress := 1.0 - clampf(state_timer / float(_slam["windup"]), 0.0, 1.0)
+		draw_circle(Vector2.ZERO, radius, Color(SLAM_COLOR, 0.12))
+		draw_circle(Vector2.ZERO, radius * progress, Color(SLAM_COLOR, 0.22))
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(SLAM_COLOR, 0.85), 1.5)
+	elif _slam_flash > 0.0:
+		draw_arc(Vector2.ZERO, radius * (1.0 - _slam_flash), 0.0, TAU, 48, Color(1, 0.9, 0.6, _slam_flash * 3.0), 2.0)
 
 # Giai đoạn 1: Báo hiệu trước đòn đánh (Wind-up / Telegraph)
 func _start_windup(target_dir: Vector2) -> void:
@@ -434,6 +496,8 @@ func _try_respawn() -> void:
 func respawn() -> void:
 	is_dead = false
 	dead_at = -1.0
+	_slam_timer = SLAM_FIRST_DELAY
+	queue_redraw()
 	current_health = max_health
 	global_position = _home_position
 	current_state = State.IDLE
@@ -458,6 +522,7 @@ func _die() -> void:
 		return
 	is_dead = true
 	dead_at = _clock_now()
+	queue_redraw()
 	died.emit()
 
 	# Phát sự kiện hạ gục quái qua EventBus (đúng 1 lần)

@@ -18,12 +18,23 @@ Trạng thái: phần dưới là những gì source có. Hình quái vẫn là 
 - Chỗ đặt (`main.tscn`, `WestSlime1..5`, `EastSlime1..6`) chọn bằng cách dò đất đi được (cỏ/rừng/đất/cát) có đường từ Trại.
 - Quái đột kích: xem `docs/CAN_CU.md` (mạnh dần theo tổng cấp công trình).
 
+## Đòn dậm đất của tinh anh
+
+(2026-12-19) Hai tinh anh có đòn dậm đất (`slime.gd`, khóa `slam` trong `VARIANTS`): tới gần người chơi (64–70) thì đứng gồng, dưới chân hiện vòng đỏ với phần tô lớn dần; hết gồng thì trúng mọi thứ trong vòng. Đang gồng thì bị đánh không ngắt đòn. Lướt né lúc dậm thì miễn sát thương (như đòn cắn).
+
+| Tinh anh | Bán kính | Sát thương | Gồng | Hồi |
+|---|---|---|---|---|
+| Slime rêu tinh anh | 64 | ×1,3 | 1,0 giây | 7 giây |
+| Slime đá tinh anh | 56 | ×1,6 | 0,9 giây | 6 giây |
+
+Ảnh: `docs/screenshots/tinh_anh_dam_dat.png`.
+
 ## Hồi sinh
 
 (2026-12-19) Quái đặt sẵn trên bản đồ chết thì hồi lại tại chỗ cũ, đầy máu, sau `respawn_seconds` = 300 giây giờ game (đồng hồ chỉ chạy khi chơi), và chỉ khi người chơi cách chỗ đó từ 320 trở lên. Quái sinh lúc chạy (đêm đầu, đột kích) không hồi. Giờ chết (`dead_at`) lưu cùng save; save cũ không có thì tính từ lúc nạp. Thủ Lĩnh Slime dùng script riêng, chưa hồi.
 
 ## Chưa làm
 
-- Đòn đặc trưng cho boss từng vùng; hình riêng cho từng loài.
+- Hình riêng cho từng loài; đòn đặc trưng thứ hai (vd. phun chất làm chậm).
 - Nhiệm vụ cho vùng tây/đông (cần chủ dự án định hình).
 - Tên vùng tây/đông trên bản đồ (dính lore, chờ chủ dự án).
