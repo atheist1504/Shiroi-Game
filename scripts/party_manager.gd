@@ -32,7 +32,8 @@ const MAX_LEVEL: int = 20
 const XP_PER_LEVEL: int = 30 # từ cấp L lên L+1 cần XP_PER_LEVEL * L
 const LEVEL_STAT_BONUS: float = 0.08 # mỗi cấp trên 1 cộng 8% máu và sát thương
 const BENCH_XP_SHARE: float = 0.5
-const ENEMY_XP: Dictionary = {&"slime": 10, &"wolf": 15, &"wolf_alpha": 60, &"slime_boss": 100}
+const ENEMY_XP: Dictionary = {&"slime": 10, &"wolf": 15, &"wolf_alpha": 60, &"slime_boss": 100,
+	&"slime_moss": 15, &"slime_rock": 20, &"slime_moss_elite": 80, &"slime_rock_elite": 100}
 const DEFAULT_ENEMY_XP: int = 10
 const HARVEST_XP: int = 2
 const BUILD_XP: int = 15

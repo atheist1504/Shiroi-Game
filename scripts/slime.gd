@@ -16,6 +16,12 @@ enum State {
 @export var region_id: StringName = &"forest_clearing"
 @export var persistent_id: StringName = &""
 @export var is_runtime_spawn: bool = false
+# (2026-12-19) Loài quái theo vùng, dùng chung thân slime; rỗng là slime thường. Xem VARIANTS.
+@export var variant: StringName = &""
+# (2026-12-19) Quái đặt sẵn trên bản đồ hồi sinh tại chỗ cũ sau chừng này giây giờ game,
+# khi người chơi ở xa. 0 là không hồi. Quái sinh lúc chạy (đêm đầu, đột kích) không hồi.
+@export var respawn_seconds: float = 300.0
+const RESPAWN_MIN_PLAYER_DISTANCE: float = 320.0
 @export var max_health: float = 60.0
 @export var move_speed: float = 65.0
 @export var aggro_range: float = 160.0
@@ -46,11 +52,46 @@ var current_state: State = State.IDLE
 var knockback_velocity: Vector2 = Vector2.ZERO
 var attack_target_dir: Vector2 = Vector2.ZERO
 var is_dead: bool = false
+var dead_at: float = -1.0 # giờ game lúc chết; -1 là đang sống
+var _home_position: Vector2 = Vector2.ZERO
 
 # Màu và cỡ thân có thể đổi để dùng lại cho loài khác (sói đêm đầu).
 var COLOR_NORMAL := Color(0.25, 0.85, 0.35, 1.0)
 const COLOR_WINDUP := Color(1.0, 0.5, 0.15, 1.0)
 var SCALE_NORMAL := Vector2(0.13, 0.105) # thu nhỏ 2026-12-19 (trước 0.22, 0.18)
+
+# Loài quái vùng đất mới (phía tây ven hồ, phía đông). "size" nhân cỡ thân và khung va chạm.
+# Bản tinh anh (elite) to, trâu, chắc chắn rơi nguyên liệu hiếm.
+const VARIANTS: Dictionary = {
+	&"moss": {"enemy_id": &"slime_moss", "color": Color(0.3, 0.72, 0.62), "size": 1.1, "hp": 90.0, "damage": 12.0, "speed": 55.0,
+		"drop": &"herb", "chance": 0.6, "amount": 1},
+	&"rock": {"enemy_id": &"slime_rock", "color": Color(0.62, 0.6, 0.56), "size": 1.15, "hp": 140.0, "damage": 16.0, "speed": 42.0,
+		"drop": &"iron_ore", "chance": 0.5, "amount": 1},
+	&"moss_elite": {"enemy_id": &"slime_moss_elite", "color": Color(0.16, 0.5, 0.42), "size": 1.7, "hp": 360.0, "damage": 20.0, "speed": 50.0,
+		"drop": &"wind_crystal", "chance": 1.0, "amount": 2},
+	&"rock_elite": {"enemy_id": &"slime_rock_elite", "color": Color(0.45, 0.42, 0.4), "size": 1.8, "hp": 520.0, "damage": 26.0, "speed": 38.0,
+		"drop": &"gold_bar", "chance": 1.0, "amount": 1},
+}
+
+func _apply_variant() -> void:
+	if variant == StringName() or not VARIANTS.has(variant):
+		return
+	var info: Dictionary = VARIANTS[variant]
+	enemy_id = info["enemy_id"]
+	max_health = info["hp"]
+	attack_damage = info["damage"]
+	move_speed = info["speed"]
+	drop_item_id = info["drop"]
+	drop_item_chance = info["chance"]
+	drop_item_amount = info["amount"]
+	COLOR_NORMAL = info["color"]
+	var size: float = info["size"]
+	SCALE_NORMAL = SCALE_NORMAL * size
+	var col := get_node_or_null("CollisionShape2D") as Node2D
+	if col:
+		col.scale = Vector2(size, size)
+	if health_bar:
+		health_bar.position.y -= 6.0 * (size - 1.0)
 
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var health_bar: ProgressBar = $HealthBar
@@ -74,6 +115,8 @@ func _ready() -> void:
 	add_to_group("enemies")
 	if persistent_id == StringName():
 		persistent_id = StringName("%s:%s" % [str(region_id), str(get_path())])
+	_apply_variant()
+	_home_position = global_position
 	current_health = max_health
 	if sprite_2d:
 		sprite_2d.modulate = COLOR_NORMAL
@@ -90,6 +133,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
+		_try_respawn()
 		return
 
 	# Hồi chiêu đòn đánh
@@ -335,6 +379,7 @@ func get_persistence_data(scene_root: Node) -> Dictionary:
 		"is_alive": not is_dead,
 		"raid_mode": raid_mode,
 		"max_hp": max_health,
+		"dead_at": dead_at,
 		"attack_damage": attack_damage
 	}
 
@@ -348,6 +393,10 @@ func restore_persistence_data(data: Dictionary) -> void:
 		attack_damage = float(data["attack_damage"])
 	current_health = clampf(float(data.get("current_hp", max_health)), 0.0, max_health)
 	is_dead = not bool(data.get("is_alive", true)) or current_health <= 0.0
+	# Save cũ không có giờ chết thì tính từ lúc nạp.
+	dead_at = float(data.get("dead_at", -1.0)) if is_dead else -1.0
+	if is_dead and dead_at < 0.0:
+		dead_at = _clock_now()
 	global_position = Vector2(float(data.get("position_x", global_position.x)), float(data.get("position_y", global_position.y)))
 	current_state = State.IDLE
 	state_timer = 0.0
@@ -366,10 +415,49 @@ func restore_persistence_data(data: Dictionary) -> void:
 		sprite_2d.modulate = COLOR_NORMAL
 		sprite_2d.scale = SCALE_NORMAL
 
+func can_respawn() -> bool:
+	return respawn_seconds > 0.0 and not raid_mode and not is_runtime_spawn
+
+func _clock_now() -> float:
+	var clock := get_node_or_null("/root/WorldClock")
+	return float(clock.get_time()) if clock else 0.0
+
+func _try_respawn() -> void:
+	if not can_respawn() or dead_at < 0.0 or _clock_now() - dead_at < respawn_seconds:
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player and player.global_position.distance_to(_home_position) < RESPAWN_MIN_PLAYER_DISTANCE:
+		return
+	respawn()
+
+# Hồi sinh đầy máu tại chỗ đặt ban đầu.
+func respawn() -> void:
+	is_dead = false
+	dead_at = -1.0
+	current_health = max_health
+	global_position = _home_position
+	current_state = State.IDLE
+	state_timer = 0.0
+	attack_timer = 0.0
+	velocity = Vector2.ZERO
+	knockback_velocity = Vector2.ZERO
+	visible = true
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col:
+		col.set_deferred("disabled", false)
+	if sprite_2d:
+		sprite_2d.modulate = COLOR_NORMAL
+		sprite_2d.scale = SCALE_NORMAL
+	if health_bar:
+		health_bar.max_value = max_health
+		health_bar.value = current_health
+		health_bar.visible = false
+
 func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	dead_at = _clock_now()
 	died.emit()
 
 	# Phát sự kiện hạ gục quái qua EventBus (đúng 1 lần)

@@ -31,7 +31,7 @@ Tài liệu của một mảng chỉ được tạo khi bắt đầu làm mảng
 | 2 | Nhân vật | `docs/NHAN_VAT.md` | `party_manager.gd` |
 | 3 | Kỹ năng, chiến đấu | `docs/KY_NANG.md` (chưa tạo) | `skill_component.gd`, `player.gd` |
 | 4 | Gacha | `docs/GACHA.md` | `gacha_manager.gd`, `gacha_ui.gd` |
-| 5 | Quái, boss | `docs/QUAI_BOSS.md` (chưa tạo) | |
+| 5 | Quái, boss | `docs/QUAI_BOSS.md` | `slime.gd` |
 | 6 | Bản đồ, khám phá | `docs/BAN_DO.md` | `world_terrain.gd`, `map_zone.gd`, `region_gate.gd` |
 | 7 | Tài nguyên, kinh tế | `docs/KINH_TE.md` | `inventory_manager.gd`, `crafting_manager.gd`, `resource_node.gd`, `wallet_manager.gd` |
 | 8 | Căn cứ, NPC | `docs/CAN_CU.md` | `base_manager.gd`, `worker_manager.gd`, `npc_manager.gd`, `base_raid_manager.gd` |
@@ -84,8 +84,8 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Tên và hồ sơ thật cho nhân vật gacha (2) — cần chủ dự án định hình.
 
 ### Lớp 5 — Khám phá
-- ★ Vùng đất phía nam: tài nguyên, quái, 2–3 nhiệm vụ (6, 5, 1).
-- ★ Mỗi vùng một loại quái riêng và một boss có đòn đặc trưng, rớt nguyên liệu hiếm (5).
+- ★ Vùng đất phía nam: tài nguyên, quái, 2–3 nhiệm vụ (6, 5, 1). — 2026-12-19: vùng tây và đông đã có tài nguyên (từ bước vẽ bản đồ) và nay có quái riêng; còn nhiệm vụ (cần chủ dự án). Xem `docs/QUAI_BOSS.md`.
+- ★ Mỗi vùng một loại quái riêng và một boss có đòn đặc trưng, rớt nguyên liệu hiếm (5). — 2026-12-19: tây/đông có loài riêng + 1 tinh anh rơi đồ hiếm; chưa có đòn đặc trưng.
 - Bản đồ nhỏ che theo chỗ đã đi (6, 11).
 - Điểm khám phá: rương ẩn, di tích, câu đố nhỏ (đẩy đá, công tắc) (6).
 - Nhiệm vụ thế giới mở khóa vũ khí; bảng nhiệm vụ lặp lại hằng ngày (1, 7).

@@ -279,6 +279,72 @@ position = Vector2(2300, 1050)
 region_id = &"ruins"
 persistent_id = &"ruins_slime_06"
 
+[node name="WestSlime1" parent="." unique_id=1944987826 instance=ExtResource("3_slime")]
+position = Vector2(-496, 1428)
+region_id = &"west_lands"
+persistent_id = &"west_lands_slime_01"
+variant = &"moss"
+
+[node name="WestSlime2" parent="." unique_id=1233273679 instance=ExtResource("3_slime")]
+position = Vector2(-176, 1172)
+region_id = &"west_lands"
+persistent_id = &"west_lands_slime_02"
+variant = &"moss"
+
+[node name="WestSlime3" parent="." unique_id=924530928 instance=ExtResource("3_slime")]
+position = Vector2(-368, 1620)
+region_id = &"west_lands"
+persistent_id = &"west_lands_slime_03"
+variant = &"moss"
+
+[node name="WestSlime4" parent="." unique_id=557737442 instance=ExtResource("3_slime")]
+position = Vector2(-624, 1236)
+region_id = &"west_lands"
+persistent_id = &"west_lands_slime_04"
+variant = &"moss"
+
+[node name="WestSlime5" parent="." unique_id=1842183620 instance=ExtResource("3_slime")]
+position = Vector2(-752, 1428)
+region_id = &"west_lands"
+persistent_id = &"west_lands_slime_05"
+variant = &"moss_elite"
+
+[node name="EastSlime1" parent="." unique_id=882194945 instance=ExtResource("3_slime")]
+position = Vector2(2940, 404)
+region_id = &"east_lands"
+persistent_id = &"east_lands_slime_01"
+variant = &"rock"
+
+[node name="EastSlime2" parent="." unique_id=1254851442 instance=ExtResource("3_slime")]
+position = Vector2(2684, 788)
+region_id = &"east_lands"
+persistent_id = &"east_lands_slime_02"
+variant = &"rock"
+
+[node name="EastSlime3" parent="." unique_id=295898683 instance=ExtResource("3_slime")]
+position = Vector2(3004, 916)
+region_id = &"east_lands"
+persistent_id = &"east_lands_slime_03"
+variant = &"rock"
+
+[node name="EastSlime4" parent="." unique_id=631156068 instance=ExtResource("3_slime")]
+position = Vector2(2812, 1044)
+region_id = &"east_lands"
+persistent_id = &"east_lands_slime_04"
+variant = &"rock"
+
+[node name="EastSlime5" parent="." unique_id=1855562249 instance=ExtResource("3_slime")]
+position = Vector2(3132, 1492)
+region_id = &"east_lands"
+persistent_id = &"east_lands_slime_05"
+variant = &"rock"
+
+[node name="EastSlime6" parent="." unique_id=1911104225 instance=ExtResource("3_slime")]
+position = Vector2(3260, 916)
+region_id = &"east_lands"
+persistent_id = &"east_lands_slime_06"
+variant = &"rock_elite"
+
 [node name="Player" parent="." unique_id=823446148 instance=ExtResource("1_player")]
 position = Vector2(640, 360)
 

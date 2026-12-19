@@ -17,7 +17,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Trạm khai thác | 5 trạm (Trại gỗ, Mỏ đá/sắt/vàng, Dược viên) tự sinh vào kho trạm, thuê NPC 50 vàng (tối đa 3) chở về Kho chứa; nhân vật gacha đúng nghề làm nhanh hơn | `worker_manager.gd`, `crafting_station.gd` |
 | NPC, thợ, đột kích | NPC FSM + A* (NPC thử nghiệm không còn tự có khi vào game, chỉ tạo khi kiểm thử); thợ gacha chưa giao việc thì ẩn, giao (F cạnh trạm/tháp canh, đúng nghề) thì hiện ra đi tới rồi vào trong (ẩn); tháp canh có người (NPC thuê hoặc Lính canh) mới bắn; đột kích đầu sau 300s, cách 240s, 2–6 quái | `npc_manager.gd`, `worker_manager.gd`, `base_raid_manager.gd` |
 | Cửa hàng, số lượng, vứt đồ | Cửa hàng: công trình xây bằng G (6 Ván gỗ, 4 Đá chế biến); F mở bảng mua bằng vàng theo số lượng nhập: Bình hồi phục nhỏ 30, Ván gỗ 20, Đá chế biến 25; chỉ bán. Kho chứa gửi/lấy theo số lượng nhập; Túi đồ vứt đồ ra đất theo số lượng. Chi tiết `docs/KINH_TE.md` | `shop_panel.gd`, `base_manager.gd` |
-| Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh | `world_clock.gd`, `resource_node.gd` |
+| Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh, quái đặt sẵn hồi sau 300 giây | `world_clock.gd`, `resource_node.gd` |
 | Gacha | Ví vàng/Tinh Vẫn, 5★ 2%, bảo hiểm 40, Tinh Hồn, theo seed | `wallet_manager.gd`, `gacha_manager.gd`, `gacha_ui.gd` |
 | Tổ đội | 3 người, đổi 1/2/3, 6 phối hợp nguyên tố, gục hồi sau 30s | `party_manager.gd`, `party_ui.gd` |
 | Kỹ năng riêng | Mỗi nhân vật một bộ E/R (6 bộ: lưỡi bay, quạt 3 mũi, đập quanh mình, khiên, vùng nhiều đợt, hồi máu cả đội); tab Kỹ năng ở bảng C. Chưa có cây kỹ năng nhân vật chính. Chi tiết `docs/KY_NANG.md` | `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `character_ui.gd` |
@@ -39,6 +39,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 ## Kiểm thử
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
+
+- 2026-12-19, quái vùng tây/đông (Slime rêu, Slime đá, 2 tinh anh) + quái đặt sẵn hồi sinh sau 300 giây giờ game: file mới `test_regional_enemies.gd` 18/18; `test_step19` sửa số quái 19 → 30, 58/58; toàn bộ còn lại PASS trừ mục tốc độ lưới đường của `test_week8_world` (dao động). Chưa thử tay. Chi tiết `docs/QUAI_BOSS.md`.
 
 - 2026-12-19, rèn vũ khí +1..+5 (bảng Tổ đội, menu nút vũ khí): file mới `test_weapon_refine.gd` 24/24; `test_weapons`, `test_levels`, `test_week7_party`, `test_skill_tree`, `test_character_ui`, `test_step21_1_2`, `test_weapon_storage` PASS. Chưa thử tay, chưa chụp menu.
 
@@ -69,7 +71,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Việc còn lại sau lớp 1
 
-1. Phần đất mới phía nam chưa có tài nguyên, quái, nhiệm vụ; bản đồ nhỏ chưa che theo chỗ đã đi.
+1. Phần đất mới (tây, đông) đã có tài nguyên và quái, chưa có nhiệm vụ; bản đồ nhỏ chưa che theo chỗ đã đi.
 2. Xuất bản: đã có `export_presets.cfg`; lần xuất thử 2026-11-10 có một lần tự tắt sau 9 giây, chưa rõ nguyên nhân.
 
 ## Lỗi chờ sửa (ghi trước, sửa sau khi chủ dự án báo hết)
