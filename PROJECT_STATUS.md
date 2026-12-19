@@ -16,7 +16,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Trại (căn cứ) | Vòng tròn quanh đống lửa, rộng theo tổng cấp Nhà ở (+32/cấp, tối đa 320); nâng Nhà ở tới cấp 3 bằng nguyên liệu (F); tháp canh bắn quái trong Trại; quái đột kích phá rào chặn đường; đột kích mạnh, đông và dày hơn theo tổng cấp công trình, báo trước 30 giây; tài nguyên còn thì chặn xây, đã khai thác thì xây lên và mất hẳn; tài nguyên trong Trại không hồi sinh. Mã nội bộ `hope_valley_*` giữ để save cũ chạy. Chi tiết `docs/CAN_CU.md` | `base_manager.gd`, `base_building.gd`, `tower_arrow.gd` |
 | Trạm khai thác | 5 trạm (Trại gỗ, Mỏ đá/sắt/vàng, Dược viên) tự sinh vào kho trạm, thuê NPC 50 vàng (tối đa 3) chở về Kho chứa; nhân vật gacha đúng nghề làm nhanh hơn | `worker_manager.gd`, `crafting_station.gd` |
 | NPC, thợ, đột kích | NPC FSM + A* (NPC thử nghiệm không còn tự có khi vào game, chỉ tạo khi kiểm thử); thợ gacha chưa giao việc thì ẩn, giao (F cạnh trạm/tháp canh, đúng nghề) thì hiện ra đi tới rồi vào trong (ẩn); tháp canh có người (NPC thuê hoặc Lính canh) mới bắn; đột kích đầu sau 300s, cách 240s, 2–6 quái | `npc_manager.gd`, `worker_manager.gd`, `base_raid_manager.gd` |
-| Cửa hàng, số lượng, vứt đồ | Cửa hàng: công trình xây bằng G (6 Ván gỗ, 4 Đá chế biến); F mở bảng mua bằng vàng theo số lượng nhập: Bình hồi phục nhỏ 30, Ván gỗ 20, Đá chế biến 25; chỉ bán. Kho chứa gửi/lấy theo số lượng nhập; Túi đồ vứt đồ ra đất theo số lượng. Chi tiết `docs/KINH_TE.md` | `shop_panel.gd`, `base_manager.gd` |
+| Cửa hàng, số lượng, vứt đồ | Cửa hàng: công trình xây bằng G (6 Ván gỗ, 4 Đá chế biến); F mở bảng mua/bán theo số lượng nhập, hàng đổi theo ngày; nâng tới cấp 3 trong bảng (thêm món, giảm sâu hơn). Kho chứa gửi/lấy theo số lượng nhập; Túi đồ vứt đồ ra đất theo số lượng. Chi tiết `docs/KINH_TE.md` | `shop_panel.gd`, `base_manager.gd` |
 | Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh, quái đặt sẵn hồi sau 300 giây | `world_clock.gd`, `resource_node.gd` |
 | Gacha | Ví vàng/Tinh Vẫn, 5★ 2%, bảo hiểm 40, Tinh Hồn, theo seed | `wallet_manager.gd`, `gacha_manager.gd`, `gacha_ui.gd` |
 | Tổ đội | 3 người, đổi 1/2/3, 6 phối hợp nguyên tố, gục hồi sau 30s | `party_manager.gd`, `party_ui.gd` |
@@ -39,6 +39,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 ## Kiểm thử
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
+
+- 2026-12-19, Cửa hàng nâng cấp được (thêm món, giảm sâu, hàng bậc cao): file mới `test_shop_levels.gd` 13/13; `test_shop`, `test_building_upgrade`, `test_raid_pressure`, `test_system_menu`, `test_camp`, `test_step20_4_5` PASS. Chụp `docs/screenshots/cua_hang_cap.png`. Chưa thử tay.
 
 - 2026-12-19, bản đồ nhỏ che chỗ chưa đi: file mới `test_minimap_fog.gd` 6/6; `test_view`, `test_waypoints`, `test_map_terrain`, `test_step21_1_2` PASS. Chụp `docs/screenshots/ban_do_nho_che.png`.
 

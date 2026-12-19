@@ -21,6 +21,7 @@ const SALE_COLOR := Color(0.5, 0.95, 0.5)
 const SHORT_COLOR := Color(0.85, 0.45, 0.4)
 
 var _gold_label: Label
+var _upgrade_button: Button
 var _mode_buy: Button
 var _mode_sell: Button
 var _hint: Label
@@ -138,6 +139,7 @@ func refresh() -> void:
 	var base := get_node("/root/BaseManager")
 	var wallet := get_node("/root/WalletManager")
 	var inventory := get_node("/root/InventoryManager")
+	_refresh_upgrade_button(base)
 	var gold := int(wallet.call("get_gold"))
 	_gold_label.text = "Vàng: %d" % gold
 	_mode_buy.button_pressed = not _selling
@@ -262,6 +264,31 @@ func refresh() -> void:
 	_buy_button.text = "Bán" if _selling else "Mua"
 	_buy_button.disabled = not ok
 
+func _refresh_upgrade_button(base: Node) -> void:
+	if not _upgrade_button:
+		return
+	var shop: Node = base.call("get_main_shop")
+	if shop == null:
+		_upgrade_button.visible = false
+		return
+	_upgrade_button.visible = true
+	var level := int(shop.get("level"))
+	if level >= BaseBuilding.MAX_LEVEL:
+		_upgrade_button.text = "Cấp %d (tối đa)" % level
+		_upgrade_button.disabled = true
+		_upgrade_button.tooltip_text = ""
+		return
+	_upgrade_button.disabled = false
+	_upgrade_button.text = "Cấp %d → %d" % [level, level + 1]
+	_upgrade_button.tooltip_text = "Nâng Cửa hàng: %s. Cấp cao bày thêm 2 món, thêm 1 món giảm giá, giảm sâu hơn 5%%." % str(base.call("format_upgrade_cost", base.call("get_upgrade_cost", shop)))
+
+func _on_upgrade_pressed() -> void:
+	var base := get_node("/root/BaseManager")
+	var shop: Node = base.call("get_main_shop")
+	if shop and bool(base.call("upgrade_building", shop)):
+		_selected = StringName()
+	refresh()
+
 func _on_buy_pressed() -> void:
 	if _selected == &"":
 		return
@@ -331,6 +358,11 @@ func _build() -> void:
 	_gold_label = _label("", 9, ACCENT)
 	_gold_label.name = "GoldLabel"
 	header.add_child(_gold_label)
+	# (2026-12-19) Nâng Cửa hàng ngay trong bảng: cấp cao bày thêm món, giảm giá sâu hơn.
+	_upgrade_button = _button("Nâng cấp")
+	_upgrade_button.name = "UpgradeShop"
+	_upgrade_button.pressed.connect(_on_upgrade_pressed)
+	header.add_child(_upgrade_button)
 	var close_button := _button("Đóng")
 	close_button.pressed.connect(close)
 	header.add_child(close_button)

@@ -69,6 +69,16 @@ const SHOP_POOL: Array[StringName] = [
 	&"weapon_sword_1", &"weapon_hammer_1", &"weapon_bow_1", &"weapon_magic_1", &"weapon_spear_1",
 ]
 const SHOP_DAILY_COUNT := 6
+# (2026-12-19) Cửa hàng theo cấp (cấp cao nhất trong các Cửa hàng đã xây): mỗi cấp thêm
+# SHOP_EXTRA_PER_LEVEL món trên kệ, thêm 1 món giảm giá, giảm sâu thêm SHOP_DISCOUNT_BONUS_PER_LEVEL%;
+# cấp 2 bày thêm vũ khí bậc 2, cấp 3 thêm vũ khí bậc 3, Vàng khối, Bình kinh nghiệm.
+const SHOP_EXTRA_PER_LEVEL := 2
+const SHOP_DISCOUNT_BONUS_PER_LEVEL := 5
+const SHOP_MAX_DISCOUNT := 50
+const SHOP_POOL_BY_LEVEL: Dictionary = {
+	2: [&"weapon_sword_2", &"weapon_hammer_2", &"weapon_bow_2", &"weapon_magic_2", &"weapon_spear_2"],
+	3: [&"weapon_sword_3", &"weapon_hammer_3", &"weapon_bow_3", &"weapon_magic_3", &"weapon_spear_3", &"gold_bar", &"exp_potion"],
+}
 # Lệch ngày cho nút F3 "Cửa hàng sang ngày mới" và kiểm thử; không lưu.
 var shop_day_offset: int = 0
 const SHOP_PANEL := preload("res://scripts/shop_panel.gd")
@@ -857,23 +867,45 @@ func get_shop_day() -> String:
 
 # Hàng hôm nay: {item_id: phần trăm giảm (0 = không giảm)}, theo thứ tự lên kệ.
 # Cùng một ngày luôn ra cùng hàng (gieo ngẫu nhiên theo ngày), nên không cần lưu.
+func get_shop_level() -> int:
+	var best := 0
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if building and not building.is_preview and building.building_type_id == &"shop" and not building.is_queued_for_deletion():
+			best = maxi(best, building.level)
+	return maxi(1, best)
+
 func get_shop_stock() -> Dictionary:
+	var level := get_shop_level()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("shiroi_shop_" + get_shop_day())
+	rng.seed = hash("shiroi_shop_" + get_shop_day() + ("" if level <= 1 else "_lv%d" % level))
 	var pool: Array[StringName] = SHOP_POOL.duplicate()
+	for pool_level in SHOP_POOL_BY_LEVEL:
+		if level >= int(pool_level):
+			pool.append_array(SHOP_POOL_BY_LEVEL[pool_level])
 	for i in range(pool.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var tmp := pool[i]
 		pool[i] = pool[j]
 		pool[j] = tmp
 	var stock := {}
-	for i in mini(SHOP_DAILY_COUNT, pool.size()):
+	for i in mini(SHOP_DAILY_COUNT + SHOP_EXTRA_PER_LEVEL * (level - 1), pool.size()):
 		stock[pool[i]] = 0
 	var picks: Array = stock.keys()
-	for k in rng.randi_range(1, 2):
+	for k in rng.randi_range(1, 2) + (level - 1):
 		var item_id: StringName = picks[rng.randi_range(0, picks.size() - 1)]
-		stock[item_id] = rng.randi_range(1, 4) * 10
+		stock[item_id] = mini(rng.randi_range(1, 4) * 10 + SHOP_DISCOUNT_BONUS_PER_LEVEL * (level - 1), SHOP_MAX_DISCOUNT)
 	return stock
+
+# Cửa hàng cấp cao nhất (để nâng cấp từ bảng cửa hàng); null nếu chưa xây.
+func get_main_shop() -> BaseBuilding:
+	var best: BaseBuilding = null
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if building and not building.is_preview and building.building_type_id == &"shop" and not building.is_queued_for_deletion():
+			if best == null or building.level > best.level:
+				best = building
+	return best
 
 func get_shop_buy_price(item_id: StringName) -> int:
 	var stock := get_shop_stock()
@@ -983,7 +1015,7 @@ func _update_house_prompt() -> void:
 			# Trạm và tháp canh luôn hiện tình trạng; đứng gần thì thêm lời nhắc giao việc.
 			text = _station_status_text(building, building == target)
 		elif building.building_type_id == &"shop":
-			text = "[F] Mở cửa hàng" if building == target else ""
+			text = ("[F] Mở cửa hàng" + ("" if building.level <= 1 else " (cấp %d)" % building.level)) if building == target else ""
 		elif building.building_type_id == &"fence":
 			if building == target:
 				text = "Hàng rào cấp %d (tối đa)" % building.level if building.level >= BaseBuilding.MAX_LEVEL else "[F] Nâng rào lên cấp %d: %s" % [building.level + 1, format_upgrade_cost(get_upgrade_cost(building))]

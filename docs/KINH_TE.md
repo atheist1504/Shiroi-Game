@@ -65,3 +65,10 @@ Công trình mới ở căn cứ, bán thuốc hồi máu, ván gỗ, đá gia c
 
 - **Vỏ sò** (`seashell`): nhặt trên bãi cát giáp biển (F), 1 mỗi lần, hồi sau 90 giây.
 - **Bình mana** (`mana_potion`, tiêu hao): chế ở bàn chế tạo từ 2 Vỏ sò + 1 Thảo dược; uống hồi 40 Năng lượng (`InventoryManager.MANA_POTION_ENERGY`). Năng lượng đầy thì không uống, không mất bình. Icon tạm là bình hồi phục nhuộm xanh.
+
+## Cửa hàng theo cấp (2026-12-19)
+
+- Cửa hàng nay nâng cấp được (cấp tối đa 3, giá như công trình thường: cấp 2 100 vàng + 6 Ván gỗ + 3 Đá chế biến; cấp 3 250 vàng + 10 Ván + 6 Đá + 1 Bộ dựng). Nâng bằng nút "Cấp N → N+1" ở đầu bảng cửa hàng.
+- Hàng theo cấp cao nhất trong các Cửa hàng đã xây: mỗi cấp thêm 2 món trên kệ (6 / 8 / 10), thêm 1 món giảm giá, mỗi món giảm sâu thêm 5% (tối đa 50%). Cấp 2 thêm vũ khí bậc 2 vào danh sách có thể lên kệ; cấp 3 thêm vũ khí bậc 3, Vàng khối, Bình kinh nghiệm.
+- Cấp 1 giữ nguyên hàng như trước (cùng hạt ngẫu nhiên theo ngày). Chữ nhắc ghi "(cấp N)" khi trên cấp 1. Cấp Cửa hàng cũng tính vào điểm căn cứ của đột kích.
+- Code: `base_manager.gd` (`get_shop_level`, `get_shop_stock`, `get_main_shop`), `shop_panel.gd` (nút nâng cấp), `base_building.gd` (`UPGRADABLE_TYPES`). Ảnh: `docs/screenshots/cua_hang_cap.png`.

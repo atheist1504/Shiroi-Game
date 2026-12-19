@@ -72,7 +72,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - ★ Thử tay nâng cấp công trình, commit (8).
 - Hình công trình đổi theo cấp cho Kho, tháp, rào, trạm (9, 8).
 - Nâng cấp vũ khí bằng nguyên liệu + vàng, giới hạn theo cấp nhân vật (7, 3) — đã làm 2026-12-19 (rèn +1..+5), xem `docs/KINH_TE.md`.
-- Cửa hàng: mỗi cấp Cửa hàng bày thêm món/giảm giá sâu hơn (7).
+- Cửa hàng: mỗi cấp Cửa hàng bày thêm món/giảm giá sâu hơn (7). — đã làm 2026-12-19, xem `docs/KINH_TE.md`.
 - Cân bằng giá: bảng thu nhập vàng mỗi giờ chơi so với chi phí xây, nâng, thuê (7).
 
 ### Lớp 4 — Nhân vật

@@ -24,7 +24,7 @@ const HOUSE_MAX_LEVEL: int = 3
 const MAX_LEVEL: int = 3
 const HEALTH_PER_LEVEL: float = 0.3
 # Công trình nâng cấp bằng vàng + nguyên liệu (Nhà ở nâng riêng bằng nguyên liệu, Cửa hàng không nâng).
-const UPGRADABLE_TYPES: Array[StringName] = [&"storage", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden"]
+const UPGRADABLE_TYPES: Array[StringName] = [&"storage", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop"]
 # Tháp canh bắn quái đã vào trong vòng Trại.
 const TOWER_RANGE: float = 160.0
 const TOWER_RANGE_PER_LEVEL: float = 16.0
