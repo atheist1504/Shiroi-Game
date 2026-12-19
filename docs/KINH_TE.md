@@ -16,7 +16,8 @@ Chủ dự án chốt (2026-11-19) có 4 loại: **kiếm, búa, cung, phép** (
 - Kiểu đánh trong `player.gd` (`WEAPON_STYLES`); cung và phép dùng `weapon_projectile.gd`, đạn dừng khi gặp vật cản ở lớp va chạm 1 (chưa thử xem nước có chặn đạn không). Cả 4 loại đều nạp Năng lượng khi trúng như kiếm.
 - **Rèn vũ khí (2026-12-19):** mức rèn +1..+5 gắn với ô vũ khí của từng nhân vật (đổi vũ khí vẫn giữ, tay không thì không cộng), mỗi mức +2 sát thương. Mỗi 4 cấp nhân vật mở 1 mức (cấp 20 rèn tối đa +5). Giá mức n: 40×n vàng + 3×n quặng sắt, mức 4 và 5 thêm 1 Vàng khối. Rèn trong menu nút vũ khí ở bảng Tổ đội (P); dòng rèn hiện giá, khóa kèm lý do khi chưa đủ. Lưu trong save tổ đội khóa `refine`; save cũ thì 0. Code: `party_manager.gd` (`refine_weapon`), `party_ui.gd`.
 - **Giảm quặng nhờ Thợ rèn (2026-12-19):** Thợ rèn đã được giao việc ở một công trình (đang làm ở căn cứ) thì mọi công thức vũ khí tốn ít hơn 20% quặng sắt, làm tròn lên (5 → 4, 28 → 23); gỗ, ván, tinh thể, vàng khối giữ nguyên. Bảng chế tạo hiện số đã giảm và ghi chú. Code: `crafting_manager.gd` (`get_material_cost`), `worker_manager.gd` (`has_assigned_job`).
-- **Chưa làm:** hình vũ khí trên tay; phép chưa gây hiệu ứng nguyên tố (chỉ mang màu).
+- **Phép theo nguyên tố (2026-12-19):** cầu phép nổ thì gây thêm hiệu ứng theo nguyên tố người bắn (`weapon_projectile.gd`, `ELEMENT_EFFECTS`): Nước làm chậm 35% trong 2 giây; Đất choáng 0,4 giây; Gió hất văng ra khỏi tâm nổ; Lửa thêm 30% sát thương. Boss miễn choáng và hất (luật cũ của `StatusEffectComponent`).
+- **Chưa làm:** hình vũ khí trên tay.
 
 Không vẽ hoạt ảnh đánh riêng. Kiểu đánh khác nhau nằm ở chỉ số và hiệu ứng vẽ bằng code; sprite nhân vật chỉ nhích như cú chém hiện có. Phần đánh thuộc mảng 3 (`player.gd`, `slash_effect.gd`).
 

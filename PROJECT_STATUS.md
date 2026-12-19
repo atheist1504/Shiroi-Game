@@ -40,6 +40,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-19, cầu phép gây hiệu ứng theo nguyên tố: file mới `test_magic_elements.gd` 7/7; `test_weapons` sửa mục cầu phép theo thưởng Lửa, 37/37; `test_skill_kits`, `test_week7_party`, `test_anim_8dir`, `test_mana` PASS. Chưa thử tay.
+
 - 2026-12-19, Cửa hàng nâng cấp được (thêm món, giảm sâu, hàng bậc cao): file mới `test_shop_levels.gd` 13/13; `test_shop`, `test_building_upgrade`, `test_raid_pressure`, `test_system_menu`, `test_camp`, `test_step20_4_5` PASS. Chụp `docs/screenshots/cua_hang_cap.png`. Chưa thử tay.
 
 - 2026-12-19, bản đồ nhỏ che chỗ chưa đi: file mới `test_minimap_fog.gd` 6/6; `test_view`, `test_waypoints`, `test_map_terrain`, `test_step21_1_2` PASS. Chụp `docs/screenshots/ban_do_nho_che.png`.

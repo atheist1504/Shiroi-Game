@@ -11,6 +11,14 @@ var max_distance: float = 220.0
 var damage: float = 0.0
 var explode_radius: float = 0.0 # 0 là mũi tên
 var color: Color = Color.WHITE
+# (2026-12-19) Nguyên tố của cầu phép: nổ thì gây thêm hiệu ứng (bảng ELEMENT_EFFECTS). Rỗng là không.
+var element: StringName = &""
+const ELEMENT_EFFECTS: Dictionary = {
+	&"water": {"slow": 0.35, "slow_time": 2.0},       # Nước: làm chậm 35% trong 2 giây
+	&"earth": {"stun": 0.4},                          # Đất: choáng 0,4 giây
+	&"wind": {"push": 160.0},                         # Gió: hất văng ra khỏi tâm nổ
+	&"fire": {"bonus": 0.3},                          # Lửa: thêm 30% sát thương
+}
 var on_hit: Callable # gọi với từng quái trúng đòn
 # (2026-12-01) Có dữ liệu thì không trúng quái sẽ để lại cầu Giọt Dược (PartyManager.get_orb_drop).
 var rest_orb: Dictionary = {}
@@ -85,6 +93,7 @@ func _hit(enemy: Node2D) -> void:
 			if is_instance_valid(node) and node is Node2D and node.get("is_dead") != true \
 					and (node as Node2D).global_position.distance_to(global_position) <= explode_radius + ENEMY_SIZE_TOLERANCE:
 				_damage(node as Node2D)
+				_apply_element(node as Node2D)
 		var ring: Node2D = preload("res://scripts/combo_ring.gd").new()
 		ring.set("radius", explode_radius)
 		ring.set("color", color)
@@ -92,9 +101,23 @@ func _hit(enemy: Node2D) -> void:
 		ring.global_position = global_position
 	queue_free()
 
+func _apply_element(enemy: Node2D) -> void:
+	if not ELEMENT_EFFECTS.has(element) or not is_instance_valid(enemy) or enemy.get("is_dead") == true:
+		return
+	var effect: Dictionary = ELEMENT_EFFECTS[element]
+	var status := enemy.get_node_or_null("StatusEffectComponent")
+	if status and effect.has("slow"):
+		status.call("apply_slow", float(effect["slow"]), float(effect["slow_time"]))
+	if status and effect.has("stun"):
+		status.call("apply_hard_cc", float(effect["stun"]))
+	if status and effect.has("push"):
+		var away := enemy.global_position - global_position
+		status.call("apply_pull", (away.normalized() if away.length() > 0.5 else direction) * float(effect["push"]))
+
 func _damage(enemy: Node2D) -> void:
 	if enemy.has_method("take_damage"):
-		enemy.call("take_damage", damage, direction)
+		var bonus := float(ELEMENT_EFFECTS.get(element, {}).get("bonus", 0.0)) if explode_radius > 0.0 else 0.0
+		enemy.call("take_damage", damage * (1.0 + bonus), direction)
 		if on_hit.is_valid():
 			on_hit.call(enemy)
 

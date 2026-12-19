@@ -57,6 +57,7 @@ const WEAPON_STYLES: Dictionary = {
 const HAMMER_COLOR := Color(0.95, 0.8, 0.5)
 var weapon_type: StringName = &"sword"
 var element_color: Color = Color(0.25, 0.95, 0.82)
+var element: StringName = &"wind"
 
 var current_health: float = 100.0
 var stamina: float = 100.0
@@ -134,6 +135,7 @@ func apply_party_member(profile: Dictionary, health: float) -> void:
 	var party := get_node_or_null("/root/PartyManager")
 	if party and party.ELEMENTS.has(profile.get("element", &"")):
 		element_color = party.ELEMENTS[profile["element"]]["color"]
+		element = StringName(profile["element"])
 	current_health = clampf(health, 0.0, max_health)
 	if sprite_2d:
 		if _default_sheet == null:
@@ -363,6 +365,8 @@ func _shoot_projectile(attack_dir: Vector2, hit_damage: float, style: Dictionary
 	shot.set("damage", hit_damage)
 	shot.set("explode_radius", float(style.get("radius", 0.0)) if weapon_type == &"magic" else 0.0)
 	shot.set("color", element_color)
+	if weapon_type == &"magic":
+		shot.set("element", element)
 	var party := get_node_or_null("/root/PartyManager")
 	if weapon_type == &"magic" and party and party.has_method("get_orb_drop"):
 		shot.set("rest_orb", party.call("get_orb_drop"))

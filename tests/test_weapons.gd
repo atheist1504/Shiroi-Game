@@ -125,7 +125,9 @@ func _run() -> void:
 		player.call("_shoot_projectile", right, 10.0, player.WEAPON_STYLES[&"magic"])
 		for i in 60:
 			await physics_frame
-		_check(is_equal_approx(before_a - float(slime.get("current_health")), 10.0) and is_equal_approx(before_b - float(other.get("current_health")), 10.0), "Cầu phép nổ vùng trúng cả 2 quái đứng gần nhau")
+		# (2026-12-19) Cầu phép Lửa thêm 30% sát thương; nguyên tố khác giữ nguyên.
+		var orb_damage := 10.0 * (1.0 + float(preload("res://scripts/weapon_projectile.gd").ELEMENT_EFFECTS.get(player.get("element"), {}).get("bonus", 0.0)))
+		_check(is_equal_approx(before_a - float(slime.get("current_health")), orb_damage) and is_equal_approx(before_b - float(other.get("current_health")), orb_damage), "Cầu phép nổ vùng trúng cả 2 quái đứng gần nhau")
 	else:
 		_check(false, "Cần quái thứ hai để thử nổ vùng")
 
