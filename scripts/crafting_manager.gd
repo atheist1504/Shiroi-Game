@@ -157,6 +157,22 @@ func get_recipes_for_station(station_type: String) -> Array[CraftingRecipe]:
 	return list
 
 # Kiểm tra điều kiện chế tạo chi tiết: trả về Dictionary {"can_craft": bool, "reason": String}
+# (2026-12-19) Có Thợ rèn đang làm ở căn cứ thì vũ khí tốn ít quặng sắt hơn 20% (làm tròn lên).
+const SMITH_ORE_DISCOUNT: float = 0.2
+const SMITH_DISCOUNT_ITEMS: Array[StringName] = [&"iron_ore"]
+
+func has_smith_discount() -> bool:
+	var scene := get_tree().current_scene
+	var workers: Node = scene.get_node_or_null("WorkerManager") if scene else null
+	return workers != null and workers.has_method("has_assigned_job") and bool(workers.call("has_assigned_job", &"blacksmith"))
+
+# Số nguyên liệu thật cần cho một lần chế (sau giảm giá).
+func get_material_cost(recipe: CraftingRecipe, mat_id: Variant) -> int:
+	var base := int(recipe.materials[mat_id])
+	if StringName(mat_id) in SMITH_DISCOUNT_ITEMS and not INVENTORY_SCRIPT.get_weapon_info(recipe.output_item_id).is_empty() and has_smith_discount():
+		return ceili(base * (1.0 - SMITH_ORE_DISCOUNT))
+	return base
+
 func check_craft(recipe_id: StringName, amount: int = 1) -> Dictionary:
 	if amount <= 0:
 		return {"can_craft": false, "reason": "Số lượng chế tạo phải lớn hơn 0!"}
@@ -171,7 +187,7 @@ func check_craft(recipe_id: StringName, amount: int = 1) -> Dictionary:
 
 	# 1. Kiểm tra đủ nguyên liệu
 	for mat_id in recipe.materials.keys():
-		var req_amt: int = int(recipe.materials[mat_id]) * amount
+		var req_amt: int = get_material_cost(recipe, mat_id) * amount
 		var current_amt: int = int(inv_mgr.get_item_count(StringName(mat_id)))
 		if current_amt < req_amt:
 			return {"can_craft": false, "reason": "Không đủ nguyên liệu"}
@@ -181,7 +197,7 @@ func check_craft(recipe_id: StringName, amount: int = 1) -> Dictionary:
 
 	# Trừ ảo nguyên liệu khỏi sim_slots
 	for mat_id in recipe.materials.keys():
-		var to_remove: int = int(recipe.materials[mat_id]) * amount
+		var to_remove: int = get_material_cost(recipe, mat_id) * amount
 		for i in range(sim_slots.size() - 1, -1, -1):
 			var slot = sim_slots[i]
 			if slot["item_id"] == StringName(mat_id):
@@ -257,7 +273,7 @@ func craft(recipe_id: StringName, amount: int = 1) -> bool:
 	# 1. Trừ nguyên liệu
 	var deduct_success: bool = true
 	for mat_id in recipe.materials.keys():
-		var req_amt: int = int(recipe.materials[mat_id]) * amount
+		var req_amt: int = get_material_cost(recipe, mat_id) * amount
 		if not inv_mgr.remove_item(StringName(mat_id), req_amt):
 			deduct_success = false
 			break

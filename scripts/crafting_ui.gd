@@ -188,13 +188,16 @@ func _update_recipe_details() -> void:
 		detail_output_amt.text = "Tạo ra: %s x%d" % [out_name, recipe.output_amount]
 	if detail_desc:
 		detail_desc.text = recipe.description
+		var crafting := get_node("/root/CraftingManager")
+		if recipe.materials.has(&"iron_ore") and not crafting.INVENTORY_SCRIPT.get_weapon_info(recipe.output_item_id).is_empty() and crafting.has_smith_discount():
+			detail_desc.text += "\nThợ rèn đang làm ở căn cứ: giảm 20% quặng sắt."
 	if detail_icon and out_def:
 		detail_icon.texture = out_def.icon
 
 	# Điền danh sách nguyên liệu
 	_clear_materials_list()
 	for mat_id in recipe.materials.keys():
-		var req_amt: int = int(recipe.materials[mat_id])
+		var req_amt: int = int(get_node("/root/CraftingManager").get_material_cost(recipe, mat_id))
 		var current_amt: int = int(inv_mgr.get_item_count(StringName(mat_id)))
 		var mat_def = inv_mgr.get_item_def(StringName(mat_id))
 

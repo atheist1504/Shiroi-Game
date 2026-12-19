@@ -40,6 +40,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-19, Thợ rèn đang làm ở căn cứ thì vũ khí giảm 20% quặng sắt: file mới `test_smith_discount.gd` 9/9; `test_weapons`, `test_step17/18`, `test_staffing` PASS, `test_week8_world` 61/62 (mục tốc độ dao động). Chưa thử tay.
+
 - 2026-12-19, điểm dịch chuyển nhanh (2 cột đá, mở khi tới gần, ◆ trên bản đồ M): file mới `test_waypoints.gd` 11/11; `test_view`, `test_daily_chores`, `test_quest_journal`, `test_step21_1_2`, `test_week10_flow` PASS. Chụp `docs/screenshots/diem_dich_chuyen*.png`. Chưa thử tay bằng chuột.
 
 - 2026-12-19, 4 việc vặt hằng ngày (thưởng vàng, nộp gỗ, làm mới theo ngày): file mới `test_daily_chores.gd` 21/21; sửa `test_quest_data` (10 → 14 nhiệm vụ) 11/11, `test_quest_journal` (ô Vặt có việc) 8/8; toàn bộ còn lại PASS trừ mục tốc độ lưới đường (dao động). Chụp `docs/screenshots/viec_vat_hang_ngay.png`. Chưa thử tay.

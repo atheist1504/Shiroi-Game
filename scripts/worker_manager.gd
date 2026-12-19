@@ -66,6 +66,13 @@ func get_worker_ids() -> Array:
 static func job_fits(job: StringName, building_type_id: StringName) -> bool:
 	return building_type_id in JOB_BUILDINGS.get(job, [])
 
+# Có người nghề này đã được giao việc ở một công trình (đang làm ở căn cứ).
+func has_assigned_job(job: StringName) -> bool:
+	for worker in _workers.values():
+		if worker.job == job and worker.assigned_id != &"":
+			return true
+	return false
+
 func get_assignment(character_id: StringName) -> StringName:
 	return _workers[character_id].assigned_id if _workers.has(character_id) else &""
 
