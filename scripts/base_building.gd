@@ -347,6 +347,8 @@ func _draw() -> void:
 			_draw_shop_sign(mod)
 		if is_staffable() and not is_preview:
 			_draw_station_status()
+		if not is_preview and level > 1:
+			_draw_level_marks()
 	else:
 		_draw_block(rect)
 
@@ -357,6 +359,20 @@ func _draw() -> void:
 		var bar := Rect2(-_footprint.x * 0.5, top - 6.0, _footprint.x, 3.0)
 		draw_rect(bar, Color(0.1, 0.1, 0.12, 0.9), true)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * current_health / max_health, bar.size.y)), Color(0.9, 0.3, 0.25, 1), true)
+
+# (2026-12-19) Dấu cấp: công trình cấp 2+ có nền đá dưới chân (cấp 3 thêm viền vàng)
+# và mỗi cấp trên 1 một viên thoi vàng giữa nền đá.
+func _draw_level_marks() -> void:
+	var base_rect := Rect2(-_footprint.x * 0.5 - 1, _footprint.y * 0.5 - 2, _footprint.x + 2, 3)
+	draw_rect(base_rect, Color(0.52, 0.5, 0.48, 1), true)
+	draw_rect(Rect2(base_rect.position, Vector2(base_rect.size.x, 1)), Color(0.68, 0.66, 0.62, 1), true)
+	if level >= 3:
+		draw_rect(Rect2(base_rect.position + Vector2(0, base_rect.size.y), Vector2(base_rect.size.x, 1)), Color(0.95, 0.78, 0.3, 1), true)
+	for i in level - 1:
+		var c := Vector2((i - (level - 2) * 0.5) * 8.0, _footprint.y * 0.5 + 4)
+		var diamond := PackedVector2Array([c + Vector2(0, -3), c + Vector2(3, 0), c + Vector2(0, 3), c + Vector2(-3, 0)])
+		draw_colored_polygon(diamond, Color(0.98, 0.82, 0.3, 1))
+		draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color(0.35, 0.22, 0.08, 1), 1.0)
 
 # Người làm (chấm áo xanh = NPC thuê) và thanh kho trạm (tháp canh không có kho).
 func _draw_station_status() -> void:

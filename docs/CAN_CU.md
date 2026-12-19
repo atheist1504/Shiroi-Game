@@ -67,3 +67,7 @@ Chủ dự án chốt: nhân vật gacha ngoài đội không tự đi làm nữ
 - Chữ trên trạm/tháp: "<tài nguyên> • Kho x/30 • NPC a/3 • <nghề> b" (tháp: "Tháp canh • NPC a/3 • Lính canh b"), đứng gần thêm "[F] Giao việc" (thay cho "[F] Khai thác lâu dài: thuê NPC").
 - Save: mỗi thợ lưu `assigned` (mã công trình); NPC thuê của tháp lưu chung trường `hired`.
 - Ảnh: `docs/screenshots/thap_canh_trong.png`, `bang_giao_viec.png`.
+
+## Dấu cấp trên công trình (2026-12-19)
+
+Công trình có hình (Kho, nhà, trạm, tháp, Cửa hàng) từ cấp 2 có nền đá xám dưới chân, cấp 3 thêm viền vàng; mỗi cấp trên 1 thêm một viên thoi vàng giữa nền đá (`_draw_level_marks` trong `base_building.gd`). Chỉ là dấu vẽ bằng code, chưa phải hình riêng theo cấp (mảng 9). Ảnh: `docs/screenshots/cong_trinh_cap.png`.
