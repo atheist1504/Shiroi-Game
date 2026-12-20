@@ -83,6 +83,12 @@ Giả định của Claude (chủ dự án giao tự làm): sửa bằng nguyên
 - Đẩy lùi đột kích vẫn tự sửa đầy mọi công trình như cũ.
 - Code: `base_manager.gd` (`get_repair_cost`, `repair_building`, `_update_repair_prompt`), `base_building.gd` (`set_repair_prompt`). Test `tests/test_building_repair.gd`.
 
+## Bão hư hại nhẹ công trình (đã làm 2026-12-20, chưa thử tay)
+Giả định của Claude. Code `weather.gd` (`damage_buildings`, `_storm_tick`, hằng `STORM_DAMAGE_*`), test `tests/test_storm_damage.gd`.
+- Cứ 30 giây giờ game của cơn bão, mọi công trình đã xây (kể cả rào, tường, trạm) mất 2% máu tối đa; một cơn bão 150 giây trừ 4 lần = 8%. Không xuống dưới 50% máu tối đa nên bão không phá sập.
+- Lần trừ đầu báo "Mưa gió làm hư hại nhẹ công trình trong Trại. Sửa bằng F khi tạnh." Sửa như cũ (mục Sửa công trình).
+- Mốc tính từ giờ game: tải save giữa bão chỉ trừ các mốc chưa qua; máu công trình vẫn lưu như trước, không thêm dữ liệu save.
+
 ## Lịch trình ngày đêm ở trạm khai thác (đã làm 2026-12-20, chưa thử tay)
 
 Giả định của Claude. Code `base_building.gd` (`is_resting`), test `tests/test_station_schedule.gd`.

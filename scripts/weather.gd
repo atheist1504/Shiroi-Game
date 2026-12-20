@@ -16,11 +16,18 @@ const VIEW_RADIUS: float = 150.0
 const DROP_COUNT: int = 170
 const COVER_SIZE := Vector2(1400, 800) # đủ phủ màn ở mức zoom nhỏ nhất
 const WIND := Vector2(-0.35, 1.0)
+# (2026-12-20, giả định của Claude, docs/CAN_CU.md) Bão hư hại nhẹ công trình: cứ STORM_DAMAGE_INTERVAL giây giờ
+# game của cơn bão, mọi công trình đã xây mất STORM_DAMAGE_RATIO máu tối đa, nhưng không xuống dưới
+# STORM_DAMAGE_FLOOR máu tối đa (bão không phá sập). Mốc tính từ giờ game nên tải save giữa bão không trừ lại.
+const STORM_DAMAGE_INTERVAL: float = 30.0
+const STORM_DAMAGE_RATIO: float = 0.02
+const STORM_DAMAGE_FLOOR: float = 0.5
 
 var _was_active: bool = false
 var _drops: PackedVector2Array = PackedVector2Array()
 var _rng := RandomNumberGenerator.new()
 var _dim: Sprite2D = null
+var _damage_ticks_done: int = -1
 
 func _ready() -> void:
 	add_to_group("weather")
@@ -61,6 +68,29 @@ func time_left() -> float:
 		return 0.0
 	return start + STORM_LENGTH - into_day
 
+# Số mốc hư hại đã qua trong cơn bão đang diễn ra (0 lúc bão vừa nổi).
+func _storm_tick() -> int:
+	return int(floor((STORM_LENGTH - time_left()) / STORM_DAMAGE_INTERVAL))
+
+# Trừ máu nhẹ mọi công trình đã xây, giữ tối thiểu STORM_DAMAGE_FLOOR. Trả số công trình bị trừ.
+func damage_buildings() -> int:
+	var count := 0
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if not building or building.is_preview or building.is_queued_for_deletion():
+			continue
+		var floor_health := building.max_health * STORM_DAMAGE_FLOOR
+		var amount := minf(building.max_health * STORM_DAMAGE_RATIO, building.current_health - floor_health)
+		if amount <= 0.0:
+			continue
+		building.take_damage(amount)
+		count += 1
+	if count > 0 and _damage_ticks_done == 1:
+		var notifications := get_node_or_null("/root/NotificationManager")
+		if notifications:
+			notifications.show_warning("Mưa gió làm hư hại nhẹ công trình trong Trại. Sửa bằng F khi tạnh.")
+	return count
+
 func is_storm() -> bool:
 	return time_left() > 0.0
 
@@ -76,6 +106,7 @@ func _process(delta: float) -> void:
 	var active := is_storm()
 	if active != _was_active:
 		_was_active = active
+		_damage_ticks_done = _storm_tick() if active else -1
 		var notifications := get_node_or_null("/root/NotificationManager")
 		if notifications:
 			if active:
@@ -86,6 +117,10 @@ func _process(delta: float) -> void:
 	_dim.visible = active
 	if not active:
 		return
+	var tick := _storm_tick()
+	if tick > _damage_ticks_done:
+		_damage_ticks_done = tick
+		damage_buildings()
 	var camera := get_viewport().get_camera_2d()
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if camera:

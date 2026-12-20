@@ -286,6 +286,7 @@ Giả định của Claude (tỉ lệ, thời gian, độ chậm chưa hỏi ch�
 - Trong bão: mưa xiên phủ màn, trời xám nhẹ, mép màn tối dần (sáng rõ trong ~150 px quanh nhân vật); người chơi đi/chạy chậm còn 85% (`player.gd` đọc `get_move_speed_multiplier`). Thông báo khi bão nổi và khi tan.
 - Tính hoàn toàn từ giờ game và số ngày nên không lưu gì thêm; tải save giữa bão thì bão vẫn đúng chỗ.
 - (2026-12-20, vòng 4) Quái cũng chậm còn 85% (`slime.gd` đọc `get_monster_speed_multiplier`, gồm quái đột kích, đàn di cư); người làm ở trạm khai thác trú mưa như ban đêm (trạm chỉ tự sinh theo cấp, kho đầy thì báo "Bão: người làm trú mưa, tạnh mới chở hàng."), xem `docs/CAN_CU.md`. Tháp canh vẫn gác. Test `tests/test_storm_effects.gd`.
+- (2026-12-20, vòng 5) Công trình hư hại nhẹ (2% máu tối đa mỗi 30 giây, không dưới 50%), xem `docs/CAN_CU.md`; tiếng mưa lặp khi bão, xem `docs/AM_THANH.md`.
 - Chưa làm: bão ảnh hưởng công trình (hư hại); tiếng mưa. Test `tests/test_weather.gd`, ảnh `docs/screenshots/bao.png`.
 
 ## Câu đố trụ đá (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
