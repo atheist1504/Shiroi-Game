@@ -1,0 +1,26 @@
+{
+	"_note": "Sổ Sự Thật (2026-12-21): mỗi mục mở khi xong nhiệm vụ 'after_quest'. Câu chữ do Claude viết từ phần đã chốt/đã duyệt trong docs/COT_TRUYEN.md, docs/NHIEM_VU.md; chủ dự án sửa thẳng ở đây.",
+	"entries": [
+		{"id": "old_town", "after_quest": "sys_00_first_night",
+			"fact": "Đêm đầu tiên, tôi đã chiến đấu giữa một thị trấn cũ chìm dưới lớp cỏ.",
+			"question": "Ai từng sống ở thị trấn này?"},
+		{"id": "land_name", "after_quest": "sys_06_archive",
+			"fact": "Vùng đất này tên là Shiroi Arika. Phần còn lại của bản ghi bị khóa.",
+			"question": "Ai đã để lại bản ghi trong Tàn Tích?"},
+		{"id": "shadows", "after_quest": "moon_01_light",
+			"fact": "Trong Rừng Nguyệt Ảnh, đêm trăng có bóng người lặp lại một việc rồi khựng lại.",
+			"question": ""},
+		{"id": "kuro_night", "after_quest": "moon_02_keeper",
+			"fact": "Dân quanh rừng kiêng vào rừng một đêm gọi là đêm Kuro. Không ai nhớ vì sao.",
+			"question": "Kuro là gì?"},
+		{"id": "unfinished", "after_quest": "moon_03_shadows",
+			"fact": "Mọi bóng người đều dừng khi việc còn dang dở.",
+			"question": ""},
+		{"id": "altar_guardian", "after_quest": "moon_04_altar",
+			"fact": "Có con quái không rời đài đá đón trăng, khác hẳn đám lang thang. Hạ nó xong, Hệ thống ghi nhận Lưu Ảnh mà không giải thích.",
+			"question": "Vì sao nó không rời chỗ đó?"},
+		{"id": "same_moment", "after_quest": "moon_05_moment",
+			"fact": "Các bóng người đều dừng ở cùng một khoảnh khắc. Hệ thống: \"Thời điểm: không xác định.\" Đêm Kuro, trong rừng không có bóng nào.",
+			"question": "Khoảnh khắc ấy và đêm Kuro có liên quan không?"}
+	]
+}

@@ -3,8 +3,8 @@
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
 - Ngày chạy: 2026-12-21
-- Số file test: 87; đạt trọn: 87
-- Tổng số mục kiểm: 1986; đạt: 1986; trượt: 0
+- Số file test: 88; đạt trọn: 88
+- Tổng số mục kiểm: 2004; đạt: 2004; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -36,7 +36,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_map_terrain.gd` | Bản đồ Rừng Nguyệt Ảnh: nền, sông và cầu, hồ, vòng vách Tàn Tích, cổng khóa theo nhiệm vụ, save/load. | 76/76 | Đạt |
 | `test_minimap_fog.gd` | (2026-12-19) Bản đồ nhỏ che chỗ chưa đi, cùng lưới với bản đồ M. | 6/6 | Đạt |
 | `test_monster_migration.gd` | Đàn quái di cư (2026-12-20): xảy ra theo ngày, đàn đi theo tuyến, hạ cả đàn có thưởng, không lưu vào save. | 14/14 | Đạt |
-| `test_moon_forest.gd` | (2026-12-21) Chuỗi Rừng Nguyệt Ảnh (docs/NHIEM_VU.md): bóng người chỉ hiện ban đêm, người giữ đèn, ba cái bóng, quái canh giữ không rời đài đá, nghi thức nhậ... | 27/27 | Đạt |
+| `test_moon_forest.gd` | (2026-12-21) Chuỗi Rừng Nguyệt Ảnh (docs/NHIEM_VU.md): bóng người chỉ hiện ban đêm, người giữ đèn, ba cái bóng, quái canh giữ không rời đài đá, nghi thức nhậ... | 30/30 | Đạt |
 | `test_nav_local_refresh.gd` | (2026-12-20) Xây/phá công trình chỉ dò lại lưới đường quanh nó: kết quả phải giống dò cả bản đồ, và nhanh. | 6/6 | Đạt |
 | `test_night_mushrooms.gd` | Nấm phát sáng chỉ hiện ban đêm (2026-12-20): hiện/ẩn theo đêm, F hái, mỗi đêm một lần, lưu bằng cờ. | 21/21 | Đạt |
 | `test_pause_settings.gd` | (2026-12-19) Menu Esc làm lại (docs/GIAO_DIEN.md): 5 nút, bảng Cài đặt (toàn màn hình, âm lượng, phím tắt), Esc trong Cài đặt quay về menu, lưu cài đặt ra us... | 13/13 | Đạt |
@@ -78,6 +78,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_system_menu.gd` | Nút Hệ thống cạnh bản đồ nhỏ và bảng Hệ thống (docs/GIAO_DIEN.md): mỗi chức năng trong bảng mở đúng bảng như phím tắt. | 43/43 | Đạt |
 | `test_title_menu.gd` | Màn bắt đầu: Chơi mới / Tiếp tục. Dùng slot mặc định (run_tests.ps1 sao lưu và trả lại save thật). Nút được gọi qua hàm, không mô phỏng chuột. | 14/14 | Đạt |
 | `test_treasure_chests.gd` | Rương ẩn (2026-12-20): hiện khi tới gần, F mở, thưởng, lưu bằng cờ WorldState. | 13/13 | Đạt |
+| `test_truth_book.gd` | (2026-12-21) Sổ Sự Thật trong bảng nhiệm vụ (J): mục mở khi xong nhiệm vụ đi kèm, cột phải liệt kê mảnh đã có và câu hỏi còn bỏ ngỏ, có thông báo khi thêm mảnh. | 15/15 | Đạt |
 | `test_tutorial_tips.gd` | Gợi ý hướng dẫn lần đầu (2026-12-20). | 11/11 | Đạt |
 | `test_view.gd` | Ctrl + lăn chuột phóng to thu nhỏ trong giới hạn; bản đồ nhỏ. | 39/39 | Đạt |
 | `test_wandering_merchant.gd` | Thương nhân lang thang (2026-12-20). | 14/14 | Đạt |

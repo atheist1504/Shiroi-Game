@@ -30,6 +30,34 @@ const CATEGORIES: Array[Dictionary] = [
 ]
 var _category_lists: Dictionary = {} # category id -> VBoxContainer
 
+# (2026-12-21) Sổ Sự Thật (docs/COT_TRUYEN.md "Tính năng đề xuất"): ô cuối cột trái, bấm thì cột phải
+# liệt kê các mảnh đã có và câu hỏi còn bỏ ngỏ. Mục mở khi xong nhiệm vụ, dữ liệu ở TRUTH_BOOK_PATH.
+const TRUTH_BOOK_PATH := "res://data/story/truth_book.json"
+const TRUTH_COLOR := Color(0.85, 0.75, 1.0)
+var _truth_button: Button = null
+var _showing_truth: bool = false
+
+static func load_truth_entries() -> Array:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TRUTH_BOOK_PATH)) if FileAccess.file_exists(TRUTH_BOOK_PATH) else null
+	if not data is Dictionary or not data.get("entries") is Array:
+		return []
+	var out: Array = []
+	for entry in data["entries"]:
+		if entry is Dictionary and entry.has("fact") and entry.has("after_quest"):
+			out.append(entry)
+	return out
+
+# Các mục đã mở: nhiệm vụ đi kèm đã xong (QuestStatus.COMPLETED = 4).
+func get_unlocked_truths() -> Array:
+	var quest_mgr = get_node_or_null("/root/QuestManager")
+	var out: Array = []
+	if not quest_mgr:
+		return out
+	for entry in load_truth_entries():
+		if int(quest_mgr.get_quest_status(StringName(str(entry["after_quest"])))) == 4:
+			out.append(entry)
+	return out
+
 static func get_category(quest_type: String) -> StringName:
 	match quest_type:
 		"main", "system":
@@ -61,6 +89,8 @@ func _ready() -> void:
 			quest_mgr.quest_progress_updated.connect(_on_quest_progress_updated)
 		if quest_mgr.has_signal("quest_notification"):
 			quest_mgr.quest_notification.connect(_show_toast)
+		if quest_mgr.has_signal("quest_completed"):
+			quest_mgr.quest_completed.connect(_on_quest_completed_truth)
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Nhấn J để bật/tắt Nhật ký nhiệm vụ
@@ -169,6 +199,78 @@ func _build_category_boxes() -> void:
 		list.add_theme_constant_override("separation", 2)
 		scroll.add_child(list)
 		_category_lists[category["id"]] = list
+	_truth_button = Button.new()
+	_truth_button.name = "TruthBookBtn"
+	_truth_button.custom_minimum_size = Vector2(0, 18)
+	_truth_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_truth_button.add_theme_font_size_override("font_size", 8)
+	_truth_button.add_theme_color_override("font_color", TRUTH_COLOR)
+	_truth_button.pressed.connect(show_truth_book)
+	column.add_child(_truth_button)
+
+func _on_quest_completed_truth(quest_id: StringName, _rewards: Variant = null) -> void:
+	for entry in load_truth_entries():
+		if StringName(str(entry["after_quest"])) == quest_id:
+			var notifications := get_node_or_null("/root/NotificationManager")
+			if notifications:
+				notifications.show_info("Sổ Sự Thật: thêm một mảnh (J).")
+			return
+
+# Ẩn tiêu đề "Mục tiêu:", "Phần thưởng:" và vạch ngăn thứ hai khi xem Sổ Sự Thật.
+func _set_quest_headers_visible(is_vis: bool) -> void:
+	var box := detail_title.get_parent() if detail_title else null
+	if not box:
+		return
+	for node_name in ["ObjTitle", "RewardTitle", "HSeparator2"]:
+		var node := box.get_node_or_null(node_name) as CanvasItem
+		if node:
+			node.visible = is_vis
+
+# Cột phải hiện Sổ Sự Thật thay cho chi tiết nhiệm vụ.
+func show_truth_book() -> void:
+	_showing_truth = true
+	_set_quest_headers_visible(false)
+	selected_quest_id = &""
+	var truths := get_unlocked_truths()
+	if detail_title:
+		detail_title.text = "Sổ Sự Thật"
+	if detail_type:
+		detail_type.text = "Mảnh đã có: %d" % truths.size()
+	if detail_status:
+		detail_status.text = "Những điều đã thấy tận mắt. Chưa chắc là sự thật."
+		detail_status.modulate = TRUTH_COLOR
+	if detail_desc:
+		var lines: Array[String] = []
+		for entry in truths:
+			lines.append("• " + str(entry["fact"]))
+		detail_desc.text = "\n".join(lines) if not lines.is_empty() else "Chưa có mảnh nào."
+	if detail_objectives_box:
+		for c in detail_objectives_box.get_children():
+			c.queue_free()
+		var questions: Array[String] = []
+		for entry in truths:
+			if not str(entry.get("question", "")).is_empty():
+				questions.append(str(entry["question"]))
+		if not questions.is_empty():
+			var header := Label.new()
+			header.add_theme_font_size_override("font_size", 9)
+			header.text = "Câu hỏi còn bỏ ngỏ:"
+			header.modulate = TRUTH_COLOR
+			detail_objectives_box.add_child(header)
+		for question in questions:
+			var lbl := Label.new()
+			lbl.add_theme_font_size_override("font_size", 9)
+			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl.text = "? " + question
+			lbl.modulate = Color(0.9, 0.88, 0.95)
+			detail_objectives_box.add_child(lbl)
+	if detail_rewards_box:
+		for c in detail_rewards_box.get_children():
+			c.queue_free()
+	if action_btn:
+		action_btn.visible = false
+	if status_info_label:
+		status_info_label.visible = false
 
 func get_category_list(category_id: StringName) -> VBoxContainer:
 	return _category_lists.get(category_id)
@@ -223,6 +325,9 @@ func _refresh_quest_list() -> void:
 		btn.pressed.connect(func(): _select_quest(q_id))
 		_category_lists[get_category(str(def.get("quest_type", "")))].add_child(btn)
 
+	if _truth_button:
+		_truth_button.text = "SỔ SỰ THẬT (%d mảnh)" % get_unlocked_truths().size()
+
 	for list in _category_lists.values():
 		if list.get_child_count() == 0:
 			var empty := Label.new()
@@ -232,6 +337,8 @@ func _refresh_quest_list() -> void:
 			list.add_child(empty)
 
 func _select_quest(quest_id: StringName) -> void:
+	_showing_truth = false
+	_set_quest_headers_visible(true)
 	selected_quest_id = quest_id
 	_update_selected_details()
 
@@ -348,7 +455,10 @@ func _on_action_btn_pressed() -> void:
 func _on_quest_status_changed(_q_id: StringName, _new_status: int) -> void:
 	if visible:
 		_refresh_quest_list()
-		_update_selected_details()
+		if _showing_truth:
+			show_truth_book()
+		else:
+			_update_selected_details()
 
 func _on_quest_progress_updated(_q_id: StringName, _obj_id: StringName, _cur: int, _req: int) -> void:
 	if visible:

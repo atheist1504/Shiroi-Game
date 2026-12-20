@@ -78,6 +78,14 @@ Chưa có.
 - Save cũ đã qua nhiệm vụ đứng trước (vd. đã xây Kho) mà chưa biết nhiệm vụ mới thì nhiệm vụ mới mở luôn.
 - Ảnh: `docs/screenshots/viec_vat_hang_ngay.png`.
 
+## Sổ Sự Thật (đã làm 2026-12-21, đã xem ảnh chụp, chưa thử tay)
+
+Tính năng đề xuất trong `docs/COT_TRUYEN.md`. Nút "SỔ SỰ THẬT (n mảnh)" cuối cột trái bảng nhiệm vụ (J); bấm thì cột phải liệt kê các mảnh đã có và "Câu hỏi còn bỏ ngỏ". Chọn lại một nhiệm vụ thì về chi tiết nhiệm vụ.
+- Dữ liệu `data/story/truth_book.json`: mỗi mục `after_quest` (mở khi nhiệm vụ đó xong), `fact`, `question` (để trống nếu không có). Không đổi save.
+- 7 mục hiện có: thị trấn cũ (đêm đầu), tên Shiroi Arika (Bản Ghi Trong Tàn Tích), và 5 mục theo chuỗi Rừng Nguyệt Ảnh. **Câu chữ do Claude viết** chỉ từ phần đã chốt/đã duyệt, không thêm lore; chủ dự án sửa thẳng trong file.
+- Xong nhiệm vụ có mục thì báo "Sổ Sự Thật: thêm một mảnh (J)."
+- Code `scripts/quest_journal.gd` (`show_truth_book`, `get_unlocked_truths`). Test `tests/test_truth_book.gd`. Ảnh `docs/screenshots/so_su_that.png`.
+
 ## Sửa nhiệm vụ (dữ liệu riêng, 2026-11-17)
 
 Nội dung nhiệm vụ nằm ở **`data/quests/quests.json`**, không còn viết trong code. Sửa, thêm, bớt nhiệm vụ chỉ cần sửa file này (mở bằng trình soạn thảo bất kỳ, lưu dạng UTF-8), rồi chạy lại game. `scripts/quest_manager.gd` chỉ còn phần đọc file và luật chạy nhiệm vụ.

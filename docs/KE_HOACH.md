@@ -61,7 +61,7 @@ Mới dự kiến, trừ màn hướng dẫn đêm đầu (đã làm 2026-11-10,
 | Bóng người chỉ hiện vào đêm trăng; đêm Kuro trong năm, khi rừng không có bóng (cần chu kỳ ngày đêm) — đã làm 2026-12-21 (đêm mỗi ngày thứ 7), xem `docs/BAN_DO.md` | 6 | 1, 12 |
 | Quái canh giữ không rời chỗ ở đài đá — đã làm 2026-12-21, xem `docs/QUAI_BOSS.md` | 5 | 6 |
 | Ký ức nhân vật gacha chỉ mở khi đưa họ tới đúng vùng liên quan | 2 | 6 |
-| Sổ Sự Thật trong bảng nhiệm vụ | 1 | 11 |
+| Sổ Sự Thật trong bảng nhiệm vụ — đã làm 2026-12-21, xem `docs/NHIEM_VU.md` | 1 | 11 |
 | Chốt nhân vật gacha có thân xác, có thể "chết" không | 2 | 3 |
 
 ## Việc cụ thể theo lớp (dự kiến, thêm 2026-12-19)
