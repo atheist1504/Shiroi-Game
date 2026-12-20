@@ -26,6 +26,7 @@
 [ext_resource type="Script" uid="uid://srovr6objhsr" path="res://scripts/first_night.gd" id="23_first_night"]
 [ext_resource type="Script" path="res://scripts/minimap.gd" id="24_minimap"]
 [ext_resource type="Script" path="res://scripts/title_menu.gd" id="25_title_menu"]
+[ext_resource type="Script" path="res://scripts/treasure_chests.gd" id="26_treasure_chests"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horiz_wall"]
 size = Vector2(2560, 24)
@@ -362,6 +363,9 @@ script = ExtResource("18_worker_manager")
 
 [node name="BaseRaid" type="Node" parent="." unique_id=117385518]
 script = ExtResource("19_base_raid")
+
+[node name="TreasureChests" type="Node2D" parent="." unique_id=262012201]
+script = ExtResource("26_treasure_chests")
 
 [node name="DiscoveryPoint" parent="." unique_id=1533715145 instance=ExtResource("6_discovery_pt")]
 position = Vector2(640, 110)

@@ -89,7 +89,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - ★ Vùng đất phía nam: tài nguyên, quái, 2–3 nhiệm vụ (6, 5, 1). — 2026-12-19: vùng tây và đông đã có tài nguyên (từ bước vẽ bản đồ) và nay có quái riêng; còn nhiệm vụ (cần chủ dự án). Xem `docs/QUAI_BOSS.md`.
 - ★ Mỗi vùng một loại quái riêng và một boss có đòn đặc trưng, rớt nguyên liệu hiếm (5). — 2026-12-19: tây/đông có loài riêng + 1 tinh anh rơi đồ hiếm, có đòn dậm đất báo trước.
 - Bản đồ nhỏ che theo chỗ đã đi (6, 11). — đã làm 2026-12-19, xem `docs/BAN_DO.md`.
-- Điểm khám phá: rương ẩn, di tích, câu đố nhỏ (đẩy đá, công tắc) (6).
+- Điểm khám phá: rương ẩn, di tích, câu đố nhỏ (đẩy đá, công tắc) (6). — 2026-12-20: 6 rương ẩn, xem `docs/BAN_DO.md`; còn câu đố.
 - Nhiệm vụ thế giới mở khóa vũ khí; bảng nhiệm vụ lặp lại hằng ngày (1, 7). — 2026-12-19: đã có 4 việc vặt hằng ngày (xem `docs/NHIEM_VU.md`); còn nhiệm vụ mở khóa vũ khí.
 - Điểm dịch chuyển nhanh giữa các vùng đã mở (6, 11). — 2026-12-19: 2 cột đá (tây nam, đông), xem `docs/BAN_DO.md`.
 - Chu kỳ ngày đêm: quái đêm mạnh hơn, một số thứ chỉ hiện ban đêm (6, 12).

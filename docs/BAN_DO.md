@@ -248,3 +248,13 @@ Còn 11 đầu đường cụt xa cầu chưa xem (có thể là đường dẫn
 ## Bản đồ nhỏ che chỗ chưa đi (2026-12-19)
 
 Bản đồ nhỏ góc trên phải nay che chỗ chưa đi giống bản đồ M, dùng chung lưới mảng 4×4 ô (cờ `map_revealed`, `build_fog_image` trong `scripts/minimap.gd`). Lớp che (`MinimapFog`) trượt theo người chơi cùng ảnh bản đồ, cắt tròn bằng cùng shader. Bật "Mở thế giới" (F3) thì bỏ che. Ảnh: `docs/screenshots/ban_do_nho_che.png`.
+
+## Rương ẩn (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+
+Giả định của Claude (chủ dự án giao tự làm; vị trí, phần thưởng do Claude đặt, không dính lore).
+- 6 rương (`scripts/treasure_chests.gd`, nút `TreasureChests` trong `main.tscn`): rễ cây Rừng, gờ đá Mỏ Đá, hốc Mỏ Sắt, bệ Tàn Tích, bờ biển tây nam, đồi phía đông. Vị trí dời về ô đi được gần nhất khi lưới đường dựng xong.
+- Ẩn trong cỏ: cách xa hơn 180 px không thấy gì, trong 180 px có đốm lấp lánh, trong 90 px hiện rương; đứng sát 28 px có chữ "[F] Mở rương".
+- Thưởng: 60–150 vàng, nguyên liệu (gỗ, đá, quặng, ván, bình máu, bộ dụng cụ), 4 rương xa thêm 5–10 Tinh Vẫn. Túi đầy thì phần dư rơi cạnh rương. Báo "Mở rương ẩn (n/6): ...".
+- Đã mở lưu trong cờ `chests_opened` (WorldState), không đổi cấu trúc save. Test `tests/test_treasure_chests.gd`.
+- Chưa làm: đánh dấu rương trên bản đồ M, câu đố nhỏ (đẩy đá, công tắc).
+
