@@ -111,7 +111,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Quan hệ phe phái (1) — chờ chốt lore.
 
 ### Lớp 8 — Hoàn thiện
-- ★ Sửa lỗi xuất bản tự tắt sau 9 giây, có bản `.exe` chạy được (12).
+- ★ Sửa lỗi xuất bản tự tắt sau 9 giây, có bản `.exe` chạy được (12). — 2026-12-20: xuất lại, chạy thử không còn tự tắt; xem `PROJECT_STATUS.md`.
 - ★ Âm thanh: nhạc nền theo vùng, tiếng đánh, nhặt đồ, giao diện (10).
 - Font pixel tiếng Việt (11) — chủ dự án chọn.
 - Đổi khung pixel cho các bảng mở bằng phím còn lại (11).

@@ -41,6 +41,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, bản xuất `.exe`: màn hình chính để mở 11 phút không tắt; chạy `--headless` 60 giây (thế giới chạy, không lỗi); bấm Tiếp tục (tải save, không ghi), đi lại hơn 1 phút trong game, không tắt. Ảnh `docs/screenshots/ban_xuat_exe.jpg`. Lỗi 9 giây cũ (2026-11-10) coi như không còn; chưa chơi lâu, chưa thử máy khác.
+
 - 2026-12-20, người chở hàng có thân (trạm → Kho chứa): file mới `test_station_porter.gd` 21/21; `test_week8_world` sửa mục chở hàng (chờ người đi bộ thật) 63/63; toàn bộ 50 file PASS. Chưa thử tay, chưa xem bằng mắt.
 
 - 2026-12-19, dấu cấp trên công trình (nền đá, thoi vàng): `test_building_upgrade`, `test_step20_1/2/3`, `test_shop_levels` PASS. Chụp `docs/screenshots/cong_trinh_cap.png` (Kho cấp 2).
@@ -91,7 +93,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 ## Việc còn lại sau lớp 1
 
 1. Phần đất mới (tây, đông) đã có tài nguyên và quái, chưa có nhiệm vụ cốt truyện.
-2. Xuất bản: đã có `export_presets.cfg`; lần xuất thử 2026-11-10 có một lần tự tắt sau 9 giây, chưa rõ nguyên nhân.
+2. Xuất bản: 2026-12-20 xuất lại `build/Shiroi.exe` (119 MB, nhúng pck) bằng lệnh `Godot --headless --path . --export-release "Windows Desktop" build/Shiroi.exe`; chạy thử không tái hiện lỗi tự tắt 9 giây (xem Kiểm thử). Chưa thử trên máy khác.
 
 ## Lỗi chờ sửa (ghi trước, sửa sau khi chủ dự án báo hết)
 
