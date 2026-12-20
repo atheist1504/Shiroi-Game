@@ -101,7 +101,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8).
 - Thợ rèn và Dược sư chế tạo tại căn cứ theo đơn đặt (8, 7).
 - Công trình mới: bếp, ruộng, giếng, tường đá, cổng (8, 7).
-- Sửa công trình bị hỏng bằng nguyên liệu (8).
+- Sửa công trình bị hỏng bằng nguyên liệu (8). — đã làm 2026-12-20, xem `docs/CAN_CU.md`.
 
 ### Lớp 7 — Thế giới sống
 - Thế giới tiếp tục chạy khi người chơi đi xa: trạm sinh, dân làm, đột kích xảy ra (12, 8).

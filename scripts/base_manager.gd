@@ -141,6 +141,7 @@ func _process(_delta: float) -> void:
 	if not is_build_mode:
 		_update_storage_prompt()
 		_update_house_prompt()
+		_update_repair_prompt()
 		return
 	_hide_storage_prompts()
 	if not is_instance_valid(_preview):
@@ -206,7 +207,7 @@ func _input(event: InputEvent) -> void:
 				_enter_build_mode()
 			get_viewport().set_input_as_handled()
 			return
-		if _is_interact_pressed(event) and (_try_open_nearby_storage() or _try_upgrade_nearby_house()):
+		if _is_interact_pressed(event) and (_try_repair_nearby() or _try_open_nearby_storage() or _try_upgrade_nearby_house()):
 			get_viewport().set_input_as_handled()
 			return
 		return
@@ -1107,6 +1108,88 @@ func _hide_storage_prompts() -> void:
 			building.set_storage_prompt_visible(false)
 		if building and _has_building_prompt(building):
 			building.set_upgrade_prompt("")
+		if building:
+			building.set_repair_prompt("")
+
+# (2026-12-20) Sửa công trình bị hỏng bằng nguyên liệu trong túi: đứng cạnh, bấm F (ưu tiên trước
+# mở kho/nâng cấp khi đủ nguyên liệu; thiếu thì F làm việc cũ, chữ nhắc báo thiếu gì).
+# Giá theo máu đã mất: mỗi 50 máu 1 gỗ, mỗi 100 máu 1 đá (rào chỉ cần gỗ). Sửa một lần là đầy máu.
+const REPAIR_HP_PER_WOOD: float = 50.0
+const REPAIR_HP_PER_STONE: float = 100.0
+
+func get_repair_cost(building: BaseBuilding) -> Dictionary:
+	if not building or building.is_preview:
+		return {}
+	var missing := building.max_health - building.current_health
+	if missing <= 0.5:
+		return {}
+	var cost := {&"wood": ceili(missing / REPAIR_HP_PER_WOOD)}
+	if building.building_type_id != &"fence":
+		cost[&"stone"] = ceili(missing / REPAIR_HP_PER_STONE)
+	return cost
+
+func can_afford_repair(building: BaseBuilding) -> bool:
+	var cost := get_repair_cost(building)
+	var inventory := get_node_or_null("/root/InventoryManager")
+	if cost.is_empty() or not inventory:
+		return false
+	for item_id in cost:
+		if int(inventory.call("get_item_count", item_id)) < int(cost[item_id]):
+			return false
+	return true
+
+func repair_building(building: BaseBuilding) -> bool:
+	var cost := get_repair_cost(building)
+	if cost.is_empty():
+		return false
+	var inventory := get_node_or_null("/root/InventoryManager")
+	if not inventory or not bool(inventory.call("remove_items_atomic", cost)):
+		_notify("Thiếu nguyên liệu sửa: cần %s." % _format_costs(cost), true)
+		return false
+	building.repair_full()
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(&"build")
+	_notify("Đã sửa %s (-%s)." % [str(get_definition(building.building_type_id).display_name), _format_costs(cost)])
+	return true
+
+func _get_nearest_damaged(player: Node2D) -> BaseBuilding:
+	var nearest: BaseBuilding = null
+	var nearest_distance := HOUSE_INTERACTION_RANGE
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if not building or building.is_preview or get_repair_cost(building).is_empty():
+			continue
+		var distance := _storage_distance_to_building(player.global_position, building)
+		if distance <= nearest_distance:
+			nearest = building
+			nearest_distance = distance
+	return nearest
+
+func _repair_target() -> BaseBuilding:
+	var player := _get_player()
+	if not player or _world_interaction_is_blocked() or bool(player.get("is_dead")) or _has_existing_interaction_target():
+		return null
+	return _get_nearest_damaged(player)
+
+func _try_repair_nearby() -> bool:
+	var target := _repair_target()
+	if not target or not can_afford_repair(target):
+		return false
+	return repair_building(target)
+
+func _update_repair_prompt() -> void:
+	var target := _repair_target()
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if not building or building.is_preview:
+			continue
+		var text := ""
+		if building == target:
+			var cost := _format_costs(get_repair_cost(building))
+			var hp := "%d/%d máu" % [roundi(building.current_health), roundi(building.max_health)]
+			text = ("[F] Sửa (%s): %s" % [hp, cost]) if can_afford_repair(building) else ("Hỏng %s • sửa cần %s" % [hp, cost])
+		building.set_repair_prompt(text)
 
 func _update_storage_panel() -> void:
 	if not _storage_status_label or not _storage_inventory_status:

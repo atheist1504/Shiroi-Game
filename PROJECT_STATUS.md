@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, sửa công trình bằng nguyên liệu: file mới `test_building_repair.gd` 14/14; toàn bộ 52 file: 51 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (100,4 ms) như trước. Chưa thử tay.
+
 - 2026-12-20, âm thanh: file mới `test_audio.gd` 28/28; toàn bộ 51 file: 50 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (103,5 ms, dao động như trước). Chưa nghe thử bằng tai.
 
 - 2026-12-20, bản xuất `.exe`: màn hình chính để mở 11 phút không tắt; chạy `--headless` 60 giây (thế giới chạy, không lỗi); bấm Tiếp tục (tải save, không ghi), đi lại hơn 1 phút trong game, không tắt. Ảnh `docs/screenshots/ban_xuat_exe.jpg`. Lỗi 9 giây cũ (2026-11-10) coi như không còn; chưa chơi lâu, chưa thử máy khác.
@@ -103,6 +105,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 8): **Sửa công trình bị hỏng** (giả định của Claude): đứng cạnh, chữ nhắc cam "[F] Sửa"; mỗi 50 máu mất 1 gỗ, mỗi 100 máu 1 đá (rào chỉ gỗ), sửa một lần đầy máu; đủ nguyên liệu thì F sửa trước khi mở kho/giao việc/nâng cấp, thiếu thì F làm việc cũ. Chi tiết `docs/CAN_CU.md`.
 
 - 2026-12-20 (mảng 10): **Âm thanh tổng hợp bằng code** (giả định của Claude, chủ dự án giao tự làm): `tools/make_sfx.gd` sinh 11 tiếng hiệu ứng + 2 nhạc nền vào `assets/audio/`; autoload mới `AudioManager` phát theo EventBus, chém/trúng đòn/bị đánh, mọi nút bấm, báo đột kích; nhạc Trại khi trong vòng Trại, nhạc khám phá khi ra ngoài. Chi tiết `docs/AM_THANH.md`. Chưa nghe thử.
 

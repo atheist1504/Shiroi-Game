@@ -17,6 +17,7 @@ var _building_color: Color = Color(0.55, 0.38, 0.22, 1)
 var _placement_valid: bool = false
 var _storage_prompt: Label = null
 var _upgrade_prompt: Label = null
+var _repair_prompt: Label = null
 # Cấp nhà ở: mỗi cấp làm vòng Trại rộng thêm (BaseManager.get_camp_radius).
 var level: int = 1
 const HOUSE_MAX_LEVEL: int = 3
@@ -154,6 +155,20 @@ func set_upgrade_prompt(text: String) -> void:
 	if is_instance_valid(_upgrade_prompt):
 		_upgrade_prompt.text = text
 		_upgrade_prompt.visible = not text.is_empty()
+
+# Chữ nhắc sửa (BaseManager._update_repair_prompt), nằm trên các chữ nhắc khác.
+func set_repair_prompt(text: String) -> void:
+	if text.is_empty() and not is_instance_valid(_repair_prompt):
+		return
+	if not is_instance_valid(_repair_prompt):
+		_repair_prompt = _make_prompt("RepairPrompt", "")
+		_repair_prompt.position.y -= 12.0
+		_repair_prompt.add_theme_color_override("font_color", Color(1.0, 0.75, 0.55))
+	_repair_prompt.text = text
+	_repair_prompt.visible = not text.is_empty()
+
+func get_repair_prompt_text() -> String:
+	return _repair_prompt.text if is_instance_valid(_repair_prompt) and _repair_prompt.visible else ""
 
 func is_upgrade_prompt_visible() -> bool:
 	return is_instance_valid(_upgrade_prompt) and _upgrade_prompt.visible

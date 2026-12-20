@@ -73,3 +73,12 @@ Chủ dự án chốt: nhân vật gacha ngoài đội không tự đi làm nữ
 ## Dấu cấp trên công trình (2026-12-19)
 
 Công trình có hình (Kho, nhà, trạm, tháp, Cửa hàng) từ cấp 2 có nền đá xám dưới chân, cấp 3 thêm viền vàng; mỗi cấp trên 1 thêm một viên thoi vàng giữa nền đá (`_draw_level_marks` trong `base_building.gd`). Chỉ là dấu vẽ bằng code, chưa phải hình riêng theo cấp (mảng 9). Ảnh: `docs/screenshots/cong_trinh_cap.png`.
+
+## Sửa công trình (đã làm 2026-12-20, chưa thử tay)
+
+Giả định của Claude (chủ dự án giao tự làm): sửa bằng nguyên liệu thô trong túi, một lần là đầy máu.
+- Đứng cạnh công trình bị hỏng (trong tầm như nâng cấp): chữ nhắc màu cam "[F] Sửa (máu a/b): x Gỗ, y Đá"; thiếu nguyên liệu thì "Hỏng a/b máu • sửa cần ...".
+- Giá theo máu đã mất: mỗi 50 máu 1 gỗ, mỗi 100 máu 1 đá (làm tròn lên); hàng rào chỉ cần gỗ.
+- Bấm F: đủ nguyên liệu thì sửa trước (ưu tiên hơn mở kho, giao việc, nâng cấp); thiếu thì F làm việc cũ. Đồ nhặt, điểm tài nguyên, bàn chế tạo ở gần vẫn được ưu tiên như trước.
+- Đẩy lùi đột kích vẫn tự sửa đầy mọi công trình như cũ.
+- Code: `base_manager.gd` (`get_repair_cost`, `repair_building`, `_update_repair_prompt`), `base_building.gd` (`set_repair_prompt`). Test `tests/test_building_repair.gd`.
