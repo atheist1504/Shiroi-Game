@@ -218,9 +218,14 @@ func is_quest_active(quest_id: StringName) -> bool:
 func is_quest_done(quest_id: StringName) -> bool:
 	return int(_quests().call("get_quest_status", quest_id)) == 4 # QuestStatus.COMPLETED
 
+# Đêm có bóng người: đêm thường, không phải đêm Kuro.
 func is_night() -> bool:
 	var day_night := get_tree().get_first_node_in_group("day_night")
-	return day_night != null and bool(day_night.call("is_night"))
+	return day_night != null and bool(day_night.call("is_night")) and not bool(day_night.call("is_kuro_night"))
+
+func _kuro_today() -> bool:
+	var day_night := get_tree().get_first_node_in_group("day_night")
+	return day_night != null and bool(day_night.call("is_active")) and bool(day_night.call("is_kuro_day"))
 
 func has_skill() -> bool:
 	return _world().get_flag(SKILL_FLAG, false) == true
@@ -343,7 +348,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func talk_to_keeper() -> void:
 	var pages: Array[Dictionary] = []
-	if is_quest_done(&"moon_05_moment"):
+	if _kuro_today() and not is_quest_active(&"moon_02_keeper"):
+		pages = [{"text": "Người giữ đèn: \"Đêm nay là đêm Kuro. Đừng vào rừng.\""}]
+	elif is_quest_done(&"moon_05_moment"):
 		pages = [{"text": "Người giữ đèn: \"Đêm Kuro, trong rừng không có bóng nào. Ta cũng không biết vì sao.\""}]
 	elif is_quest_active(&"moon_02_keeper"):
 		pages = [

@@ -2,7 +2,7 @@ extends SceneTree
 
 # Chụp ảnh kiểm tra bằng mắt (2026-12-21): chuỗi Rừng Nguyệt Ảnh — người giữ đèn (ngày), bóng người (đêm),
 # đài đá có quái canh giữ, nghi thức. Chạy có cửa sổ:  Godot --path . --script tools/capture_dec21.gd
-# Không lưu game.
+# Thêm `-- kuro` để chụp đêm thường và đêm Kuro. Không lưu game.
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -40,6 +40,16 @@ func _run() -> void:
 	var day_night: Node = scene.get_node("DayNight")
 	var quests := root.get_node("QuestManager")
 
+	if OS.get_cmdline_user_args().has("kuro"):
+		player.global_position = moon.get_ghost("sweeper").global_position + Vector2(26, 12)
+		world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - 5.66 * day_night.DAY_LENGTH)
+		await _wait(60)
+		await _shot("dem_thuong_ngay6.png")
+		world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - 6.66 * day_night.DAY_LENGTH)
+		await _wait(60)
+		await _shot("dem_kuro.png")
+		quit(0)
+		return
 	world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - 0.1 * day_night.DAY_LENGTH)
 	player.global_position = moon.get_keeper().global_position + Vector2(30, 10)
 	await _wait(40)

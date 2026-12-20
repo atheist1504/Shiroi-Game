@@ -56,7 +56,7 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 - Ba cái bóng: xem mỗi bóng một lần (cờ `moon_ghosts_seen`), xem lại không tính thêm.
 - Đài đá đón trăng giữa rừng phía bắc; vòng khắc sáng lên ban đêm. Quái canh giữ (`altar_guardian`, slime to màu trăng, 320 máu, hình `assets/enemies/altar_guardian.png`) chỉ có lúc làm nhiệm vụ 4, không rời đài quá 120 px (người chơi ra xa thì nó quay về), không lưu vào save (tải lại thì tạo lại). Hạ nó: bóng người chữa thương hiện trên đài, nhận Lưu Ảnh.
 - Nhiệm vụ 5: ban đêm đứng trên đài, bấm Q.
-- Chưa làm: lịch đêm Kuro (rừng tối hẳn, không có bóng).
+- Đêm Kuro (thêm 2026-12-21, xem `docs/BAN_DO.md`): không có bóng người; ngày có đêm Kuro người giữ đèn nói "Đêm nay là đêm Kuro. Đừng vào rừng." (câu của Claude).
 
 ### Phụ
 

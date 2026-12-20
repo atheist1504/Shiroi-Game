@@ -7,6 +7,9 @@ extends Node
 #   WorldState CYCLE_FLAG, đặt lúc đêm đầu xong (save cũ: lúc tải) nên lần đầu luôn là buổi sáng.
 # - Đêm: phủ màu tối xanh, quầng sáng quanh nhân vật; quái gây sát thương x NIGHT_ENEMY_DAMAGE.
 # - Góc phải dưới bản đồ nhỏ ghi "Ngày n • Sáng/Chiều tối/Đêm/Rạng đông".
+# - (2026-12-21) Đêm Kuro (docs/COT_TRUYEN.md: dân quanh rừng kiêng một đêm trong năm; rừng tối hẳn, không có
+#   bóng người). Game chưa có năm nên giả định: đêm của mỗi ngày thứ KURO_EVERY_DAYS là đêm Kuro. Trời gần đen,
+#   quầng sáng quanh nhân vật nhỏ lại; nhãn ghi "Đêm Kuro"; bóng người (moon_forest.gd) không hiện.
 
 const CYCLE_FLAG: StringName = &"day_cycle_start"
 const DAY_LENGTH: float = 720.0
@@ -21,11 +24,15 @@ const DAWN_COLOR := Color(0.85, 0.82, 0.92)
 const NIGHT_ENEMY_DAMAGE: float = 1.25
 const LIGHT_RADIUS: float = 200.0
 const LABEL_POSITION := Vector2(533, 108)
+const KURO_EVERY_DAYS: int = 7
+const KURO_COLOR := Color(0.13, 0.13, 0.2)
+const KURO_LIGHT_RADIUS: float = 110.0
 
 var _modulate: CanvasModulate = null
 var _light: PointLight2D = null
 var _label: Label = null
 var _check_left: float = 0.0
+var _was_kuro: bool = false
 
 func _ready() -> void:
 	add_to_group("day_night")
@@ -85,8 +92,24 @@ func is_night() -> bool:
 	var phase := get_phase()
 	return is_active() and phase >= NIGHT_AT and phase < DAWN_AT
 
+# Ngày có đêm Kuro (đêm của ngày thứ 7, 14, ...).
+func is_kuro_day(day: int = -1) -> bool:
+	if day < 0:
+		day = get_day_number()
+	return day % KURO_EVERY_DAYS == 0
+
+func is_kuro_night() -> bool:
+	return is_night() and is_kuro_day()
+
+# Số ngày còn tới đêm Kuro gần nhất (0 = đêm nay).
+func days_until_kuro() -> int:
+	var day := get_day_number()
+	return (KURO_EVERY_DAYS - day % KURO_EVERY_DAYS) % KURO_EVERY_DAYS
+
 func get_period_name() -> String:
 	var phase := get_phase()
+	if is_kuro_night():
+		return "Đêm Kuro"
 	if phase < DUSK_AT:
 		return "Sáng"
 	if phase < NIGHT_AT:
@@ -107,11 +130,12 @@ func get_sky_color() -> Color:
 		return DAY_COLOR
 	if phase < DUSK_AT:
 		return DAY_COLOR.lerp(DUSK_COLOR, (phase - (DUSK_AT - 0.05)) / 0.05)
+	var night_color := KURO_COLOR if is_kuro_day() else NIGHT_COLOR
 	if phase < NIGHT_AT:
-		return DUSK_COLOR.lerp(NIGHT_COLOR, (phase - DUSK_AT) / (NIGHT_AT - DUSK_AT))
+		return DUSK_COLOR.lerp(night_color, (phase - DUSK_AT) / (NIGHT_AT - DUSK_AT))
 	if phase < DAWN_AT:
-		return NIGHT_COLOR
-	return NIGHT_COLOR.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.04)).lerp(DAY_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
+		return night_color
+	return night_color.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.04)).lerp(DAY_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
 
 func _process(delta: float) -> void:
 	_check_left -= delta
@@ -123,6 +147,12 @@ func _process(delta: float) -> void:
 	if active:
 		_label.text = "Ngày %d • %s" % [get_day_number(), get_period_name()]
 	_apply_sky(get_sky_color() if active else DAY_COLOR, active and get_phase() >= DUSK_AT + 0.03 and get_phase() < 0.97)
+	var kuro := active and is_kuro_night()
+	if kuro and not _was_kuro:
+		var notifications := get_node_or_null("/root/NotificationManager")
+		if notifications:
+			notifications.show_warning("Đêm Kuro. Rừng tối hẳn.")
+	_was_kuro = kuro
 
 func _apply_sky(color: Color, want_light: bool) -> void:
 	if color.is_equal_approx(DAY_COLOR):
@@ -141,9 +171,9 @@ func _apply_sky(color: Color, want_light: bool) -> void:
 			_light = PointLight2D.new()
 			_light.name = "DayNightLight"
 			_light.texture = _make_light_texture()
-			_light.texture_scale = LIGHT_RADIUS * 2.0 / 256.0
 			_light.color = Color(1.0, 0.92, 0.8)
 			player.add_child(_light)
+		_light.texture_scale = (KURO_LIGHT_RADIUS if is_kuro_day() else LIGHT_RADIUS) * 2.0 / 256.0
 		_light.energy = 0.9
 	elif is_instance_valid(_light):
 		_light.queue_free()

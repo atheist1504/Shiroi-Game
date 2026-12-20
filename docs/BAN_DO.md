@@ -268,7 +268,15 @@ Giả định của Claude (số liệu chưa hỏi chủ dự án; phần lore 
 - Ban đêm quái thường và tinh anh gây sát thương x1,25 (`slime.gd` `_night_damage_mult`); Thủ Lĩnh Slime chưa đổi.
 - Nhãn "Ngày n • Sáng/Chiều tối/Đêm/Rạng đông" dưới bản đồ nhỏ.
 - Test `tests/test_day_night.gd`.
-- Chưa làm: lịch trình dân làng, đêm Kuro/đêm trăng (cần lore), việc vặt theo ngày trong game (hiện theo lịch máy).
+- Chưa làm: việc vặt theo ngày trong game (hiện theo lịch máy). Lịch trình dân làng đã làm (`docs/CAN_CU.md`).
+
+### Đêm Kuro (đã làm 2026-12-21, đã xem ảnh chụp, chưa thử tay)
+
+Lore đã chốt (`docs/COT_TRUYEN.md`): dân quanh rừng kiêng vào rừng một đêm trong năm; đêm đó rừng tối hẳn, không có bóng người. Giả định của Claude: game chưa có năm, nên đêm của mỗi ngày thứ 7 (7, 14, 21...) là đêm Kuro (`KURO_EVERY_DAYS` trong `day_night.gd`).
+- Trời gần đen (`KURO_COLOR`), quầng sáng quanh nhân vật 110 px thay 200 px; nhãn "Ngày n • Đêm Kuro"; vào đêm báo "Đêm Kuro. Rừng tối hẳn."
+- Bóng người Rừng Nguyệt Ảnh không hiện, không quan sát được. Quái mạnh như đêm thường.
+- Hàm `is_kuro_day`, `is_kuro_night`, `days_until_kuro`. Không đổi save (tính từ số ngày).
+- Test `tests/test_kuro_night.gd`. Ảnh `docs/screenshots/dem_thuong_ngay6.png`, `dem_kuro.png`.
 
 ## Nấm phát sáng ban đêm (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 
