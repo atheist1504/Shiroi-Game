@@ -92,7 +92,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Điểm khám phá: rương ẩn, di tích, câu đố nhỏ (đẩy đá, công tắc) (6). — 2026-12-20: 6 rương ẩn (bản đồ M đánh dấu rương đã thấy/đã mở), xem `docs/BAN_DO.md`; còn câu đố.
 - Nhiệm vụ thế giới mở khóa vũ khí; bảng nhiệm vụ lặp lại hằng ngày (1, 7). — 2026-12-19: đã có 4 việc vặt hằng ngày (xem `docs/NHIEM_VU.md`); còn nhiệm vụ mở khóa vũ khí.
 - Điểm dịch chuyển nhanh giữa các vùng đã mở (6, 11). — 2026-12-19: 2 cột đá (tây nam, đông), xem `docs/BAN_DO.md`.
-- Chu kỳ ngày đêm: quái đêm mạnh hơn, một số thứ chỉ hiện ban đêm (6, 12). — 2026-12-20: chu kỳ 12 phút, đêm tối + quái x1,25; còn thứ chỉ hiện ban đêm. Xem `docs/BAN_DO.md`.
+- Chu kỳ ngày đêm: quái đêm mạnh hơn, một số thứ chỉ hiện ban đêm (6, 12). — 2026-12-20: chu kỳ 12 phút, đêm tối + quái x1,25; nấm phát sáng chỉ hái được ban đêm. Xem `docs/BAN_DO.md`.
 
 ### Lớp 6 — Cộng đồng căn cứ
 - ★ Áp lực đột kích tăng theo quy mô căn cứ (tổng cấp công trình), báo trước đợt tấn công (8, 5) — đã làm 2026-12-19, xem `docs/CAN_CU.md`.

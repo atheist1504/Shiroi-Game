@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, nấm phát sáng ban đêm: file mới `test_night_mushrooms.gd` 19/19; toàn bộ 62 file PASS. Chưa thử tay, chưa xem bằng mắt.
+
 - 2026-12-20, xem bằng mắt (chạy có cửa sổ `tools/capture_dec20b.gd`): `ban_do_ruong.png` (dòng "Rương ẩn: 1/6", ô vàng ở Mỏ Đá, ô xám đã mở; ô vàng đè chữ "M" của nhãn MỎ ĐÁ, để nguyên), `dan_quai_di_cu.png` (thông báo đàn di cư, slime trên đường), `tai_nguyen_dang_can.png` (chữ "[F] Thu thập Gỗ (x3) - đang cạn"). Chưa chụp trạm nghỉ đêm.
 
 - 2026-12-20, đàn quái di cư: file mới `test_monster_migration.gd` 14/14; toàn bộ 61 file PASS (lần này cả mục tốc độ lưới đường của `test_week8_world`). Chưa thử tay.
@@ -125,6 +127,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 6 + 7): **Nấm phát sáng chỉ hiện ban đêm** (giả định của Claude): 8 chỗ mọc ngoài Trại, ban đêm hiện kèm quầng sáng, F hái 2 Nấm phát sáng (vật phẩm mới, bán 9 vàng); mỗi chỗ một lần mỗi đêm, cờ `mushrooms_picked`. Chưa có công thức dùng. Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-20 (mảng 5 + 6): **Đàn quái di cư** (giả định của Claude): 40% số ngày, 4 slime đi theo một trong 3 tuyến (Khu Rừng, Mỏ Sắt, Mỏ Vàng), tới nơi hoặc quá 240 giây thì biến mất khi người chơi ở xa; hạ cả đàn +40 vàng; không lưu vào save, cờ `migration_day`. Chi tiết `docs/QUAI_BOSS.md`.
 

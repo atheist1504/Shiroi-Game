@@ -268,5 +268,13 @@ Giả định của Claude (số liệu chưa hỏi chủ dự án; phần lore 
 - Ban đêm quái thường và tinh anh gây sát thương x1,25 (`slime.gd` `_night_damage_mult`); Thủ Lĩnh Slime chưa đổi.
 - Nhãn "Ngày n • Sáng/Chiều tối/Đêm/Rạng đông" dưới bản đồ nhỏ.
 - Test `tests/test_day_night.gd`.
-- Chưa làm: thứ chỉ hiện ban đêm, lịch trình dân làng, đêm Kuro/đêm trăng (cần lore), việc vặt theo ngày trong game (hiện theo lịch máy).
+- Chưa làm: lịch trình dân làng, đêm Kuro/đêm trăng (cần lore), việc vặt theo ngày trong game (hiện theo lịch máy).
 
+## Nấm phát sáng ban đêm (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+
+Giả định của Claude (vị trí, số lượng, giá chưa hỏi chủ dự án; không dính lore).
+- `scripts/night_mushrooms.gd` (nút `NightMushrooms` trong `main.tscn`): 8 chỗ mọc ngoài Trại (4 ở Khu Rừng, 2 phía tây Trại, 1 gần Tàn Tích, 1 phía đông), dời về ô đi được gần nhất khi lưới đường dựng xong.
+- Chỉ khi `DayNight.is_night()` (62–92% của ngày): nấm hiện, có quầng sáng xanh ngọc nhỏ nhấp nháy; ban ngày ẩn hẳn.
+- Đứng sát 28 px: chữ "[F] Hái Nấm phát sáng", nhận 2 **Nấm phát sáng** (vật phẩm mới `glow_mushroom`, nguyên liệu, icon vẽ bằng code; bán Cửa hàng giá gốc 18 → bán ra 9). Túi đầy thì không hái.
+- Mỗi chỗ hái một lần mỗi đêm; đêm của ngày sau mọc lại. Lưu bằng cờ `mushrooms_picked` = {mã chỗ: số ngày đã hái}, không đổi cấu trúc save.
+- Chưa có công thức dùng nấm (chỉ bán). Test `tests/test_night_mushrooms.gd`.

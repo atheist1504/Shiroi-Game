@@ -53,7 +53,7 @@ const BUILDING_DEFINITIONS: Dictionary = {
 const SHOP_PRICES: Dictionary = {
 	&"wood": 4, &"stone": 4, &"herb": 6, &"slime_gel": 6, &"seashell": 8,
 	&"iron_ore": 12, &"gold_ore": 20, &"wolf_fang": 15, &"wind_crystal": 30,
-	&"mat_hoa": 25, &"tinh_ngan": 35, &"truong_sinh_thao": 40,
+	&"mat_hoa": 25, &"tinh_ngan": 35, &"truong_sinh_thao": 40, &"glow_mushroom": 18,
 	&"wooden_plank": 20, &"processed_stone": 25, &"basic_building_kit": 60,
 	&"wind_essence": 60, &"gold_bar": 60, &"exp_potion": 40,
 	&"small_health_potion": 30, &"mana_potion": 30,

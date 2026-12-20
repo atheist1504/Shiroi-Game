@@ -120,6 +120,12 @@ func _init_catalog() -> void:
 		"Thảo dược hiếm mọc giữa tuyết trên núi cao.",
 		_tile_icon(Rect2(4 * 16, 31 * 16, 16, 16)), ItemDefinition.Category.MATERIAL, 99
 	)
+	# (2026-12-20) Nấm phát sáng: chỉ hái được ban đêm (night_mushrooms.gd). Tên, giá do Claude đặt.
+	_catalog[&"glow_mushroom"] = ItemDefinition.new(
+		&"glow_mushroom", "Nấm phát sáng",
+		"Cây nấm nhỏ tỏa ánh xanh, chỉ thấy được vào ban đêm.",
+		_mushroom_icon(), ItemDefinition.Category.MATERIAL, 99
+	)
 	_catalog[&"mana_potion"] = ItemDefinition.new(
 		&"mana_potion", "Bình mana",
 		"Dịch pha từ vỏ sò và thảo dược, hồi %d Năng lượng khi uống." % MANA_POTION_ENERGY,
@@ -251,6 +257,23 @@ func _tile_icon(region: Rect2) -> Texture2D:
 	icon.atlas = load("res://assets/tiles/terrain_tiles.png") as Texture2D
 	icon.region = region
 	return icon
+
+# Icon 16x16 nấm phát sáng vẽ bằng code: mũ xanh ngọc, chân trắng ngà.
+func _mushroom_icon() -> Texture2D:
+	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var cap := Color(0.35, 0.95, 0.85)
+	var dark := Color(0.12, 0.5, 0.5)
+	var stem := Color(0.92, 0.9, 0.78)
+	for y in range(3, 9):
+		var half: int = [2, 4, 5, 6, 6, 5][y - 3]
+		for x in range(8 - half, 8 + half):
+			image.set_pixel(x, y, dark if y == 8 or x == 8 - half or x == 7 + half else cap)
+	for y in range(9, 14):
+		for x in range(7, 10):
+			image.set_pixel(x, y, stem)
+	image.set_pixel(6, 5, Color(0.85, 1.0, 0.95))
+	image.set_pixel(9, 4, Color(0.85, 1.0, 0.95))
+	return ImageTexture.create_from_image(image)
 
 func _tinted_icon(source: Texture2D, tint: Color) -> Texture2D:
 	var image: Image = source.get_image() if source else null
