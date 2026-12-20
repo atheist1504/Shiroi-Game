@@ -282,6 +282,10 @@ func _physics_process(delta: float) -> void:
 					sprite_2d.modulate = COLOR_NORMAL
 					sprite_2d.scale = SCALE_NORMAL
 
+	# (2026-12-20) Bão (weather.gd) làm quái chậm như người chơi.
+	var weather := get_tree().get_first_node_in_group("weather")
+	if weather:
+		target_vel *= float(weather.call("get_monster_speed_multiplier"))
 	var pull := status_effect.get_pull_velocity() if status_effect else Vector2.ZERO
 	velocity = target_vel + knockback_velocity + pull
 	move_and_slide()

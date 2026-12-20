@@ -11,6 +11,7 @@ const STORM_CHANCE: float = 0.25
 const START_PHASE: float = 0.3
 const STORM_LENGTH: float = 150.0
 const PLAYER_SPEED_MULT: float = 0.85
+const MONSTER_SPEED_MULT: float = 0.85 # (2026-12-20) quái cũng đi chậm trong bão (slime.gd)
 const VIEW_RADIUS: float = 150.0
 const DROP_COUNT: int = 170
 const COVER_SIZE := Vector2(1400, 800) # đủ phủ màn ở mức zoom nhỏ nhất
@@ -66,6 +67,10 @@ func is_storm() -> bool:
 # Người chơi đọc mỗi khung vật lý (player.gd).
 func get_move_speed_multiplier() -> float:
 	return PLAYER_SPEED_MULT if is_storm() else 1.0
+
+# Quái đọc mỗi khung vật lý (slime.gd).
+func get_monster_speed_multiplier() -> float:
+	return MONSTER_SPEED_MULT if is_storm() else 1.0
 
 func _process(delta: float) -> void:
 	var active := is_storm()

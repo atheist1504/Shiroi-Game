@@ -256,13 +256,24 @@ func get_production_rate() -> float:
 		return float(level) / STATION_SECONDS_PER_UNIT
 	return (float(level) + hired + 2.0 * _gacha_worker_count()) / STATION_SECONDS_PER_UNIT
 
-# Lịch trình ngày đêm (2026-12-20, giả định của Claude): đêm (day_night.gd) người làm ở trạm khai thác
+# Lịch trình ngày đêm (2026-12-20, giả định của Claude): đêm (day_night.gd) hoặc bão người làm ở trạm khai thác
 # nghỉ, không làm thêm và người chở hàng không xuất phát (chuyến đang đi vẫn đi nốt). Tháp canh vẫn gác đêm.
 func is_resting() -> bool:
 	if not is_station() or not is_inside_tree():
 		return false
 	var day_night := get_tree().get_first_node_in_group("day_night")
-	return day_night != null and bool(day_night.call("is_night"))
+	return (day_night != null and bool(day_night.call("is_night"))) or _is_storm()
+
+# (2026-12-20, giả định của Claude) Bão (weather.gd): người làm ở trạm trú mưa như ban đêm.
+func _is_storm() -> bool:
+	var weather := get_tree().get_first_node_in_group("weather")
+	return weather != null and bool(weather.call("is_storm"))
+
+func _rest_status() -> String:
+	var day_night := get_tree().get_first_node_in_group("day_night")
+	if day_night != null and bool(day_night.call("is_night")):
+		return "Đêm: người làm nghỉ, sáng mai chở hàng."
+	return "Bão: người làm trú mưa, tạnh mới chở hàng."
 
 # Công trình nhận người: trạm khai thác và tháp canh (bảng giao việc, NPC thuê).
 func is_staffable() -> bool:
@@ -291,7 +302,7 @@ func _update_station(delta: float) -> void:
 				_haul_left = -1.0
 			elif is_resting():
 				_haul_left = 0.0 # đêm: chờ sáng mới đi chở
-				station_status = "Đêm: người làm nghỉ, sáng mai chở hàng."
+				station_status = _rest_status()
 			elif not _start_porter():
 				_finish_haul()
 		return
@@ -299,7 +310,7 @@ func _update_station(delta: float) -> void:
 		# Đầy: có người làm thì chở về kho, không có thì đứng chờ.
 		if hired + _gacha_worker_count() > 0:
 			if is_resting():
-				station_status = "Đêm: người làm nghỉ, sáng mai chở hàng."
+				station_status = _rest_status()
 				return
 			if not _start_porter():
 				_haul_left = STATION_HAUL_SECONDS

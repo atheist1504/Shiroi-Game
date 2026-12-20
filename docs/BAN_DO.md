@@ -285,7 +285,8 @@ Giả định của Claude (tỉ lệ, thời gian, độ chậm chưa hỏi ch�
 - `scripts/weather.gd` (nút `Weather` trong `main.tscn`): mỗi ngày của chu kỳ ngày đêm có 25% nổi bão (quay theo số ngày; thử 200 ngày ra 40 ngày bão), từ 30% của ngày (buổi sáng) kéo dài 150 giây giờ game, luôn tan trước chiều tối.
 - Trong bão: mưa xiên phủ màn, trời xám nhẹ, mép màn tối dần (sáng rõ trong ~150 px quanh nhân vật); người chơi đi/chạy chậm còn 85% (`player.gd` đọc `get_move_speed_multiplier`). Thông báo khi bão nổi và khi tan.
 - Tính hoàn toàn từ giờ game và số ngày nên không lưu gì thêm; tải save giữa bão thì bão vẫn đúng chỗ.
-- Chưa làm: bão ảnh hưởng quái, công trình, trạm khai thác; tiếng mưa. Test `tests/test_weather.gd`, ảnh `docs/screenshots/bao.png`.
+- (2026-12-20, vòng 4) Quái cũng chậm còn 85% (`slime.gd` đọc `get_monster_speed_multiplier`, gồm quái đột kích, đàn di cư); người làm ở trạm khai thác trú mưa như ban đêm (trạm chỉ tự sinh theo cấp, kho đầy thì báo "Bão: người làm trú mưa, tạnh mới chở hàng."), xem `docs/CAN_CU.md`. Tháp canh vẫn gác. Test `tests/test_storm_effects.gd`.
+- Chưa làm: bão ảnh hưởng công trình (hư hại); tiếng mưa. Test `tests/test_weather.gd`, ảnh `docs/screenshots/bao.png`.
 
 ## Câu đố trụ đá (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 

@@ -89,6 +89,7 @@ Giả định của Claude. Code `base_building.gd` (`is_resting`), test `tests/
 - Ban đêm (theo `day_night.gd`, khoảng 62%–92% của ngày 12 phút) người làm ở trạm khai thác (NPC thuê và nhân vật gacha) nghỉ: trạm chỉ tự sinh theo cấp, chấm người làm vẽ tối.
 - Kho trạm đầy vào ban đêm: không ai đi chở, trạm báo "Đêm: người làm nghỉ, sáng mai chở hàng."; rạng đông thì người chở xuất phát. Chuyến đang đi giữa đường khi trời tối vẫn đi nốt.
 - Tháp canh không nghỉ (gác đêm). Không lưu gì thêm vào save (tính từ giờ game).
+- (2026-12-20) Bão (`weather.gd`) cũng làm người làm trú mưa y như đêm; trạm báo "Bão: người làm trú mưa, tạnh mới chở hàng." (đêm thì vẫn báo đêm). Giả định của Claude.
 - Chưa làm: dân làng có nhà riêng để "về nhà" (cần nhà ở có chỗ, nhu cầu ăn ngủ).
 
 ## Giếng nước (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
