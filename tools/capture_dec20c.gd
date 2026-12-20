@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Chụp ảnh kiểm tra bằng mắt (2026-12-20, vòng 3): bảng Xây dựng 12 ô, giếng + tường đá
-# trong Trại, nấm phát sáng ban đêm. Chạy có cửa sổ:
+# trong Trại, nấm phát sáng ban đêm, bão. Chạy có cửa sổ:
 #   Godot --path . --script tools/capture_dec20c.gd
 func _initialize() -> void:
 	call_deferred("_run")
@@ -65,4 +65,16 @@ func _run() -> void:
 	player.global_position = mushrooms.get_spot("forest_a").global_position + Vector2(10, 12)
 	await _wait(40)
 	await _shot("nam_phat_sang.png")
+
+	# 4. Bão: ngày có bão kế tiếp, 35% ngày, đứng ở Trại.
+	var weather: Node = scene.get_node("Weather")
+	var clock := root.get_node("WorldClock")
+	var day: int = int(day_night.get_day_number()) + 1
+	while not weather.happens_on(day):
+		day += 1
+	var cycle_start := float(root.get_node("WorldState").get_flag(day_night.CYCLE_FLAG, 0.0))
+	clock.advance(cycle_start + (day - 1 + 0.35) * day_night.DAY_LENGTH - float(clock.get_time()))
+	player.global_position = base_manager.CAMP_CENTER + Vector2(-60, 90)
+	await _wait(60)
+	await _shot("bao.png")
 	quit(0)

@@ -278,3 +278,11 @@ Giả định của Claude (vị trí, số lượng, giá chưa hỏi chủ d�
 - Đứng sát 28 px: chữ "[F] Hái Nấm phát sáng", nhận 2 **Nấm phát sáng** (vật phẩm mới `glow_mushroom`, nguyên liệu, icon vẽ bằng code; bán Cửa hàng giá gốc 18 → bán ra 9). Túi đầy thì không hái.
 - Mỗi chỗ hái một lần mỗi đêm; đêm của ngày sau mọc lại. Lưu bằng cờ `mushrooms_picked` = {mã chỗ: số ngày đã hái}, không đổi cấu trúc save.
 - Chưa có công thức dùng nấm (chỉ bán). Test `tests/test_night_mushrooms.gd`.
+
+## Bão (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
+
+Giả định của Claude (tỉ lệ, thời gian, độ chậm chưa hỏi chủ dự án; không dính lore).
+- `scripts/weather.gd` (nút `Weather` trong `main.tscn`): mỗi ngày của chu kỳ ngày đêm có 25% nổi bão (quay theo số ngày; thử 200 ngày ra 40 ngày bão), từ 30% của ngày (buổi sáng) kéo dài 150 giây giờ game, luôn tan trước chiều tối.
+- Trong bão: mưa xiên phủ màn, trời xám nhẹ, mép màn tối dần (sáng rõ trong ~150 px quanh nhân vật); người chơi đi/chạy chậm còn 85% (`player.gd` đọc `get_move_speed_multiplier`). Thông báo khi bão nổi và khi tan.
+- Tính hoàn toàn từ giờ game và số ngày nên không lưu gì thêm; tải save giữa bão thì bão vẫn đúng chỗ.
+- Chưa làm: bão ảnh hưởng quái, công trình, trạm khai thác; tiếng mưa. Test `tests/test_weather.gd`, ảnh `docs/screenshots/bao.png`.

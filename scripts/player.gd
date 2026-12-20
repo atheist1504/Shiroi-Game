@@ -219,6 +219,10 @@ func _physics_process(delta: float) -> void:
 		# (2026-12-01) Đang gồng R (Búa Nghiêm Túc) thì đi chậm.
 		if skill_comp and skill_comp.has_method("get_move_speed_multiplier"):
 			target_speed *= float(skill_comp.call("get_move_speed_multiplier"))
+		# (2026-12-20) Bão làm chậm bước chân (weather.gd).
+		var weather := get_tree().get_first_node_in_group("weather")
+		if weather:
+			target_speed *= float(weather.call("get_move_speed_multiplier"))
 		if input_direction != Vector2.ZERO:
 			var target_velocity := input_direction * target_speed
 			velocity = velocity.move_toward(target_velocity, acceleration * delta)
