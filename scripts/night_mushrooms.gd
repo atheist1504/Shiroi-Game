@@ -2,7 +2,8 @@ extends Node2D
 
 # (2026-12-20) Nấm phát sáng chỉ hiện ban đêm (mảng 6, "một số thứ chỉ hiện ban đêm").
 # Giả định của Claude (vị trí, số lượng, giá chưa hỏi chủ dự án; không dính lore):
-# - SPOTS chỗ mọc ngoài Trại, dời về ô đi được gần nhất khi lưới đường dựng xong.
+# - SPOTS chỗ mọc ngoài Trại trên nền cỏ/rừng, cách nước, cầu ít nhất 2 ô, không sát điểm tài nguyên,
+#   dời về ô đi được gần nhất khi lưới đường dựng xong.
 # - Chỉ khi DayNight.is_night(): nấm hiện kèm quầng sáng nhỏ; đứng sát (PICK_RADIUS) bấm F hái
 #   PICK_AMOUNT Nấm phát sáng. Ban ngày ẩn hẳn, không hái được.
 # - Mỗi chỗ hái một lần mỗi đêm: cờ WorldState PICKED_FLAG = {mã chỗ: số ngày đã hái}, không đổi
@@ -12,14 +13,14 @@ const PICKED_FLAG: StringName = &"mushrooms_picked"
 const PICK_RADIUS: float = 28.0
 const PICK_AMOUNT: int = 2
 const SPOTS: Array[Dictionary] = [
-	{"id": "forest_a", "position": Vector2(1300, 250)},
+	{"id": "forest_a", "position": Vector2(1530, 240)},
 	{"id": "forest_b", "position": Vector2(1560, 120)},
 	{"id": "forest_c", "position": Vector2(1200, 380)},
 	{"id": "forest_d", "position": Vector2(1700, 300)},
 	{"id": "west_a", "position": Vector2(800, 420)},
 	{"id": "west_b", "position": Vector2(600, 250)},
 	{"id": "ruins_a", "position": Vector2(1900, 600)},
-	{"id": "east_a", "position": Vector2(2300, 450)},
+	{"id": "east_a", "position": Vector2(2280, 440)},
 ]
 
 class Mushroom extends Node2D:

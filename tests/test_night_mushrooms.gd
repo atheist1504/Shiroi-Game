@@ -35,6 +35,26 @@ func _run() -> void:
 		var snapped: Vector2 = npc_manager.call("find_walkable_near", spot.global_position) if spot else Vector2.INF
 		all_walkable = all_walkable and spot != null and snapped.distance_to(spot.global_position) < 1.0
 	_check(all_walkable, "Nấm nằm trên ô đi được")
+	var terrain: Node = null
+	for node in scene.find_children("*", "", true, false):
+		if node.has_method("get_ground_at"):
+			terrain = node
+			break
+	var on_grass := terrain != null
+	for data in mushrooms.SPOTS:
+		var at: Vector2 = mushrooms.get_spot(data["id"]).global_position
+		on_grass = on_grass and int(terrain.get_ground_at(at)) in [0, 1] # GRASS, FOREST
+		for dx in range(-2, 3):
+			for dy in range(-2, 3):
+				on_grass = on_grass and not (int(terrain.get_ground_at(at + Vector2(dx, dy) * 16.0)) in [9, 10]) # WATER, CLIFF
+	_check(on_grass, "Nấm mọc trên cỏ/rừng, cách nước và cầu ít nhất 2 ô")
+	var clear_of_nodes := true
+	for node in scene.get_node("ResourceNodes").get_children():
+		for data in mushrooms.SPOTS:
+			if (node as Node2D).global_position.distance_to(mushrooms.get_spot(data["id"]).global_position) < 32.0:
+				clear_of_nodes = false
+				printerr("  sát tài nguyên: %s - %s" % [data["id"], node.name])
+	_check(clear_of_nodes, "Nấm không sát điểm tài nguyên (cách >= 32 px, chữ nhắc không đè nhau)")
 
 	# Bắt đầu chu kỳ (qua đêm đầu) ở buổi sáng.
 	scene.get_node("FirstNight").call("skip_night")

@@ -270,10 +270,10 @@ Giả định của Claude (số liệu chưa hỏi chủ dự án; phần lore 
 - Test `tests/test_day_night.gd`.
 - Chưa làm: lịch trình dân làng, đêm Kuro/đêm trăng (cần lore), việc vặt theo ngày trong game (hiện theo lịch máy).
 
-## Nấm phát sáng ban đêm (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+## Nấm phát sáng ban đêm (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 
 Giả định của Claude (vị trí, số lượng, giá chưa hỏi chủ dự án; không dính lore).
-- `scripts/night_mushrooms.gd` (nút `NightMushrooms` trong `main.tscn`): 8 chỗ mọc ngoài Trại (4 ở Khu Rừng, 2 phía tây Trại, 1 gần Tàn Tích, 1 phía đông), dời về ô đi được gần nhất khi lưới đường dựng xong.
+- `scripts/night_mushrooms.gd` (nút `NightMushrooms` trong `main.tscn`): 8 chỗ mọc ngoài Trại (4 ở Khu Rừng, 2 phía tây Trại, 1 gần Tàn Tích, 1 phía đông), dời về ô đi được gần nhất khi lưới đường dựng xong. Chỗ mọc nằm trên nền cỏ/rừng, cách nước và cầu ít nhất 2 ô, cách điểm tài nguyên ≥32 px (lần chụp đầu thấy một chỗ trên cầu, lần sau dưới cây chặt được, đã dời). Ảnh `docs/screenshots/nam_phat_sang.png`.
 - Chỉ khi `DayNight.is_night()` (62–92% của ngày): nấm hiện, có quầng sáng xanh ngọc nhỏ nhấp nháy; ban ngày ẩn hẳn.
 - Đứng sát 28 px: chữ "[F] Hái Nấm phát sáng", nhận 2 **Nấm phát sáng** (vật phẩm mới `glow_mushroom`, nguyên liệu, icon vẽ bằng code; bán Cửa hàng giá gốc 18 → bán ra 9). Túi đầy thì không hái.
 - Mỗi chỗ hái một lần mỗi đêm; đêm của ngày sau mọc lại. Lưu bằng cờ `mushrooms_picked` = {mã chỗ: số ngày đã hái}, không đổi cấu trúc save.
