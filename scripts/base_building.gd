@@ -220,8 +220,19 @@ func _gacha_worker_count() -> int:
 	return int(workers.call("count_station_workers", instance_id))
 
 # Đơn vị tài nguyên mỗi giây: trạm tự sinh theo cấp (1/2/3), mỗi NPC thuê +1, mỗi nhân vật gacha đúng nghề +2.
+# (2026-12-20) Ban đêm người làm ở trạm nghỉ (giả định của Claude): trạm chỉ tự sinh theo cấp.
 func get_production_rate() -> float:
+	if is_resting():
+		return float(level) / STATION_SECONDS_PER_UNIT
 	return (float(level) + hired + 2.0 * _gacha_worker_count()) / STATION_SECONDS_PER_UNIT
+
+# Lịch trình ngày đêm (2026-12-20, giả định của Claude): đêm (day_night.gd) người làm ở trạm khai thác
+# nghỉ, không làm thêm và người chở hàng không xuất phát (chuyến đang đi vẫn đi nốt). Tháp canh vẫn gác đêm.
+func is_resting() -> bool:
+	if not is_station() or not is_inside_tree():
+		return false
+	var day_night := get_tree().get_first_node_in_group("day_night")
+	return day_night != null and bool(day_night.call("is_night"))
 
 # Công trình nhận người: trạm khai thác và tháp canh (bảng giao việc, NPC thuê).
 func is_staffable() -> bool:
@@ -248,12 +259,18 @@ func _update_station(delta: float) -> void:
 			# Hết giờ chờ (thử lại, hoặc save cũ đang chở): có đường thì cho người đi bộ chở, không thì giao luôn.
 			if get_stock_total() == 0:
 				_haul_left = -1.0
+			elif is_resting():
+				_haul_left = 0.0 # đêm: chờ sáng mới đi chở
+				station_status = "Đêm: người làm nghỉ, sáng mai chở hàng."
 			elif not _start_porter():
 				_finish_haul()
 		return
 	if get_stock_total() >= get_station_capacity():
 		# Đầy: có người làm thì chở về kho, không có thì đứng chờ.
 		if hired + _gacha_worker_count() > 0:
+			if is_resting():
+				station_status = "Đêm: người làm nghỉ, sáng mai chở hàng."
+				return
 			if not _start_porter():
 				_haul_left = STATION_HAUL_SECONDS
 			station_status = "Đang chở hàng về kho Trại..."
@@ -542,8 +559,9 @@ func _draw_level_marks() -> void:
 # Người làm (chấm áo xanh = NPC thuê) và thanh kho trạm (tháp canh không có kho).
 func _draw_station_status() -> void:
 	var at_home := hired - (1 if is_porter_out() and hired > 0 else 0)
+	var dot_color := Color(0.25, 0.32, 0.45, 1) if is_resting() else Color(0.35, 0.7, 0.95, 1) # đêm: chấm tối = đang nghỉ
 	for i in at_home:
-		draw_circle(Vector2(-_footprint.x * 0.5 + 6 + i * 8, _footprint.y * 0.5 + 6), 3.0, Color(0.35, 0.7, 0.95, 1))
+		draw_circle(Vector2(-_footprint.x * 0.5 + 6 + i * 8, _footprint.y * 0.5 + 6), 3.0, dot_color)
 	if not is_station():
 		return
 	var fill_ratio := float(get_stock_total()) / float(get_station_capacity())

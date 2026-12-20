@@ -98,7 +98,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - ★ Áp lực đột kích tăng theo quy mô căn cứ (tổng cấp công trình), báo trước đợt tấn công (8, 5) — đã làm 2026-12-19, xem `docs/CAN_CU.md`.
 - ★ NPC thuê có thân đi lại thật giữa trạm và Kho (8). — đã làm 2026-12-20 (người chở hàng đi bộ theo lưới đường), xem `docs/CAN_CU.md`.
 - Dân làng có nhu cầu (ăn, ngủ): thiếu thì làm chậm; cần bếp và nhà ở đủ chỗ (8, 7).
-- Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8).
+- Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8). — 2026-12-20: đêm người làm ở trạm nghỉ, người chở hàng chờ sáng, xem `docs/CAN_CU.md`; còn đi về nhà thật.
 - Thợ rèn và Dược sư chế tạo tại căn cứ theo đơn đặt (8, 7).
 - Công trình mới: bếp, ruộng, giếng, tường đá, cổng (8, 7).
 - Sửa công trình bị hỏng bằng nguyên liệu (8). — đã làm 2026-12-20, xem `docs/CAN_CU.md`.

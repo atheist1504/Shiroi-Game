@@ -82,3 +82,11 @@ Giả định của Claude (chủ dự án giao tự làm): sửa bằng nguyên
 - Bấm F: đủ nguyên liệu thì sửa trước (ưu tiên hơn mở kho, giao việc, nâng cấp); thiếu thì F làm việc cũ. Đồ nhặt, điểm tài nguyên, bàn chế tạo ở gần vẫn được ưu tiên như trước.
 - Đẩy lùi đột kích vẫn tự sửa đầy mọi công trình như cũ.
 - Code: `base_manager.gd` (`get_repair_cost`, `repair_building`, `_update_repair_prompt`), `base_building.gd` (`set_repair_prompt`). Test `tests/test_building_repair.gd`.
+
+## Lịch trình ngày đêm ở trạm khai thác (đã làm 2026-12-20, chưa thử tay)
+
+Giả định của Claude. Code `base_building.gd` (`is_resting`), test `tests/test_station_schedule.gd`.
+- Ban đêm (theo `day_night.gd`, khoảng 62%–92% của ngày 12 phút) người làm ở trạm khai thác (NPC thuê và nhân vật gacha) nghỉ: trạm chỉ tự sinh theo cấp, chấm người làm vẽ tối.
+- Kho trạm đầy vào ban đêm: không ai đi chở, trạm báo "Đêm: người làm nghỉ, sáng mai chở hàng."; rạng đông thì người chở xuất phát. Chuyến đang đi giữa đường khi trời tối vẫn đi nốt.
+- Tháp canh không nghỉ (gác đêm). Không lưu gì thêm vào save (tính từ giờ game).
+- Chưa làm: dân làng có nhà riêng để "về nhà" (cần nhà ở có chỗ, nhu cầu ăn ngủ).

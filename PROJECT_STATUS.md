@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, lịch trình ngày đêm ở trạm: file mới `test_station_schedule.gd` 14/14; toàn bộ: 58 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (116,7 ms) như trước. Chưa thử tay, chưa xem bằng mắt.
+
 - 2026-12-20, tài nguyên cạn dần: file mới `test_resource_strain.gd` 13/13; `test_step21_3`, `test_step17`, `test_levels`, `test_map_terrain`, `test_mana` PASS; `test_week8_world` 62/63 (mục tốc độ lưới đường 124,9 ms, dao động như trước). Chưa thử tay.
 
 - 2026-12-20, rương ẩn trên bản đồ M: file mới `test_chest_map_marks.gd` 8/8; `test_treasure_chests`, `test_waypoints`, `test_minimap_fog`, `test_view` PASS; toàn bộ: 56 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (114,2 ms) như trước. Chưa xem bằng mắt, chưa thử tay.
@@ -117,6 +119,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 8): **Lịch trình ngày đêm ở trạm khai thác** (giả định của Claude): đêm người làm nghỉ (trạm chỉ tự sinh theo cấp, chấm người tối), kho đầy thì người chở hàng chờ sáng; chuyến đang đi vẫn đi nốt; tháp canh vẫn gác. Chi tiết `docs/CAN_CU.md`.
 
 - 2026-12-20 (mảng 12): **Tài liệu kiến trúc** `docs/KY_THUAT.md` cho báo cáo đồ án: 13 autoload và vai trò, các nhóm nút của `main.tscn`, luồng chạy, luồng lưu/tải (ghi tạm + `.replace_backup`, kiểm schema), quy ước lưu bằng cờ WorldState, cách chạy test, công cụ `tools/`, lệnh xuất bản. Chỉ là tài liệu, không có test; đã đối chiếu với `project.godot`, `main.tscn`, `save_manager.gd`.
 
