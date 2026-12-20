@@ -73,3 +73,14 @@ Công trình mới ở căn cứ, bán thuốc hồi máu, ván gỗ, đá gia c
 - Hàng theo cấp cao nhất trong các Cửa hàng đã xây: mỗi cấp thêm 2 món trên kệ (6 / 8 / 10), thêm 1 món giảm giá, mỗi món giảm sâu thêm 5% (tối đa 50%). Cấp 2 thêm vũ khí bậc 2 vào danh sách có thể lên kệ; cấp 3 thêm vũ khí bậc 3, Vàng khối, Bình kinh nghiệm.
 - Cấp 1 giữ nguyên hàng như trước (cùng hạt ngẫu nhiên theo ngày). Chữ nhắc ghi "(cấp N)" khi trên cấp 1. Cấp Cửa hàng cũng tính vào điểm căn cứ của đột kích.
 - Code: `base_manager.gd` (`get_shop_level`, `get_shop_stock`, `get_main_shop`), `shop_panel.gd` (nút nâng cấp), `base_building.gd` (`UPGRADABLE_TYPES`). Ảnh: `docs/screenshots/cua_hang_cap.png`.
+
+## Thương nhân lang thang (đã làm 2026-12-20, chưa thử tay)
+
+Giả định của Claude (số liệu chưa hỏi chủ dự án).
+- `scripts/wandering_merchant.gd` (nút `WanderingMerchant` trong `main.tscn`), dựa trên chu kỳ ngày đêm (`day_night.gd`).
+- Mỗi ngày trong game 50% ghé Trại (gieo theo số ngày, cùng ngày luôn như nhau), đứng cạnh đống lửa từ sáng tới hết chiều tối, đêm thì đi. Cần đã mở Trại. Lúc ghé có thông báo.
+- Bán 3 món hiếm không có trên kệ Cửa hàng thường (tinh hoa phong, mật hoa, tinh ngân, trường sinh thảo, bình kinh nghiệm, bình năng lượng, vũ khí bậc 2), mỗi món tối đa 2, giá gốc Cửa hàng x1,2.
+- Đứng gần bấm F mở bảng mua; F/Esc hoặc đi xa thì đóng. Nếu cạnh đó có công trình nhận F (Kho, Nhà ở...) thì công trình được ưu tiên.
+- Đã mua trong ngày lưu ở cờ `merchant_bought` (WorldState), không đổi cấu trúc save.
+- Test `tests/test_wandering_merchant.gd`; ảnh `docs/screenshots/thuong_nhan.png`.
+

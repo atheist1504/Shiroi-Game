@@ -106,7 +106,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 ### Lớp 7 — Thế giới sống
 - Thế giới tiếp tục chạy khi người chơi đi xa: trạm sinh, dân làm, đột kích xảy ra (12, 8).
 - Tài nguyên ngoài thế giới cạn dần nếu khai thác quá mức, hồi chậm (7, 6).
-- Sự kiện ngẫu nhiên: thương nhân lang thang, bão, đàn quái di cư (1, 6).
+- Sự kiện ngẫu nhiên: thương nhân lang thang, bão, đàn quái di cư (1, 6). — 2026-12-20: đã có thương nhân lang thang, xem `docs/KINH_TE.md`; còn bão, đàn quái.
 - Lựa chọn trong nhiệm vụ để lại hậu quả (NPC ở lại/rời đi, vùng đổi trạng thái) (1).
 - Quan hệ phe phái (1) — chờ chốt lore.
 

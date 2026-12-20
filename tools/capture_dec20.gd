@@ -38,4 +38,21 @@ func _run() -> void:
 	for i in 30:
 		await process_frame
 	await _shot("ban_dem.png")
+	# Thương nhân: tìm ngày có ghé, đứng cạnh, mở bảng.
+	var merchant: Node = scene.get_node("WanderingMerchant")
+	var clock := root.get_node("WorldClock")
+	clock.advance(day_night.DAY_LENGTH * 0.3)
+	for i in 10:
+		if merchant.visits_today():
+			break
+		clock.advance(day_night.DAY_LENGTH)
+	merchant.set("_check_left", 0.0)
+	for i in 5:
+		await process_frame
+	player.global_position = merchant.global_position + Vector2(14, 4)
+	root.get_node("WalletManager").add_gold(500)
+	for i in 30:
+		await process_frame
+	merchant.call("open_panel")
+	await _shot("thuong_nhan.png")
 	quit(0)

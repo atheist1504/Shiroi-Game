@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, thương nhân lang thang: file mới `test_wandering_merchant.gd` 14/14; toàn bộ 57 file: 56 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (127,9 ms) như trước. Chụp `thuong_nhan.png` (lần đầu bảng bị thông báo đè, đã dời). Chưa thử tay.
+
 - 2026-12-20, gợi ý lần đầu: file mới `test_tutorial_tips.gd` 11/11; `test_first_night`, `test_title_menu`, `test_week10_flow`, `test_system_menu`, `test_camp` PASS. Chụp có cửa sổ `goi_y_ruong_ngay.png` (khung gợi ý + rương ẩn + nhãn ngày), `ban_dem.png` (đêm); lần chụp đầu thấy khung bị thông báo che nên dời xuống dưới. Chưa thử tay.
 
 - 2026-12-20, chu kỳ ngày đêm: file mới `test_day_night.gd` 18/18; toàn bộ 54 file: 53 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (139,9 ms) như trước. Chưa xem bằng mắt, chưa thử tay.
@@ -111,6 +113,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 7): **Thương nhân lang thang** (số liệu do Claude đặt): mỗi ngày trong game 50% ghé cạnh đống lửa Trại từ sáng tới chiều tối, bán 3 món hiếm không có ở Cửa hàng (tối đa 2 mỗi món, giá x1,2); F mở bảng mua; cờ `merchant_bought`. Chi tiết `docs/KINH_TE.md`.
 
 - 2026-12-20 (mảng 1 + 11): **Gợi ý hướng dẫn lần đầu**: 10 gợi ý "[HỆ THỐNG]" không dừng game cho Trại, xây, Kho, trạm, triệu hồi, lên cấp, đột kích, sửa, đêm, bản đồ; mỗi cái một lần (cờ `tips_seen`). Chi tiết `docs/GIAO_DIEN.md`.
 
