@@ -41,6 +41,7 @@ const WAYPOINT_FIND_RADIUS: float = 56.0
 const WAYPOINT_ARRIVE_OFFSET := Vector2(0, 20)
 var _waypoint_nodes: Dictionary = {} # mã -> cột đá
 var _chest_count_label: Label = null
+var _puzzle_count_label: Label = null
 
 var _terrain: Node
 var _player: Node2D
@@ -408,6 +409,7 @@ func _refresh_world_map() -> void:
 	_add_camp_marker()
 	_add_waypoint_markers()
 	_add_chest_markers()
+	_add_puzzle_markers()
 
 # --- Mở bản đồ theo chỗ đã đi ---
 
@@ -608,6 +610,42 @@ func _add_chest_markers() -> void:
 		_chest_count_label.visible = true
 		_chest_count_label.text = "Rương ẩn: %d/%d" % [int(chests.call("opened_count")), chests.CHESTS.size()]
 
+# (2026-12-20) Câu đố (switch_puzzle.gd, rock_puzzle.gd, nhóm "map_puzzles"): đánh dấu câu đã thấy,
+# tròn xanh ngọc chưa giải, xám đã giải; dòng "Câu đố: n/tổng" cạnh dòng đếm rương.
+const PUZZLE_MARK_OPEN := Color(0.45, 0.95, 1.0)
+const PUZZLE_MARK_SOLVED := Color(0.5, 0.5, 0.52)
+
+func _add_puzzle_markers() -> void:
+	var puzzles := get_tree().get_nodes_in_group("map_puzzles")
+	if puzzles.is_empty():
+		if _puzzle_count_label:
+			_puzzle_count_label.visible = false
+		return
+	var solved_count := 0
+	for puzzle in puzzles:
+		var solved := bool(puzzle.call("is_solved"))
+		if solved:
+			solved_count += 1
+		if not bool(puzzle.call("is_seen")):
+			continue
+		var marker := Panel.new()
+		marker.name = "Puzzle_" + str(puzzle.call("get_puzzle_id"))
+		var box := StyleBoxFlat.new()
+		box.bg_color = PUZZLE_MARK_SOLVED if solved else PUZZLE_MARK_OPEN
+		box.border_color = Color(0, 0, 0, 0.9)
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(4)
+		marker.add_theme_stylebox_override("panel", box)
+		marker.size = Vector2(7, 7)
+		marker.mouse_filter = Control.MOUSE_FILTER_PASS
+		marker.tooltip_text = "%s (%s)" % [str(puzzle.call("get_map_name")), "đã giải" if solved else "chưa giải"]
+		marker.set_meta("solved", solved)
+		marker.position = world_to_world_map(puzzle.call("get_map_position")) - marker.size * 0.5
+		_world_labels.add_child(marker)
+	if _puzzle_count_label:
+		_puzzle_count_label.visible = true
+		_puzzle_count_label.text = "Câu đố: %d/%d" % [solved_count, puzzles.size()]
+
 func teleport_to_camp() -> bool:
 	return teleport_to(CAMP_TELEPORT_POSITION)
 
@@ -661,6 +699,13 @@ func _build_world_map() -> void:
 	_chest_count_label.add_theme_font_size_override("font_size", 10)
 	_chest_count_label.add_theme_color_override("font_color", CHEST_MARK_CLOSED)
 	_world_layer.add_child(_chest_count_label)
+	_puzzle_count_label = Label.new()
+	_puzzle_count_label.name = "PuzzleCount"
+	_puzzle_count_label.size = Vector2(120, 16)
+	_puzzle_count_label.position = Vector2(_chest_count_label.position.x + _chest_count_label.size.x, 9)
+	_puzzle_count_label.add_theme_font_size_override("font_size", 10)
+	_puzzle_count_label.add_theme_color_override("font_color", PUZZLE_MARK_OPEN)
+	_world_layer.add_child(_puzzle_count_label)
 	var frame := Panel.new()
 	frame.position = WORLD_MAP_POSITION - Vector2(2, 2)
 	frame.size = WORLD_MAP_SIZE + Vector2(4, 4)

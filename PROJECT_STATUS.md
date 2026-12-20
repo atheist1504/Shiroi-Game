@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, câu đố trên bản đồ M: file mới `test_puzzle_map_marks.gd` 12/12; toàn bộ 71 file PASS. Chụp `ban_do_cau_do.png` (`tools/capture_dec20g.gd`): ảnh cho thấy câu trụ đá thật ra nằm phía tây Mỏ Vàng (trước ghi nhầm "phía bắc Tàn Tích"), câu đẩy đá ở tây bắc Trại; đã sửa tài liệu. Save không đổi. Chưa thử tay.
+
 - 2026-12-20, câu đố đẩy đá: file mới `test_rock_puzzle.gd` 20/20; toàn bộ 70 file PASS. Chụp có cửa sổ (`tools/capture_dec20f.gd`): lần đầu khung, bàn đạp, rương bị nền che (`z_index` âm), đã sửa và chụp lại `cau_do_day_da*.png`; thư mục save không đổi. Chưa thử tay.
 
 - 2026-12-20, bão ảnh hưởng trạm và quái: file mới `test_storm_effects.gd` 15/15 (quái đột kích đi thật chậm còn 85%); toàn bộ 69 file PASS. Chưa thử tay.
@@ -144,11 +146,13 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
-- 2026-12-20 (mảng 6): **Câu đố đẩy đá** (giả định của Claude): khung 7×5 ô phía tây Trại, F đẩy tảng đá 1 ô; đẩy lên bàn đạp thì rương mở (100 vàng, 5 Tinh Vẫn, 3 Quặng vàng, 2 Bình hồi phục nhỏ), một lần, cờ `puzzles_solved`. Chi tiết `docs/BAN_DO.md`.
+- 2026-12-20 (mảng 6 + 11): **Câu đố trên bản đồ M** (giả định của Claude): câu đố đã thấy/đã giải có chấm tròn (xanh ngọc chưa giải, xám đã giải), dòng "Câu đố: n/2"; cờ `puzzles_seen`. Chi tiết `docs/BAN_DO.md`.
+
+- 2026-12-20 (mảng 6): **Câu đố đẩy đá** (giả định của Claude): khung 7×5 ô phía tây bắc Trại, F đẩy tảng đá 1 ô; đẩy lên bàn đạp thì rương mở (100 vàng, 5 Tinh Vẫn, 3 Quặng vàng, 2 Bình hồi phục nhỏ), một lần, cờ `puzzles_solved`. Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-20 (mảng 6 + 8): **Bão ảnh hưởng thế giới** (giả định của Claude): quái đi chậm còn 85% như người chơi; người làm ở trạm khai thác trú mưa như ban đêm (trạm chỉ tự sinh theo cấp, chờ tạnh mới chở hàng); tháp canh vẫn gác. Chi tiết `docs/BAN_DO.md`, `docs/CAN_CU.md`.
 
-- 2026-12-20 (mảng 6): **Câu đố trụ đá** (giả định của Claude): 4 trụ phía bắc Tàn Tích, F bấm một trụ thì nó và hai trụ cạnh đổi sáng/tối; sáng cả 4 thì mở rương phong ấn (120 vàng, 10 Tinh Vẫn, 2 Tinh thể Phong, 1 Bình hồi phục lớn), một lần, cờ `puzzles_solved`. Chi tiết `docs/BAN_DO.md`.
+- 2026-12-20 (mảng 6): **Câu đố trụ đá** (giả định của Claude): 4 trụ phía tây Mỏ Vàng, F bấm một trụ thì nó và hai trụ cạnh đổi sáng/tối; sáng cả 4 thì mở rương phong ấn (120 vàng, 10 Tinh Vẫn, 2 Tinh thể Phong, 1 Bình hồi phục lớn), một lần, cờ `puzzles_solved`. Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-20 (mảng 7): **Bình hồi phục lớn** (giả định của Claude): công thức đầu tiên dùng Nấm phát sáng, bàn chế tạo 2 Nấm + 2 Thảo dược + 1 Gel slime → bình hồi 80 HP (nhỏ 30); giá gốc 70, chỉ chế được. Chi tiết `docs/KINH_TE.md`.
 

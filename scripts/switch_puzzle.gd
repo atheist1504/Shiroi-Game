@@ -8,8 +8,9 @@ extends Node2D
 # Vị trí được dời về ô đi được gần nhất của lưới đường (NPCManager) khi bắt đầu.
 
 const SOLVED_FLAG: StringName = &"puzzles_solved"
+const MAP_NAME: String = "Câu đố trụ đá"
 const PUZZLE_ID: String = "pillar_row"
-const ORIGIN: Vector2 = Vector2(1960, 408) # cỏ trống phía bắc Tàn Tích (dò bằng get_ground_at)
+const ORIGIN: Vector2 = Vector2(1960, 408) # cỏ trống phía tây Mỏ Vàng (dò bằng get_ground_at)
 const PILLAR_COUNT: int = 4
 const PILLAR_SPACING: float = 26.0
 const START_STATE: Array[bool] = [false, true, false, false]
@@ -64,6 +65,7 @@ var _snapped: bool = false
 
 func _ready() -> void:
 	add_to_group("switch_puzzles")
+	add_to_group("map_puzzles")
 	_spawn.call_deferred()
 
 func _spawn() -> void:
@@ -216,6 +218,8 @@ func _process(_delta: float) -> void:
 			if states[i] != START_STATE[i]:
 				reset_pillars()
 				break
+	if distance <= HINT_RADIUS:
+		_mark_seen()
 	if is_solved() or distance > HINT_RADIUS:
 		_prompt.visible = false
 		return
@@ -239,3 +243,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	var target := _nearest_pillar(player)
 	if target >= 0 and press_pillar(target):
 		get_viewport().set_input_as_handled()
+
+# (2026-12-20) Bản đồ M (minimap.gd): câu đố đã thấy (tới trong HINT_RADIUS) hoặc đã giải thì có dấu.
+const SEEN_FLAG: StringName = &"puzzles_seen"
+
+func is_seen() -> bool:
+	if is_solved():
+		return true
+	var world_state := get_node_or_null("/root/WorldState")
+	var seen: Variant = world_state.get_flag(SEEN_FLAG, []) if world_state else []
+	return seen is Array and (seen as Array).has(PUZZLE_ID)
+
+func _mark_seen() -> void:
+	var world_state := get_node_or_null("/root/WorldState")
+	if not world_state or is_seen():
+		return
+	var seen: Array = (world_state.get_flag(SEEN_FLAG, []) as Array).duplicate() if world_state.get_flag(SEEN_FLAG, []) is Array else []
+	seen.append(PUZZLE_ID)
+	world_state.set_flag(SEEN_FLAG, seen)
+
+func get_puzzle_id() -> String:
+	return PUZZLE_ID
+
+func get_map_name() -> String:
+	return MAP_NAME
+
+func get_map_position() -> Vector2:
+	return global_position
