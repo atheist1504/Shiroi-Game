@@ -17,7 +17,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Trạm khai thác | 5 trạm (Trại gỗ, Mỏ đá/sắt/vàng, Dược viên) tự sinh vào kho trạm, thuê NPC 50 vàng (tối đa 3); kho trạm đầy thì một người chở hàng có thân đi bộ theo lưới đường tới Kho chứa rồi về; nhân vật gacha đúng nghề làm nhanh hơn | `worker_manager.gd`, `crafting_station.gd` |
 | NPC, thợ, đột kích | NPC FSM + A* (NPC thử nghiệm không còn tự có khi vào game, chỉ tạo khi kiểm thử); thợ gacha chưa giao việc thì ẩn, giao (F cạnh trạm/tháp canh, đúng nghề) thì hiện ra đi tới rồi vào trong (ẩn); tháp canh có người (NPC thuê hoặc Lính canh) mới bắn; đột kích đầu sau 300s, cách 240s, 2–6 quái | `npc_manager.gd`, `worker_manager.gd`, `base_raid_manager.gd` |
 | Cửa hàng, số lượng, vứt đồ | Cửa hàng: công trình xây bằng G (6 Ván gỗ, 4 Đá chế biến); F mở bảng mua/bán theo số lượng nhập, hàng đổi theo ngày; nâng tới cấp 3 trong bảng (thêm món, giảm sâu hơn). Kho chứa gửi/lấy theo số lượng nhập; Túi đồ vứt đồ ra đất theo số lượng. Chi tiết `docs/KINH_TE.md` | `shop_panel.gd`, `base_manager.gd` |
-| Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh, quái đặt sẵn hồi sau 300 giây | `world_clock.gd`, `resource_node.gd` |
+| Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh (khai thác liên tục thì hồi chậm dần, tối đa x4), quái đặt sẵn hồi sau 300 giây | `world_clock.gd`, `resource_node.gd` |
 | Gacha | Ví vàng/Tinh Vẫn, 5★ 2%, bảo hiểm 40, Tinh Hồn, theo seed | `wallet_manager.gd`, `gacha_manager.gd`, `gacha_ui.gd` |
 | Tổ đội | 3 người, đổi 1/2/3, 6 phối hợp nguyên tố, gục hồi sau 30s | `party_manager.gd`, `party_ui.gd` |
 | Kỹ năng riêng | Mỗi nhân vật một bộ E/R (6 bộ: lưỡi bay, quạt 3 mũi, đập quanh mình, khiên, vùng nhiều đợt, hồi máu cả đội); tab Kỹ năng ở bảng C. Chưa có cây kỹ năng nhân vật chính. Chi tiết `docs/KY_NANG.md` | `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `character_ui.gd` |
@@ -41,6 +41,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 ## Kiểm thử
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
+
+- 2026-12-20, tài nguyên cạn dần: file mới `test_resource_strain.gd` 13/13; `test_step21_3`, `test_step17`, `test_levels`, `test_map_terrain`, `test_mana` PASS; `test_week8_world` 62/63 (mục tốc độ lưới đường 124,9 ms, dao động như trước). Chưa thử tay.
 
 - 2026-12-20, rương ẩn trên bản đồ M: file mới `test_chest_map_marks.gd` 8/8; `test_treasure_chests`, `test_waypoints`, `test_minimap_fog`, `test_view` PASS; toàn bộ: 56 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (114,2 ms) như trước. Chưa xem bằng mắt, chưa thử tay.
 
@@ -115,6 +117,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 7): **Tài nguyên cạn dần** (giả định của Claude): mỗi lần khai thác +1 độ cạn, tự giảm 1/300 giây giờ game; quá 2 thì thời gian mọc lại x1,5, x2... tối đa x4; chữ nhắc "- đang cạn"; cờ `strain_<id>`. Chi tiết `docs/KINH_TE.md`.
 
 - 2026-12-20 (mảng 6 + 11): **Rương ẩn trên bản đồ M** (giả định của Claude): chỉ đánh dấu rương đã thấy (tới trong 90 px, cờ `chests_seen`) hoặc đã mở, ô vàng chưa mở / xám đã mở; dòng "Rương ẩn: n/6" giữa tiêu đề. Chi tiết `docs/BAN_DO.md`.
 

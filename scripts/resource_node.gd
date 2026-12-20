@@ -9,6 +9,14 @@ extends Area2D
 
 const DEFAULT_RESPAWN_SECONDS: Dictionary = {&"wood": 60.0, &"stone": 90.0, &"herb": 45.0, &"iron_ore": 120.0, &"gold_ore": 180.0, &"seashell": 90.0, &"mat_hoa": 60.0, &"tinh_ngan": 240.0, &"truong_sinh_thao": 180.0}
 const FALLBACK_RESPAWN_SECONDS: float = 60.0
+# (2026-12-20) Khai thác quá mức thì cạn dần (giả định của Claude, mảng 7):
+# mỗi lần khai thác (người chơi hoặc NPC) +1 "độ cạn", tự giảm 1 mỗi STRAIN_DECAY_SECONDS giờ game.
+# Độ cạn vượt STRAIN_FREE thì thời gian mọc lại nhân thêm STRAIN_STEP mỗi bậc, tối đa STRAIN_MAX_FACTOR.
+# Lưu trong cờ WorldState "strain_<node_id>" = [độ cạn, giờ game lúc ghi], không đổi cấu trúc save.
+const STRAIN_FREE: float = 2.0
+const STRAIN_STEP: float = 0.5
+const STRAIN_MAX_FACTOR: float = 4.0
+const STRAIN_DECAY_SECONDS: float = 300.0
 
 @onready var prompt_label: Label = $PromptLabel
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -85,6 +93,7 @@ func _try_gather() -> void:
 		return
 
 	# Thu thập thành công
+	add_strain()
 	set_harvested(true, true)
 	var party = get_node_or_null("/root/PartyManager")
 	if party:
@@ -151,6 +160,35 @@ func get_respawn_duration() -> float:
 		return respawn_seconds
 	return float(DEFAULT_RESPAWN_SECONDS.get(resource_id, FALLBACK_RESPAWN_SECONDS))
 
+func _strain_flag_id() -> StringName:
+	return StringName("strain_" + str(node_id))
+
+func _now() -> float:
+	var clock := get_node_or_null("/root/WorldClock")
+	return float(clock.call("get_time")) if clock else 0.0
+
+# Độ cạn hiện tại (đã trừ phần tự hồi theo thời gian).
+func get_strain() -> float:
+	var world_state = get_node_or_null("/root/WorldState")
+	if not world_state:
+		return 0.0
+	var data: Variant = world_state.get_flag(_strain_flag_id(), null)
+	if not (data is Array) or (data as Array).size() < 2:
+		return 0.0
+	var elapsed: float = maxf(0.0, _now() - float(data[1]))
+	return maxf(0.0, float(data[0]) - elapsed / STRAIN_DECAY_SECONDS)
+
+func add_strain() -> void:
+	var world_state = get_node_or_null("/root/WorldState")
+	if world_state:
+		world_state.set_flag(_strain_flag_id(), [get_strain() + 1.0, _now()])
+
+func get_strain_factor() -> float:
+	return clampf(1.0 + STRAIN_STEP * (get_strain() - STRAIN_FREE), 1.0, STRAIN_MAX_FACTOR)
+
+func is_strained() -> bool:
+	return get_strain_factor() > 1.0
+
 # Mốc hồi sinh nằm trong WorldState nên được lưu cùng save; F9 không đặt lại giờ.
 func _get_respawn_at() -> float:
 	var world_state = get_node_or_null("/root/WorldState")
@@ -186,7 +224,7 @@ func _schedule_respawn_if_needed() -> void:
 	if not clock or not world_state:
 		return
 	if _get_respawn_at() < 0.0:
-		world_state.set_flag(_respawn_flag_id(), float(clock.call("get_time")) + get_respawn_duration())
+		world_state.set_flag(_respawn_flag_id(), float(clock.call("get_time")) + get_respawn_duration() * get_strain_factor())
 	set_process(true)
 
 func _clear_harvest_flags() -> void:
@@ -224,6 +262,7 @@ func harvest_for_npc(npc_id: StringName) -> int:
 	if npc_id == StringName() or _reserved_by_npc != npc_id or is_harvested or yield_amount <= 0:
 		return 0
 	# NPC harvesting marks the world node depleted without player inventory/reward events.
+	add_strain()
 	set_harvested(true, false)
 	return yield_amount
 
@@ -247,7 +286,10 @@ func _get_prompt_text() -> String:
 		var def = inv_mgr.get_item_def(resource_id)
 		if def:
 			item_name = def.name
-	return "[F] Thu thập %s (x%d)" % [item_name, yield_amount]
+	var text := "[F] Thu thập %s (x%d)" % [item_name, yield_amount]
+	if is_strained():
+		text += " - đang cạn"
+	return text
 
 # Hình lấy từ bộ tile pixel của bản đồ (tools/gen_world_art.gd) cho hợp với cây, đá trang trí.
 const ART: Texture2D = preload("res://assets/tiles/terrain_tiles.png")

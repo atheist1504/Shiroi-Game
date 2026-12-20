@@ -84,3 +84,12 @@ Giả định của Claude (số liệu chưa hỏi chủ dự án).
 - Đã mua trong ngày lưu ở cờ `merchant_bought` (WorldState), không đổi cấu trúc save.
 - Test `tests/test_wandering_merchant.gd`; ảnh `docs/screenshots/thuong_nhan.png`.
 
+
+## Tài nguyên cạn dần (đã làm 2026-12-20, chưa thử tay)
+
+Giả định của Claude (số liệu tự đặt, không dính lore). Code `scripts/resource_node.gd`, test `tests/test_resource_strain.gd`.
+- Mỗi lần khai thác một điểm tài nguyên (người chơi bấm F hoặc NPC) cộng 1 "độ cạn"; độ cạn tự giảm 1 mỗi 300 giây giờ game.
+- Độ cạn tới 2 vẫn mọc lại như cũ (gỗ 60s, đá 90s...); mỗi bậc trên 2 thời gian mọc lại nhân thêm 0,5, tối đa x4. Ví dụ chặt một cây mỗi lần nó mọc: lần 3 chờ ~78s, lần 4 ~100s, dần tới 240s.
+- Không giảm số lượng mỗi lần thu; điểm không bao giờ mất hẳn (trừ trong Trại như trước).
+- Chữ nhắc thêm " - đang cạn" khi đã chậm hơn bình thường.
+- Lưu trong cờ WorldState `strain_<node_id>` = [độ cạn, giờ game lúc ghi], không đổi cấu trúc save. Tải save không cộng độ cạn.
