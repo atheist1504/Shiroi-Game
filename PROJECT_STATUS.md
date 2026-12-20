@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, bảng cân bằng vàng: file mới `test_economy_table.gd` 11/11 (tính lại số trong bảng từ hằng số code). Không đổi code game.
+
 - 2026-12-20, lịch trình ngày đêm ở trạm: file mới `test_station_schedule.gd` 14/14; toàn bộ: 58 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (116,7 ms) như trước. Chưa thử tay, chưa xem bằng mắt.
 
 - 2026-12-20, tài nguyên cạn dần: file mới `test_resource_strain.gd` 13/13; `test_step21_3`, `test_step17`, `test_levels`, `test_map_terrain`, `test_mana` PASS; `test_week8_world` 62/63 (mục tốc độ lưới đường 124,9 ms, dao động như trước). Chưa thử tay.
@@ -119,6 +121,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 7): **Bảng thu nhập vàng và chi phí** trong `docs/KINH_TE.md` (giả định của Claude, tính từ code): Mỏ vàng 1 NPC ~2040 vàng/giờ, 3 NPC ~3720; tự đào tối đa ~1200; việc vặt 250/ngày; chi phí trạm ~130, nâng cấp ~295/~660, rèn +5 600 vàng. Nhận xét: Mỏ vàng áp đảo (thuê NPC hoàn vốn ~3,6 phút); mới đề xuất hướng chỉnh, chưa sửa.
 
 - 2026-12-20 (mảng 8): **Lịch trình ngày đêm ở trạm khai thác** (giả định của Claude): đêm người làm nghỉ (trạm chỉ tự sinh theo cấp, chấm người tối), kho đầy thì người chở hàng chờ sáng; chuyến đang đi vẫn đi nốt; tháp canh vẫn gác. Chi tiết `docs/CAN_CU.md`.
 

@@ -93,3 +93,34 @@ Giả định của Claude (số liệu tự đặt, không dính lore). Code `s
 - Không giảm số lượng mỗi lần thu; điểm không bao giờ mất hẳn (trừ trong Trại như trước).
 - Chữ nhắc thêm " - đang cạn" khi đã chậm hơn bình thường.
 - Lưu trong cờ WorldState `strain_<node_id>` = [độ cạn, giờ game lúc ghi], không đổi cấu trúc save. Tải save không cộng độ cạn.
+
+## Bảng thu nhập vàng và chi phí (2026-12-20, giả định của Claude)
+
+Tính từ hằng số trong code (không chơi thử); "giờ" là giờ chơi (5 ngày game). Test `tests/test_economy_table.gd` tính lại các số dưới đây, đổi hằng số thì test báo lệch. Nguyên liệu quy ra vàng theo giá mua ở Cửa hàng.
+
+**Nguồn vàng**
+
+| Nguồn | Vàng | Ghi chú |
+|---|---|---|
+| Trạm Mỏ vàng cấp 1, 1 NPC | ~2040/giờ | quặng giao về Kho = 10 vàng/quặng; ban đêm chỉ tự sinh theo cấp |
+| Trạm Mỏ vàng cấp 1, 3 NPC | ~3720/giờ | trừ thời gian trạm dừng khi chở (giả định 60 s/chuyến) còn ~79% |
+| Tự đào quặng vàng (5 điểm × 2) | tối đa ~1200/giờ | khai thác liên tục thì độ cạn cân bằng ở 1 lần/300 s mỗi điểm; chưa trừ đường đi |
+| Việc vặt hằng ngày | 250/ngày thật | 40 + 70 + 90 + 50, làm mới theo lịch máy |
+| Rương ẩn | 650 một lần | 6 rương, cộng nguyên liệu và 35 Tinh Vẫn |
+| Bán đồ ở Cửa hàng | 50% giá gốc | ví dụ gỗ 2, ván 10, quặng sắt 6 |
+
+**Chi phí**
+
+| Việc | Vàng (gồm nguyên liệu) |
+|---|---|
+| Xây trạm / Kho chứa (4 ván + 2 đá chế biến) | ~130 |
+| Thuê 1 NPC ở trạm | 50 (tối đa 3 mỗi trạm) |
+| Nâng công trình lên cấp 2 / cấp 3 | ~295 / ~660 |
+| Rèn vũ khí +1 → +5 | 600 vàng + 45 quặng sắt (+2 Vàng khối) |
+| Vũ khí ở Cửa hàng bậc 1 / 2 / 3 | 80 / 200 / 450 |
+| Một lượt triệu hồi đổi bằng vàng | 200 (đổi tối đa 1000 vàng/ngày thật) |
+
+**Nhận xét (chưa sửa, chờ chơi thử)**
+- Mỏ vàng là nguồn vàng áp đảo: thuê 1 NPC ở đó hoàn vốn ~3,6 phút, sau 1 giờ đã đủ tiền nâng mọi công trình. Nếu chơi thử thấy vàng thừa, hướng chỉnh (đề xuất): quặng từ trạm giao về chỉ 3–5 vàng/quặng, hoặc Mỏ vàng sinh chậm gấp 3 các trạm khác, hoặc thuê NPC ở Mỏ vàng đắt hơn.
+- Đổi vàng → Tinh Vẫn bị giới hạn 1000 vàng/ngày thật, nên vàng thừa không làm gacha mất cân bằng.
+- Việc vặt và rương là phần nhỏ so với trạm; hợp lý cho giai đoạn đầu khi chưa có Mỏ vàng.
