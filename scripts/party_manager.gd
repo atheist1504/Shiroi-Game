@@ -160,6 +160,13 @@ var _levels: Dictionary = {} # character_id -> {"level": int, "xp": int}; thiế
 var _weapons: Dictionary = {} # character_id -> mã vũ khí đang cầm; thiếu thì tay không
 var _tree_nodes: Dictionary = {} # mã nút cây kỹ năng nhân vật chính đã mở -> true
 var _refine: Dictionary = {} # character_id -> mức rèn ô vũ khí (0..REFINE_MAX)
+# (2026-12-20) Độ thân thiết (giả định của Claude, xem docs/NHAN_VAT.md): nhân vật triệu hồi đang trong đội tích
+# giây giờ game (WorldClock); đủ mốc BOND_THRESHOLDS thì lên cấp, mỗi cấp thưởng BOND_REWARD_TINH_VAN Tinh Vẫn.
+const BOND_THRESHOLDS: Array[float] = [600.0, 1800.0, 3600.0, 6000.0, 9000.0]
+const BOND_REWARD_TINH_VAN: int = 5
+const BOND_MAX_STEP: float = 5.0 # giây giờ game tối đa cộng mỗi khung (tải save, tua giờ không cộng vọt)
+var _bond: Dictionary = {} # character_id -> giây giờ game đã đi cùng đội
+var _bond_clock: float = -1.0
 
 # (2026-12-19) Rèn vũ khí: mức rèn gắn với ô vũ khí của nhân vật (đổi vũ khí vẫn giữ),
 # chỉ có tác dụng khi đang cầm vũ khí. Mức tối đa theo cấp nhân vật: mỗi 4 cấp mở 1 mức.
@@ -180,6 +187,7 @@ func _ready() -> void:
 			grant_xp(BUILD_XP))
 
 func _process(delta: float) -> void:
+	_tick_bond()
 	_switch_cooldown = maxf(0.0, _switch_cooldown - delta)
 	_combo_cooldown = maxf(0.0, _combo_cooldown - delta)
 	_combat_window = maxf(0.0, _combat_window - delta)
@@ -204,6 +212,56 @@ func _process(delta: float) -> void:
 				revived = true
 	if revived:
 		party_changed.emit()
+
+# --- Độ thân thiết ---
+
+func _tick_bond() -> void:
+	var clock := get_node_or_null("/root/WorldClock")
+	if not clock:
+		return
+	var now := float(clock.call("get_time"))
+	if _bond_clock < 0.0 or now < _bond_clock:
+		_bond_clock = now
+		return
+	var step := minf(now - _bond_clock, BOND_MAX_STEP)
+	_bond_clock = now
+	if step > 0.0:
+		for character_id in _party:
+			if character_id != PROTAGONIST_ID:
+				add_bond(character_id, step)
+
+func add_bond(character_id: StringName, seconds: float) -> void:
+	if character_id == PROTAGONIST_ID or seconds <= 0.0:
+		return
+	var before := get_bond_level(character_id)
+	_bond[character_id] = minf(float(_bond.get(character_id, 0.0)) + seconds, BOND_THRESHOLDS[BOND_THRESHOLDS.size() - 1])
+	var after := get_bond_level(character_id)
+	if after > before:
+		var wallet := get_node_or_null("/root/WalletManager")
+		if wallet:
+			wallet.add_tinh_van(BOND_REWARD_TINH_VAN * (after - before))
+		var notifications := get_node_or_null("/root/NotificationManager")
+		if notifications:
+			var member_name := str(get_profile(character_id).get("name", character_id))
+			notifications.show_success("Thân thiết với %s lên cấp %d: +%d Tinh Vẫn" % [member_name, after, BOND_REWARD_TINH_VAN * (after - before)])
+
+func get_bond_seconds(character_id: StringName) -> float:
+	return float(_bond.get(character_id, 0.0))
+
+func get_bond_level(character_id: StringName) -> int:
+	var seconds := get_bond_seconds(character_id)
+	var level := 0
+	for threshold in BOND_THRESHOLDS:
+		if seconds >= threshold:
+			level += 1
+	return level
+
+# Tiến độ cho bảng Nhân vật: "x/y phút" tới mốc sau, hoặc "tối đa".
+func get_bond_text(character_id: StringName) -> String:
+	var level := get_bond_level(character_id)
+	if level >= BOND_THRESHOLDS.size():
+		return "tối đa"
+	return "%d/%d phút" % [int(get_bond_seconds(character_id) / 60.0), int(BOND_THRESHOLDS[level] / 60.0)]
 
 func get_party() -> Array[StringName]:
 	return _party.duplicate()
@@ -774,7 +832,10 @@ func to_dict() -> Dictionary:
 	var tree_nodes: Array = []
 	for node_id in _tree_nodes:
 		tree_nodes.append(str(node_id))
-	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels, "weapons": weapons, "skill_tree": tree_nodes, "refine": refine}
+	var bond: Dictionary = {}
+	for character_id in _bond:
+		bond[str(character_id)] = float(_bond[character_id])
+	return {"schema_version": SCHEMA_VERSION, "party": party_ids, "active_index": _active_index, "states": states, "levels": levels, "weapons": weapons, "skill_tree": tree_nodes, "refine": refine, "bond": bond}
 
 static func is_valid_snapshot(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("schema_version", 0)) > SCHEMA_VERSION:
@@ -816,6 +877,12 @@ static func is_valid_snapshot(data: Variant) -> bool:
 	for node_id in tree_nodes:
 		if not node_id is String or not _is_tree_node_id(node_id):
 			return false
+	var bond: Variant = data.get("bond", {})
+	if not bond is Dictionary:
+		return false
+	for seconds in bond.values():
+		if not (seconds is float or seconds is int) or not is_finite(float(seconds)) or float(seconds) < 0.0:
+			return false
 	return true
 
 static func _is_tree_node_id(node_id: String) -> bool:
@@ -853,6 +920,13 @@ func load_from_dict(data: Dictionary) -> bool:
 			var step := clampi(int(saved_refine[raw_id]), 0, REFINE_MAX)
 			if step > 0:
 				_refine[StringName(str(raw_id))] = step
+	# Save cũ không có độ thân thiết thì mọi người 0.
+	_bond.clear()
+	_bond_clock = -1.0
+	var saved_bond: Dictionary = data.get("bond", {})
+	for raw_id in saved_bond:
+		if StringName(str(raw_id)) != PROTAGONIST_ID:
+			_bond[StringName(str(raw_id))] = minf(float(saved_bond[raw_id]), BOND_THRESHOLDS[BOND_THRESHOLDS.size() - 1])
 	_weapons.clear()
 	var saved_weapons: Dictionary = data.get("weapons", {})
 	for raw_id in saved_weapons:

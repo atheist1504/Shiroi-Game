@@ -340,6 +340,7 @@ func _build_stats(profile: Dictionary) -> void:
 		rows.append(["Nghề", str(profile.get("job_name", ""))])
 		rows.append(["Tốc độ làm việc", "x%.1f" % gacha.get_work_speed(_character_id)])
 		rows.append(["Cung mệnh", "%d / %d" % [gacha.get_rank(_character_id), gacha.MAX_RANK]])
+		rows.append(["Thân thiết %d/%d" % [party.get_bond_level(_character_id), party.BOND_THRESHOLDS.size()], str(party.get_bond_text(_character_id))])
 	for row in rows:
 		_stat_row(row[0], row[1], y)
 		y += 21

@@ -1,6 +1,7 @@
 extends SceneTree
 
-# Chụp ảnh kiểm tra bằng mắt (2026-12-20, vòng 6): bảng chế tạo có nút "Đặt thợ làm" và dòng hàng đợi.
+# Chụp ảnh kiểm tra bằng mắt (2026-12-20, vòng 6–7): bảng chế tạo có nút "Đặt thợ làm" và dòng hàng đợi;
+# bảng Nhân vật có dòng Thân thiết.
 # Chạy có cửa sổ:  Godot --path . --script tools/capture_dec20k.gd
 # Không lưu game; Dược sư giả lập chỉ thêm vào bộ nhớ.
 func _initialize() -> void:
@@ -57,4 +58,16 @@ func _run() -> void:
 	ui.call("_select_recipe", &"small_health_potion")
 	await _wait(5)
 	await _shot("che_tao_dat_tho.png")
+	ui.call("set_crafting_visible", false)
+	await _wait(3)
+
+	# (vòng 7) Bảng Nhân vật có dòng Thân thiết.
+	root.get_node("GachaManager").debug_unlock_all()
+	var party := root.get_node("PartyManager")
+	party.add_member(&"gacha_char_02")
+	party.add_bond(&"gacha_char_02", 1900.0)
+	var character_ui := scene.get_node("CharacterUI")
+	character_ui.call("open", &"gacha_char_02", 0)
+	await _wait(8)
+	await _shot("nhan_vat_than_thiet.png")
 	quit(0)

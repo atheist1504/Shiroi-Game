@@ -141,15 +141,15 @@ func _run() -> void:
 	_player.set("current_health", 77.0)
 	_skill.set("current_energy", 55.0)
 	_check(await _save(save_manager), "Lưu game có tổ đội")
-	var saved: Dictionary = _party.to_dict()
+	var saved: Dictionary = _party_data()
 	_switch(0)
 	_party.remove_member(WIND)
 	_check(await _load(save_manager), "F9 tải lại tổ đội")
 	_check(_party.get_party() == [HERO, FIRE, WIND] and _party.get_active_id() == FIRE, "Khôi phục đúng đội hình và người trên sân")
 	_check(is_equal_approx(_player.get("current_health"), 77.0) and is_equal_approx(_player.get("attack_damage"), 28.6), "Khôi phục máu và chỉ số người trên sân")
 	_check(is_equal_approx(_skill.get("current_energy"), 55.0) and str(_skill.get("e_skill_name")) == "Búa Nung", "Khôi phục năng lượng và bộ kỹ năng")
-	_check(_party.to_dict() == saved, "Dữ liệu tổ đội giống lúc lưu")
-	_check(await _load(save_manager) and _party.to_dict() == saved, "Tải liên tiếp không đổi dữ liệu")
+	_check(_party_data() == saved, "Dữ liệu tổ đội giống lúc lưu")
+	_check(await _load(save_manager) and _party_data() == saved, "Tải liên tiếp không đổi dữ liệu")
 
 	for bad_change: Callable in [
 		func(data: Dictionary) -> void: data["party"]["active_index"] = 9,
@@ -158,9 +158,9 @@ func _run() -> void:
 		func(data: Dictionary) -> void: data["party"]["states"] = {"protagonist": {"hp": -1.0}}
 	]:
 		_check(_rewrite_slot(bad_change), "Tạo file tổ đội không hợp lệ")
-		var before_bad: Dictionary = _party.to_dict()
+		var before_bad: Dictionary = _party_data()
 		await create_timer(0.45).timeout
-		_check(not bool(save_manager.call("load_game", TEST_SLOT)) and _party.to_dict() == before_bad, "File tổ đội lỗi bị từ chối")
+		_check(not bool(save_manager.call("load_game", TEST_SLOT)) and _party_data() == before_bad, "File tổ đội lỗi bị từ chối")
 
 	_check(_rewrite_slot(func(data: Dictionary) -> void:
 		data["party"] = saved.duplicate(true)
@@ -262,3 +262,10 @@ func _check(ok: bool, description: String) -> void:
 func _finish() -> void:
 	print("Week 7 party checks: %d/%d passed" % [_passed, _total])
 	quit(0 if _passed == _total else 1)
+
+# (2026-12-20) Độ thân thiết tăng theo giờ game giữa lúc lưu và lúc so, nên bỏ khóa "bond" khi so
+# (lưu/tải thân thiết kiểm ở test_bond.gd).
+func _party_data() -> Dictionary:
+	var data: Dictionary = _party.to_dict()
+	data.erase("bond")
+	return data

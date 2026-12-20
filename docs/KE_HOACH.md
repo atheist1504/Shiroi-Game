@@ -82,7 +82,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Hình quái pixel art cho mọi loài hiện có (9, 5) — đã làm 2026-12-19 bằng code, xem `docs/QUAI_BOSS.md`.
 - Hình 8 hướng cho 4 nhân vật gacha còn mượn hình Shiroi (9, 2) — chờ chủ dự án chốt tên, hồ sơ, ảnh.
 - ★ Gacha (4) — đã làm 2026-12-19: mục tiêu 50/50, lịch sử, Tinh Hồn dư đổi Tinh Vẫn, đổi vàng; xem `docs/GACHA.md`.
-- Độ thân thiết với từng nhân vật: tăng khi cùng đi, mở dòng hồ sơ (2).
+- Độ thân thiết với từng nhân vật: tăng khi cùng đi, mở dòng hồ sơ (2). — 2026-12-20: phần cơ chế đã làm (5 cấp theo phút đi cùng đội, mỗi cấp +5 Tinh Vẫn), xem `docs/NHAN_VAT.md`; dòng hồ sơ chờ chủ dự án viết.
 - Tên và hồ sơ thật cho nhân vật gacha (2) — cần chủ dự án định hình.
 
 ### Lớp 5 — Khám phá

@@ -67,7 +67,11 @@ func _run() -> void:
 	for slime in pack:
 		slime.call("_die")
 	_check(int(wallet.get_gold()) == gold + migration.PACK_BONUS_GOLD, "Hạ cả đàn thưởng %d vàng" % migration.PACK_BONUS_GOLD)
-	await _frames(60)
+	# (2026-12-20) Chờ theo điều kiện: sự kiện kiểm mỗi 0,5 giây và chờ hết hình chết; 60 khung có máy chạy chưa tới.
+	for _i in 30:
+		if not migration.is_active():
+			break
+		await create_timer(0.1).timeout
 	_check(not migration.is_active(), "Đàn chết hết thì sự kiện kết thúc")
 
 	# Không lặp lại trong cùng ngày.
