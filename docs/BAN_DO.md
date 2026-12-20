@@ -256,7 +256,8 @@ Giả định của Claude (chủ dự án giao tự làm; vị trí, phần th�
 - Ẩn trong cỏ: cách xa hơn 180 px không thấy gì, trong 180 px có đốm lấp lánh, trong 90 px hiện rương; đứng sát 28 px có chữ "[F] Mở rương".
 - Thưởng: 60–150 vàng, nguyên liệu (gỗ, đá, quặng, ván, bình máu, bộ dụng cụ), 4 rương xa thêm 5–10 Tinh Vẫn. Túi đầy thì phần dư rơi cạnh rương. Báo "Mở rương ẩn (n/6): ...".
 - Đã mở lưu trong cờ `chests_opened` (WorldState), không đổi cấu trúc save. Test `tests/test_treasure_chests.gd`.
-- Chưa làm: đánh dấu rương trên bản đồ M, câu đố nhỏ (đẩy đá, công tắc).
+- Bản đồ M (thêm 2026-12-20, giả định của Claude): chỉ đánh dấu rương **đã thấy** (từng tới trong 90 px, cờ `chests_seen`) hoặc đã mở, để không lộ chỗ giấu; ô vuông vàng là chưa mở, xám là đã mở; dòng "Rương ẩn: n/6" giữa tiêu đề. Test `tests/test_chest_map_marks.gd`.
+- Chưa làm: câu đố nhỏ (đẩy đá, công tắc).
 
 ## Chu kỳ ngày đêm (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
 

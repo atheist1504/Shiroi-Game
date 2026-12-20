@@ -40,6 +40,7 @@ const WAYPOINT_FLAG: StringName = &"waypoints_found"
 const WAYPOINT_FIND_RADIUS: float = 56.0
 const WAYPOINT_ARRIVE_OFFSET := Vector2(0, 20)
 var _waypoint_nodes: Dictionary = {} # mã -> cột đá
+var _chest_count_label: Label = null
 
 var _terrain: Node
 var _player: Node2D
@@ -406,6 +407,7 @@ func _refresh_world_map() -> void:
 		_world_labels.add_child(label)
 	_add_camp_marker()
 	_add_waypoint_markers()
+	_add_chest_markers()
 
 # --- Mở bản đồ theo chỗ đã đi ---
 
@@ -573,6 +575,39 @@ func _add_waypoint_markers() -> void:
 		marker.pressed.connect(func() -> void: teleport_to(target))
 		_world_labels.add_child(marker)
 
+# (2026-12-20) Rương ẩn trên bản đồ M (giả định của Claude): chỉ đánh dấu rương đã thấy, để không lộ
+# chỗ giấu; chưa mở màu vàng, đã mở màu xám. Dòng đếm "Rương ẩn: n/6" cạnh tiêu đề.
+const CHEST_MARK_CLOSED := Color(1.0, 0.82, 0.3)
+const CHEST_MARK_OPENED := Color(0.5, 0.5, 0.52)
+
+func _add_chest_markers() -> void:
+	var chests := get_tree().get_first_node_in_group("treasure_chests")
+	if not chests:
+		if _chest_count_label:
+			_chest_count_label.visible = false
+		return
+	for data in chests.CHESTS:
+		var chest_id: String = data["id"]
+		if not bool(chests.call("is_seen", chest_id)):
+			continue
+		var opened := bool(chests.call("is_opened", chest_id))
+		var marker := Panel.new()
+		marker.name = "Chest_" + chest_id
+		var box := StyleBoxFlat.new()
+		box.bg_color = CHEST_MARK_OPENED if opened else CHEST_MARK_CLOSED
+		box.border_color = Color(0, 0, 0, 0.9)
+		box.set_border_width_all(1)
+		marker.add_theme_stylebox_override("panel", box)
+		marker.size = Vector2(6, 6)
+		marker.mouse_filter = Control.MOUSE_FILTER_PASS
+		marker.tooltip_text = "Rương ẩn (đã mở)" if opened else "Rương ẩn (chưa mở)"
+		marker.set_meta("opened", opened)
+		marker.position = world_to_world_map(chests.call("get_chest_position", chest_id)) - marker.size * 0.5
+		_world_labels.add_child(marker)
+	if _chest_count_label:
+		_chest_count_label.visible = true
+		_chest_count_label.text = "Rương ẩn: %d/%d" % [int(chests.call("opened_count")), chests.CHESTS.size()]
+
 func teleport_to_camp() -> bool:
 	return teleport_to(CAMP_TELEPORT_POSITION)
 
@@ -618,6 +653,14 @@ func _build_world_map() -> void:
 	hint.add_theme_font_size_override("font_size", 10)
 	hint.add_theme_color_override("font_color", Color(0.8, 0.82, 0.9))
 	_world_layer.add_child(hint)
+	_chest_count_label = Label.new()
+	_chest_count_label.name = "ChestCount"
+	_chest_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_chest_count_label.size = Vector2(160, 16)
+	_chest_count_label.position = Vector2(WORLD_MAP_POSITION.x + (WORLD_MAP_SIZE.x - _chest_count_label.size.x) * 0.5, 9)
+	_chest_count_label.add_theme_font_size_override("font_size", 10)
+	_chest_count_label.add_theme_color_override("font_color", CHEST_MARK_CLOSED)
+	_world_layer.add_child(_chest_count_label)
 	var frame := Panel.new()
 	frame.position = WORLD_MAP_POSITION - Vector2(2, 2)
 	frame.size = WORLD_MAP_SIZE + Vector2(4, 4)

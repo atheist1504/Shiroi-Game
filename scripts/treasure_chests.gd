@@ -7,6 +7,8 @@ extends Node2D
 # Vị trí được dời về ô đi được gần nhất của lưới đường (NPCManager) khi bắt đầu.
 
 const CHEST_FLAG: StringName = &"chests_opened"
+# (2026-12-20) Rương đã thấy (tới trong SHOW_RADIUS) để bản đồ M đánh dấu; cờ mảng mã, không đổi cấu trúc save.
+const SEEN_FLAG: StringName = &"chests_seen"
 const SHOW_RADIUS: float = 90.0
 const SPARKLE_RADIUS: float = 180.0
 const OPEN_RADIUS: float = 28.0
@@ -81,6 +83,31 @@ func is_opened(chest_id: String) -> bool:
 	var opened: Variant = world_state.get_flag(CHEST_FLAG, []) if world_state else []
 	return opened is Array and (opened as Array).has(chest_id)
 
+func is_seen(chest_id: String) -> bool:
+	if is_opened(chest_id):
+		return true
+	var world_state := get_node_or_null("/root/WorldState")
+	var seen: Variant = world_state.get_flag(SEEN_FLAG, []) if world_state else []
+	return seen is Array and (seen as Array).has(chest_id)
+
+func _mark_seen(chest_id: String) -> void:
+	var world_state := get_node_or_null("/root/WorldState")
+	if not world_state or is_seen(chest_id):
+		return
+	var seen: Array = (world_state.get_flag(SEEN_FLAG, []) as Array).duplicate() if world_state.get_flag(SEEN_FLAG, []) is Array else []
+	seen.append(chest_id)
+	world_state.set_flag(SEEN_FLAG, seen)
+
+# Vị trí rương trong thế giới (sau khi dời về ô đi được), dùng cho bản đồ M.
+func get_chest_position(chest_id: String) -> Vector2:
+	var chest := get_chest(chest_id)
+	if chest:
+		return chest.global_position
+	for data in CHESTS:
+		if data["id"] == chest_id:
+			return data["position"]
+	return Vector2.INF
+
 func opened_count() -> int:
 	var count := 0
 	for data in CHESTS:
@@ -118,6 +145,8 @@ func _process(_delta: float) -> void:
 	for chest: Chest in _chests.values():
 		chest.near = chest.global_position.distance_to(player.global_position)
 		chest.opened = is_opened(chest.chest_id)
+		if chest.near <= SHOW_RADIUS:
+			_mark_seen(chest.chest_id)
 	_prompt.visible = target != null
 	if target:
 		_prompt.text = "[F] Mở rương"
