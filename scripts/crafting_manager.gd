@@ -72,6 +72,17 @@ func _init_default_recipes() -> void:
 		"workbench"
 	))
 
+	# (2026-12-20) Bình hồi phục lớn: dùng Nấm phát sáng hái ban đêm (giả định của Claude).
+	register_recipe(CraftingRecipe.new(
+		&"large_health_potion",
+		"Bình hồi phục lớn",
+		"Pha 2 nấm phát sáng, 2 thảo dược và 1 gel slime thành bình hồi %d HP." % INVENTORY_SCRIPT.LARGE_POTION_HEAL,
+		{ &"glow_mushroom": 2, &"herb": 2, &"slime_gel": 1 },
+		&"large_health_potion",
+		1,
+		"workbench"
+	))
+
 	# 4. wind_essence: 2 wind_crystal + 3 slime_gel -> 1 wind_essence
 	register_recipe(CraftingRecipe.new(
 		&"wind_essence",

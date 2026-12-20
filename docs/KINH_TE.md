@@ -67,6 +67,13 @@ Công trình mới ở căn cứ, bán thuốc hồi máu, ván gỗ, đá gia c
 - **Vỏ sò** (`seashell`): nhặt trên bãi cát giáp biển (F), 1 mỗi lần, hồi sau 90 giây.
 - **Bình mana** (`mana_potion`, tiêu hao): chế ở bàn chế tạo từ 2 Vỏ sò + 1 Thảo dược; uống hồi 40 Năng lượng (`InventoryManager.MANA_POTION_ENERGY`). Năng lượng đầy thì không uống, không mất bình. Icon tạm là bình hồi phục nhuộm xanh.
 
+## Bình hồi phục lớn (đã làm 2026-12-20, chưa thử tay)
+Giả định của Claude: công thức đầu tiên dùng Nấm phát sáng (hái ban đêm, `docs/BAN_DO.md`).
+- Bàn chế tạo: 2 Nấm phát sáng + 2 Thảo dược + 1 Gel slime → 1 **Bình hồi phục lớn** (`large_health_potion`, tiêu hao, icon bình nhỏ nhuộm xanh ngọc).
+- Uống (B) hồi 80 HP cho người đang ra sân (bình nhỏ 30), máu đầy thì không uống; bảng `HEAL_POTIONS` trong `inventory_manager.gd`.
+- Giá gốc 70 vàng (bán ra 35); không bày trên kệ Cửa hàng, chỉ chế được. Nguyên liệu bán ra 2×9 + 2×3 + 3 = 27 vàng, nên chế rồi bán vẫn lời ít; đáng giá chủ yếu để hồi máu.
+- Test `tests/test_glow_potion.gd`.
+
 ## Cửa hàng theo cấp (2026-12-19)
 
 - Cửa hàng nay nâng cấp được (cấp tối đa 3, giá như công trình thường: cấp 2 100 vàng + 6 Ván gỗ + 3 Đá chế biến; cấp 3 250 vàng + 10 Ván + 6 Đá + 1 Bộ dựng). Nâng bằng nút "Cấp N → N+1" ở đầu bảng cửa hàng.

@@ -277,7 +277,7 @@ Giả định của Claude (vị trí, số lượng, giá chưa hỏi chủ d�
 - Chỉ khi `DayNight.is_night()` (62–92% của ngày): nấm hiện, có quầng sáng xanh ngọc nhỏ nhấp nháy; ban ngày ẩn hẳn.
 - Đứng sát 28 px: chữ "[F] Hái Nấm phát sáng", nhận 2 **Nấm phát sáng** (vật phẩm mới `glow_mushroom`, nguyên liệu, icon vẽ bằng code; bán Cửa hàng giá gốc 18 → bán ra 9). Túi đầy thì không hái.
 - Mỗi chỗ hái một lần mỗi đêm; đêm của ngày sau mọc lại. Lưu bằng cờ `mushrooms_picked` = {mã chỗ: số ngày đã hái}, không đổi cấu trúc save.
-- Chưa có công thức dùng nấm (chỉ bán). Test `tests/test_night_mushrooms.gd`.
+- Dùng nấm: công thức **Bình hồi phục lớn** ở bàn chế tạo (2026-12-20, xem `docs/KINH_TE.md`). Test `tests/test_night_mushrooms.gd`.
 
 ## Bão (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 

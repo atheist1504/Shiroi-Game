@@ -9,6 +9,8 @@ signal inventory_full(item_id: StringName, excess_amount: int)
 const MAX_SLOTS: int = 24
 const DEFAULT_MAX_STACK: int = 99
 const MANA_POTION_ENERGY: int = 40 # (2026-11-19) Bình mana hồi 40 Năng lượng
+const LARGE_POTION_HEAL: int = 80 # (2026-12-20) Bình hồi phục lớn (giả định của Claude)
+const HEAL_POTIONS: Dictionary = {&"small_health_potion": 30, &"large_health_potion": LARGE_POTION_HEAL}
 const EXP_POTION_XP: int = 50 # (2026-12-01) Bình kinh nghiệm +50 KN
 
 # (2026-12-01) Vũ khí: 5 loại x 3 bậc (thương thêm cho Lính canh), mã `weapon_<loại>_<bậc>`. Chi tiết docs/KINH_TE.md.
@@ -153,6 +155,12 @@ func _init_catalog() -> void:
 		&"small_health_potion", "Bình hồi phục nhỏ",
 		"Dược phẩm pha chế từ thảo dược và gel slime, giúp hồi 30 HP khi uống.",
 		potion_tex, ItemDefinition.Category.CONSUMABLE, 99
+	)
+	# (2026-12-20) Bình hồi phục lớn: chế từ Nấm phát sáng (crafting_manager.gd).
+	_catalog[&"large_health_potion"] = ItemDefinition.new(
+		&"large_health_potion", "Bình hồi phục lớn",
+		"Dược dịch pha từ nấm phát sáng, hồi %d HP khi uống." % LARGE_POTION_HEAL,
+		_tinted_icon(potion_tex, Color(0.55, 1.25, 1.15)), ItemDefinition.Category.CONSUMABLE, 99
 	)
 	_catalog[&"wind_essence"] = ItemDefinition.new(
 		&"wind_essence", "Tinh hoa Phong",
@@ -516,7 +524,8 @@ func use_item_at_slot(slot_idx: int) -> bool:
 	if item_id == &"mana_potion":
 		return _use_mana_potion(slot)
 
-	if item_id == &"small_health_potion":
+	if HEAL_POTIONS.has(item_id):
+		var heal_amount: float = float(HEAL_POTIONS[item_id])
 		var player = get_tree().get_first_node_in_group("player")
 		if not player:
 			var root = get_tree().current_scene
@@ -540,11 +549,11 @@ func use_item_at_slot(slot_idx: int) -> bool:
 				notif_mgr.show_warning("HP đã đầy")
 			return false
 
-		# Hồi 30 HP, không vượt quá max_health
+		# Hồi theo HEAL_POTIONS, không vượt quá max_health
 		if player.has_method("heal"):
-			player.heal(30.0)
+			player.heal(heal_amount)
 		else:
-			player.set("current_health", minf(cur_hp + 30.0, max_hp))
+			player.set("current_health", minf(cur_hp + heal_amount, max_hp))
 			if player.has_signal("health_changed"):
 				player.health_changed.emit(player.get("current_health"), max_hp)
 
@@ -559,7 +568,7 @@ func use_item_at_slot(slot_idx: int) -> bool:
 
 		var notif_mgr = get_node_or_null("/root/NotificationManager")
 		if notif_mgr:
-			notif_mgr.show_success("Đã sử dụng Bình hồi phục nhỏ")
+			notif_mgr.show_success("Đã sử dụng %s" % def.name)
 
 		return true
 
