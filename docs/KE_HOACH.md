@@ -116,7 +116,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Font pixel tiếng Việt (11) — chủ dự án chọn.
 - Đổi khung pixel cho các bảng mở bằng phím còn lại (11).
 - Cài đặt (11) — đã làm 2026-12-19: toàn màn hình, âm lượng, xem phím tắt; còn đổi phím.
-- Màn hướng dẫn ngắn cho các hệ thống chính (1, 11).
+- Màn hướng dẫn ngắn cho các hệ thống chính (1, 11). — 2026-12-20: 10 gợi ý lần đầu, xem `docs/GIAO_DIEN.md`.
 - Cân bằng toàn game, người ngoài chơi thử, ghi nhận phản hồi (12).
 - Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12).
 
