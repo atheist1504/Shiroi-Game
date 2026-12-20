@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_save("build", _concat([_mix([_tone(130.0, 0.06, "square", 0.35), _noise(0.05, 0.3)]), _silence(0.07), _mix([_tone(110.0, 0.08, "square", 0.35), _noise(0.06, 0.3)])]))
 	_save("gacha", _gacha())
 	_save("raid_warning", _concat([_tone(440.0, 0.25, "square", 0.3), _silence(0.08), _tone(330.0, 0.4, "square", 0.3)]))
+	_save("rain", _rain(2.0))
 	_save("music_camp", _music([0, 2, 4, 7, 4, 2, 0, -3, 0, 4, 7, 9, 7, 4, 2, 0], 196.0, 0.42, [0, -5, -3, -7]))
 	_save("music_explore", _music([0, 3, 5, 7, 10, 7, 5, 3, 0, 5, 7, 12, 10, 7, 5, 3], 220.0, 0.34, [0, -4, -2, -5]))
 	print("Đã ghi âm thanh vào ", OUT_DIR)
@@ -101,6 +102,32 @@ func _mix(parts: Array) -> PackedFloat32Array:
 		for i in (part as PackedFloat32Array).size():
 			out[i] += part[i]
 	return out
+
+# (2026-12-20) Mưa: tiếng ồn lọc thấp (rì rào) + giọt tí tách ngẫu nhiên; hai đầu nối nhau để AudioManager lặp
+# không có tiếng tách (đoạn cuối trộn dần vào đoạn đầu).
+func _rain(dur: float) -> PackedFloat32Array:
+	var count := int(RATE * dur)
+	var out := PackedFloat32Array()
+	out.resize(count)
+	var low := 0.0
+	for i in count:
+		low += (_rng.randf_range(-1.0, 1.0) - low) * 0.18
+		out[i] = low * 0.55
+	for drop in int(dur * 14.0):
+		var at := _rng.randi_range(0, count - 1)
+		var length := int(RATE * 0.012)
+		var vol := _rng.randf_range(0.08, 0.22)
+		for k in length:
+			out[(at + k) % count] += _rng.randf_range(-1.0, 1.0) * vol * (1.0 - float(k) / length)
+	var fade := int(RATE * 0.25)
+	var looped := PackedFloat32Array()
+	looped.resize(count - fade)
+	for i in looped.size():
+		looped[i] = out[i]
+	for i in fade:
+		var t := float(i) / fade
+		looped[i] = out[count - fade + i] * (1.0 - t) + out[i] * t
+	return looped
 
 # Gacha: chuỗi nốt đi lên lấp lánh rồi hợp âm sáng.
 func _gacha() -> PackedFloat32Array:

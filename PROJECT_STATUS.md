@@ -28,7 +28,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Màn bắt đầu | Chơi mới / Tiếp tục (Slot 1) / Thoát; Chơi mới: đặt tên → mở đầu → đêm đầu | `title_menu.gd` |
 | Đêm đầu | Tập lướt/chạy, đánh cọc gỗ (chém 3, E 1, R 1), Enter vào đêm: 3 sói + Sói Đầu Đàn; sáng thì +10 Tinh Vẫn → Người Đến Sau → Dựng nơi trú ngụ → Dựng Căn Cứ | `first_night.gd`, `training_dummy.gd` |
 | HUD | Khung gỗ nâu pixel phẳng (`fantasy_frame.gd`, ảnh vẽ bằng `tools/make_ui_frames.gd`). Góc dưới trái: thẻ từng thành viên (ô ảnh khung gỗ, số ô, tên, cấp, thanh máu có số, thể lực (người ra sân), năng lượng) kèm 2 ô kỹ năng tròn E/R có icon pixel (`tools/make_skill_icons.gd`), hồi chiêu phủ tối + số giây, R thiếu năng lượng phủ tối; người ra sân viền gỗ sáng. Thông báo trên trái; nút Hệ thống bên trái bản đồ nhỏ. Các bảng mở bằng phím cùng tông gỗ nâu. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
-| Âm thanh | 11 tiếng hiệu ứng + nhạc Trại/khám phá, tổng hợp bằng code; chưa nghe thử. Chi tiết `docs/AM_THANH.md` | `audio_manager.gd`, `tools/make_sfx.gd` |
+| Âm thanh | 11 tiếng hiệu ứng + nhạc Trại/khám phá + tiếng mưa khi bão, tổng hợp bằng code; chưa nghe thử. Chi tiết `docs/AM_THANH.md` | `audio_manager.gd`, `tools/make_sfx.gd` |
 | Hình quái | Pixel art vẽ bằng code (`tools/make_enemy_sprites.gd` → `assets/enemies/`): slime, slime rêu, slime đá, 2 tinh anh, Thủ Lĩnh Slime (vương miện), sói, Sói Đầu Đàn; 5 khung (4 đi + 1 ra đòn) | `slime.gd`, `test_boss.gd` |
 | Tên, bảng nhiệm vụ | Tên lưu trong cờ `player_name`; bảng nhiệm vụ 3 ô Chính / Phụ / Vặt; 4 việc vặt làm mới mỗi ngày, thưởng vàng | `narrative_ui.gd`, `quest_journal.gd` |
 
@@ -41,6 +41,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 ## Kiểm thử
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
+
+- 2026-12-20, tiếng mưa: file mới `test_rain_sound.gd` 10/10, `test_audio` 28/28; toàn bộ: 76 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (164,4 ms; chạy riêng hai lần cùng code 207,3 và 128,1 ms: dao động theo máy). Chưa nghe thử bằng tai.
 
 - 2026-12-20, Bánh mật hoa: file mới `test_honey_cake.gd` 18/18; toàn bộ: 75 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (141,9 ms; chạy lại riêng 162,6 ms) như các lần trước, mục này không dính code đã sửa. Chưa xem icon bằng mắt, chưa thử tay.
 
@@ -155,6 +157,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 10): **Tiếng mưa khi bão** (giả định của Claude): `tools/make_sfx.gd` sinh `rain.wav` (ồn lọc thấp + giọt tí tách, lặp liền); AudioManager phát lặp khi bão, mờ dần lên −12 dB, tạnh thì mờ dần rồi dừng. Chưa nghe thử. Chi tiết `docs/AM_THANH.md`.
 
 - 2026-12-20 (mảng 7): **Bánh mật hoa** (giả định của Claude): món ăn cho người chơi, bàn chế tạo 2 Mật hoa + 1 Thảo dược; ăn thì no bụng 300 giây giờ game: hồi thể lực ×1,5, tự hồi 1 máu/giây; cờ `player_fed_until`. Chi tiết `docs/KINH_TE.md`.
 

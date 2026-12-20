@@ -112,7 +112,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 
 ### Lớp 8 — Hoàn thiện
 - ★ Sửa lỗi xuất bản tự tắt sau 9 giây, có bản `.exe` chạy được (12). — 2026-12-20: xuất lại, chạy thử không còn tự tắt; xem `PROJECT_STATUS.md`.
-- ★ Âm thanh: nhạc nền theo vùng, tiếng đánh, nhặt đồ, giao diện (10). — 2026-12-20: tổng hợp bằng code 11 tiếng + 2 nhạc (Trại/ngoài), chưa nghe thử; xem `docs/AM_THANH.md`.
+- ★ Âm thanh: nhạc nền theo vùng, tiếng đánh, nhặt đồ, giao diện (10). — 2026-12-20: tổng hợp bằng code 11 tiếng + 2 nhạc (Trại/ngoài) + tiếng mưa khi bão (thêm 2026-12-20), chưa nghe thử; xem `docs/AM_THANH.md`.
 - Font pixel tiếng Việt (11) — chủ dự án chọn.
 - Đổi khung pixel cho các bảng mở bằng phím còn lại (11).
 - Cài đặt (11) — đã làm 2026-12-19: toàn màn hình, âm lượng, xem phím tắt; còn đổi phím.

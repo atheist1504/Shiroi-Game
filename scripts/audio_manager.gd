@@ -8,6 +8,10 @@ extends Node
 
 const SFX_IDS: Array[StringName] = [&"swing", &"hit", &"hurt", &"enemy_die", &"pickup", &"ui_click", &"level_up", &"quest_done", &"build", &"gacha", &"raid_warning"]
 const MUSIC_IDS: Array[StringName] = [&"music_camp", &"music_explore"]
+# (2026-12-20) Tiếng mưa lặp khi bão (weather.gd is_storm), mờ dần vào/ra; xem docs/AM_THANH.md.
+const RAIN_ID: StringName = &"rain"
+const RAIN_DB: float = -12.0
+const RAIN_FADE: float = 2.0
 const AUDIO_DIR := "res://assets/audio/"
 const SFX_VOICES: int = 8
 const SFX_DB: float = -6.0
@@ -24,15 +28,26 @@ var _last_played: Dictionary = {} # id -> giây (Time) lần phát gần nhất
 var _music_player: AudioStreamPlayer = null
 var current_music: StringName = &""
 var _music_check_left: float = 0.0
+var _rain_player: AudioStreamPlayer = null
+var rain_on: bool = false
 var played_log: Array[StringName] = [] # để kiểm thử: các tiếng đã phát gần đây
 const LOG_SIZE: int = 32
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for id in SFX_IDS + MUSIC_IDS:
+	for id in SFX_IDS + MUSIC_IDS + [RAIN_ID]:
 		var path := AUDIO_DIR + str(id) + ".wav"
 		if ResourceLoader.exists(path):
 			_streams[id] = load(path)
+	var rain_stream := _streams.get(RAIN_ID) as AudioStreamWAV
+	if rain_stream:
+		rain_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		rain_stream.loop_begin = 0
+		rain_stream.loop_end = rain_stream.data.size() / 2 # 16 bit mono
+	_rain_player = AudioStreamPlayer.new()
+	_rain_player.volume_db = -60.0
+	_rain_player.stream = rain_stream
+	add_child(_rain_player)
 	for i in SFX_VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.volume_db = SFX_DB
@@ -86,6 +101,25 @@ func _process(delta: float) -> void:
 		return
 	_music_check_left = MUSIC_CHECK
 	set_music(pick_music())
+	set_rain(_is_storm())
+
+func _is_storm() -> bool:
+	var weather := get_tree().get_first_node_in_group("weather")
+	return weather != null and bool(weather.call("is_storm"))
+
+# Bật/tắt tiếng mưa, mờ dần trong RAIN_FADE giây.
+func set_rain(on: bool) -> void:
+	if on == rain_on or not _rain_player or not _rain_player.stream:
+		return
+	rain_on = on
+	var tween := create_tween()
+	if on:
+		_rain_player.volume_db = -60.0
+		_rain_player.play()
+		tween.tween_property(_rain_player, "volume_db", RAIN_DB, RAIN_FADE)
+	else:
+		tween.tween_property(_rain_player, "volume_db", -60.0, RAIN_FADE)
+		tween.tween_callback(_rain_player.stop)
 
 # Bài hợp chỗ người chơi đang đứng: trong vòng Trại thì nhạc Trại, còn lại nhạc khám phá.
 func pick_music() -> StringName:
