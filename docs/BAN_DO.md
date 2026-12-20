@@ -286,3 +286,13 @@ Giả định của Claude (tỉ lệ, thời gian, độ chậm chưa hỏi ch�
 - Trong bão: mưa xiên phủ màn, trời xám nhẹ, mép màn tối dần (sáng rõ trong ~150 px quanh nhân vật); người chơi đi/chạy chậm còn 85% (`player.gd` đọc `get_move_speed_multiplier`). Thông báo khi bão nổi và khi tan.
 - Tính hoàn toàn từ giờ game và số ngày nên không lưu gì thêm; tải save giữa bão thì bão vẫn đúng chỗ.
 - Chưa làm: bão ảnh hưởng quái, công trình, trạm khai thác; tiếng mưa. Test `tests/test_weather.gd`, ảnh `docs/screenshots/bao.png`.
+
+## Câu đố trụ đá (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
+
+Giả định của Claude (vị trí, luật, thưởng chưa hỏi chủ dự án; không dính lore).
+- `scripts/switch_puzzle.gd` (nút `SwitchPuzzle` trong `main.tscn`): bãi cỏ trống phía bắc Tàn Tích, quanh (1960, 408) (dò bằng `get_ground_at`, cách tài nguyên/rương/nấm), dời về ô đi được gần nhất khi lưới đường dựng xong.
+- 4 trụ đá xếp hàng, phía trên là rương bị xích phong ấn. Tới trong 80 px hiện chữ luật; đứng sát trụ 20 px: "[F] Xoay trụ đá". Bấm một trụ thì nó và hai trụ cạnh đổi sáng/tối. Đầu: chỉ trụ 2 sáng; lời giải ngắn nhất là bấm trụ 1 rồi trụ 3.
+- Thắp sáng cả 4 trụ: phong ấn mở, nhận 120 vàng, 10 Tinh Vẫn, 2 Tinh thể Phong, 1 Bình hồi phục lớn (túi đầy thì rơi cạnh rương). Một lần duy nhất, cờ `puzzles_solved` (mảng mã, câu này là `pillar_row`), không đổi cấu trúc save.
+- Trạng thái trụ đang dở không lưu: rời xa 260 px hoặc tải game thì trụ về trạng thái đầu.
+- Ảnh `docs/screenshots/cau_do_tru_da.png`, `cau_do_tru_da_bam.png`, `cau_do_tru_da_giai.png` (`tools/capture_dec20e.gd`). Thấy: đứng ngay dưới trụ thì trụ vẽ đè đầu nhân vật (không sắp theo y), để nguyên. Test `tests/test_switch_puzzle.gd`.
+- Chưa làm: đánh dấu trên bản đồ M, câu đố đẩy đá.

@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, câu đố trụ đá: file mới `test_switch_puzzle.gd` 19/19; toàn bộ 68 file PASS. Chụp có cửa sổ (`tools/capture_dec20e.gd`): `cau_do_tru_da.png`, `cau_do_tru_da_bam.png`, `cau_do_tru_da_giai.png`; thư mục save không đổi. Chưa thử tay.
+
 - 2026-12-20, Bình hồi phục lớn: file mới `test_glow_potion.gd` 15/15; toàn bộ 67 file PASS. Chưa xem bảng chế tạo bằng mắt, chưa thử tay.
 
 - 2026-12-20, Cổng: file mới `test_gate.gd` 21/21 (người chơi, dân làng đi xuyên; quái bị chặn, đo bằng `test_move`); toàn bộ 66 file PASS. Chụp có cửa sổ (`tools/capture_dec20d.gd`): `cong_dong.png`, `cong_mo.png`, `xay_dung_13_o.png` (13 ô vừa màn); thư mục save không đổi (chỉ thêm log). Chưa thử tay.
@@ -137,6 +139,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 6): **Câu đố trụ đá** (giả định của Claude): 4 trụ phía bắc Tàn Tích, F bấm một trụ thì nó và hai trụ cạnh đổi sáng/tối; sáng cả 4 thì mở rương phong ấn (120 vàng, 10 Tinh Vẫn, 2 Tinh thể Phong, 1 Bình hồi phục lớn), một lần, cờ `puzzles_solved`. Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-20 (mảng 7): **Bình hồi phục lớn** (giả định của Claude): công thức đầu tiên dùng Nấm phát sáng, bàn chế tạo 2 Nấm + 2 Thảo dược + 1 Gel slime → bình hồi 80 HP (nhỏ 30); giá gốc 70, chỉ chế được. Chi tiết `docs/KINH_TE.md`.
 
