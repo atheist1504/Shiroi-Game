@@ -96,4 +96,11 @@ Giả định của Claude (giá, con số chưa hỏi chủ dự án). Dữ li�
 - Xây bằng G trong vòng Trại, ô nền 2×2, giá 8 Đá + 2 Ván gỗ; máu 250 như công trình thường; không nâng cấp (sửa được như mọi công trình).
 - Đứng cạnh: "[F] Uống nước giếng (hồi 30% máu cả đội)"; F hồi 30% máu tối đa cho mọi người chưa gục trong đội (`PartyManager.heal_party`).
 - Mỗi giếng chờ 120 giây giờ game mới uống lại; trong lúc chờ chữ nhắc "Giếng đang đầy lại: n giây". Lần uống lưu ở cờ `well_used_at` = {mã công trình: giờ WorldClock}, không đổi cấu trúc save.
-- Chưa làm: tường đá, cổng, bếp, ruộng.
+- Ảnh `docs/screenshots/gieng_tuong_da.png`. Chưa làm: cổng, bếp, ruộng.
+
+## Tường đá (đã làm 2026-12-20, chưa thử tay)
+Giả định của Claude. Dữ liệu `data/buildings/stone_wall.tres`, hình vẽ bằng code `base_building.gd` (`_draw_stone_wall`), test `tests/test_stone_wall.gd`.
+- Xây bằng G trong vòng Trại, ô nền 2×1 như rào, giá 2 Đá chế biến; 450 máu (rào 150); không nâng cấp.
+- Là vật cản như hàng rào (`BaseBuilding.BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn đường thì phá tới khi sập; tường và rào xây nối sát nhau được.
+- Sửa chỉ tốn đá (mỗi 100 máu 1 đá), không tốn gỗ.
+- Ảnh `docs/screenshots/gieng_tuong_da.png`. Chưa làm: cổng (mở cho người, chặn quái), bếp, ruộng.

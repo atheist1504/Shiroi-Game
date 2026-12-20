@@ -8,7 +8,9 @@ class_name BaseBuilding
 @export var is_preview: bool = false
 
 const DEFAULT_MAX_HEALTH: float = 250.0
-const MAX_HEALTH_BY_TYPE: Dictionary = {&"storage": 400.0, &"watchtower": 350.0, &"fence": 150.0}
+const MAX_HEALTH_BY_TYPE: Dictionary = {&"storage": 400.0, &"watchtower": 350.0, &"fence": 150.0, &"stone_wall": 450.0}
+# Vật cản (2026-12-20 thêm Tường đá): quái đột kích không nhắm tới, chỉ phá khi bị chặn đường; xây sát nhau được.
+const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall"]
 
 var max_health: float = DEFAULT_MAX_HEALTH
 var current_health: float = DEFAULT_MAX_HEALTH
@@ -594,10 +596,31 @@ func _draw_well(rect: Rect2) -> void:
 	draw_line(c + Vector2(0, -21), c + Vector2(0, -10), Color(0.25, 0.18, 0.1, alpha), 1.0)
 	draw_rect(Rect2(c.x - 2, c.y - 10, 4, 3), Color(0.5, 0.36, 0.2, alpha))
 
+# (2026-12-20) Tường đá vẽ bằng code: các viên đá xám xếp so le, mặt trên sáng hơn.
+func _draw_stone_wall(rect: Rect2) -> void:
+	var alpha := 0.55 if is_preview else 1.0
+	var wall := Rect2(rect.position + Vector2(0, -8), rect.size + Vector2(0, 8))
+	draw_rect(wall, Color(0.46, 0.46, 0.5, alpha))
+	draw_rect(Rect2(wall.position, Vector2(wall.size.x, 3)), Color(0.66, 0.66, 0.7, alpha))
+	var row_height := 6.0
+	var rows := int(ceil((wall.size.y - 3.0) / row_height))
+	for row in rows:
+		var y := wall.position.y + 3.0 + row * row_height
+		draw_line(Vector2(wall.position.x, y), Vector2(wall.end.x, y), Color(0.3, 0.3, 0.34, alpha), 1.0)
+		var x := wall.position.x + (5.0 if row % 2 == 0 else 0.0)
+		while x < wall.end.x:
+			if x > wall.position.x:
+				draw_line(Vector2(x, y), Vector2(x, minf(y + row_height, wall.end.y)), Color(0.3, 0.3, 0.34, alpha), 1.0)
+			x += 10.0
+	draw_rect(wall, Color(0.18, 0.18, 0.2, alpha), false, 1.0)
+
 # Khối màu cũ, dùng khi loại công trình chưa có hình.
 func _draw_block(rect: Rect2) -> void:
 	if building_type_id == &"well":
 		_draw_well(rect)
+		return
+	if building_type_id == &"stone_wall":
+		_draw_stone_wall(rect)
 		return
 	var fill := _building_color
 	if is_preview:

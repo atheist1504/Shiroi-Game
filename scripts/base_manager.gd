@@ -47,7 +47,8 @@ const BUILDING_DEFINITIONS: Dictionary = {
 	&"gold_mine": preload("res://data/buildings/gold_mine.tres"),
 	&"herb_garden": preload("res://data/buildings/herb_garden.tres"),
 	&"shop": preload("res://data/buildings/shop.tres"),
-	&"well": preload("res://data/buildings/well.tres")
+	&"well": preload("res://data/buildings/well.tres"),
+	&"stone_wall": preload("res://data/buildings/stone_wall.tres")
 }
 # Cửa hàng (docs/KINH_TE.md): giá gốc (vàng) mỗi món. Mua theo giá gốc (trừ giảm giá trong ngày),
 # bán lại SHOP_SELL_PERCENT% giá gốc. Món không có giá thì không mua/bán được.
@@ -407,7 +408,7 @@ func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2
 			# Không để khe hẹp nhìn như lối đi mà không lọt: cách ít nhất 1 ô (rào nối liền nhau thì được sát).
 			var gap_x := maxf(0.0, maxf(other_bounds.position.x - bounds.end.x, bounds.position.x - other_bounds.end.x))
 			var gap_y := maxf(0.0, maxf(other_bounds.position.y - bounds.end.y, bounds.position.y - other_bounds.end.y))
-			var both_fences := building_type_id == &"fence" and other_definition.building_type_id == &"fence"
+			var both_fences: bool = building_type_id in BaseBuilding.BARRIER_TYPES and other_definition.building_type_id in BaseBuilding.BARRIER_TYPES
 			if Vector2(gap_x, gap_y).length() < GRID_SIZE and not both_fences:
 				return "Quá sát công trình '%s', cần cách ít nhất 1 ô." % other_definition.display_name
 
@@ -1170,6 +1171,8 @@ func get_repair_cost(building: BaseBuilding) -> Dictionary:
 	var missing := building.max_health - building.current_health
 	if missing <= 0.5:
 		return {}
+	if building.building_type_id == &"stone_wall":
+		return {&"stone": ceili(missing / REPAIR_HP_PER_STONE)} # tường đá chỉ cần đá
 	var cost := {&"wood": ceili(missing / REPAIR_HP_PER_WOOD)}
 	if building.building_type_id != &"fence":
 		cost[&"stone"] = ceili(missing / REPAIR_HP_PER_STONE)
@@ -1872,7 +1875,7 @@ func _create_build_ui() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 3)
 	box.add_child(grid)
-	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well"]:
+	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall"]:
 		var captured_type: StringName = type_id
 		var definition := get_definition(type_id)
 		var row := HBoxContainer.new()

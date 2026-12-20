@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, Tường đá: file mới `test_stone_wall.gd` 13/13; toàn bộ 64 file PASS. Chụp có cửa sổ (`tools/capture_dec20c.gd`): `xay_dung_12_o.png` (bảng Xây dựng 12 ô vừa màn), `gieng_tuong_da.png` (giếng, 3 tường đá nối sát + rào), `nam_phat_sang.png` (đêm, 3 chỗ nấm phát sáng). Ảnh đầu cho thấy một chỗ nấm bị dời lên cầu, lần sau nằm dưới cây chặt được: đã dời chỗ, `test_night_mushrooms` thêm 2 mục (nền cỏ/rừng cách nước 2 ô, cách tài nguyên ≥32 px) 21/21. Chưa thử tay.
+
 - 2026-12-20, Giếng nước: file mới `test_well.gd` 14/14; toàn bộ 63 file PASS. Chưa xem bảng Xây dựng (nay 11 ô) bằng mắt, chưa thử tay.
 
 - 2026-12-20, nấm phát sáng ban đêm: file mới `test_night_mushrooms.gd` 19/19; toàn bộ 62 file PASS. Chưa thử tay, chưa xem bằng mắt.
@@ -129,6 +131,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 8): **Tường đá** (giả định của Claude): 2×1, 2 Đá chế biến, 450 máu; vật cản như rào (quái không nhắm, bị chặn thì phá), nối sát rào/tường; sửa chỉ tốn đá. Chi tiết `docs/CAN_CU.md`.
 
 - 2026-12-20 (mảng 8): **Giếng nước** (giả định của Claude): công trình mới trong Trại (2×2, 8 Đá + 2 Ván gỗ, hình vẽ bằng code); F uống nước hồi 30% máu cả đội, mỗi giếng chờ 120 giây giờ game (cờ `well_used_at`). Không nâng cấp. Chi tiết `docs/CAN_CU.md`.
 

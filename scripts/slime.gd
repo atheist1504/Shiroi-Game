@@ -329,7 +329,7 @@ func _process_chase() -> Vector2:
 func _process_raid() -> Vector2:
 	_raid_retarget_timer -= get_physics_process_delta_time()
 	# Đang phá hàng rào chặn đường thì phá tới khi rào sập.
-	var breaking_fence: bool = is_instance_valid(_raid_target) and _raid_target.get("building_type_id") == &"fence"
+	var breaking_fence: bool = is_instance_valid(_raid_target) and _raid_target.get("building_type_id") in BaseBuilding.BARRIER_TYPES
 	if not is_instance_valid(_raid_target) or (_raid_retarget_timer <= 0.0 and not breaking_fence):
 		_raid_retarget_timer = RAID_RETARGET_SECONDS
 		_raid_target = _find_nearest_building()
@@ -355,8 +355,8 @@ func _find_nearest_building() -> Node2D:
 	var best_distance := INF
 	for candidate in get_tree().get_nodes_in_group("placed_buildings"):
 		var building := candidate as Node2D
-		# Hàng rào không phải mục tiêu; quái chỉ phá rào khi bị rào chặn đường.
-		if building and building.get("building_type_id") != &"fence" and _distance_to_building(building) < best_distance:
+		# Hàng rào, tường đá không phải mục tiêu; quái chỉ phá khi bị chặn đường.
+		if building and not (building.get("building_type_id") in BaseBuilding.BARRIER_TYPES) and _distance_to_building(building) < best_distance:
 			best = building
 			best_distance = _distance_to_building(building)
 	return best
@@ -683,6 +683,6 @@ func _spawn_loot() -> void:
 func _check_fence_block() -> void:
 	for i in get_slide_collision_count():
 		var collider := get_slide_collision(i).get_collider() as Node2D
-		if collider and collider.is_in_group("placed_buildings") and collider.get("building_type_id") == &"fence":
+		if collider and collider.is_in_group("placed_buildings") and collider.get("building_type_id") in BaseBuilding.BARRIER_TYPES:
 			_raid_target = collider
 			return
