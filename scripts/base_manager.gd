@@ -49,7 +49,8 @@ const BUILDING_DEFINITIONS: Dictionary = {
 	&"shop": preload("res://data/buildings/shop.tres"),
 	&"well": preload("res://data/buildings/well.tres"),
 	&"stone_wall": preload("res://data/buildings/stone_wall.tres"),
-	&"gate": preload("res://data/buildings/gate.tres")
+	&"gate": preload("res://data/buildings/gate.tres"),
+	&"farm": preload("res://data/buildings/farm.tres")
 }
 # Cửa hàng (docs/KINH_TE.md): giá gốc (vàng) mỗi món. Mua theo giá gốc (trừ giảm giá trong ngày),
 # bán lại SHOP_SELL_PERCENT% giá gốc. Món không có giá thì không mua/bán được.
@@ -1003,6 +1004,8 @@ func _try_upgrade_nearby_house() -> bool:
 		open_shop_panel()
 	elif house.building_type_id == &"well":
 		use_well(house)
+	elif house.building_type_id == &"farm":
+		use_farm(house)
 	else:
 		upgrade_building(house)
 	return true
@@ -1026,6 +1029,8 @@ func _update_house_prompt() -> void:
 			if building == target:
 				var wait := well_cooldown_left(building)
 				text = "[F] Uống nước giếng (hồi %d%% máu cả đội)" % int(WELL_HEAL_RATIO * 100) if wait <= 0.0 else "Giếng đang đầy lại: %d giây" % int(ceil(wait))
+		elif building.building_type_id == &"farm":
+			text = farm_prompt_text(building) if building == target else ""
 		elif building.building_type_id == &"fence":
 			if building == target:
 				text = "Hàng rào cấp %d (tối đa)" % building.level if building.level >= BaseBuilding.MAX_LEVEL else "[F] Nâng rào lên cấp %d: %s" % [building.level + 1, format_upgrade_cost(get_upgrade_cost(building))]
@@ -1036,9 +1041,9 @@ func _update_house_prompt() -> void:
 				text = "[F] Nâng cấp nhà lên cấp %d: %s" % [building.level + 1, _format_costs(HOUSE_UPGRADE_COSTS[building.level + 1])]
 		building.set_upgrade_prompt(text)
 
-# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng, Giếng nước.
+# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng, Giếng nước, Ruộng.
 func _has_building_prompt(building: BaseBuilding) -> bool:
-	return building.building_type_id in [&"house", &"shop", &"fence", &"well"] or building.is_staffable()
+	return building.building_type_id in [&"house", &"shop", &"fence", &"well", &"farm"] or building.is_staffable()
 
 # (2026-12-20) Giếng nước (giả định của Claude, xem docs/CAN_CU.md): F uống nước hồi WELL_HEAL_RATIO máu
 # cả đội; mỗi giếng chờ WELL_COOLDOWN giây giờ game. Lần uống lưu ở cờ WorldState WELL_FLAG
@@ -1078,6 +1083,93 @@ func use_well(building: BaseBuilding) -> bool:
 	var healed := int(party.call("heal_party", WELL_HEAL_RATIO)) if party else 0
 	if notifications:
 		notifications.show_success("Uống nước giếng: hồi máu %d người." % healed if healed > 0 else "Uống nước giếng: cả đội đã đầy máu.")
+	return true
+
+# (2026-12-20) Ruộng thảo dược (giả định của Claude, xem docs/CAN_CU.md): F gieo FARM_SEED_COST Thảo dược,
+# sau FARM_GROW_SECONDS giây giờ game F thu FARM_YIELD Thảo dược. Lúc gieo lưu ở cờ WorldState FARM_FLAG
+# = {mã công trình: giờ WorldClock}, không đổi cấu trúc save. Lớn cả đêm lẫn bão.
+const FARM_SEED_ITEM: StringName = &"herb"
+const FARM_SEED_COST: int = 1
+const FARM_YIELD: int = 4
+const FARM_GROW_SECONDS: float = 180.0
+const FARM_FLAG: StringName = &"farm_planted_at"
+
+func _farm_planted_at(building: BaseBuilding) -> float:
+	var world_state := get_node_or_null("/root/WorldState")
+	var planted: Variant = world_state.get_flag(FARM_FLAG, {}) if world_state else {}
+	if not (planted is Dictionary) or not (planted as Dictionary).has(str(building.instance_id)):
+		return -1.0
+	return float(planted[str(building.instance_id)])
+
+func is_farm_planted(building: BaseBuilding) -> bool:
+	return _farm_planted_at(building) >= 0.0
+
+# Tiến độ 0..1 (0 khi chưa gieo).
+func farm_progress(building: BaseBuilding) -> float:
+	var planted := _farm_planted_at(building)
+	if planted < 0.0:
+		return 0.0
+	return clampf((_clock_now() - planted) / FARM_GROW_SECONDS, 0.0, 1.0)
+
+func farm_time_left(building: BaseBuilding) -> float:
+	var planted := _farm_planted_at(building)
+	return 0.0 if planted < 0.0 else maxf(0.0, planted + FARM_GROW_SECONDS - _clock_now())
+
+func _set_farm_planted(building: BaseBuilding, planted: bool) -> void:
+	var world_state := get_node_or_null("/root/WorldState")
+	if not world_state:
+		return
+	var current: Variant = world_state.get_flag(FARM_FLAG, {})
+	var copy: Dictionary = (current as Dictionary).duplicate() if current is Dictionary else {}
+	if planted:
+		copy[str(building.instance_id)] = _clock_now()
+	else:
+		copy.erase(str(building.instance_id))
+	world_state.set_flag(FARM_FLAG, copy)
+	building.queue_redraw()
+
+func farm_prompt_text(building: BaseBuilding) -> String:
+	if not is_farm_planted(building):
+		return "[F] Gieo %d Thảo dược (thu %d sau %d giây)" % [FARM_SEED_COST, FARM_YIELD, int(FARM_GROW_SECONDS)]
+	var wait := farm_time_left(building)
+	if wait > 0.0:
+		return "Thảo dược đang lớn: %d giây" % int(ceil(wait))
+	return "[F] Thu hoạch %d Thảo dược" % FARM_YIELD
+
+# F ở ruộng: gieo khi trống, thu khi chín. Trả true nếu gieo hoặc thu được.
+func use_farm(building: BaseBuilding) -> bool:
+	if not building or building.building_type_id != &"farm":
+		return false
+	var notifications := get_node_or_null("/root/NotificationManager")
+	var inventory := get_node_or_null("/root/InventoryManager")
+	if not inventory:
+		return false
+	if not is_farm_planted(building):
+		if int(inventory.get_item_count(FARM_SEED_ITEM)) < FARM_SEED_COST:
+			if notifications:
+				notifications.show_warning("Cần %d Thảo dược để gieo." % FARM_SEED_COST)
+			return false
+		inventory.remove_item(FARM_SEED_ITEM, FARM_SEED_COST)
+		_set_farm_planted(building, true)
+		if notifications:
+			notifications.show_success("Đã gieo Thảo dược, %d giây nữa thu hoạch." % int(FARM_GROW_SECONDS))
+		return true
+	var wait := farm_time_left(building)
+	if wait > 0.0:
+		if notifications:
+			notifications.show_warning("Thảo dược chưa lớn, chờ %d giây." % int(ceil(wait)))
+		return false
+	if not bool(inventory.can_add_item(FARM_SEED_ITEM, FARM_YIELD)):
+		if notifications:
+			notifications.show_warning("Túi đồ đầy, chưa thu hoạch được.")
+		return false
+	inventory.add_item(FARM_SEED_ITEM, FARM_YIELD)
+	_set_farm_planted(building, false)
+	var event_bus := get_node_or_null("/root/EventBus")
+	if event_bus and event_bus.has_signal("item_collected"):
+		event_bus.item_collected.emit(FARM_SEED_ITEM, FARM_YIELD) # tiếng nhặt + nhiệm vụ thu thập
+	if notifications:
+		notifications.show_success("Thu hoạch %d Thảo dược." % FARM_YIELD)
 	return true
 
 func _is_interact_pressed(event: InputEvent) -> bool:
@@ -1876,7 +1968,7 @@ func _create_build_ui() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 3)
 	box.add_child(grid)
-	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall", &"gate"]:
+	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall", &"gate", &"farm"]:
 		var captured_type: StringName = type_id
 		var definition := get_definition(type_id)
 		var row := HBoxContainer.new()

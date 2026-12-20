@@ -104,7 +104,7 @@ Giả định của Claude. Dữ liệu `data/buildings/stone_wall.tres`, hình 
 - Xây bằng G trong vòng Trại, ô nền 2×1 như rào, giá 2 Đá chế biến; 450 máu (rào 150); không nâng cấp.
 - Là vật cản như hàng rào (`BaseBuilding.BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn đường thì phá tới khi sập; tường và rào xây nối sát nhau được.
 - Sửa chỉ tốn đá (mỗi 100 máu 1 đá), không tốn gỗ.
-- Ảnh `docs/screenshots/gieng_tuong_da.png`. Chưa làm: bếp, ruộng.
+- Ảnh `docs/screenshots/gieng_tuong_da.png`. Chưa làm: bếp.
 
 ## Cổng (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 Giả định của Claude. Dữ liệu `data/buildings/gate.tres`, code `base_building.gd` (`_draw_gate`, `_update_gate`), test `tests/test_gate.gd`.
@@ -113,3 +113,12 @@ Giả định của Claude. Dữ liệu `data/buildings/gate.tres`, code `base_b
 - Là vật cản như rào (`BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn thì phá; nối sát rào/tường được.
 - Hình: 2 cột đá, 2 cánh gỗ; người chơi hoặc dân làng đứng trong 26 px thì cánh gập mở (chỉ là hình), quái tới gần thì vẫn đóng.
 - Ảnh `docs/screenshots/cong_dong.png`, `cong_mo.png`, `xay_dung_13_o.png` (bảng Xây dựng 13 ô vừa màn), chụp bằng `tools/capture_dec20d.gd`.
+
+## Ruộng thảo dược (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
+Giả định của Claude. Dữ liệu `data/buildings/farm.tres`, code `base_manager.gd` (`use_farm`, `farm_progress`), hình `base_building.gd` (`_draw_farm`), test `tests/test_farm.gd`.
+- Xây bằng G trong vòng Trại, ô nền 2×2, giá 4 Gỗ + 2 Ván gỗ; không nâng cấp; sửa như công trình thường.
+- F khi trống: gieo 1 Thảo dược. Lớn trong 180 giây giờ game (cả đêm lẫn bão), chữ nhắc đếm ngược. Chín: F thu 4 Thảo dược (túi đầy thì không thu, ruộng giữ nguyên), ruộng trống lại. Thu hoạch tính như nhặt đồ cho nhiệm vụ thu thập (`EventBus.item_collected`).
+- Hình: đất 3 luống, cọc gỗ 4 góc; mầm cao dần theo tiến độ, chín thì lá đậm có hoa đỏ.
+- Lúc gieo lưu ở cờ `farm_planted_at` = {mã công trình: giờ WorldClock}, không đổi cấu trúc save; tải giữa chừng vẫn đúng tiến độ. Ruộng bị phá thì mục cờ cũ để lại (vô hại).
+- Lời: 1 Thảo dược → 4 sau 3 phút; Dược viên (trạm) vẫn là cách lấy thảo dược không cần đứng gần.
+- Ảnh `docs/screenshots/ruong.png`, `xay_dung_14_o.png` (`tools/capture_dec20h.gd`).

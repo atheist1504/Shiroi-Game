@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, Ruộng: file mới `test_farm.gd` 15/15; toàn bộ 72 file PASS. Chụp `ruong.png` (trống, đang lớn, chín), `xay_dung_14_o.png` (14 ô vừa màn) bằng `tools/capture_dec20h.gd`; save không đổi. Chưa thử tay.
+
 - 2026-12-20, câu đố trên bản đồ M: file mới `test_puzzle_map_marks.gd` 12/12; toàn bộ 71 file PASS. Chụp `ban_do_cau_do.png` (`tools/capture_dec20g.gd`): ảnh cho thấy câu trụ đá thật ra nằm phía tây Mỏ Vàng (trước ghi nhầm "phía bắc Tàn Tích"), câu đẩy đá ở tây bắc Trại; đã sửa tài liệu. Save không đổi. Chưa thử tay.
 
 - 2026-12-20, câu đố đẩy đá: file mới `test_rock_puzzle.gd` 20/20; toàn bộ 70 file PASS. Chụp có cửa sổ (`tools/capture_dec20f.gd`): lần đầu khung, bàn đạp, rương bị nền che (`z_index` âm), đã sửa và chụp lại `cau_do_day_da*.png`; thư mục save không đổi. Chưa thử tay.
@@ -145,6 +147,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 8): **Ruộng thảo dược** (giả định của Claude): 2×2, 4 Gỗ + 2 Ván gỗ; F gieo 1 Thảo dược, 180 giây giờ game sau F thu 4; cờ `farm_planted_at`. Chi tiết `docs/CAN_CU.md`.
 
 - 2026-12-20 (mảng 6 + 11): **Câu đố trên bản đồ M** (giả định của Claude): câu đố đã thấy/đã giải có chấm tròn (xanh ngọc chưa giải, xám đã giải), dòng "Câu đố: n/2"; cờ `puzzles_seen`. Chi tiết `docs/BAN_DO.md`.
 

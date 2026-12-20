@@ -16,6 +16,7 @@ const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall", &"gate"]
 const GATE_COLLISION_LAYER: int = 16
 const GATE_OPEN_RADIUS: float = 26.0
 var _gate_open: bool = false
+var _farm_redraw_left: float = 0.0
 
 var max_health: float = DEFAULT_MAX_HEALTH
 var current_health: float = DEFAULT_MAX_HEALTH
@@ -79,7 +80,7 @@ func _ready() -> void:
 	_configure_collision()
 	if not is_preview and building_type_id == &"storage":
 		_create_storage_prompt()
-	if not is_preview and (building_type_id in [&"house", &"shop", &"fence", &"well"] or is_staffable()):
+	if not is_preview and (building_type_id in [&"house", &"shop", &"fence", &"well", &"farm"] or is_staffable()):
 		_upgrade_prompt = _make_prompt("UpgradePrompt", "")
 
 func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false) -> void:
@@ -484,6 +485,12 @@ func _physics_process(delta: float) -> void:
 	if building_type_id == &"gate":
 		_update_gate()
 		return
+	if building_type_id == &"farm":
+		_farm_redraw_left -= delta
+		if _farm_redraw_left <= 0.0:
+			_farm_redraw_left = 1.0
+			queue_redraw() # cây lớn dần theo giờ game
+		return
 	if building_type_id != &"watchtower":
 		return
 	if not is_manned():
@@ -687,6 +694,40 @@ func _draw_gate(rect: Rect2) -> void:
 		draw_line(Vector2(leaf.position.x, leaf.position.y + 3.0), Vector2(leaf.end.x, leaf.end.y - 3.0), wood_dark, 1.0)
 		draw_rect(leaf, wood_dark, false, 1.0)
 
+# (2026-12-20) Ruộng vẽ bằng code: đất nâu 3 luống, viền cọc gỗ; đã gieo thì mầm lớn dần theo
+# BaseManager.farm_progress, chín thì lá xanh đậm có hoa đỏ.
+func _draw_farm(rect: Rect2) -> void:
+	var alpha := 0.55 if is_preview else 1.0
+	draw_rect(rect, Color(0.36, 0.24, 0.14, alpha))
+	var rows := 3
+	var row_h := rect.size.y / rows
+	for r in rows:
+		var y := rect.position.y + row_h * (r + 0.5)
+		draw_line(Vector2(rect.position.x + 3, y + 2), Vector2(rect.end.x - 3, y + 2), Color(0.25, 0.16, 0.09, alpha), 2.0)
+	draw_rect(rect, Color(0.55, 0.4, 0.22, alpha), false, 2.0)
+	for corner in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
+		draw_rect(Rect2(corner - Vector2(1.5, 3), Vector2(3, 5)), Color(0.45, 0.3, 0.15, alpha))
+	if is_preview or not is_inside_tree():
+		return
+	var manager := get_node_or_null("/root/BaseManager")
+	if not manager or not bool(manager.call("is_farm_planted", self)):
+		return
+	var progress := float(manager.call("farm_progress", self))
+	var ripe := progress >= 1.0
+	var leaf := Color(0.2, 0.55, 0.22) if ripe else Color(0.45, 0.75, 0.35)
+	var height := 2.0 + 5.0 * progress
+	for r in rows:
+		var y := rect.position.y + row_h * (r + 0.5) + 1.0
+		var x := rect.position.x + 5.0
+		while x < rect.end.x - 3.0:
+			draw_line(Vector2(x, y), Vector2(x, y - height), leaf, 1.5)
+			if progress > 0.4:
+				draw_line(Vector2(x, y - height * 0.6), Vector2(x - 2, y - height * 0.8), leaf, 1.0)
+				draw_line(Vector2(x, y - height * 0.6), Vector2(x + 2, y - height * 0.8), leaf, 1.0)
+			if ripe:
+				draw_circle(Vector2(x, y - height), 1.3, Color(0.9, 0.25, 0.25))
+			x += 6.0
+
 # Khối màu cũ, dùng khi loại công trình chưa có hình.
 func _draw_block(rect: Rect2) -> void:
 	if building_type_id == &"well":
@@ -697,6 +738,9 @@ func _draw_block(rect: Rect2) -> void:
 		return
 	if building_type_id == &"gate":
 		_draw_gate(rect)
+		return
+	if building_type_id == &"farm":
+		_draw_farm(rect)
 		return
 	var fill := _building_color
 	if is_preview:
