@@ -160,6 +160,22 @@ var raid_mode: bool = false
 var _raid_target: Node2D = null
 var _raid_retarget_timer: float = 0.0
 
+# (2026-12-20) Đàn quái di cư (monster_migration.gd): đi theo các điểm này khi không đuổi người chơi.
+var migrate_path: PackedVector2Array = PackedVector2Array()
+
+func is_migrating() -> bool:
+	return not migrate_path.is_empty()
+
+func _process_migrate() -> Vector2:
+	while not migrate_path.is_empty() and global_position.distance_to(migrate_path[0]) < 8.0:
+		migrate_path.remove_at(0)
+	if migrate_path.is_empty():
+		return Vector2.ZERO
+	var direction := (migrate_path[0] - global_position).normalized()
+	if sprite_2d and direction.x != 0.0:
+		sprite_2d.flip_h = direction.x < 0.0
+	return direction * move_speed * 0.6
+
 func enable_raid_mode() -> void:
 	raid_mode = true
 	add_to_group("raiders")
@@ -276,7 +292,7 @@ func _process_chase() -> Vector2:
 		return _process_raid()
 	if not is_instance_valid(player_ref) or player_ref.get("is_dead"):
 		current_state = State.IDLE
-		return Vector2.ZERO
+		return _process_migrate()
 
 	var dist_to_player: float = global_position.distance_to(player_ref.global_position)
 	var dir_to_player: Vector2 = (player_ref.global_position - global_position).normalized()
@@ -308,7 +324,7 @@ func _process_chase() -> Vector2:
 			return Vector2.ZERO
 	else:
 		current_state = State.IDLE
-		return Vector2.ZERO
+		return _process_migrate()
 
 func _process_raid() -> Vector2:
 	_raid_retarget_timer -= get_physics_process_delta_time()

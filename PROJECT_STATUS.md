@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, đàn quái di cư: file mới `test_monster_migration.gd` 14/14; toàn bộ 61 file PASS (lần này cả mục tốc độ lưới đường của `test_week8_world`). Chưa thử tay.
+
 - 2026-12-20, bảng cân bằng vàng: file mới `test_economy_table.gd` 11/11 (tính lại số trong bảng từ hằng số code). Không đổi code game.
 
 - 2026-12-20, lịch trình ngày đêm ở trạm: file mới `test_station_schedule.gd` 14/14; toàn bộ: 58 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (116,7 ms) như trước. Chưa thử tay, chưa xem bằng mắt.
@@ -121,6 +123,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 5 + 6): **Đàn quái di cư** (giả định của Claude): 40% số ngày, 4 slime đi theo một trong 3 tuyến (Khu Rừng, Mỏ Sắt, Mỏ Vàng), tới nơi hoặc quá 240 giây thì biến mất khi người chơi ở xa; hạ cả đàn +40 vàng; không lưu vào save, cờ `migration_day`. Chi tiết `docs/QUAI_BOSS.md`.
 
 - 2026-12-20 (mảng 7): **Bảng thu nhập vàng và chi phí** trong `docs/KINH_TE.md` (giả định của Claude, tính từ code): Mỏ vàng 1 NPC ~2040 vàng/giờ, 3 NPC ~3720; tự đào tối đa ~1200; việc vặt 250/ngày; chi phí trạm ~130, nâng cấp ~295/~660, rèn +5 600 vàng. Nhận xét: Mỏ vàng áp đảo (thuê NPC hoàn vốn ~3,6 phút); mới đề xuất hướng chỉnh, chưa sửa.
 

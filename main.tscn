@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://scripts/day_night.gd" id="27_day_night"]
 [ext_resource type="Script" path="res://scripts/tutorial_tips.gd" id="28_tutorial_tips"]
 [ext_resource type="Script" path="res://scripts/wandering_merchant.gd" id="29_merchant"]
+[ext_resource type="Script" path="res://scripts/monster_migration.gd" id="30_migration"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horiz_wall"]
 size = Vector2(2560, 24)
@@ -378,6 +379,9 @@ script = ExtResource("28_tutorial_tips")
 
 [node name="WanderingMerchant" type="Node2D" parent="." unique_id=262012204]
 script = ExtResource("29_merchant")
+
+[node name="MonsterMigration" type="Node" parent="." unique_id=262012205]
+script = ExtResource("30_migration")
 
 [node name="DiscoveryPoint" parent="." unique_id=1533715145 instance=ExtResource("6_discovery_pt")]
 position = Vector2(640, 110)
