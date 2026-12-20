@@ -38,7 +38,7 @@ Tài liệu của một mảng chỉ được tạo khi bắt đầu làm mảng
 | 9 | Mỹ thuật | `docs/MY_THUAT.md` (chưa tạo) | sprite, tileset |
 | 10 | Âm thanh | `docs/AM_THANH.md` | `audio_manager.gd`, `tools/make_sfx.gd` |
 | 11 | Giao diện | `docs/GIAO_DIEN.md` | `hud.gd` |
-| 12 | Kỹ thuật | `docs/KY_THUAT.md` (chưa tạo) | `save_manager.gd`, `tests/` |
+| 12 | Kỹ thuật | `docs/KY_THUAT.md` | `save_manager.gd`, `tests/` |
 
 Cách làm:
 - Mỗi phiên làm một mảng, chỉ đọc `PROJECT_STATUS.md`, trang này và tài liệu của mảng đó.
@@ -118,7 +118,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Cài đặt (11) — đã làm 2026-12-19: toàn màn hình, âm lượng, xem phím tắt; còn đổi phím.
 - Màn hướng dẫn ngắn cho các hệ thống chính (1, 11). — 2026-12-20: 10 gợi ý lần đầu, xem `docs/GIAO_DIEN.md`.
 - Cân bằng toàn game, người ngoài chơi thử, ghi nhận phản hồi (12).
-- Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12).
+- Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12). — 2026-12-20: `docs/KY_THUAT.md` (autoload, cảnh chính, luồng lưu/tải, kiểm thử); còn ảnh chụp và bảng kết quả kiểm thử cho báo cáo.
 
 ## Quyết định chung
 

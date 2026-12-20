@@ -118,6 +118,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-20 (mảng 12): **Tài liệu kiến trúc** `docs/KY_THUAT.md` cho báo cáo đồ án: 13 autoload và vai trò, các nhóm nút của `main.tscn`, luồng chạy, luồng lưu/tải (ghi tạm + `.replace_backup`, kiểm schema), quy ước lưu bằng cờ WorldState, cách chạy test, công cụ `tools/`, lệnh xuất bản. Chỉ là tài liệu, không có test; đã đối chiếu với `project.godot`, `main.tscn`, `save_manager.gd`.
+
 - 2026-12-20 (mảng 7): **Tài nguyên cạn dần** (giả định của Claude): mỗi lần khai thác +1 độ cạn, tự giảm 1/300 giây giờ game; quá 2 thì thời gian mọc lại x1,5, x2... tối đa x4; chữ nhắc "- đang cạn"; cờ `strain_<id>`. Chi tiết `docs/KINH_TE.md`.
 
 - 2026-12-20 (mảng 6 + 11): **Rương ẩn trên bản đồ M** (giả định của Claude): chỉ đánh dấu rương đã thấy (tới trong 90 px, cờ `chests_seen`) hoặc đã mở, ô vàng chưa mở / xám đã mở; dòng "Rương ẩn: n/6" giữa tiêu đề. Chi tiết `docs/BAN_DO.md`.
