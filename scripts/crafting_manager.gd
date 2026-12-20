@@ -83,6 +83,17 @@ func _init_default_recipes() -> void:
 		"workbench"
 	))
 
+	# (2026-12-20) Bánh mật hoa: món ăn cho người chơi, công thức đầu tiên dùng Mật hoa (giả định của Claude).
+	register_recipe(CraftingRecipe.new(
+		&"honey_cake",
+		"Bánh mật hoa",
+		"Nướng 2 mật hoa với 1 thảo dược thành bánh. Ăn vào no bụng %d giây: hồi thể lực nhanh hơn, tự hồi máu." % int(INVENTORY_SCRIPT.FOOD_SECONDS),
+		{ &"mat_hoa": 2, &"herb": 1 },
+		&"honey_cake",
+		1,
+		"workbench"
+	))
+
 	# 4. wind_essence: 2 wind_crystal + 3 slime_gel -> 1 wind_essence
 	register_recipe(CraftingRecipe.new(
 		&"wind_essence",

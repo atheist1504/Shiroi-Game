@@ -241,8 +241,20 @@ func _physics_process(delta: float) -> void:
 		if stamina_regen_timer > 0.0:
 			stamina_regen_timer -= delta
 		elif stamina < max_stamina:
-			stamina = minf(max_stamina, stamina + stamina_regen_rate * delta)
+			stamina = minf(max_stamina, stamina + stamina_regen_rate * _fed_multiplier() * delta)
 			stamina_changed.emit(stamina, max_stamina)
+	# (2026-12-20) No bụng (Bánh mật hoa, InventoryManager.fed_time_left): tự hồi máu từ từ.
+	if not is_dead and current_health < max_health and _fed_multiplier() > 1.0:
+		current_health = minf(max_health, current_health + INVENTORY_SCRIPT_FOOD.FED_HEALTH_REGEN * delta)
+		health_changed.emit(current_health, max_health)
+
+const INVENTORY_SCRIPT_FOOD := preload("res://scripts/inventory_manager.gd")
+
+func _fed_multiplier() -> float:
+	var inventory := get_node_or_null("/root/InventoryManager")
+	if inventory and inventory.has_method("fed_time_left") and float(inventory.call("fed_time_left")) > 0.0:
+		return INVENTORY_SCRIPT_FOOD.FED_STAMINA_REGEN
+	return 1.0
 
 # Thực hiện đòn chém theo hướng con trỏ chuột
 func _perform_attack() -> void:

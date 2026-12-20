@@ -61,7 +61,7 @@ const SHOP_PRICES: Dictionary = {
 	&"mat_hoa": 25, &"tinh_ngan": 35, &"truong_sinh_thao": 40, &"glow_mushroom": 18,
 	&"wooden_plank": 20, &"processed_stone": 25, &"basic_building_kit": 60,
 	&"wind_essence": 60, &"gold_bar": 60, &"exp_potion": 40,
-	&"small_health_potion": 30, &"mana_potion": 30, &"large_health_potion": 70,
+	&"small_health_potion": 30, &"mana_potion": 30, &"large_health_potion": 70, &"honey_cake": 60,
 	&"weapon_sword_1": 80, &"weapon_hammer_1": 80, &"weapon_bow_1": 80, &"weapon_magic_1": 80, &"weapon_spear_1": 80,
 	&"weapon_sword_2": 200, &"weapon_hammer_2": 200, &"weapon_bow_2": 200, &"weapon_magic_2": 200, &"weapon_spear_2": 200,
 	&"weapon_sword_3": 450, &"weapon_hammer_3": 450, &"weapon_bow_3": 450, &"weapon_magic_3": 450, &"weapon_spear_3": 450,

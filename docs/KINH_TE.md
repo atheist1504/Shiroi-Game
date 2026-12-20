@@ -74,6 +74,13 @@ Giả định của Claude: công thức đầu tiên dùng Nấm phát sáng (h
 - Giá gốc 70 vàng (bán ra 35); không bày trên kệ Cửa hàng, chỉ chế được. Nguyên liệu bán ra 2×9 + 2×3 + 3 = 27 vàng, nên chế rồi bán vẫn lời ít; đáng giá chủ yếu để hồi máu.
 - Test `tests/test_glow_potion.gd`.
 
+## Bánh mật hoa — món ăn cho người chơi (đã làm 2026-12-20, chưa thử tay)
+Giả định của Claude. Code `inventory_manager.gd` (`FOOD_*`, `_use_food`, `fed_time_left`), `player.gd` (`_fed_multiplier`), `crafting_manager.gd`; test `tests/test_honey_cake.gd`.
+- Bàn chế tạo: 2 Mật hoa + 1 Thảo dược → 1 **Bánh mật hoa** (`honey_cake`, tiêu hao, icon bánh vẽ bằng code). Công thức đầu tiên dùng Mật hoa (trước chỉ để bán).
+- Dùng trong Túi đồ: **no bụng** 300 giây giờ game; trong lúc no người ra sân hồi thể lực ×1,5 và tự hồi 1 máu/giây (không vượt máu tối đa). Ăn khi đang no thì đặt lại đủ 300 giây, không cộng dồn.
+- Lưu ở cờ `player_fed_until` (giờ WorldClock hết no), không đổi cấu trúc save. Giá gốc 60 vàng (bán 30), chỉ chế được, không lên kệ.
+- Chưa làm: chỉ báo no bụng trên HUD; nấu ở Bếp (Bếp hiện chỉ nấu bữa cho thợ).
+
 ## Cửa hàng theo cấp (2026-12-19)
 
 - Cửa hàng nay nâng cấp được (cấp tối đa 3, giá như công trình thường: cấp 2 100 vàng + 6 Ván gỗ + 3 Đá chế biến; cấp 3 250 vàng + 10 Ván + 6 Đá + 1 Bộ dựng). Nâng bằng nút "Cấp N → N+1" ở đầu bảng cửa hàng.

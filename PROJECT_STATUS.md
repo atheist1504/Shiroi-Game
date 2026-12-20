@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, Bánh mật hoa: file mới `test_honey_cake.gd` 18/18; toàn bộ: 75 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (141,9 ms; chạy lại riêng 162,6 ms) như các lần trước, mục này không dính code đã sửa. Chưa xem icon bằng mắt, chưa thử tay.
+
 - 2026-12-20, đòn nối khi đổi người: file mới `test_switch_followup.gd` 10/10; `test_week7_party` 71/71, `test_skill_kits` 73/73; toàn bộ 75 file PASS. Chưa thử tay, chưa xem vòng sáng bằng mắt.
 
 - 2026-12-20, thợ đói: file mới `test_worker_hunger.gd` 18/18, `test_kitchen` 16/16; toàn bộ 74 file PASS. Chưa thử tay, chưa xem bằng mắt.
@@ -153,6 +155,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 7): **Bánh mật hoa** (giả định của Claude): món ăn cho người chơi, bàn chế tạo 2 Mật hoa + 1 Thảo dược; ăn thì no bụng 300 giây giờ game: hồi thể lực ×1,5, tự hồi 1 máu/giây; cờ `player_fed_until`. Chi tiết `docs/KINH_TE.md`.
 
 - 2026-12-20 (mảng 3): **Đòn nối khi đổi người** (giả định của Claude): dùng E/R rồi đổi người trong 2 giây thì người vào chém quanh mình bán kính 72, 1,5 × tấn công, không xuyên tường, hồi 5 giây; độc lập với phối hợp nguyên tố. Chi tiết `docs/KY_NANG.md`.
 

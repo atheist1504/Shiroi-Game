@@ -130,5 +130,5 @@ Giả định của Claude. Dữ liệu `data/buildings/kitchen.tres`, code `bas
 - Một bữa dùng chung cho cả Trại (xây nhiều bếp không cộng dồn); còn no thì không nấu tiếp, chữ nhắc đếm ngược "Thợ đang no".
 - Đang có bữa: bếp đỏ lửa, khói bốc. Lưu ở cờ `meal_until` (giờ WorldClock hết no), không đổi cấu trúc save.
 - Thợ đói (2026-12-20, giả định của Claude; `are_workers_hungry`, test `tests/test_worker_hunger.gd`): chỉ khi Trại đã có Bếp. Hết no quá 360 giây giờ game thì thợ đói, phần người làm ở trạm khai thác ×0,75; trạm có người báo "Thợ đói: làm chậm. Nấu bữa ở Bếp.", chữ nhắc ở Bếp "Thợ đói (làm chậm -25%)". Bếp đầu tiên xây xong tính như vừa ăn (đặt `meal_until` = bây giờ); Bếp thứ hai không. Chưa xây Bếp thì không ai đói để giữ nhịp chơi đầu game. Ban đêm/bão trạm nghỉ, đói không trừ thêm.
-- Chưa làm: món ăn cho người chơi; nhu cầu ngủ (nhà ở đủ chỗ).
+- Món ăn cho người chơi: Bánh mật hoa chế ở bàn chế tạo (`docs/KINH_TE.md`). Chưa làm: nhu cầu ngủ (nhà ở đủ chỗ).
 - Bảng Xây dựng nay 15 ô (8 hàng): nút "Thoát xây dựng • G / Esc" dời lên hàng tiêu đề, bảng sát mép trên, ô cao tối thiểu 24 để vừa màn 640×360. Ảnh `docs/screenshots/bep_nguoi.png`, `bep_nau.png`, `xay_dung_15_o.png` (`tools/capture_dec20i.gd`; lần chụp đầu bảng tràn đáy, mất nút Thoát, đã sửa).

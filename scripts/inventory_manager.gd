@@ -12,6 +12,14 @@ const MANA_POTION_ENERGY: int = 40 # (2026-11-19) Bình mana hồi 40 Năng lư�
 const LARGE_POTION_HEAL: int = 80 # (2026-12-20) Bình hồi phục lớn (giả định của Claude)
 const HEAL_POTIONS: Dictionary = {&"small_health_potion": 30, &"large_health_potion": LARGE_POTION_HEAL}
 const EXP_POTION_XP: int = 50 # (2026-12-01) Bình kinh nghiệm +50 KN
+# (2026-12-20, giả định của Claude, docs/KINH_TE.md) Bánh mật hoa: ăn thì "no bụng" FOOD_SECONDS giây giờ game,
+# người ra sân hồi thể lực x FED_STAMINA_REGEN và tự hồi FED_HEALTH_REGEN máu/giây (player.gd đọc).
+# Ăn khi đang no thì đặt lại đủ thời gian (không cộng dồn). Lưu ở cờ FED_FLAG = giờ WorldClock hết no.
+const FOOD_ITEM: StringName = &"honey_cake"
+const FOOD_SECONDS: float = 300.0
+const FED_STAMINA_REGEN: float = 1.5
+const FED_HEALTH_REGEN: float = 1.0
+const FED_FLAG: StringName = &"player_fed_until"
 
 # (2026-12-01) Vũ khí: 5 loại x 3 bậc (thương thêm cho Lính canh), mã `weapon_<loại>_<bậc>`. Chi tiết docs/KINH_TE.md.
 const WEAPON_TYPE_NAMES: Dictionary = {&"sword": "Kiếm", &"hammer": "Búa", &"bow": "Cung", &"magic": "Gậy phép", &"spear": "Thương"}
@@ -127,6 +135,11 @@ func _init_catalog() -> void:
 		&"glow_mushroom", "Nấm phát sáng",
 		"Cây nấm nhỏ tỏa ánh xanh, chỉ thấy được vào ban đêm.",
 		_mushroom_icon(), ItemDefinition.Category.MATERIAL, 99
+	)
+	_catalog[FOOD_ITEM] = ItemDefinition.new(
+		FOOD_ITEM, "Bánh mật hoa",
+		"Bánh nướng từ mật hoa và thảo dược. Ăn vào no bụng %d giây: hồi thể lực nhanh x%.1f, tự hồi %d máu mỗi giây." % [int(FOOD_SECONDS), FED_STAMINA_REGEN, int(FED_HEALTH_REGEN)],
+		_cake_icon(), ItemDefinition.Category.CONSUMABLE, 99
 	)
 	_catalog[&"mana_potion"] = ItemDefinition.new(
 		&"mana_potion", "Bình mana",
@@ -265,6 +278,23 @@ func _tile_icon(region: Rect2) -> Texture2D:
 	icon.atlas = load("res://assets/tiles/terrain_tiles.png") as Texture2D
 	icon.region = region
 	return icon
+
+# Icon 16x16 bánh mật hoa vẽ bằng code: bánh vàng nâu, lớp mật vàng óng trên mặt.
+func _cake_icon() -> Texture2D:
+	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var crust := Color(0.78, 0.5, 0.24)
+	var dark := Color(0.45, 0.26, 0.1)
+	var honey := Color(1.0, 0.8, 0.25)
+	for y in range(5, 13):
+		var half: int = [5, 6, 6, 6, 6, 6, 6, 5][y - 5]
+		for x in range(8 - half, 8 + half):
+			var edge := y == 12 or x == 8 - half or x == 7 + half
+			image.set_pixel(x, y, dark if edge else (honey if y <= 6 else crust))
+	image.set_pixel(5, 7, honey)
+	image.set_pixel(10, 7, honey)
+	image.set_pixel(7, 8, honey)
+	image.set_pixel(6, 5, Color(1.0, 0.95, 0.7))
+	return ImageTexture.create_from_image(image)
 
 # Icon 16x16 nấm phát sáng vẽ bằng code: mũ xanh ngọc, chân trắng ngà.
 func _mushroom_icon() -> Texture2D:
@@ -523,6 +553,8 @@ func use_item_at_slot(slot_idx: int) -> bool:
 
 	if item_id == &"mana_potion":
 		return _use_mana_potion(slot)
+	if item_id == FOOD_ITEM:
+		return _use_food(slot)
 
 	if HEAL_POTIONS.has(item_id):
 		var heal_amount: float = float(HEAL_POTIONS[item_id])
@@ -596,6 +628,34 @@ func _use_mana_potion(slot: Dictionary) -> bool:
 	inventory_changed.emit()
 	if notif_mgr:
 		notif_mgr.show_success("Đã dùng Bình mana (+%d Năng lượng)" % MANA_POTION_ENERGY)
+	return true
+
+# Số giây giờ game người chơi còn no bụng (player.gd đọc để hồi thể lực, máu).
+func fed_time_left() -> float:
+	var world_state := get_node_or_null("/root/WorldState")
+	var clock := get_node_or_null("/root/WorldClock")
+	if not world_state or not clock:
+		return 0.0
+	return maxf(0.0, float(world_state.get_flag(FED_FLAG, 0.0)) - float(clock.get_time()))
+
+func _use_food(slot: Dictionary) -> bool:
+	var player = get_tree().get_first_node_in_group("player")
+	var notif_mgr = get_node_or_null("/root/NotificationManager")
+	var world_state := get_node_or_null("/root/WorldState")
+	var clock := get_node_or_null("/root/WorldClock")
+	if not world_state or not clock or (player and player.get("is_dead") == true):
+		if notif_mgr:
+			notif_mgr.show_warning("Không ăn được lúc này!")
+		return false
+	world_state.set_flag(FED_FLAG, float(clock.get_time()) + FOOD_SECONDS)
+	slot["amount"] -= 1
+	if slot["amount"] <= 0:
+		slot["item_id"] = StringName()
+		slot["amount"] = 0
+	item_removed.emit(FOOD_ITEM, 1)
+	inventory_changed.emit()
+	if notif_mgr:
+		notif_mgr.show_success("Đã ăn Bánh mật hoa: no bụng %d giây." % int(FOOD_SECONDS))
 	return true
 
 # Sử dụng vật phẩm tiêu hao theo ID (tìm ô đầu tiên có chứa vật phẩm)
