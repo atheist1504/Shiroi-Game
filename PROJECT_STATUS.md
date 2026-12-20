@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, lưới đường cập nhật cục bộ: file mới `test_nav_local_refresh.gd` 6/6 (giống dò cả bản đồ, 0,2 ms); `test_week8_world` đổi mục tốc độ sang đo cập nhật cục bộ (dò cả bản đồ chỉ in ra, chỉ chạy khi vào game/tải). Toàn bộ 84 file OK. Chưa thử tay.
+
 - 2026-12-20, chỗ ngủ + thợ về nhà ngủ + thế giới chạy khi đi xa: file mới `test_sleep_beds.gd` 12/12, `test_worker_sleep_home.gd` 11/11, `test_world_far.gd` 8/8; sửa `test_kitchen`, `test_worker_hunger`, `test_week8_world` cho kỳ vọng tốc độ nhân hệ số chỗ ngủ (các test này thuê người mà không đủ Nhà ở). Toàn bộ 83 file: 82 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (157,8 ms) như trước. Bảng `docs/KET_QUA_KIEM_THU.md` sinh từ lần chạy này. Chưa thử tay, chưa xem thợ đi về nhà bằng mắt.
 
 - 2026-12-20, đơn đặt thợ: file mới `test_worker_orders.gd` 18/18; toàn bộ 80 file OK (cả mục tốc độ lưới đường của `test_week8_world`). Chụp `che_tao_dat_tho.png`, `che_tao_chua_co_tho.png` (`tools/capture_dec20k.gd`): nút đặt lần đầu chữ to, không kiểu, đã sửa cùng cỡ nút Chế tạo. Chưa thử tay.
@@ -169,6 +171,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 12): **Xây/phá công trình không còn khựng**: lưới đường chỉ dò lại vùng quanh công trình (~0,2 ms thay ~150 ms dò cả bản đồ); sửa luôn lỗi cũ dò ngay lúc xây nên lưới chưa thấy công trình mới. Chi tiết `docs/KY_THUAT.md`.
 
 - 2026-12-20 (mảng 8): **Thợ tối về Nhà ở ngủ** (giả định của Claude): thợ gacha ở trạm khai thác đi bộ về Nhà ở gần nhất lúc đêm, sáng quay lại; Lính canh gác đêm; chưa có Nhà ở thì nghỉ tại trạm. Chi tiết `docs/CAN_CU.md`.
 

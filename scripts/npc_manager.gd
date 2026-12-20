@@ -110,6 +110,15 @@ func refresh_navigation() -> void:
 	_grid_region = Rect2i(Vector2i((_map_origin / CELL_SIZE).floor()), Vector2i(ceili(_map_size.x / CELL_SIZE), ceili(_map_size.y / CELL_SIZE)))
 	var grid := _create_grid()
 	var world_grid := _create_grid()
+	_probe_cells(grid, world_grid, _grid_region, false)
+	_astar = grid
+	_world_astar = world_grid
+	_repath_attempts = 0
+	if is_instance_valid(_npc) and str(_npc.call("get_state_name")) == "MOVING" and bool(_npc.get("has_target")):
+		request_destination(_npc.get("current_target"), true)
+
+# Dò vật cản cho các ô trong region (ô lưới). reset = true thì ô không còn vật cản được mở lại (cập nhật cục bộ).
+func _probe_cells(grid: AStarGrid2D, world_grid: AStarGrid2D, region: Rect2i, reset: bool) -> void:
 	var physics := get_viewport().world_2d.direct_space_state
 	var probe := CircleShape2D.new()
 	probe.radius = NPC_RADIUS
@@ -119,21 +128,41 @@ func refresh_navigation() -> void:
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
 	var safe_base := _base_rect.grow(-NPC_RADIUS - 1.0)
-	for y in range(_grid_region.position.y, _grid_region.end.y):
-		for x in range(_grid_region.position.x, _grid_region.end.x):
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
 			var cell := Vector2i(x, y)
 			var world_position := grid.get_point_position(cell)
 			query.transform = Transform2D(0.0, world_position)
 			var blocked := not physics.intersect_shape(query, 1).is_empty()
-			if blocked:
-				world_grid.set_point_solid(cell, true)
-			if blocked or not safe_base.has_point(world_position):
-				grid.set_point_solid(cell, true)
-	_astar = grid
-	_world_astar = world_grid
+			if blocked or reset:
+				world_grid.set_point_solid(cell, blocked)
+			if blocked or not safe_base.has_point(world_position) or reset:
+				grid.set_point_solid(cell, blocked or not safe_base.has_point(world_position))
+
+# (2026-12-20) Xây/phá một công trình chỉ dò lại vùng quanh nó (dò cả bản đồ mất 100–260 ms, gây khựng).
+const LOCAL_REFRESH_MARGIN: float = 48.0
+var _building_rects: Dictionary = {} # instance_id -> Rect2 vùng đã dò lại khi xây
+
+func refresh_navigation_area(area: Rect2) -> void:
+	if _astar == null or _world_astar == null:
+		refresh_navigation()
+		return
+	var grown := area.grow(LOCAL_REFRESH_MARGIN)
+	var region := Rect2i(Vector2i((grown.position / CELL_SIZE).floor()), Vector2i.ZERO)
+	region.end = Vector2i((grown.end / CELL_SIZE).ceil())
+	region = region.intersection(_grid_region)
+	if region.has_area():
+		_probe_cells(_astar, _world_astar, region, true)
 	_repath_attempts = 0
 	if is_instance_valid(_npc) and str(_npc.call("get_state_name")) == "MOVING" and bool(_npc.get("has_target")):
 		request_destination(_npc.get("current_target"), true)
+
+func _building_area(instance_id: StringName) -> Rect2:
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		if StringName(str(node.get("instance_id"))) == instance_id and node.has_method("get_footprint"):
+			var size: Vector2 = node.call("get_footprint")
+			return Rect2((node as Node2D).global_position - size * 0.5, size)
+	return Rect2()
 
 func _create_grid() -> AStarGrid2D:
 	var grid := AStarGrid2D.new()
@@ -535,14 +564,26 @@ func _world_to_cell(position: Vector2) -> Vector2i:
 func _cell_to_world(cell: Vector2i) -> Vector2:
 	return Vector2(cell * CELL_SIZE) + Vector2(CELL_SIZE * 0.5, CELL_SIZE * 0.5)
 
-func _on_building_placed(_instance_id: StringName, _building_type_id: StringName, _base_id: StringName) -> void:
-	refresh_navigation()
+func _on_building_placed(instance_id: StringName, _building_type_id: StringName, _base_id: StringName) -> void:
+	# Va chạm của công trình mới chỉ vào thế giới vật lý ở khung vật lý sau (trước đây dò ngay nên bỏ sót).
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var area := _building_area(instance_id)
+	if area.size == Vector2.ZERO:
+		refresh_navigation()
+		return
+	_building_rects[instance_id] = area
+	refresh_navigation_area(area)
 
-func _on_building_destroyed(_instance_id: StringName) -> void:
+func _on_building_destroyed(instance_id: StringName) -> void:
 	# Chờ physics cập nhật việc gỡ va chạm của công trình đã bị phá.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	refresh_navigation()
+	if _building_rects.has(instance_id):
+		refresh_navigation_area(_building_rects[instance_id])
+		_building_rects.erase(instance_id)
+	else:
+		refresh_navigation()
 
 func _on_npc_repath_requested(npc_id: StringName, destination: Vector2) -> void:
 	if not is_instance_valid(_npc) or npc_id != StringName(str(_npc.get("npc_id"))):
