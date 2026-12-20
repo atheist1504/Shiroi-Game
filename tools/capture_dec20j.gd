@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Chụp ảnh kiểm tra bằng mắt (2026-12-20, vòng 5): bảng Cài đặt có nút đổi phím (thường và đang chờ phím),
-# Túi đồ có Bánh mật hoa, trạm khai thác có người lúc nghỉ đêm và lúc trú bão. Chạy có cửa sổ:
+# Túi đồ có Bánh mật hoa, HUD ghi "· No" sau khi ăn, trạm khai thác có người lúc nghỉ đêm và lúc trú bão. Chạy có cửa sổ:
 #   Godot --path . --script tools/capture_dec20j.gd
 # Không lưu game, không đổi phím (chỉ mở trạng thái chờ rồi hủy).
 func _initialize() -> void:
@@ -55,6 +55,9 @@ func _run() -> void:
 	await _shot("tui_banh_mat_hoa.png")
 	inventory_ui.call("set_inventory_visible", false)
 	await _wait(3)
+	inventory.use_item(&"honey_cake")
+	await _wait(40)
+	await _shot("hud_no_bung.png")
 
 	# Trạm khai thác có 2 người: đêm và bão.
 	var base_manager := root.get_node("BaseManager")

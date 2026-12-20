@@ -79,7 +79,8 @@ Giả định của Claude. Code `inventory_manager.gd` (`FOOD_*`, `_use_food`, 
 - Bàn chế tạo: 2 Mật hoa + 1 Thảo dược → 1 **Bánh mật hoa** (`honey_cake`, tiêu hao, icon bánh vẽ bằng code). Công thức đầu tiên dùng Mật hoa (trước chỉ để bán).
 - Dùng trong Túi đồ: **no bụng** 300 giây giờ game; trong lúc no người ra sân hồi thể lực ×1,5 và tự hồi 1 máu/giây (không vượt máu tối đa). Ăn khi đang no thì đặt lại đủ 300 giây, không cộng dồn.
 - Lưu ở cờ `player_fed_until` (giờ WorldClock hết no), không đổi cấu trúc save. Giá gốc 60 vàng (bán 30), chỉ chế được, không lên kệ.
-- Chưa làm: chỉ báo no bụng trên HUD; nấu ở Bếp (Bếp hiện chỉ nấu bữa cho thợ).
+- HUD: đang no thì thẻ người ra sân có nhãn "No" màu mật ong ở góc trên ảnh đại diện (`party_ui.gd`, nhãn `FedTag`); ảnh `docs/screenshots/hud_no_bung.png` (lần thử đầu ghi "· No" cạnh cấp làm tên bị cắt, đã đổi chỗ).
+- Chưa làm: nấu ở Bếp (Bếp hiện chỉ nấu bữa cho thợ).
 
 ## Cửa hàng theo cấp (2026-12-19)
 

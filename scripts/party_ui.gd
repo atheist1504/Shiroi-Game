@@ -376,6 +376,17 @@ func _update_hud_row(line: Node, slot: int, character_id: StringName) -> void:
 	name_label.text = str(profile["name"])
 	name_label.add_theme_color_override("font_color", GOLD_COLOR if is_active else NORMAL_COLOR)
 	(parts["level"] as Label).text = "Cấp %d" % party.get_level(character_id)
+	# (2026-12-20) Người ra sân đang no bụng (Bánh mật hoa): nhãn "No" màu mật ong đè góc trên ảnh đại diện.
+	var avatar := (parts["avatar"] as Control).get_parent() as Control # khung cắt ảnh (ảnh đại diện bị dời để lấy mặt)
+	var fed_tag := avatar.get_node_or_null("FedTag") as Label
+	if not fed_tag:
+		fed_tag = _outlined_label(7, Color(1.0, 0.8, 0.3))
+		fed_tag.name = "FedTag"
+		fed_tag.text = "No"
+		fed_tag.position = Vector2(1, -1)
+		avatar.add_child(fed_tag)
+	var inventory := get_node_or_null("/root/InventoryManager")
+	fed_tag.visible = is_active and inventory != null and inventory.has_method("fed_time_left") and float(inventory.call("fed_time_left")) > 0.0
 	var bar := parts["bar"] as ProgressBar
 	bar.max_value = float(status["max_hp"])
 	bar.value = float(status["hp"])

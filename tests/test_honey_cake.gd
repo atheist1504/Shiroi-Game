@@ -57,6 +57,9 @@ func _run() -> void:
 
 	_check(inventory.use_item(&"honey_cake") and inventory.get_item_count(&"honey_cake") == 0, "Ăn bánh: mất 1 bánh")
 	_check(absf(inventory.fed_time_left() - 300.0) < 1.0, "No bụng 300 giây")
+	var party_ui := scene.get_node("PartyUI")
+	party_ui.call("_refresh_hud")
+	_check(_fed_tag_visible(party_ui), "Thẻ người ra sân trên HUD hiện nhãn \"No\"")
 	player.set("stamina_regen_timer", 0.0)
 	player.set("stamina", 10.0)
 	player.call("_physics_process", 1.0)
@@ -79,12 +82,20 @@ func _run() -> void:
 	_check(inventory.use_item(&"honey_cake") and absf(inventory.fed_time_left() - 300.0) < 1.0, "Ăn lại khi đang no: đặt lại 300 giây (không cộng dồn)")
 	clock.advance(301.0)
 	_check(inventory.fed_time_left() == 0.0, "Hết 300 giây thì hết no")
+	party_ui.call("_refresh_hud")
+	_check(not _fed_tag_visible(party_ui), "Hết no: HUD ẩn nhãn \"No\"")
 	player.set("stamina_regen_timer", 0.0)
 	player.set("stamina", 10.0)
 	player.set("current_health", 50.0)
 	player.call("_physics_process", 1.0)
 	_check(is_equal_approx(float(player.get("stamina")) - 10.0, regen) and is_equal_approx(float(player.get("current_health")), 50.0), "Hết no: về như thường")
 	_finish()
+
+func _fed_tag_visible(node: Node) -> bool:
+	for child in node.find_children("FedTag", "Label", true, false):
+		if (child as Label).visible:
+			return true
+	return false
 
 func _set_count(inventory: Node, item_id: StringName, count: int) -> void:
 	var have := int(inventory.get_item_count(item_id))
