@@ -99,7 +99,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - ★ NPC thuê có thân đi lại thật giữa trạm và Kho (8). — đã làm 2026-12-20 (người chở hàng đi bộ theo lưới đường), xem `docs/CAN_CU.md`.
 - Dân làng có nhu cầu (ăn, ngủ): thiếu thì làm chậm; cần bếp và nhà ở đủ chỗ (8, 7). — 2026-12-20: Bếp cho thợ ăn để làm nhanh hơn; có Bếp mà lâu không nấu thì thợ đói, làm chậm ×0,75 (xem `docs/CAN_CU.md`); món ăn cho người chơi: Bánh mật hoa (`docs/KINH_TE.md`); còn nhu cầu ngủ.
 - Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8). — 2026-12-20: đêm người làm ở trạm nghỉ, người chở hàng chờ sáng, xem `docs/CAN_CU.md`; còn đi về nhà thật.
-- Thợ rèn và Dược sư chế tạo tại căn cứ theo đơn đặt (8, 7).
+- Thợ rèn và Dược sư chế tạo tại căn cứ theo đơn đặt (8, 7). — đã làm 2026-12-20 (nút "Đặt thợ làm" ở bàn chế tạo, nguyên liệu từ Kho chứa rồi túi, 60 giây/món, xong vào Kho chứa), xem `docs/CAN_CU.md`.
 - Công trình mới: bếp, ruộng, giếng, tường đá, cổng (8, 7). — 2026-12-20: Giếng nước (F hồi 30% máu cả đội, chờ 2 phút), Tường đá (450 máu, chặn quái như rào), Cổng (người và dân làng qua, quái bị chặn), Ruộng thảo dược (gieo 1, chờ 3 phút thu 4), Bếp (nấu bữa, thợ làm nhanh ×1,25 trong 6 phút); xem `docs/CAN_CU.md`.
 - Sửa công trình bị hỏng bằng nguyên liệu (8). — đã làm 2026-12-20, xem `docs/CAN_CU.md`.
 

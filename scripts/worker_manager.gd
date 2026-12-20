@@ -38,12 +38,22 @@ class Worker:
 var _workers: Dictionary = {} # character_id -> Worker
 var _sync_pending: bool = true
 
+# (2026-12-20) Đơn đặt thợ (giả định của Claude): Thợ rèn nhận vũ khí và Vàng khối, Dược sư nhận bình thuốc.
+# Nguyên liệu trả lúc đặt (Kho chứa trước, túi sau); thợ được giao việc mới làm, mỗi món ORDER_SECONDS giây;
+# xong gửi vào Kho chứa, không có kho thì vào túi.
+const ORDER_SECONDS: float = 60.0
+const MAX_ORDERS: int = 5
+const ALCHEMIST_ORDERS: Array[StringName] = [&"small_health_potion", &"large_health_potion", &"mana_potion"]
+const ORDER_JOB_NAMES: Dictionary = {&"blacksmith": "Thợ rèn", &"alchemist": "Dược sư"}
+var _orders: Dictionary = {&"blacksmith": [], &"alchemist": []} # job -> [{recipe, progress}]
+
 func _ready() -> void:
 	add_to_group("worker_manager") # trạm khai thác hỏi số thợ đang làm
 	get_node("/root/GachaManager").roster_changed.connect(_request_sync)
 	get_node("/root/PartyManager").party_changed.connect(_request_sync)
 
 func _process(delta: float) -> void:
+	_tick_orders(delta)
 	var navigation := _navigation()
 	if not navigation or not navigation.has_world_navigation():
 		return
@@ -170,7 +180,13 @@ func to_dict() -> Dictionary:
 			entry["character_id"] = str(worker.character_id)
 			entry["assigned"] = str(worker.assigned_id)
 			entries.append(entry)
-	return {"schema_version": SCHEMA_VERSION, "workers": entries}
+	var orders: Dictionary = {}
+	for job in _orders:
+		var list: Array = []
+		for order in _orders[job]:
+			list.append({"recipe": str(order["recipe"]), "progress": float(order["progress"])})
+		orders[str(job)] = list
+	return {"schema_version": SCHEMA_VERSION, "workers": entries, "orders": orders}
 
 func validate_save_data(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("schema_version", 0)) > SCHEMA_VERSION:
@@ -202,6 +218,18 @@ func validate_save_data(data: Variant) -> bool:
 			total += int(cargo[item_key])
 		if total > maxi(1, int(entry.get("cargo_capacity", 10))):
 			return false
+	var orders: Variant = data.get("orders", {})
+	if not orders is Dictionary:
+		return false
+	for job in orders:
+		if not _orders.has(StringName(str(job))) or not orders[job] is Array or orders[job].size() > MAX_ORDERS:
+			return false
+		for order in orders[job]:
+			if not order is Dictionary or order_job_for(StringName(str(order.get("recipe", "")))) != StringName(str(job)):
+				return false
+			var progress := float(order.get("progress", -1.0))
+			if not is_finite(progress) or progress < 0.0:
+				return false
 	return true
 
 # Save cũ không có dữ liệu thợ: bỏ thợ hiện tại rồi tạo lại theo danh sách nhân vật.
@@ -216,7 +244,93 @@ func load_from_dict(data: Dictionary) -> bool:
 		var character_id := StringName(str(entry["character_id"]))
 		if gacha.is_owned(character_id) and not character_id in party_ids:
 			_spawn_worker(gacha.get_character(character_id), entry)
+	for job in _orders:
+		_orders[job] = []
+	var orders: Dictionary = data.get("orders", {})
+	for job in orders:
+		for order in orders[job]:
+			_orders[StringName(str(job))].append({"recipe": StringName(str(order["recipe"])), "progress": minf(float(order["progress"]), ORDER_SECONDS)})
 	_sync_pending = true
+	return true
+
+# --- Đơn đặt thợ ---
+
+func order_job_for(recipe_id: StringName) -> StringName:
+	if recipe_id in ALCHEMIST_ORDERS:
+		return &"alchemist"
+	if recipe_id == &"gold_bar" or not load("res://scripts/inventory_manager.gd").get_weapon_info(recipe_id).is_empty():
+		return &"blacksmith"
+	return &""
+
+func get_orders(job: StringName) -> Array:
+	return _orders.get(job, []).duplicate(true)
+
+func _order_costs(recipe: CraftingRecipe) -> Dictionary:
+	var crafting := get_node("/root/CraftingManager")
+	var costs: Dictionary = {}
+	for mat_id in recipe.materials:
+		costs[StringName(mat_id)] = int(crafting.get_material_cost(recipe, mat_id))
+	return costs
+
+func check_order(recipe_id: StringName) -> Dictionary:
+	var job := order_job_for(recipe_id)
+	var recipe: CraftingRecipe = get_node("/root/CraftingManager").get_recipe(recipe_id)
+	if job == &"" or not recipe:
+		return {"ok": false, "reason": "Món này không đặt thợ làm được"}
+	if not has_assigned_job(job):
+		return {"ok": false, "reason": "Cần %s đang làm ở căn cứ" % ORDER_JOB_NAMES[job]}
+	if _orders[job].size() >= MAX_ORDERS:
+		return {"ok": false, "reason": "%s đã nhận đủ %d đơn" % [ORDER_JOB_NAMES[job], MAX_ORDERS]}
+	var base_manager := get_node("/root/BaseManager")
+	var inventory := get_node("/root/InventoryManager")
+	var costs := _order_costs(recipe)
+	for mat_id in costs:
+		if int(base_manager.count_in_storages(mat_id)) + int(inventory.get_item_count(mat_id)) < int(costs[mat_id]):
+			return {"ok": false, "reason": "Kho chứa và túi không đủ nguyên liệu"}
+	return {"ok": true, "reason": ""}
+
+func place_order(recipe_id: StringName) -> bool:
+	var check := check_order(recipe_id)
+	if not bool(check["ok"]):
+		get_node("/root/NotificationManager").show_warning(str(check["reason"]))
+		return false
+	var recipe: CraftingRecipe = get_node("/root/CraftingManager").get_recipe(recipe_id)
+	var base_manager := get_node("/root/BaseManager")
+	var inventory := get_node("/root/InventoryManager")
+	var costs := _order_costs(recipe)
+	for mat_id in costs:
+		var rest := int(costs[mat_id]) - int(base_manager.take_from_storages(mat_id, int(costs[mat_id])))
+		if rest > 0:
+			inventory.remove_item(mat_id, rest)
+	var job := order_job_for(recipe_id)
+	_orders[job].append({"recipe": recipe_id, "progress": 0.0})
+	get_node("/root/NotificationManager").show_success("%s nhận đơn: %s" % [ORDER_JOB_NAMES[job], recipe.name])
+	return true
+
+func _tick_orders(delta: float) -> void:
+	for job in _orders:
+		var list: Array = _orders[job]
+		if list.is_empty() or not has_assigned_job(job):
+			continue
+		var order: Dictionary = list[0]
+		order["progress"] = minf(float(order["progress"]) + delta, ORDER_SECONDS)
+		if float(order["progress"]) >= ORDER_SECONDS and _deliver_order(job, order):
+			list.pop_front()
+
+# Gửi món xong vào Kho chứa, không được thì vào túi; cả hai đầy thì chờ (giữ nguyên đơn).
+func _deliver_order(job: StringName, order: Dictionary) -> bool:
+	var recipe: CraftingRecipe = get_node("/root/CraftingManager").get_recipe(order["recipe"])
+	if not recipe:
+		return true
+	var cargo := {recipe.output_item_id: recipe.output_amount}
+	var where := "Kho chứa"
+	if not bool(get_node("/root/BaseManager").deposit_to_any_storage(cargo)):
+		var inventory := get_node("/root/InventoryManager")
+		if not bool(inventory.can_add_item(recipe.output_item_id, recipe.output_amount)):
+			return false
+		inventory.add_item(recipe.output_item_id, recipe.output_amount)
+		where = "túi"
+	get_node("/root/NotificationManager").show_success("%s làm xong %s, đã gửi vào %s" % [ORDER_JOB_NAMES[job], recipe.name, where])
 	return true
 
 func _request_sync() -> void:

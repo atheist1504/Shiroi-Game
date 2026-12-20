@@ -19,6 +19,9 @@ extends CanvasLayer
 var current_station_type: String = "workbench"
 var _selected_recipe_id: StringName = &""
 var _recipe_buttons: Dictionary = {} # { recipe_id: Button }
+# (2026-12-20) Đơn đặt thợ: nút đặt cạnh nút chế tạo, dòng hàng đợi dưới thanh nút.
+var order_btn: Button = null
+var order_label: Label = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -29,6 +32,18 @@ func _ready() -> void:
 		close_btn.pressed.connect(func(): set_crafting_visible(false))
 	if craft_btn:
 		craft_btn.pressed.connect(_on_craft_pressed)
+		order_btn = Button.new()
+		order_btn.name = "OrderBtn"
+		order_btn.text = "Đặt thợ làm"
+		order_btn.pressed.connect(_on_order_pressed)
+		craft_btn.get_parent().add_child(order_btn)
+		order_label = Label.new()
+		order_label.name = "OrderLabel"
+		order_label.add_theme_font_size_override("font_size", 9)
+		order_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var action_bar := craft_btn.get_parent()
+		action_bar.get_parent().add_child(order_label)
+		action_bar.get_parent().move_child(order_label, action_bar.get_index() + 1)
 
 	# Lắng nghe cập nhật từ InventoryManager & CraftingManager
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
@@ -168,6 +183,8 @@ func _update_recipe_details() -> void:
 		if detail_icon: detail_icon.texture = null
 		if craft_btn: craft_btn.disabled = true
 		if status_label: status_label.text = ""
+		if order_btn: order_btn.visible = false
+		if order_label: order_label.text = ""
 		_clear_materials_list()
 		return
 
@@ -220,6 +237,9 @@ func _update_recipe_details() -> void:
 
 		var amt_lbl := Label.new()
 		amt_lbl.text = "Có: %d / Cần: %d" % [current_amt, req_amt]
+		var stored_amt := _storage_count(StringName(mat_id))
+		if stored_amt > 0:
+			amt_lbl.text = "Có: %d (+%d kho) / Cần: %d" % [current_amt, stored_amt, req_amt]
 		amt_lbl.add_theme_font_size_override("font_size", 9)
 		if current_amt >= req_amt:
 			amt_lbl.add_theme_color_override("font_color", Color(0.4, 0.95, 0.5, 1.0))
@@ -245,6 +265,46 @@ func _update_recipe_details() -> void:
 		if status_label:
 			status_label.text = check["reason"]
 			status_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.5, 1.0))
+
+	_update_order_row(recipe.id)
+
+func _workers() -> Node:
+	var scene := get_tree().current_scene
+	return scene.get_node_or_null("WorkerManager") if scene else null
+
+func _storage_count(item_id: StringName) -> int:
+	var base_manager := get_node_or_null("/root/BaseManager")
+	return int(base_manager.count_in_storages(item_id)) if base_manager else 0
+
+func _update_order_row(recipe_id: StringName) -> void:
+	if not order_btn or not order_label:
+		return
+	var workers := _workers()
+	var job: StringName = workers.order_job_for(recipe_id) if workers else &""
+	order_btn.visible = job != &""
+	order_label.text = ""
+	if job == &"":
+		return
+	var check: Dictionary = workers.check_order(recipe_id)
+	order_btn.disabled = not bool(check["ok"])
+	order_btn.tooltip_text = "Nguyên liệu lấy từ Kho chứa trước, thiếu thì lấy trong túi; xong gửi vào Kho chứa." if check["ok"] else str(check["reason"])
+	var orders: Array = workers.get_orders(job)
+	var text := "%s: %d/%d đơn" % [workers.ORDER_JOB_NAMES[job], orders.size(), workers.MAX_ORDERS]
+	if not orders.is_empty():
+		var first: CraftingRecipe = get_node("/root/CraftingManager").get_recipe(orders[0]["recipe"])
+		var left := ceili(workers.ORDER_SECONDS - float(orders[0]["progress"]))
+		text += " - đang làm %s (còn %d giây)" % [first.name if first else str(orders[0]["recipe"]), left]
+	if not check["ok"]:
+		text += ". " + str(check["reason"])
+	order_label.text = text
+
+func _on_order_pressed() -> void:
+	var workers := _workers()
+	if _selected_recipe_id == StringName() or not workers:
+		return
+	workers.place_order(_selected_recipe_id)
+	_refresh_recipe_list(false)
+	_update_recipe_details()
 
 func _clear_materials_list() -> void:
 	if materials_container:

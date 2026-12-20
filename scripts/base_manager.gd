@@ -1902,6 +1902,46 @@ func withdraw_item(building_id: StringName, item_id: StringName, quantity: int) 
 	storage_changed.emit(building_id)
 	return true
 
+# (2026-12-20) Đơn đặt thợ: đếm và lấy nguyên liệu trong mọi Kho chứa đã xây.
+func _storage_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for building in get_tree().get_nodes_in_group("placed_buildings"):
+		if is_instance_valid(building) and StringName(str(building.get("building_type_id"))) == &"storage":
+			ids.append(StringName(str(building.get("instance_id"))))
+	return ids
+
+func count_in_storages(item_id: StringName) -> int:
+	var total := 0
+	for building_id in _storage_ids():
+		for slot in _get_or_create_storage_slots(building_id):
+			if slot["item_id"] == item_id:
+				total += int(slot["amount"])
+	return total
+
+# Lấy tối đa quantity món khỏi các Kho chứa, trả về số đã lấy.
+func take_from_storages(item_id: StringName, quantity: int) -> int:
+	var taken := 0
+	for building_id in _storage_ids():
+		var slots := _get_or_create_storage_slots(building_id)
+		var stored := 0
+		for slot in slots:
+			if slot["item_id"] == item_id:
+				stored += int(slot["amount"])
+		var take := mini(stored, quantity - taken)
+		if take > 0 and _remove_from_storage_slots(slots, item_id, take):
+			taken += take
+			storage_changed.emit(building_id)
+		if taken >= quantity:
+			break
+	return taken
+
+# Gửi hàng vào Kho chứa đầu tiên còn chỗ.
+func deposit_to_any_storage(cargo: Dictionary) -> bool:
+	for building_id in _storage_ids():
+		if deposit_npc_cargo(building_id, cargo):
+			return true
+	return false
+
 func _is_storage_building(building_id: StringName) -> bool:
 	if building_id == StringName():
 		return false

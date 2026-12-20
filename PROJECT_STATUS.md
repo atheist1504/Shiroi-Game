@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, đơn đặt thợ: file mới `test_worker_orders.gd` 18/18; toàn bộ 80 file OK (cả mục tốc độ lưới đường của `test_week8_world`). Chưa xem bảng chế tạo bằng mắt, chưa thử tay.
+
 - 2026-12-20, nhãn "No" trên HUD: `test_honey_cake` thêm 2 mục, 20/20; toàn bộ: 78 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (125,5 ms). Chụp `hud_no_bung.png` (`tools/capture_dec20j.gd`): lần đầu ghi "· No" cạnh cấp làm tên bị cắt "Nhân vật ch", đã chuyển thành nhãn góc ảnh đại diện; save và `settings.cfg` không đổi.
 
 - 2026-12-20, ô E/R trên HUD theo phím đã đổi: `test_key_rebind` thêm 1 mục, 20/20; toàn bộ: 78 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (150,7 ms). Chưa xem bằng mắt.
@@ -165,6 +167,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 8 + 7): **Đơn đặt thợ** (giả định của Claude): nút "Đặt thợ làm" ở bàn chế tạo; Thợ rèn nhận vũ khí, Vàng khối; Dược sư nhận 3 loại bình; nguyên liệu lấy Kho chứa trước rồi túi; tối đa 5 đơn mỗi nghề, 60 giây/món khi thợ đang được giao việc; xong vào Kho chứa (không có thì túi). Chi tiết `docs/CAN_CU.md`.
 
 - 2026-12-20 (mảng 11 + 7): **Nhãn "No" trên HUD** khi đang no bụng (Bánh mật hoa): góc trên ảnh đại diện thẻ người ra sân. Chi tiết `docs/KINH_TE.md`.
 

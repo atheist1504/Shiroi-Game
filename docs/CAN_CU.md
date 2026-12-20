@@ -138,3 +138,15 @@ Giả định của Claude. Dữ liệu `data/buildings/kitchen.tres`, code `bas
 - Thợ đói (2026-12-20, giả định của Claude; `are_workers_hungry`, test `tests/test_worker_hunger.gd`): chỉ khi Trại đã có Bếp. Hết no quá 360 giây giờ game thì thợ đói, phần người làm ở trạm khai thác ×0,75; trạm có người báo "Thợ đói: làm chậm. Nấu bữa ở Bếp.", chữ nhắc ở Bếp "Thợ đói (làm chậm -25%)". Bếp đầu tiên xây xong tính như vừa ăn (đặt `meal_until` = bây giờ); Bếp thứ hai không. Chưa xây Bếp thì không ai đói để giữ nhịp chơi đầu game. Ban đêm/bão trạm nghỉ, đói không trừ thêm.
 - Món ăn cho người chơi: Bánh mật hoa chế ở bàn chế tạo (`docs/KINH_TE.md`). Chưa làm: nhu cầu ngủ (nhà ở đủ chỗ).
 - Bảng Xây dựng nay 15 ô (8 hàng): nút "Thoát xây dựng • G / Esc" dời lên hàng tiêu đề, bảng sát mép trên, ô cao tối thiểu 24 để vừa màn 640×360. Ảnh `docs/screenshots/bep_nguoi.png`, `bep_nau.png`, `xay_dung_15_o.png` (`tools/capture_dec20i.gd`; lần chụp đầu bảng tràn đáy, mất nút Thoát, đã sửa).
+
+## Đơn đặt thợ (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+
+Giả định của Claude. Ở bàn chế tạo, chọn món rồi bấm **Đặt thợ làm** (nút cạnh nút Chế tạo):
+- Thợ rèn nhận vũ khí (mọi bậc) và Vàng khối; Dược sư nhận Bình hồi phục nhỏ, lớn và Bình mana. Món khác không có nút.
+- Chỉ đặt được khi người nghề đó đang được giao việc ở căn cứ (như giảm quặng của Thợ rèn, vẫn áp dụng cho đơn).
+- Nguyên liệu trả ngay lúc đặt: lấy trong các Kho chứa trước, thiếu thì lấy trong túi. Dòng nguyên liệu ghi "Có: túi (+kho)".
+- Mỗi nghề tối đa 5 đơn, làm lần lượt, 60 giây giờ game mỗi món; thợ bị rút khỏi công trình thì đơn dừng, giao lại thì làm tiếp.
+- Xong thì gửi vào Kho chứa đầu tiên còn chỗ; không có kho thì vào túi; cả hai đầy thì chờ.
+- Dòng dưới thanh nút: "Thợ rèn: 1/5 đơn - đang làm ... (còn N giây)" kèm lý do khi không đặt được.
+- Lưu trong save thợ, khóa `orders` (save cũ không có thì rỗng).
+- Code: `worker_manager.gd` (`place_order`, `_tick_orders`), `base_manager.gd` (`count_in_storages`, `take_from_storages`, `deposit_to_any_storage`), `crafting_ui.gd`. Test `tests/test_worker_orders.gd`.
