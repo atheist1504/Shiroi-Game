@@ -1,0 +1,167 @@
+extends Node
+
+# DayNight (2026-12-20): chu kỳ ngày đêm theo WorldClock (giờ game, dừng khi tạm dừng).
+# Số liệu do Claude đặt (chưa hỏi chủ dự án):
+# - Một ngày dài DAY_LENGTH giây: ngày → chạng vạng → đêm → rạng đông.
+# - Chỉ chạy sau đêm đầu (first_night.gd tự lo trời của màn hướng dẫn). Mốc bắt đầu lưu ở cờ
+#   WorldState CYCLE_FLAG, đặt lúc đêm đầu xong (save cũ: lúc tải) nên lần đầu luôn là buổi sáng.
+# - Đêm: phủ màu tối xanh, quầng sáng quanh nhân vật; quái gây sát thương x NIGHT_ENEMY_DAMAGE.
+# - Góc phải dưới bản đồ nhỏ ghi "Ngày n • Sáng/Chiều tối/Đêm/Rạng đông".
+
+const CYCLE_FLAG: StringName = &"day_cycle_start"
+const DAY_LENGTH: float = 720.0
+# Mốc (phần của một ngày) bắt đầu từng buổi.
+const DUSK_AT: float = 0.55
+const NIGHT_AT: float = 0.62
+const DAWN_AT: float = 0.92
+const DAY_COLOR := Color(1, 1, 1)
+const DUSK_COLOR := Color(0.95, 0.8, 0.72)
+const NIGHT_COLOR := Color(0.32, 0.36, 0.58)
+const DAWN_COLOR := Color(0.85, 0.82, 0.92)
+const NIGHT_ENEMY_DAMAGE: float = 1.25
+const LIGHT_RADIUS: float = 200.0
+const LABEL_POSITION := Vector2(533, 108)
+
+var _modulate: CanvasModulate = null
+var _light: PointLight2D = null
+var _label: Label = null
+var _check_left: float = 0.0
+
+func _ready() -> void:
+	add_to_group("day_night")
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	_label = Label.new()
+	_label.name = "DayLabel"
+	_label.position = LABEL_POSITION
+	_label.size = Vector2(102, 12)
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.add_theme_font_size_override("font_size", 7)
+	_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
+	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_label.add_theme_constant_override("outline_size", 2)
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.visible = false
+	layer.add_child(_label)
+
+func _clock_time() -> float:
+	var clock := get_node_or_null("/root/WorldClock")
+	return float(clock.call("get_time")) if clock else 0.0
+
+func _first_night() -> Node:
+	return get_parent().get_node_or_null("FirstNight") if get_parent() else null
+
+# Chu kỳ chỉ chạy khi đêm đầu đã xong và không đang diễn.
+func is_active() -> bool:
+	var night := _first_night()
+	if night and (not bool(night.call("is_night_done")) or bool(night.call("is_night_active"))):
+		return false
+	var world_state := get_node_or_null("/root/WorldState")
+	return world_state != null and world_state.get_flag(CYCLE_FLAG, null) != null
+
+func _ensure_started() -> void:
+	var night := _first_night()
+	if night and (not bool(night.call("is_night_done")) or bool(night.call("is_night_active"))):
+		return
+	var world_state := get_node_or_null("/root/WorldState")
+	if world_state and world_state.get_flag(CYCLE_FLAG, null) == null:
+		world_state.set_flag(CYCLE_FLAG, _clock_time())
+
+# Phần đã trôi của ngày hiện tại, 0..1 (0 = đầu buổi sáng).
+func get_phase() -> float:
+	if not is_active():
+		return 0.0
+	var start := float(get_node("/root/WorldState").get_flag(CYCLE_FLAG, 0.0))
+	return fposmod(_clock_time() - start, DAY_LENGTH) / DAY_LENGTH
+
+func get_day_number() -> int:
+	if not is_active():
+		return 1
+	var start := float(get_node("/root/WorldState").get_flag(CYCLE_FLAG, 0.0))
+	return int(floor(maxf(0.0, _clock_time() - start) / DAY_LENGTH)) + 1
+
+func is_night() -> bool:
+	var phase := get_phase()
+	return is_active() and phase >= NIGHT_AT and phase < DAWN_AT
+
+func get_period_name() -> String:
+	var phase := get_phase()
+	if phase < DUSK_AT:
+		return "Sáng"
+	if phase < NIGHT_AT:
+		return "Chiều tối"
+	if phase < DAWN_AT:
+		return "Đêm"
+	return "Rạng đông"
+
+func get_enemy_damage_multiplier() -> float:
+	return NIGHT_ENEMY_DAMAGE if is_night() else 1.0
+
+# Màu trời theo giờ: chuyển dần giữa các buổi.
+func get_sky_color() -> Color:
+	if not is_active():
+		return DAY_COLOR
+	var phase := get_phase()
+	if phase < DUSK_AT - 0.05:
+		return DAY_COLOR
+	if phase < DUSK_AT:
+		return DAY_COLOR.lerp(DUSK_COLOR, (phase - (DUSK_AT - 0.05)) / 0.05)
+	if phase < NIGHT_AT:
+		return DUSK_COLOR.lerp(NIGHT_COLOR, (phase - DUSK_AT) / (NIGHT_AT - DUSK_AT))
+	if phase < DAWN_AT:
+		return NIGHT_COLOR
+	return NIGHT_COLOR.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.04)).lerp(DAY_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
+
+func _process(delta: float) -> void:
+	_check_left -= delta
+	if _check_left <= 0.0:
+		_check_left = 1.0
+		_ensure_started()
+	var active := is_active()
+	_label.visible = active
+	if active:
+		_label.text = "Ngày %d • %s" % [get_day_number(), get_period_name()]
+	_apply_sky(get_sky_color() if active else DAY_COLOR, active and get_phase() >= DUSK_AT + 0.03 and get_phase() < 0.97)
+
+func _apply_sky(color: Color, want_light: bool) -> void:
+	if color.is_equal_approx(DAY_COLOR):
+		if is_instance_valid(_modulate):
+			_modulate.queue_free()
+		_modulate = null
+	else:
+		if not is_instance_valid(_modulate):
+			_modulate = CanvasModulate.new()
+			_modulate.name = "DayNightModulate"
+			get_parent().add_child.call_deferred(_modulate)
+		_modulate.color = color
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if want_light and player:
+		if not is_instance_valid(_light):
+			_light = PointLight2D.new()
+			_light.name = "DayNightLight"
+			_light.texture = _make_light_texture()
+			_light.texture_scale = LIGHT_RADIUS * 2.0 / 256.0
+			_light.color = Color(1.0, 0.92, 0.8)
+			player.add_child(_light)
+		_light.energy = 0.9
+	elif is_instance_valid(_light):
+		_light.queue_free()
+		_light = null
+
+func has_night_light() -> bool:
+	return is_instance_valid(_light)
+
+func _make_light_texture() -> Texture2D:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(1, 1, 1, 1))
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	gradient.add_point(0.6, Color(1, 1, 1, 0.6))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 256
+	texture.height = 256
+	return texture

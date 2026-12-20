@@ -365,7 +365,7 @@ func _execute_slam() -> void:
 	queue_redraw()
 	if is_instance_valid(player_ref) and player_ref.has_method("take_damage") and not player_ref.get("is_dead"):
 		if global_position.distance_to(player_ref.global_position) <= float(_slam["radius"]):
-			player_ref.take_damage(attack_damage * float(_slam["damage_mult"]))
+			player_ref.take_damage(attack_damage * float(_slam["damage_mult"]) * _night_damage_mult())
 
 func _draw() -> void:
 	if _slam.is_empty():
@@ -426,7 +426,7 @@ func _execute_lunge() -> void:
 			# Nếu người chơi không né hoặc né trượt -> Nhận sát thương
 			# Nếu người chơi đang trong thời gian né (Space) -> player.take_damage sẽ tự miễn sát thương (I-frame)
 			if player_ref.has_method("take_damage"):
-				player_ref.take_damage(attack_damage)
+				player_ref.take_damage(attack_damage * _night_damage_mult())
 		# Nếu current_dist > hit_radius -> Người chơi đã né ra xa -> Slime cắn trúng không khí!
 
 # Giai đoạn 3: Khựng lại sau đòn cắn (Recovery)
@@ -441,6 +441,11 @@ func _enter_recovery() -> void:
 		tween.tween_property(sprite_2d, "modulate", COLOR_NORMAL, 0.15)
 
 # Nhận sát thương từ người chơi
+# (2026-12-20) Ban đêm quái gây sát thương mạnh hơn (day_night.gd).
+func _night_damage_mult() -> float:
+	var day_night := get_tree().get_first_node_in_group("day_night")
+	return float(day_night.call("get_enemy_damage_multiplier")) if day_night else 1.0
+
 func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 	if is_dead:
 		return

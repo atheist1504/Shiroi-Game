@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, chu kỳ ngày đêm: file mới `test_day_night.gd` 18/18; toàn bộ 54 file: 53 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (139,9 ms) như trước. Chưa xem bằng mắt, chưa thử tay.
+
 - 2026-12-20, rương ẩn: file mới `test_treasure_chests.gd` 13/13; `test_view`, `test_waypoints`, `test_step21_1_2`, `test_week10_flow`, `test_map_terrain`, `test_minimap_fog`, `test_week9_story` PASS. Chưa xem bằng mắt, chưa thử tay.
 
 - 2026-12-20, sửa công trình bằng nguyên liệu: file mới `test_building_repair.gd` 14/14; toàn bộ 52 file: 51 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (100,4 ms) như trước. Chưa thử tay.
@@ -107,6 +109,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 6 + 12): **Chu kỳ ngày đêm** (số liệu do Claude đặt): 12 phút giờ game mỗi ngày, chạy sau đêm đầu, mốc ở cờ `day_cycle_start`; đêm phủ xanh tối + quầng sáng quanh nhân vật, quái thường x1,25 sát thương; nhãn "Ngày n • buổi" dưới bản đồ nhỏ. Chưa làm phần lore (đêm Kuro, bóng người). Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-20 (mảng 6): **Rương ẩn**: 6 rương ngoài thế giới (rừng, mỏ đá, mỏ sắt, tàn tích, bờ tây nam, đồi đông), tới gần mới hiện, F mở nhận vàng/nguyên liệu/Tinh Vẫn; lưu bằng cờ `chests_opened`. Vị trí, thưởng do Claude đặt. Chi tiết `docs/BAN_DO.md`.
 

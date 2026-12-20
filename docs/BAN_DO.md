@@ -258,3 +258,14 @@ Giả định của Claude (chủ dự án giao tự làm; vị trí, phần th�
 - Đã mở lưu trong cờ `chests_opened` (WorldState), không đổi cấu trúc save. Test `tests/test_treasure_chests.gd`.
 - Chưa làm: đánh dấu rương trên bản đồ M, câu đố nhỏ (đẩy đá, công tắc).
 
+## Chu kỳ ngày đêm (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+
+Giả định của Claude (số liệu chưa hỏi chủ dự án; phần lore như đêm Kuro, bóng người đêm trăng chưa làm).
+- `scripts/day_night.gd` (nút `DayNight` trong `main.tscn`), theo `WorldClock` (giờ game, dừng khi tạm dừng).
+- Một ngày 720 giây (12 phút): Sáng 0–55%, Chiều tối 55–62%, Đêm 62–92%, Rạng đông 92–100%. Màu trời chuyển dần; đêm phủ xanh tối (nhẹ hơn đêm đầu), quầng sáng 200 px quanh nhân vật.
+- Chỉ chạy sau đêm đầu; mốc bắt đầu lưu ở cờ `day_cycle_start` (đặt lúc đêm đầu xong, save cũ thì lúc tải), nên lần đầu luôn là buổi sáng Ngày 1. Không đổi cấu trúc save.
+- Ban đêm quái thường và tinh anh gây sát thương x1,25 (`slime.gd` `_night_damage_mult`); Thủ Lĩnh Slime chưa đổi.
+- Nhãn "Ngày n • Sáng/Chiều tối/Đêm/Rạng đông" dưới bản đồ nhỏ.
+- Test `tests/test_day_night.gd`.
+- Chưa làm: thứ chỉ hiện ban đêm, lịch trình dân làng, đêm Kuro/đêm trăng (cần lore), việc vặt theo ngày trong game (hiện theo lịch máy).
+
