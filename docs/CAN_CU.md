@@ -136,7 +136,7 @@ Giả định của Claude. Dữ liệu `data/buildings/kitchen.tres`, code `bas
 - Một bữa dùng chung cho cả Trại (xây nhiều bếp không cộng dồn); còn no thì không nấu tiếp, chữ nhắc đếm ngược "Thợ đang no".
 - Đang có bữa: bếp đỏ lửa, khói bốc. Lưu ở cờ `meal_until` (giờ WorldClock hết no), không đổi cấu trúc save.
 - Thợ đói (2026-12-20, giả định của Claude; `are_workers_hungry`, test `tests/test_worker_hunger.gd`): chỉ khi Trại đã có Bếp. Hết no quá 360 giây giờ game thì thợ đói, phần người làm ở trạm khai thác ×0,75; trạm có người báo "Thợ đói: làm chậm. Nấu bữa ở Bếp.", chữ nhắc ở Bếp "Thợ đói (làm chậm -25%)". Bếp đầu tiên xây xong tính như vừa ăn (đặt `meal_until` = bây giờ); Bếp thứ hai không. Chưa xây Bếp thì không ai đói để giữ nhịp chơi đầu game. Ban đêm/bão trạm nghỉ, đói không trừ thêm.
-- Món ăn cho người chơi: Bánh mật hoa chế ở bàn chế tạo (`docs/KINH_TE.md`). Chưa làm: nhu cầu ngủ (nhà ở đủ chỗ).
+- Món ăn cho người chơi: Bánh mật hoa chế ở bàn chế tạo (`docs/KINH_TE.md`). Nhu cầu ngủ: xem "Chỗ ngủ" dưới.
 - Bảng Xây dựng nay 15 ô (8 hàng): nút "Thoát xây dựng • G / Esc" dời lên hàng tiêu đề, bảng sát mép trên, ô cao tối thiểu 24 để vừa màn 640×360. Ảnh `docs/screenshots/bep_nguoi.png`, `bep_nau.png`, `xay_dung_15_o.png` (`tools/capture_dec20i.gd`; lần chụp đầu bảng tràn đáy, mất nút Thoát, đã sửa).
 
 ## Đơn đặt thợ (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
@@ -151,3 +151,22 @@ Giả định của Claude. Ở bàn chế tạo, chọn món rồi bấm **Đ�
 - Lưu trong save thợ, khóa `orders` (save cũ không có thì rỗng).
 - Code: `worker_manager.gd` (`place_order`, `_tick_orders`), `base_manager.gd` (`count_in_storages`, `take_from_storages`, `deposit_to_any_storage`), `crafting_ui.gd`. Test `tests/test_worker_orders.gd`.
 - Ảnh: `docs/screenshots/che_tao_dat_tho.png`, `che_tao_chua_co_tho.png` (`tools/capture_dec20k.gd`); lần đầu nút "Đặt thợ làm" chữ to, không kiểu, đã cho cùng cỡ nút Chế tạo, nền nâu vàng.
+
+## Chỗ ngủ (đã làm 2026-12-20, chưa thử tay)
+
+Giả định của Claude, làm tiếp nhu cầu của dân làng (sau Bếp/thợ đói).
+- Mỗi cấp Nhà ở có 2 chỗ ngủ (cộng mọi Nhà ở). Người cần chỗ ngủ: NPC thuê và nhân vật gacha được giao việc ở trạm khai thác và tháp canh.
+- Người làm nhiều hơn chỗ ngủ thì phần người làm ở trạm khai thác chỉ còn ×0,85 (nhân thêm với hệ số Bếp: no ×1,25, đói ×0,75); phần trạm tự sinh theo cấp giữ nguyên. Tháp canh vẫn bắn bình thường.
+- Chữ nhắc ở Nhà ở thêm dòng "Chỗ ngủ: người/chỗ", thiếu thì ghi "thiếu, người làm chậm -15%". Trạm có người báo "Thiếu chỗ ngủ: làm chậm. Nâng hoặc xây Nhà ở." (đói cùng lúc thì "Thợ đói, thiếu chỗ ngủ: làm chậm.").
+- Không đổi save (tính từ cấp Nhà ở và số người làm). Code: `base_manager.gd` (`get_bed_count`, `get_sleeper_count`, `get_worker_sleep_factor`), `base_building.gd` (`worker_count`, `get_production_rate`). Test `tests/test_sleep_beds.gd`.
+- Chưa làm: dân làng đi về nhà ngủ thật ban đêm (đêm người làm vẫn chỉ nghỉ tại trạm).
+
+## Thợ tối về Nhà ở ngủ (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+
+Giả định của Claude, nối tiếp lịch trình ngày đêm.
+- Ban đêm (`day_night.is_night`) nhân vật gacha được giao ở trạm khai thác ra khỏi trạm, đi bộ (hiện hình) về Nhà ở gần nhất, vào trong thì ẩn ("Đang ngủ ở Nhà ở."). Sáng ra đi bộ quay lại trạm làm tiếp.
+- Lính canh vẫn gác tháp cả đêm. Chưa có Nhà ở thì nghỉ ngay trong trạm như trước. Bão không về nhà (trú tại trạm).
+- Đang ngủ vẫn giữ việc giao; chỗ ngủ đếm theo người được giao (`count_assigned_to`), không theo người đang ở trong trạm. Đơn đặt thợ vẫn chạy ban đêm.
+- NPC thuê không có thân nên không đi; người chở hàng vẫn chờ sáng như cũ.
+- Không đổi save: tải lúc đêm thì thợ tự tìm đường về nhà.
+- Code: `worker_manager.gd` (`_should_sleep`, `_nearest_house`, `is_sleeping`, nhánh `task_kind == "home"`). Test `tests/test_worker_sleep_home.gd`.

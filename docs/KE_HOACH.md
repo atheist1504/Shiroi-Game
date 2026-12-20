@@ -97,14 +97,14 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 ### Lớp 6 — Cộng đồng căn cứ
 - ★ Áp lực đột kích tăng theo quy mô căn cứ (tổng cấp công trình), báo trước đợt tấn công (8, 5) — đã làm 2026-12-19, xem `docs/CAN_CU.md`.
 - ★ NPC thuê có thân đi lại thật giữa trạm và Kho (8). — đã làm 2026-12-20 (người chở hàng đi bộ theo lưới đường), xem `docs/CAN_CU.md`.
-- Dân làng có nhu cầu (ăn, ngủ): thiếu thì làm chậm; cần bếp và nhà ở đủ chỗ (8, 7). — 2026-12-20: Bếp cho thợ ăn để làm nhanh hơn; có Bếp mà lâu không nấu thì thợ đói, làm chậm ×0,75 (xem `docs/CAN_CU.md`); món ăn cho người chơi: Bánh mật hoa (`docs/KINH_TE.md`); còn nhu cầu ngủ.
-- Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8). — 2026-12-20: đêm người làm ở trạm nghỉ, người chở hàng chờ sáng, xem `docs/CAN_CU.md`; còn đi về nhà thật.
+- Dân làng có nhu cầu (ăn, ngủ): thiếu thì làm chậm; cần bếp và nhà ở đủ chỗ (8, 7). — 2026-12-20: Bếp cho thợ ăn để làm nhanh hơn; có Bếp mà lâu không nấu thì thợ đói, làm chậm ×0,75 (xem `docs/CAN_CU.md`); món ăn cho người chơi: Bánh mật hoa (`docs/KINH_TE.md`); chỗ ngủ: mỗi cấp Nhà ở 2 chỗ, thiếu thì người làm ×0,85 (2026-12-20).
+- Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8). — 2026-12-20: đêm người làm ở trạm nghỉ, người chở hàng chờ sáng; thợ gacha đi bộ về Nhà ở ngủ, sáng quay lại (2026-12-20), xem `docs/CAN_CU.md`.
 - Thợ rèn và Dược sư chế tạo tại căn cứ theo đơn đặt (8, 7). — đã làm 2026-12-20 (nút "Đặt thợ làm" ở bàn chế tạo, nguyên liệu từ Kho chứa rồi túi, 60 giây/món, xong vào Kho chứa), xem `docs/CAN_CU.md`.
 - Công trình mới: bếp, ruộng, giếng, tường đá, cổng (8, 7). — 2026-12-20: Giếng nước (F hồi 30% máu cả đội, chờ 2 phút), Tường đá (450 máu, chặn quái như rào), Cổng (người và dân làng qua, quái bị chặn), Ruộng thảo dược (gieo 1, chờ 3 phút thu 4), Bếp (nấu bữa, thợ làm nhanh ×1,25 trong 6 phút); xem `docs/CAN_CU.md`.
 - Sửa công trình bị hỏng bằng nguyên liệu (8). — đã làm 2026-12-20, xem `docs/CAN_CU.md`.
 
 ### Lớp 7 — Thế giới sống
-- Thế giới tiếp tục chạy khi người chơi đi xa: trạm sinh, dân làm, đột kích xảy ra (12, 8).
+- Thế giới tiếp tục chạy khi người chơi đi xa: trạm sinh, dân làm, đột kích xảy ra (12, 8). — 2026-12-20 rà lại: không có chỗ nào tắt xử lý theo khoảng cách; test `test_world_far.gd` đứng ở cột đá phía đông vẫn thấy trạm sinh hàng, đồng hồ chạy, đột kích tới và quái đi về Trại. Chưa mô phỏng lúc tắt game.
 - Tài nguyên ngoài thế giới cạn dần nếu khai thác quá mức, hồi chậm (7, 6). — đã làm 2026-12-20 (mọc lại chậm dần tới x4), xem `docs/KINH_TE.md`.
 - Sự kiện ngẫu nhiên: thương nhân lang thang, bão, đàn quái di cư (1, 6). — 2026-12-20: đã có thương nhân lang thang (`docs/KINH_TE.md`) và đàn quái di cư (`docs/QUAI_BOSS.md`); bão (mưa, mép tối, người và quái đi chậm 85%, người làm ở trạm trú mưa, công trình hư hại nhẹ tới tối đa còn 50% máu, tiếng mưa; `docs/BAN_DO.md`, `docs/CAN_CU.md`).
 - Lựa chọn trong nhiệm vụ để lại hậu quả (NPC ở lại/rời đi, vùng đổi trạng thái) (1).
@@ -114,11 +114,11 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - ★ Sửa lỗi xuất bản tự tắt sau 9 giây, có bản `.exe` chạy được (12). — 2026-12-20: xuất lại, chạy thử không còn tự tắt; xem `PROJECT_STATUS.md`.
 - ★ Âm thanh: nhạc nền theo vùng, tiếng đánh, nhặt đồ, giao diện (10). — 2026-12-20: tổng hợp bằng code 11 tiếng + 2 nhạc (Trại/ngoài) + tiếng mưa khi bão (thêm 2026-12-20), chưa nghe thử; xem `docs/AM_THANH.md`.
 - Font pixel tiếng Việt (11) — chủ dự án chọn.
-- Đổi khung pixel cho các bảng mở bằng phím còn lại (11).
+- Đổi khung pixel cho các bảng mở bằng phím còn lại (11). — 2026-12-20 rà lại: mọi bảng mở bằng phím đã tông gỗ (`docs/GIAO_DIEN.md`); còn bảng debug F3 và thông báo lưu cũ của `save_manager.gd` (chỉ hiện khi không có NotificationManager), để nguyên.
 - Cài đặt (11) — đã làm 2026-12-19: toàn màn hình, âm lượng, xem phím tắt; 2026-12-20: đổi 8 phím (đi, E, R, B, J), xem `docs/GIAO_DIEN.md`.
 - Màn hướng dẫn ngắn cho các hệ thống chính (1, 11). — 2026-12-20: 10 gợi ý lần đầu, xem `docs/GIAO_DIEN.md`.
 - Cân bằng toàn game, người ngoài chơi thử, ghi nhận phản hồi (12).
-- Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12). — 2026-12-20: `docs/KY_THUAT.md` (autoload, cảnh chính, luồng lưu/tải, kiểm thử); còn ảnh chụp và bảng kết quả kiểm thử cho báo cáo.
+- Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12). — 2026-12-20: `docs/KY_THUAT.md` (autoload, cảnh chính, luồng lưu/tải, kiểm thử); bảng kết quả kiểm thử sinh tự động `docs/KET_QUA_KIEM_THU.md` (`tools/make_test_report.py`, 2026-12-20); còn chọn ảnh chụp cho báo cáo.
 
 ## Quyết định chung
 

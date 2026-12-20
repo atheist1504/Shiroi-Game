@@ -63,7 +63,8 @@ func _run() -> void:
 	_check(base_manager.cook_meal() and inventory.get_item_count(&"herb") == 0 and inventory.get_item_count(&"wood") == 0, "Nấu bữa tốn 2 Thảo dược + 2 Gỗ")
 	_check(absf(base_manager.meal_time_left() - 360.0) < 1.0, "Thợ no 360 giây")
 	var fed_rate := garden.get_production_rate()
-	var expected: float = (float(garden.level) + 2.0 * 1.25) / garden.STATION_SECONDS_PER_UNIT
+	# (2026-12-20) Hệ số chỗ ngủ (base_manager.get_worker_sleep_factor) nhân vào phần người làm.
+	var expected: float = (float(garden.level) + 2.0 * 1.25 * base_manager.get_worker_sleep_factor()) / garden.STATION_SECONDS_PER_UNIT
 	_check(absf(fed_rate - expected) < 0.0001 and fed_rate > base_rate, "Thợ no: phần người làm x1,25 (%.4f so với %.4f)" % [fed_rate, base_rate])
 	_check(base_manager.kitchen_prompt_text().begins_with("Thợ đang no"), "Chữ nhắc: thợ đang no")
 	inventory.add_item(&"herb", 2)

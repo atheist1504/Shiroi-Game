@@ -339,6 +339,35 @@ func get_house_level_total() -> int:
 			total += int(building.get("level"))
 	return total
 
+# (2026-12-20) Chỗ ngủ (giả định của Claude, xem docs/CAN_CU.md): mỗi cấp Nhà ở có BEDS_PER_HOUSE_LEVEL chỗ.
+# Người làm (NPC thuê + nhân vật gacha ở trạm và tháp canh) nhiều hơn chỗ ngủ thì người làm ở trạm khai thác
+# chỉ còn x SLEEP_WORK_PENALTY.
+const BEDS_PER_HOUSE_LEVEL: int = 2
+const SLEEP_WORK_PENALTY: float = 0.85
+
+func get_bed_count() -> int:
+	return BEDS_PER_HOUSE_LEVEL * get_house_level_total()
+
+func get_sleeper_count() -> int:
+	var total := 0
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if building and not building.is_preview and not building.is_queued_for_deletion() and building.is_staffable():
+			total += building.worker_count()
+	return total
+
+func lacks_beds() -> bool:
+	return get_sleeper_count() > get_bed_count()
+
+func get_worker_sleep_factor() -> float:
+	return SLEEP_WORK_PENALTY if lacks_beds() else 1.0
+
+func _beds_text() -> String:
+	var text := "Chỗ ngủ: %d/%d" % [get_sleeper_count(), get_bed_count()]
+	if lacks_beds():
+		text += " - thiếu, người làm chậm -%d%%" % int(round((1.0 - SLEEP_WORK_PENALTY) * 100))
+	return text
+
 func is_in_camp(world_position: Vector2) -> bool:
 	return world_position.distance_to(CAMP_CENTER) <= get_camp_radius()
 
@@ -1046,6 +1075,7 @@ func _update_house_prompt() -> void:
 				text = "Nhà ở cấp %d (tối đa)" % building.level
 			else:
 				text = "[F] Nâng cấp nhà lên cấp %d: %s" % [building.level + 1, _format_costs(HOUSE_UPGRADE_COSTS[building.level + 1])]
+			text += "\n" + _beds_text()
 		building.set_upgrade_prompt(text)
 
 # Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng, Giếng nước, Ruộng, Bếp.

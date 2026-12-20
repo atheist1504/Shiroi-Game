@@ -244,6 +244,12 @@ func is_hauling() -> bool:
 	return _haul_left >= 0.0
 
 # Số nhân vật gacha đúng nghề đang làm ở trạm (WorkerManager giữ việc phân công).
+# Số người đang làm ở công trình: NPC thuê + nhân vật gacha được giao (đếm chỗ ngủ).
+func worker_count() -> int:
+	var workers := get_tree().get_first_node_in_group("worker_manager")
+	var assigned := int(workers.call("count_assigned_to", instance_id)) if workers and workers.has_method("count_assigned_to") else 0
+	return hired + assigned
+
 func _gacha_worker_count() -> int:
 	var workers := get_tree().get_first_node_in_group("worker_manager")
 	if not workers or not workers.has_method("count_station_workers"):
@@ -258,6 +264,9 @@ func get_production_rate() -> float:
 	# (2026-12-20) Bếp: thợ đã ăn thì phần người làm nhanh hơn (BaseManager.get_worker_meal_bonus).
 	var manager := get_node_or_null("/root/BaseManager")
 	var meal := float(manager.call("get_worker_meal_bonus")) if manager and manager.has_method("get_worker_meal_bonus") else 1.0
+	# (2026-12-20) Thiếu chỗ ngủ (BaseManager.get_worker_sleep_factor): phần người làm chậm lại.
+	if manager and manager.has_method("get_worker_sleep_factor"):
+		meal *= float(manager.call("get_worker_sleep_factor"))
 	return (float(level) + (hired + 2.0 * _gacha_worker_count()) * meal) / STATION_SECONDS_PER_UNIT
 
 # Lịch trình ngày đêm (2026-12-20, giả định của Claude): đêm (day_night.gd) hoặc bão người làm ở trạm khai thác
@@ -277,6 +286,10 @@ func _is_storm() -> bool:
 func _workers_hungry() -> bool:
 	var manager := get_node_or_null("/root/BaseManager")
 	return manager != null and manager.has_method("are_workers_hungry") and bool(manager.call("are_workers_hungry"))
+
+func _lacks_beds() -> bool:
+	var manager := get_node_or_null("/root/BaseManager")
+	return manager != null and manager.has_method("lacks_beds") and bool(manager.call("lacks_beds"))
 
 func _rest_status() -> String:
 	var day_night := get_tree().get_first_node_in_group("day_night")
@@ -330,6 +343,8 @@ func _update_station(delta: float) -> void:
 	station_status = ""
 	if hired + _gacha_worker_count() > 0 and _workers_hungry():
 		station_status = "Thợ đói: làm chậm. Nấu bữa ở Bếp."
+	if hired + _gacha_worker_count() > 0 and _lacks_beds():
+		station_status = ("Thợ đói, thiếu chỗ ngủ: làm chậm." if not station_status.is_empty() else "Thiếu chỗ ngủ: làm chậm. Nâng hoặc xây Nhà ở.")
 	_produce_progress += get_production_rate() * delta
 	while _produce_progress >= 1.0 and get_stock_total() < get_station_capacity():
 		_produce_progress -= 1.0

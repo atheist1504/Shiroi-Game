@@ -398,15 +398,28 @@ func _update_gatherer(worker: Worker, delta: float) -> void:
 	var body := worker.body
 	var state := str(body.call("get_state_name"))
 	if state == "MOVING":
-		if worker.task_kind == "station" and not is_instance_valid(worker.task_building):
+		if worker.task_kind == "home" and (not is_instance_valid(worker.task_building) or not _should_sleep(worker)):
+			_cancel_task(worker, "Trời sáng, đi làm." if is_instance_valid(worker.task_building) else "Nhà ở không còn.")
+		elif worker.task_kind == "station" and not is_instance_valid(worker.task_building):
 			_drop_assignment(worker, "Công trình được giao không còn.")
 		elif worker.task_kind == "deliver" and not is_instance_valid(worker.task_building):
 			_cancel_task(worker, "Kho không còn.")
 		return
 	if state == "WORKING":
+		# (2026-12-20) Đang ngủ ở Nhà ở: sáng (hoặc nhà mất, bị rút việc) thì ra đi làm.
+		if worker.task_kind == "home":
+			if not is_instance_valid(worker.task_building) or not _should_sleep(worker):
+				_cancel_task(worker, "Trời sáng, đi làm.")
+				worker.idle_retry = 0.0
+				_refresh_visibility(worker)
+			return
 		# Làm trong công trình (ẩn đi): trạm tự tính sản lượng, tháp có người thì bắn (BaseBuilding).
 		if worker.task_kind != "station" or not is_instance_valid(worker.task_building):
 			_drop_assignment(worker, "Công trình được giao không còn.")
+		elif _should_sleep(worker) and _nearest_house(worker.body.global_position):
+			_cancel_task(worker, "Tối rồi, về nhà ngủ.")
+			worker.idle_retry = 0.0
+			_refresh_visibility(worker)
 		return
 	if state != "IDLE":
 		body.call("set_idle")
@@ -418,6 +431,14 @@ func _update_gatherer(worker: Worker, delta: float) -> void:
 			_refresh_visibility(worker)
 		else:
 			_cancel_task(worker, "Không tới được công trình được giao.")
+		return
+	if worker.task_kind == "home":
+		if is_instance_valid(worker.task_building) and _distance_to_building(body.global_position, worker.task_building) <= INTERACTION_RANGE:
+			body.call("set_working")
+			body.set("status_message", "Đang ngủ ở Nhà ở.")
+			_refresh_visibility(worker)
+		else:
+			_cancel_task(worker, "Không về được Nhà ở.")
 		return
 	if worker.task_kind == "deliver":
 		if is_instance_valid(worker.task_building) and _distance_to_building(body.global_position, worker.task_building) <= INTERACTION_RANGE:
@@ -441,15 +462,45 @@ func _update_gatherer(worker: Worker, delta: float) -> void:
 	if not building:
 		_drop_assignment(worker, "Công trình được giao không còn.")
 		return
+	if _should_sleep(worker):
+		var house := _nearest_house(body.global_position)
+		if house and _go_to_building(worker, house, "home"):
+			body.set("status_message", "Tối rồi, về nhà ngủ.")
+			return
 	if not _go_to_building(worker, building):
 		body.set("status_message", "Chưa tìm được đường tới công trình được giao.")
 
+# (2026-12-20) Lịch trình (giả định của Claude): ban đêm người làm ở trạm khai thác về Nhà ở gần nhất ngủ
+# (ẩn trong nhà), sáng ra đi làm lại. Lính canh vẫn gác đêm; bão chỉ trú tại trạm; chưa có Nhà ở thì nghỉ tại trạm.
+func _should_sleep(worker: Worker) -> bool:
+	if worker.assigned_id == &"" or worker.job == &"guard":
+		return false
+	var day_night := get_tree().get_first_node_in_group("day_night")
+	return day_night != null and bool(day_night.call("is_night"))
+
+func _nearest_house(point: Vector2) -> Node2D:
+	var best: Node2D = null
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		if node.get("building_type_id") == &"house" and not bool(node.get("is_preview")) and not node.is_queued_for_deletion():
+			var distance := point.distance_to((node as Node2D).global_position)
+			if distance < best_distance:
+				best = node
+				best_distance = distance
+	return best
+
+func is_sleeping(character_id: StringName) -> bool:
+	if not _workers.has(character_id):
+		return false
+	var worker: Worker = _workers[character_id]
+	return worker.task_kind == "home" and is_instance_valid(worker.body) and str(worker.body.call("get_state_name")) == "WORKING"
+
 # Đi tới công trình được giao; tới nơi thì vào trong làm việc (xem nhánh "station" ở trên).
-func _go_to_building(worker: Worker, building: Node2D) -> bool:
+func _go_to_building(worker: Worker, building: Node2D, kind: String = "station") -> bool:
 	var body := worker.body
 	if _distance_to_building(body.global_position, building) <= INTERACTION_RANGE:
 		worker.task_building = building
-		worker.task_kind = "station"
+		worker.task_kind = kind
 		return true
 	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5 + Vector2(INTERACTION_GAP, INTERACTION_GAP)
 	var stand_point: Vector2 = body.global_position.clamp(building.global_position - half, building.global_position + half)
@@ -457,7 +508,7 @@ func _go_to_building(worker: Worker, building: Node2D) -> bool:
 	if path.is_empty() or _distance_to_building(path[path.size() - 1], building) > INTERACTION_RANGE:
 		return false
 	worker.task_building = building
-	worker.task_kind = "station"
+	worker.task_kind = kind
 	worker.repaths = 0
 	body.call("set_path", path, path[path.size() - 1])
 	return true
@@ -468,6 +519,14 @@ func _drop_assignment(worker: Worker, reason: String) -> void:
 	worker.assigned_id = &""
 	worker.body.set("status_message", reason)
 	_refresh_visibility(worker)
+
+# Số nhân vật gacha được giao vào công trình (kể cả đang đi đường hay về nhà ngủ): dùng đếm chỗ ngủ.
+func count_assigned_to(building_id: StringName) -> int:
+	var count := 0
+	for worker: Worker in _workers.values():
+		if worker.assigned_id == building_id:
+			count += 1
+	return count
 
 # Số nhân vật gacha đang làm việc tại trạm (BaseBuilding dùng để tăng tốc và xuất đặc biệt).
 func count_station_workers(station_id: StringName) -> int:

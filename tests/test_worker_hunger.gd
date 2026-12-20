@@ -49,7 +49,9 @@ func _run() -> void:
 	garden.set_physics_process(false)
 	garden.hired = 2
 	_set_day(world_state, clock, day_night)
-	var normal_rate: float = (float(garden.level) + 2.0) / garden.STATION_SECONDS_PER_UNIT
+	# (2026-12-20) Hệ số chỗ ngủ (base_manager.get_worker_sleep_factor) nhân vào phần người làm.
+	var sleep: float = base_manager.get_worker_sleep_factor()
+	var normal_rate: float = (float(garden.level) + 2.0 * sleep) / garden.STATION_SECONDS_PER_UNIT
 	clock.advance(1000.0)
 	_set_day(world_state, clock, day_night)
 	_check(not base_manager.are_workers_hungry() and is_equal_approx(garden.get_production_rate(), normal_rate), "Chưa có Bếp: lâu không ăn vẫn không đói")
@@ -66,7 +68,7 @@ func _run() -> void:
 	clock.advance(70.0)
 	_set_day(world_state, clock, day_night)
 	_check(base_manager.are_workers_hungry(), "Quá 360 giây không ăn: thợ đói")
-	var hungry_expected: float = (float(garden.level) + 2.0 * 0.75) / garden.STATION_SECONDS_PER_UNIT
+	var hungry_expected: float = (float(garden.level) + 2.0 * 0.75 * sleep) / garden.STATION_SECONDS_PER_UNIT
 	_check(absf(garden.get_production_rate() - hungry_expected) < 0.0001, "Thợ đói: phần người làm x0,75 (%.4f)" % garden.get_production_rate())
 	_check(base_manager.kitchen_prompt_text().begins_with("Thợ đói"), "Chữ nhắc Bếp: thợ đói")
 	garden._update_station(0.01)

@@ -142,9 +142,12 @@ func _run() -> void:
 	_check(not base_manager.hire_station_npc(mine) and int(wallet.get_gold()) == gold_start - 150, "Không thuê quá 3 NPC")
 
 	# Tự sinh: (1 + 3 NPC + 2 x 1 thợ đúng nghề) / 30 giây = 6 đơn vị trong 30 giây, có xuất đặc biệt.
-	_check(is_equal_approx(mine.get_production_rate(), 6.0 / 30.0), "Tốc độ sinh tính cả NPC thuê và thợ đúng nghề")
+	# (2026-12-20) Phần người làm nhân hệ số chỗ ngủ (thiếu Nhà ở thì x0,85).
+	var sleep: float = base_manager.get_worker_sleep_factor()
+	var units: float = 1.0 + 5.0 * sleep
+	_check(is_equal_approx(mine.get_production_rate(), units / 30.0), "Tốc độ sinh tính cả NPC thuê và thợ đúng nghề")
 	mine._update_station(30.0)
-	_check(int(mine.stock.get(&"iron_ore", 0)) == 6 and int(mine.stock.get(&"basic_building_kit", 0)) == 1, "Trạm sinh quặng sắt và xuất đặc biệt nhờ thợ rèn")
+	_check(int(mine.stock.get(&"iron_ore", 0)) == floori(units + 0.0001) and int(mine.stock.get(&"basic_building_kit", 0)) == (1 if units >= 4.9999 else 0), "Trạm sinh quặng sắt và xuất đặc biệt nhờ thợ rèn")
 
 	# Đầy thì chở về kho Trại.
 	mine.stock = {&"iron_ore": 30}

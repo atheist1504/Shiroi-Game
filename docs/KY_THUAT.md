@@ -74,6 +74,7 @@ Sơ đồ phụ thuộc (mũi tên: "đọc/ghi"):
 - `tests/test_*.gd` là script `extends SceneTree`, nạp `main.tscn` chạy headless, kiểm từng mục bằng `_check`, in `PASS/FAIL` và thoát mã 0/1.
 - `tests/run_tests.ps1` chạy từng file với Godot `--headless`, ghi log ra thư mục tạm, tóm tắt `pass/fail/script_errors`; sao lưu và trả lại thư mục save thật trước/sau khi chạy. Lọc bằng `-Filter <tên>`.
 - Lưu ý: trong test headless `await process_frame` tới trước `_process` của nút, nên chờ 2 khung trước khi kiểm. Mục đo tốc độ lưới đường của `test_week8_world` dao động theo máy (lỗi cũ, không phải hỏng).
+- Bảng kết quả cho báo cáo: `python tools/make_test_report.py <thư mục log> <ngày>` (thư mục log là dòng "Logs:" cuối lần chạy `run_tests.ps1`) ghi `docs/KET_QUA_KIEM_THU.md`: mỗi file test một dòng (chú thích đầu file, số mục đạt, kết quả) và tổng số mục. Sinh lại sau mỗi lần chạy toàn bộ, không sửa tay.
 - Kiểm tra bằng mắt: chạy Godot có cửa sổ với script chụp (ví dụ `tools/capture_dec20.gd`), ảnh lưu ở `docs/screenshots/`.
 
 ## Công cụ sinh tài nguyên (`tools/`)
