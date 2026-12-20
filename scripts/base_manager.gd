@@ -46,7 +46,8 @@ const BUILDING_DEFINITIONS: Dictionary = {
 	&"iron_mine": preload("res://data/buildings/iron_mine.tres"),
 	&"gold_mine": preload("res://data/buildings/gold_mine.tres"),
 	&"herb_garden": preload("res://data/buildings/herb_garden.tres"),
-	&"shop": preload("res://data/buildings/shop.tres")
+	&"shop": preload("res://data/buildings/shop.tres"),
+	&"well": preload("res://data/buildings/well.tres")
 }
 # Cửa hàng (docs/KINH_TE.md): giá gốc (vàng) mỗi món. Mua theo giá gốc (trừ giảm giá trong ngày),
 # bán lại SHOP_SELL_PERCENT% giá gốc. Món không có giá thì không mua/bán được.
@@ -998,6 +999,8 @@ func _try_upgrade_nearby_house() -> bool:
 		open_staff_panel(house)
 	elif house.building_type_id == &"shop":
 		open_shop_panel()
+	elif house.building_type_id == &"well":
+		use_well(house)
 	else:
 		upgrade_building(house)
 	return true
@@ -1017,6 +1020,10 @@ func _update_house_prompt() -> void:
 			text = _station_status_text(building, building == target)
 		elif building.building_type_id == &"shop":
 			text = ("[F] Mở cửa hàng" + ("" if building.level <= 1 else " (cấp %d)" % building.level)) if building == target else ""
+		elif building.building_type_id == &"well":
+			if building == target:
+				var wait := well_cooldown_left(building)
+				text = "[F] Uống nước giếng (hồi %d%% máu cả đội)" % int(WELL_HEAL_RATIO * 100) if wait <= 0.0 else "Giếng đang đầy lại: %d giây" % int(ceil(wait))
 		elif building.building_type_id == &"fence":
 			if building == target:
 				text = "Hàng rào cấp %d (tối đa)" % building.level if building.level >= BaseBuilding.MAX_LEVEL else "[F] Nâng rào lên cấp %d: %s" % [building.level + 1, format_upgrade_cost(get_upgrade_cost(building))]
@@ -1027,9 +1034,49 @@ func _update_house_prompt() -> void:
 				text = "[F] Nâng cấp nhà lên cấp %d: %s" % [building.level + 1, _format_costs(HOUSE_UPGRADE_COSTS[building.level + 1])]
 		building.set_upgrade_prompt(text)
 
-# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng.
+# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng, Giếng nước.
 func _has_building_prompt(building: BaseBuilding) -> bool:
-	return building.building_type_id in [&"house", &"shop", &"fence"] or building.is_staffable()
+	return building.building_type_id in [&"house", &"shop", &"fence", &"well"] or building.is_staffable()
+
+# (2026-12-20) Giếng nước (giả định của Claude, xem docs/CAN_CU.md): F uống nước hồi WELL_HEAL_RATIO máu
+# cả đội; mỗi giếng chờ WELL_COOLDOWN giây giờ game. Lần uống lưu ở cờ WorldState WELL_FLAG
+# = {mã công trình: giờ WorldClock}, không đổi cấu trúc save.
+const WELL_HEAL_RATIO: float = 0.3
+const WELL_COOLDOWN: float = 120.0
+const WELL_FLAG: StringName = &"well_used_at"
+
+func _clock_now() -> float:
+	var clock := get_node_or_null("/root/WorldClock")
+	return float(clock.call("get_time")) if clock else 0.0
+
+func well_cooldown_left(building: BaseBuilding) -> float:
+	var world_state := get_node_or_null("/root/WorldState")
+	var used: Variant = world_state.get_flag(WELL_FLAG, {}) if world_state else {}
+	if not (used is Dictionary) or not (used as Dictionary).has(str(building.instance_id)):
+		return 0.0
+	return maxf(0.0, float(used[str(building.instance_id)]) + WELL_COOLDOWN - _clock_now())
+
+# Uống nước giếng: hồi máu cả đội. Trả false khi giếng đang đầy lại (không hồi, không tính lượt).
+func use_well(building: BaseBuilding) -> bool:
+	if not building or building.building_type_id != &"well":
+		return false
+	var notifications := get_node_or_null("/root/NotificationManager")
+	var wait := well_cooldown_left(building)
+	if wait > 0.0:
+		if notifications:
+			notifications.show_warning("Giếng đang đầy lại, chờ %d giây." % int(ceil(wait)))
+		return false
+	var world_state := get_node_or_null("/root/WorldState")
+	if world_state:
+		var used: Variant = world_state.get_flag(WELL_FLAG, {})
+		var copy: Dictionary = (used as Dictionary).duplicate() if used is Dictionary else {}
+		copy[str(building.instance_id)] = _clock_now()
+		world_state.set_flag(WELL_FLAG, copy)
+	var party := get_node_or_null("/root/PartyManager")
+	var healed := int(party.call("heal_party", WELL_HEAL_RATIO)) if party else 0
+	if notifications:
+		notifications.show_success("Uống nước giếng: hồi máu %d người." % healed if healed > 0 else "Uống nước giếng: cả đội đã đầy máu.")
+	return true
 
 func _is_interact_pressed(event: InputEvent) -> bool:
 	return event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F)
@@ -1825,7 +1872,7 @@ func _create_build_ui() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 3)
 	box.add_child(grid)
-	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop"]:
+	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well"]:
 		var captured_type: StringName = type_id
 		var definition := get_definition(type_id)
 		var row := HBoxContainer.new()

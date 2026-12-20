@@ -90,3 +90,10 @@ Giả định của Claude. Code `base_building.gd` (`is_resting`), test `tests/
 - Kho trạm đầy vào ban đêm: không ai đi chở, trạm báo "Đêm: người làm nghỉ, sáng mai chở hàng."; rạng đông thì người chở xuất phát. Chuyến đang đi giữa đường khi trời tối vẫn đi nốt.
 - Tháp canh không nghỉ (gác đêm). Không lưu gì thêm vào save (tính từ giờ game).
 - Chưa làm: dân làng có nhà riêng để "về nhà" (cần nhà ở có chỗ, nhu cầu ăn ngủ).
+
+## Giếng nước (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+Giả định của Claude (giá, con số chưa hỏi chủ dự án). Dữ liệu `data/buildings/well.tres`, code `base_manager.gd` (`use_well`, `well_cooldown_left`), hình vẽ bằng code `base_building.gd` (`_draw_well`), test `tests/test_well.gd`.
+- Xây bằng G trong vòng Trại, ô nền 2×2, giá 8 Đá + 2 Ván gỗ; máu 250 như công trình thường; không nâng cấp (sửa được như mọi công trình).
+- Đứng cạnh: "[F] Uống nước giếng (hồi 30% máu cả đội)"; F hồi 30% máu tối đa cho mọi người chưa gục trong đội (`PartyManager.heal_party`).
+- Mỗi giếng chờ 120 giây giờ game mới uống lại; trong lúc chờ chữ nhắc "Giếng đang đầy lại: n giây". Lần uống lưu ở cờ `well_used_at` = {mã công trình: giờ WorldClock}, không đổi cấu trúc save.
+- Chưa làm: tường đá, cổng, bếp, ruộng.

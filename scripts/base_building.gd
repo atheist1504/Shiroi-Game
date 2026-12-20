@@ -72,7 +72,7 @@ func _ready() -> void:
 	_configure_collision()
 	if not is_preview and building_type_id == &"storage":
 		_create_storage_prompt()
-	if not is_preview and (building_type_id in [&"house", &"shop", &"fence"] or is_staffable()):
+	if not is_preview and (building_type_id in [&"house", &"shop", &"fence", &"well"] or is_staffable()):
 		_upgrade_prompt = _make_prompt("UpgradePrompt", "")
 
 func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false) -> void:
@@ -577,8 +577,28 @@ func _draw_shop_sign(mod: Color) -> void:
 	draw_rect(sign_rect, Color(0.2, 0.13, 0.07, mod.a), false, 1.0)
 	draw_circle(sign_rect.get_center(), 3.0, Color(0.98, 0.8, 0.25, mod.a))
 
+# (2026-12-20) Giếng nước vẽ bằng code: thành đá tròn, mặt nước, hai cột gỗ và mái nhỏ.
+func _draw_well(rect: Rect2) -> void:
+	var alpha := 0.55 if is_preview else 1.0
+	var c := rect.get_center() + Vector2(0, 3)
+	draw_circle(c, 12.0, Color(0.42, 0.42, 0.46, alpha))
+	draw_circle(c, 12.0, Color(0.2, 0.2, 0.24, alpha), false, 1.0)
+	for i in 8:
+		var a := TAU * i / 8.0
+		draw_line(c + Vector2(cos(a), sin(a)) * 8.5, c + Vector2(cos(a), sin(a)) * 12.0, Color(0.3, 0.3, 0.34, alpha), 1.0)
+	draw_circle(c, 8.0, Color(0.18, 0.38, 0.6, alpha))
+	draw_circle(c + Vector2(-2, -2), 2.0, Color(0.5, 0.75, 0.95, alpha))
+	draw_rect(Rect2(c.x - 12, c.y - 22, 2, 16), Color(0.45, 0.3, 0.16, alpha))
+	draw_rect(Rect2(c.x + 10, c.y - 22, 2, 16), Color(0.45, 0.3, 0.16, alpha))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -21), c + Vector2(0, -29), c + Vector2(15, -21)]), Color(0.6, 0.32, 0.2, alpha))
+	draw_line(c + Vector2(0, -21), c + Vector2(0, -10), Color(0.25, 0.18, 0.1, alpha), 1.0)
+	draw_rect(Rect2(c.x - 2, c.y - 10, 4, 3), Color(0.5, 0.36, 0.2, alpha))
+
 # Khối màu cũ, dùng khi loại công trình chưa có hình.
 func _draw_block(rect: Rect2) -> void:
+	if building_type_id == &"well":
+		_draw_well(rect)
+		return
 	var fill := _building_color
 	if is_preview:
 		fill.a = 0.45
