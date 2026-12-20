@@ -104,6 +104,7 @@ func _ready() -> void:
 	if party:
 		if skill_comp:
 			skill_comp.skill_used.connect(Callable(party, "notify_combat_action").unbind(1))
+			skill_comp.skill_used.connect(Callable(party, "notify_skill_used").unbind(1))
 			skill_comp.skill_hit.connect(Callable(party, "notify_combat_action").unbind(3))
 		party.call("bind_player", self)
 

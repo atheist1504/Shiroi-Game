@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, đòn nối khi đổi người: file mới `test_switch_followup.gd` 10/10; `test_week7_party` 71/71, `test_skill_kits` 73/73; toàn bộ 75 file PASS. Chưa thử tay, chưa xem vòng sáng bằng mắt.
+
 - 2026-12-20, thợ đói: file mới `test_worker_hunger.gd` 18/18, `test_kitchen` 16/16; toàn bộ 74 file PASS. Chưa thử tay, chưa xem bằng mắt.
 
 - 2026-12-20, Bếp: file mới `test_kitchen.gd` 16/16; toàn bộ 73 file PASS. Chụp (`tools/capture_dec20i.gd`): lần đầu bảng Xây dựng 15 ô tràn đáy màn, mất nút Thoát; đã dời nút lên hàng tiêu đề, bảng sát mép trên, chụp lại `xay_dung_15_o.png` vừa màn; `bep_nguoi.png`, `bep_nau.png` (lửa, khói). Save không đổi. Chưa thử tay.
@@ -151,6 +153,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 3): **Đòn nối khi đổi người** (giả định của Claude): dùng E/R rồi đổi người trong 2 giây thì người vào chém quanh mình bán kính 72, 1,5 × tấn công, không xuyên tường, hồi 5 giây; độc lập với phối hợp nguyên tố. Chi tiết `docs/KY_NANG.md`.
 
 - 2026-12-20 (mảng 8): **Thợ đói** (giả định của Claude): Trại đã có Bếp mà hết no quá 360 giây giờ game thì phần người làm ở trạm khai thác ×0,75, trạm báo "Thợ đói"; chưa xây Bếp thì không đói; Bếp đầu tiên tính như vừa ăn. Dùng lại cờ `meal_until`. Chi tiết `docs/CAN_CU.md`.
 

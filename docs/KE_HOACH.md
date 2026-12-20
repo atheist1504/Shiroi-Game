@@ -77,7 +77,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 
 ### Lớp 4 — Nhân vật
 - ★ Cây kỹ năng nhân vật chính (3, 11) — đã làm 2026-12-19, mua bằng Tinh Vẫn, xem `docs/KY_NANG.md`.
-- Combo khi đổi người: đổi nhân vật ngay sau khi dùng kỹ năng thì người vào sân ra đòn nối (3).
+- Combo khi đổi người: đổi nhân vật ngay sau khi dùng kỹ năng thì người vào sân ra đòn nối (3). — đã làm 2026-12-20 (trong 2 giây, chém quanh mình 1,5 × tấn công, hồi 5 giây), xem `docs/KY_NANG.md`.
 - Hình hiệu ứng riêng cho từng kỹ năng (9, 3) — đã làm 2026-12-01 (khóa `fx`), xem `docs/KY_NANG.md`.
 - Hình quái pixel art cho mọi loài hiện có (9, 5) — đã làm 2026-12-19 bằng code, xem `docs/QUAI_BOSS.md`.
 - Hình 8 hướng cho 4 nhân vật gacha còn mượn hình Shiroi (9, 2) — chờ chủ dự án chốt tên, hồ sơ, ảnh.

@@ -6,6 +6,7 @@ extends Node
 
 signal party_changed
 signal combo_triggered(combo_name: String, hit_count: int)
+signal followup_triggered(hit_count: int)
 signal level_up(character_id: StringName, level: int)
 
 const SCHEMA_VERSION: int = 1
@@ -21,6 +22,13 @@ const STAMINA_REGEN_OFF_FIELD: float = 18.0
 const COMBO_WINDOW: float = 4.0
 const COMBO_COOLDOWN: float = 6.0
 const COMBO_RADIUS: float = 96.0
+# (2026-12-20, giả định của Claude, docs/KY_NANG.md) Đòn nối khi đổi người: người trên sân dùng E/R rồi đổi
+# người trong FOLLOWUP_WINDOW giây thì người vào sân chém quanh mình (FOLLOWUP_RADIUS), sát thương
+# FOLLOWUP_DAMAGE_RATIO × tấn công của người vào, không xuyên tường; hồi FOLLOWUP_COOLDOWN. Không phụ thuộc nguyên tố.
+const FOLLOWUP_WINDOW: float = 2.0
+const FOLLOWUP_COOLDOWN: float = 5.0
+const FOLLOWUP_RADIUS: float = 72.0
+const FOLLOWUP_DAMAGE_RATIO: float = 1.5
 # (2026-12-01) Có quái còn sống trong bán kính này quanh người chơi thì coi là đang chiến đấu:
 # không thêm/bỏ người khỏi đội và không đổi vũ khí (vẫn đổi người ra sân bằng 1/2/3).
 const COMBAT_LOCK_RADIUS: float = 200.0
@@ -144,6 +152,8 @@ var _states: Dictionary = {} # character_id -> {hp, energy, e_cd, r_cd, revive}
 var _switch_cooldown: float = 0.0
 var _combo_cooldown: float = 0.0
 var _combat_window: float = 0.0
+var _followup_window: float = 0.0
+var _followup_cooldown: float = 0.0
 var _wiped: bool = false
 var _player: Node = null
 var _levels: Dictionary = {} # character_id -> {"level": int, "xp": int}; thiếu thì cấp 1
@@ -173,6 +183,8 @@ func _process(delta: float) -> void:
 	_switch_cooldown = maxf(0.0, _switch_cooldown - delta)
 	_combo_cooldown = maxf(0.0, _combo_cooldown - delta)
 	_combat_window = maxf(0.0, _combat_window - delta)
+	_followup_window = maxf(0.0, _followup_window - delta)
+	_followup_cooldown = maxf(0.0, _followup_cooldown - delta)
 	if _wiped:
 		return
 	var active_id := get_active_id()
@@ -674,12 +686,44 @@ func try_switch(slot: int) -> Dictionary:
 	_apply_active_to_player()
 	_apply_stamina_to_player()
 	var combo_name := _try_trigger_combo(previous_element, player as Node2D)
+	var followup := _try_trigger_followup(player as Node2D)
 	party_changed.emit()
-	return {"ok": true, "reason": "", "combo": combo_name}
+	return {"ok": true, "reason": "", "combo": combo_name, "followup": followup}
 
 # Gọi khi người trên sân dùng kỹ năng hoặc đánh trúng, mở cửa sổ phối hợp.
 func notify_combat_action() -> void:
 	_combat_window = COMBO_WINDOW
+
+# Gọi khi người trên sân dùng E/R: mở cửa sổ đòn nối khi đổi người.
+func notify_skill_used() -> void:
+	_followup_window = FOLLOWUP_WINDOW
+
+func _try_trigger_followup(player: Node2D) -> bool:
+	if _followup_window <= 0.0 or _followup_cooldown > 0.0:
+		return false
+	_followup_window = 0.0
+	_followup_cooldown = FOLLOWUP_COOLDOWN
+	var profile := get_profile(get_active_id())
+	var damage: float = FOLLOWUP_DAMAGE_RATIO * float(profile["attack_damage"])
+	var hit_count := 0
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Node2D
+		if not enemy or bool(enemy.get("is_dead")):
+			continue
+		if player.global_position.distance_to(enemy.global_position) > FOLLOWUP_RADIUS or _is_wall_between(player, enemy.global_position):
+			continue
+		if enemy.has_method("take_damage"):
+			enemy.call("take_damage", damage, (enemy.global_position - player.global_position).normalized())
+			hit_count += 1
+	var ring: Node2D = preload("res://scripts/combo_ring.gd").new()
+	ring.set("radius", FOLLOWUP_RADIUS)
+	ring.set("color", Color(1.0, 0.95, 0.75, 1.0))
+	var parent := get_tree().current_scene if get_tree().current_scene else player.get_parent()
+	parent.add_child(ring)
+	ring.global_position = player.global_position
+	_send_feedback("Đòn nối!")
+	followup_triggered.emit(hit_count)
+	return true
 
 # Người trên sân hết máu: đổi người còn sống. Trả về false nếu cả đội đã gục.
 func handle_active_fallen() -> bool:
@@ -843,6 +887,8 @@ func load_from_dict(data: Dictionary) -> bool:
 	_switch_cooldown = 0.0
 	_combo_cooldown = 0.0
 	_combat_window = 0.0
+	_followup_window = 0.0
+	_followup_cooldown = 0.0
 	_wiped = false
 	_active_index = maxi(_party.find(saved_active_id), 0)
 	if is_fallen(get_active_id()):
@@ -880,7 +926,7 @@ func _first_alive_slot(excluded_id: StringName) -> int:
 	return -1
 
 func _switch_failure(reason: String) -> Dictionary:
-	return {"ok": false, "reason": reason, "combo": ""}
+	return {"ok": false, "reason": reason, "combo": "", "followup": false}
 
 func _sync_active_from_player() -> void:
 	var player := _find_player()
