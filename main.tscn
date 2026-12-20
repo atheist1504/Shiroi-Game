@@ -34,6 +34,7 @@
 [ext_resource type="Script" path="res://scripts/night_mushrooms.gd" id="31_mushrooms"]
 [ext_resource type="Script" path="res://scripts/weather.gd" id="32_weather"]
 [ext_resource type="Script" path="res://scripts/switch_puzzle.gd" id="33_switch_puzzle"]
+[ext_resource type="Script" path="res://scripts/rock_puzzle.gd" id="34_rock_puzzle"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horiz_wall"]
 size = Vector2(2560, 24)
@@ -394,6 +395,9 @@ script = ExtResource("32_weather")
 
 [node name="SwitchPuzzle" type="Node2D" parent="." unique_id=262012208]
 script = ExtResource("33_switch_puzzle")
+
+[node name="RockPuzzle" type="Node2D" parent="." unique_id=262012209]
+script = ExtResource("34_rock_puzzle")
 
 [node name="DiscoveryPoint" parent="." unique_id=1533715145 instance=ExtResource("6_discovery_pt")]
 position = Vector2(640, 110)

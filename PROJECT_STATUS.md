@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, câu đố đẩy đá: file mới `test_rock_puzzle.gd` 20/20; toàn bộ 70 file PASS. Chụp có cửa sổ (`tools/capture_dec20f.gd`): lần đầu khung, bàn đạp, rương bị nền che (`z_index` âm), đã sửa và chụp lại `cau_do_day_da*.png`; thư mục save không đổi. Chưa thử tay.
+
 - 2026-12-20, bão ảnh hưởng trạm và quái: file mới `test_storm_effects.gd` 15/15 (quái đột kích đi thật chậm còn 85%); toàn bộ 69 file PASS. Chưa thử tay.
 
 - 2026-12-20, câu đố trụ đá: file mới `test_switch_puzzle.gd` 19/19; toàn bộ 68 file PASS. Chụp có cửa sổ (`tools/capture_dec20e.gd`): `cau_do_tru_da.png`, `cau_do_tru_da_bam.png`, `cau_do_tru_da_giai.png`; thư mục save không đổi. Chưa thử tay.
@@ -141,6 +143,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 6): **Câu đố đẩy đá** (giả định của Claude): khung 7×5 ô phía tây Trại, F đẩy tảng đá 1 ô; đẩy lên bàn đạp thì rương mở (100 vàng, 5 Tinh Vẫn, 3 Quặng vàng, 2 Bình hồi phục nhỏ), một lần, cờ `puzzles_solved`. Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-20 (mảng 6 + 8): **Bão ảnh hưởng thế giới** (giả định của Claude): quái đi chậm còn 85% như người chơi; người làm ở trạm khai thác trú mưa như ban đêm (trạm chỉ tự sinh theo cấp, chờ tạnh mới chở hàng); tháp canh vẫn gác. Chi tiết `docs/BAN_DO.md`, `docs/CAN_CU.md`.
 

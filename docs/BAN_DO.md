@@ -296,4 +296,13 @@ Giả định của Claude (vị trí, luật, thưởng chưa hỏi chủ dự 
 - Thắp sáng cả 4 trụ: phong ấn mở, nhận 120 vàng, 10 Tinh Vẫn, 2 Tinh thể Phong, 1 Bình hồi phục lớn (túi đầy thì rơi cạnh rương). Một lần duy nhất, cờ `puzzles_solved` (mảng mã, câu này là `pillar_row`), không đổi cấu trúc save.
 - Trạng thái trụ đang dở không lưu: rời xa 260 px hoặc tải game thì trụ về trạng thái đầu.
 - Ảnh `docs/screenshots/cau_do_tru_da.png`, `cau_do_tru_da_bam.png`, `cau_do_tru_da_giai.png` (`tools/capture_dec20e.gd`). Thấy: đứng ngay dưới trụ thì trụ vẽ đè đầu nhân vật (không sắp theo y), để nguyên. Test `tests/test_switch_puzzle.gd`.
-- Chưa làm: đánh dấu trên bản đồ M, câu đố đẩy đá.
+- Chưa làm: đánh dấu trên bản đồ M.
+
+## Câu đố đẩy đá (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
+
+Giả định của Claude (vị trí, bố cục, thưởng chưa hỏi chủ dự án; không dính lore).
+- `scripts/rock_puzzle.gd` (nút `RockPuzzle` trong `main.tscn`): khung 7×5 ô (viền mờ) trên bãi cỏ phía tây Trại, góc trên trái (440, 392); trong khung có tảng đá (vật cản), bàn đạp viền vàng, rương có khóa đá ở góc trên phải.
+- Tới trong 90 px hiện chữ luật; đứng sát đá 22 px: "[F] Đẩy tảng đá", đá trượt 1 ô theo hướng từ người chơi tới đá (trục lệch nhiều hơn). Đá không ra khỏi khung, không lên ô rương, ô không phải cỏ/rừng hay ô có vật cản; không được thì báo "Tảng đá không nhích được về phía đó."
+- Đá đầu ở ô (2, 2), bàn đạp ô (4, 1): lời giải ngắn nhất là đẩy phải 2 lần rồi đẩy lên 1 lần. Đá lên bàn đạp: rương mở, nhận 100 vàng, 5 Tinh Vẫn, 3 Quặng vàng, 2 Bình hồi phục nhỏ; một lần, cờ `puzzles_solved` (mã `rock_plate`, chung cờ với câu đố trụ đá).
+- Đẩy dở không lưu: rời xa 260 px hoặc tải game thì đá về chỗ đầu. Không có cách gỡ khi đá kẹt ngoài việc rời xa.
+- Ảnh `docs/screenshots/cau_do_day_da.png`, `cau_do_day_da_bam.png`, `cau_do_day_da_giai.png` (`tools/capture_dec20f.gd`; lần chụp đầu khung/bàn đạp/rương bị nền che vì `z_index` âm, đã sửa). Test `tests/test_rock_puzzle.gd`.
