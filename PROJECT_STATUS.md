@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, xem bằng mắt (chạy có cửa sổ `tools/capture_dec20b.gd`): `ban_do_ruong.png` (dòng "Rương ẩn: 1/6", ô vàng ở Mỏ Đá, ô xám đã mở; ô vàng đè chữ "M" của nhãn MỎ ĐÁ, để nguyên), `dan_quai_di_cu.png` (thông báo đàn di cư, slime trên đường), `tai_nguyen_dang_can.png` (chữ "[F] Thu thập Gỗ (x3) - đang cạn"). Chưa chụp trạm nghỉ đêm.
+
 - 2026-12-20, đàn quái di cư: file mới `test_monster_migration.gd` 14/14; toàn bộ 61 file PASS (lần này cả mục tốc độ lưới đường của `test_week8_world`). Chưa thử tay.
 
 - 2026-12-20, bảng cân bằng vàng: file mới `test_economy_table.gd` 11/11 (tính lại số trong bảng từ hằng số code). Không đổi code game.
