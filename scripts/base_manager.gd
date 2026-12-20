@@ -533,6 +533,8 @@ func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2
 	if building_type_id == &"storage":
 		_storage_inventories[instance_id] = _create_empty_storage_slots()
 	_clear_resources_under(building as Node2D, definition)
+	if building_type_id == &"kitchen" and _kitchen_count() == 1:
+		_start_hunger_clock()
 	_notify("Đã xây %s." % definition.display_name)
 	return true
 
@@ -1190,14 +1192,46 @@ func meal_time_left() -> float:
 	var until := float(world_state.get_flag(MEAL_FLAG, 0.0)) if world_state else 0.0
 	return maxf(0.0, until - _clock_now())
 
-# Hệ số tốc độ phần người làm ở trạm khai thác (base_building.gd đọc).
+# (2026-12-20) Thợ đói (giả định của Claude, xem docs/CAN_CU.md): khi Trại đã có Bếp, hết no quá HUNGER_GRACE
+# giây giờ game thì người làm ở trạm khai thác đói, phần người làm chỉ còn x HUNGER_WORK_PENALTY. Chưa xây Bếp thì
+# không ai đói (giữ nhịp chơi cũ). Xây Bếp đầu tiên tính như vừa ăn xong (đặt MEAL_FLAG = bây giờ).
+const HUNGER_GRACE: float = 360.0
+const HUNGER_WORK_PENALTY: float = 0.75
+
+func _has_kitchen() -> bool:
+	return _kitchen_count() > 0
+
+func _kitchen_count() -> int:
+	var count := 0
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		if node.get("building_type_id") == &"kitchen" and not bool(node.get("is_preview")) and not node.is_queued_for_deletion():
+			count += 1
+	return count
+
+func _start_hunger_clock() -> void:
+	var world_state := get_node_or_null("/root/WorldState")
+	if world_state and float(world_state.get_flag(MEAL_FLAG, 0.0)) < _clock_now():
+		world_state.set_flag(MEAL_FLAG, _clock_now())
+
+func are_workers_hungry() -> bool:
+	if meal_time_left() > 0.0 or not _has_kitchen():
+		return false
+	var world_state := get_node_or_null("/root/WorldState")
+	var until := float(world_state.get_flag(MEAL_FLAG, 0.0)) if world_state else 0.0
+	return _clock_now() - until > HUNGER_GRACE
+
+# Hệ số tốc độ phần người làm ở trạm khai thác (base_building.gd đọc): no x1,25, đói x0,75, còn lại x1.
 func get_worker_meal_bonus() -> float:
-	return MEAL_WORK_BONUS if meal_time_left() > 0.0 else 1.0
+	if meal_time_left() > 0.0:
+		return MEAL_WORK_BONUS
+	return HUNGER_WORK_PENALTY if are_workers_hungry() else 1.0
 
 func kitchen_prompt_text() -> String:
 	var left := meal_time_left()
 	if left > 0.0:
 		return "Thợ đang no: làm nhanh +%d%% còn %d giây" % [int(round((MEAL_WORK_BONUS - 1.0) * 100)), int(ceil(left))]
+	if are_workers_hungry():
+		return "Thợ đói (làm chậm -%d%%). [F] Nấu bữa: %s" % [int(round((1.0 - HUNGER_WORK_PENALTY) * 100)), _format_costs(MEAL_COSTS)]
 	return "[F] Nấu bữa cho thợ: %s" % _format_costs(MEAL_COSTS)
 
 # Nấu bữa: trừ nguyên liệu, đặt giờ hết no. Trả false khi thợ còn no hoặc thiếu nguyên liệu.

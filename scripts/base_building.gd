@@ -273,6 +273,11 @@ func _is_storm() -> bool:
 	var weather := get_tree().get_first_node_in_group("weather")
 	return weather != null and bool(weather.call("is_storm"))
 
+# (2026-12-20) Thợ đói khi Trại có Bếp mà lâu không nấu (BaseManager.are_workers_hungry).
+func _workers_hungry() -> bool:
+	var manager := get_node_or_null("/root/BaseManager")
+	return manager != null and manager.has_method("are_workers_hungry") and bool(manager.call("are_workers_hungry"))
+
 func _rest_status() -> String:
 	var day_night := get_tree().get_first_node_in_group("day_night")
 	if day_night != null and bool(day_night.call("is_night")):
@@ -323,6 +328,8 @@ func _update_station(delta: float) -> void:
 			station_status = "Kho trạm đầy. Thuê NPC để chở về kho."
 		return
 	station_status = ""
+	if hired + _gacha_worker_count() > 0 and _workers_hungry():
+		station_status = "Thợ đói: làm chậm. Nấu bữa ở Bếp."
 	_produce_progress += get_production_rate() * delta
 	while _produce_progress >= 1.0 and get_stock_total() < get_station_capacity():
 		_produce_progress -= 1.0
