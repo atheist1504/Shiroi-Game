@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/building_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/base_building.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+building_type_id = &"kitchen"
+display_name = "Bếp"
+description = "Bếp ăn chung: nấu bữa cho thợ, trạm khai thác làm nhanh hơn một lúc."
+category = "Tiện ích"
+footprint_cells = Vector2i(2, 2)
+costs = {"stone": 6, "wooden_plank": 4}
+scene = ExtResource("2")
+color = Color(0.62, 0.36, 0.26, 1)

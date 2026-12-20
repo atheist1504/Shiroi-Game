@@ -42,6 +42,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, Bếp: file mới `test_kitchen.gd` 16/16; toàn bộ 73 file PASS. Chụp (`tools/capture_dec20i.gd`): lần đầu bảng Xây dựng 15 ô tràn đáy màn, mất nút Thoát; đã dời nút lên hàng tiêu đề, bảng sát mép trên, chụp lại `xay_dung_15_o.png` vừa màn; `bep_nguoi.png`, `bep_nau.png` (lửa, khói). Save không đổi. Chưa thử tay.
+
 - 2026-12-20, Ruộng: file mới `test_farm.gd` 15/15; toàn bộ 72 file PASS. Chụp `ruong.png` (trống, đang lớn, chín), `xay_dung_14_o.png` (14 ô vừa màn) bằng `tools/capture_dec20h.gd`; save không đổi. Chưa thử tay.
 
 - 2026-12-20, câu đố trên bản đồ M: file mới `test_puzzle_map_marks.gd` 12/12; toàn bộ 71 file PASS. Chụp `ban_do_cau_do.png` (`tools/capture_dec20g.gd`): ảnh cho thấy câu trụ đá thật ra nằm phía tây Mỏ Vàng (trước ghi nhầm "phía bắc Tàn Tích"), câu đẩy đá ở tây bắc Trại; đã sửa tài liệu. Save không đổi. Chưa thử tay.
@@ -147,6 +149,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 8): **Bếp** (giả định của Claude): 2×2, 6 Đá + 4 Ván gỗ; F nấu bữa (2 Thảo dược + 2 Gỗ), 360 giây giờ game thợ ở trạm khai thác làm nhanh ×1,25; cờ `meal_until`. Bảng Xây dựng 15 ô: nút Thoát lên hàng tiêu đề cho vừa màn. Chi tiết `docs/CAN_CU.md`.
 
 - 2026-12-20 (mảng 8): **Ruộng thảo dược** (giả định của Claude): 2×2, 4 Gỗ + 2 Ván gỗ; F gieo 1 Thảo dược, 180 giây giờ game sau F thu 4; cờ `farm_planted_at`. Chi tiết `docs/CAN_CU.md`.
 

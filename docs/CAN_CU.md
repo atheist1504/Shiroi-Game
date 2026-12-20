@@ -104,7 +104,7 @@ Giả định của Claude. Dữ liệu `data/buildings/stone_wall.tres`, hình 
 - Xây bằng G trong vòng Trại, ô nền 2×1 như rào, giá 2 Đá chế biến; 450 máu (rào 150); không nâng cấp.
 - Là vật cản như hàng rào (`BaseBuilding.BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn đường thì phá tới khi sập; tường và rào xây nối sát nhau được.
 - Sửa chỉ tốn đá (mỗi 100 máu 1 đá), không tốn gỗ.
-- Ảnh `docs/screenshots/gieng_tuong_da.png`. Chưa làm: bếp.
+- Ảnh `docs/screenshots/gieng_tuong_da.png`.
 
 ## Cổng (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 Giả định của Claude. Dữ liệu `data/buildings/gate.tres`, code `base_building.gd` (`_draw_gate`, `_update_gate`), test `tests/test_gate.gd`.
@@ -122,3 +122,12 @@ Giả định của Claude. Dữ liệu `data/buildings/farm.tres`, code `base_m
 - Lúc gieo lưu ở cờ `farm_planted_at` = {mã công trình: giờ WorldClock}, không đổi cấu trúc save; tải giữa chừng vẫn đúng tiến độ. Ruộng bị phá thì mục cờ cũ để lại (vô hại).
 - Lời: 1 Thảo dược → 4 sau 3 phút; Dược viên (trạm) vẫn là cách lấy thảo dược không cần đứng gần.
 - Ảnh `docs/screenshots/ruong.png`, `xay_dung_14_o.png` (`tools/capture_dec20h.gd`).
+
+## Bếp (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
+Giả định của Claude. Dữ liệu `data/buildings/kitchen.tres`, code `base_manager.gd` (`cook_meal`, `get_worker_meal_bonus`), hình `base_building.gd` (`_draw_kitchen`), test `tests/test_kitchen.gd`.
+- Xây bằng G trong vòng Trại, ô nền 2×2, giá 6 Đá + 4 Ván gỗ; không nâng cấp.
+- F nấu một bữa cho thợ: 2 Thảo dược + 2 Gỗ (củi). Trong 360 giây giờ game (nửa ngày) phần người làm ở trạm khai thác (NPC thuê, nhân vật gacha đúng nghề) làm nhanh ×1,25; phần trạm tự sinh theo cấp không đổi; ban đêm/bão người làm vẫn nghỉ.
+- Một bữa dùng chung cho cả Trại (xây nhiều bếp không cộng dồn); còn no thì không nấu tiếp, chữ nhắc đếm ngược "Thợ đang no".
+- Đang có bữa: bếp đỏ lửa, khói bốc. Lưu ở cờ `meal_until` (giờ WorldClock hết no), không đổi cấu trúc save.
+- Chưa làm: nhu cầu ăn thật (đói thì làm chậm), món ăn cho người chơi.
+- Bảng Xây dựng nay 15 ô (8 hàng): nút "Thoát xây dựng • G / Esc" dời lên hàng tiêu đề, bảng sát mép trên, ô cao tối thiểu 24 để vừa màn 640×360. Ảnh `docs/screenshots/bep_nguoi.png`, `bep_nau.png`, `xay_dung_15_o.png` (`tools/capture_dec20i.gd`; lần chụp đầu bảng tràn đáy, mất nút Thoát, đã sửa).

@@ -80,7 +80,7 @@ func _ready() -> void:
 	_configure_collision()
 	if not is_preview and building_type_id == &"storage":
 		_create_storage_prompt()
-	if not is_preview and (building_type_id in [&"house", &"shop", &"fence", &"well", &"farm"] or is_staffable()):
+	if not is_preview and (building_type_id in [&"house", &"shop", &"fence", &"well", &"farm", &"kitchen"] or is_staffable()):
 		_upgrade_prompt = _make_prompt("UpgradePrompt", "")
 
 func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false) -> void:
@@ -255,7 +255,10 @@ func _gacha_worker_count() -> int:
 func get_production_rate() -> float:
 	if is_resting():
 		return float(level) / STATION_SECONDS_PER_UNIT
-	return (float(level) + hired + 2.0 * _gacha_worker_count()) / STATION_SECONDS_PER_UNIT
+	# (2026-12-20) Bếp: thợ đã ăn thì phần người làm nhanh hơn (BaseManager.get_worker_meal_bonus).
+	var manager := get_node_or_null("/root/BaseManager")
+	var meal := float(manager.call("get_worker_meal_bonus")) if manager and manager.has_method("get_worker_meal_bonus") else 1.0
+	return (float(level) + (hired + 2.0 * _gacha_worker_count()) * meal) / STATION_SECONDS_PER_UNIT
 
 # Lịch trình ngày đêm (2026-12-20, giả định của Claude): đêm (day_night.gd) hoặc bão người làm ở trạm khai thác
 # nghỉ, không làm thêm và người chở hàng không xuất phát (chuyến đang đi vẫn đi nốt). Tháp canh vẫn gác đêm.
@@ -485,10 +488,10 @@ func _physics_process(delta: float) -> void:
 	if building_type_id == &"gate":
 		_update_gate()
 		return
-	if building_type_id == &"farm":
+	if building_type_id in [&"farm", &"kitchen"]:
 		_farm_redraw_left -= delta
 		if _farm_redraw_left <= 0.0:
-			_farm_redraw_left = 1.0
+			_farm_redraw_left = 1.0 if building_type_id == &"farm" else 0.1 # bếp: khói chuyển động
 			queue_redraw() # cây lớn dần theo giờ game
 		return
 	if building_type_id != &"watchtower":
@@ -728,6 +731,32 @@ func _draw_farm(rect: Rect2) -> void:
 				draw_circle(Vector2(x, y - height), 1.3, Color(0.9, 0.25, 0.25))
 			x += 6.0
 
+# (2026-12-20) Bếp vẽ bằng code: mái gỗ che bếp đá, nồi đen; đang có bữa (thợ no) thì lửa và khói.
+func _draw_kitchen(rect: Rect2) -> void:
+	var alpha := 0.55 if is_preview else 1.0
+	var floor_rect := Rect2(rect.position + Vector2(1, 6), rect.size - Vector2(2, 6))
+	draw_rect(floor_rect, Color(0.42, 0.3, 0.2, alpha))
+	for x in [rect.position.x + 2, rect.end.x - 5]:
+		draw_rect(Rect2(x, rect.position.y - 2, 3, rect.size.y + 2), Color(0.38, 0.25, 0.13, alpha))
+	draw_rect(Rect2(rect.position.x - 2, rect.position.y - 8, rect.size.x + 4, 7), Color(0.55, 0.32, 0.18, alpha))
+	draw_line(Vector2(rect.position.x - 2, rect.position.y - 1), Vector2(rect.end.x + 2, rect.position.y - 1), Color(0.3, 0.18, 0.1, alpha), 1.0)
+	var c := rect.get_center() + Vector2(0, 5)
+	draw_rect(Rect2(c.x - 9, c.y - 2, 18, 8), Color(0.5, 0.5, 0.52, alpha))
+	draw_rect(Rect2(c.x - 9, c.y - 2, 18, 8), Color(0.25, 0.25, 0.28, alpha), false, 1.0)
+	var cooking := false
+	if not is_preview and is_inside_tree():
+		var manager := get_node_or_null("/root/BaseManager")
+		cooking = manager != null and float(manager.call("meal_time_left")) > 0.0
+	if cooking:
+		draw_rect(Rect2(c.x - 5, c.y + 1, 10, 3), Color(1.0, 0.55, 0.15))
+	draw_circle(c + Vector2(0, -4), 5.0, Color(0.12, 0.12, 0.14, alpha))
+	draw_rect(Rect2(c.x - 6, c.y - 6, 12, 2), Color(0.25, 0.25, 0.28, alpha))
+	if cooking:
+		var t := float(Time.get_ticks_msec() % 3000) / 3000.0
+		for i in 3:
+			var k := fmod(t + i / 3.0, 1.0)
+			draw_circle(c + Vector2(sin(k * 6.0) * 2.0, -10.0 - k * 14.0), 1.5 + k * 1.5, Color(0.85, 0.85, 0.85, 0.6 * (1.0 - k)))
+
 # Khối màu cũ, dùng khi loại công trình chưa có hình.
 func _draw_block(rect: Rect2) -> void:
 	if building_type_id == &"well":
@@ -741,6 +770,9 @@ func _draw_block(rect: Rect2) -> void:
 		return
 	if building_type_id == &"farm":
 		_draw_farm(rect)
+		return
+	if building_type_id == &"kitchen":
+		_draw_kitchen(rect)
 		return
 	var fill := _building_color
 	if is_preview:

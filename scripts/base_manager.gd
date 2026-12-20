@@ -50,7 +50,8 @@ const BUILDING_DEFINITIONS: Dictionary = {
 	&"well": preload("res://data/buildings/well.tres"),
 	&"stone_wall": preload("res://data/buildings/stone_wall.tres"),
 	&"gate": preload("res://data/buildings/gate.tres"),
-	&"farm": preload("res://data/buildings/farm.tres")
+	&"farm": preload("res://data/buildings/farm.tres"),
+	&"kitchen": preload("res://data/buildings/kitchen.tres")
 }
 # Cửa hàng (docs/KINH_TE.md): giá gốc (vàng) mỗi món. Mua theo giá gốc (trừ giảm giá trong ngày),
 # bán lại SHOP_SELL_PERCENT% giá gốc. Món không có giá thì không mua/bán được.
@@ -1006,6 +1007,8 @@ func _try_upgrade_nearby_house() -> bool:
 		use_well(house)
 	elif house.building_type_id == &"farm":
 		use_farm(house)
+	elif house.building_type_id == &"kitchen":
+		cook_meal()
 	else:
 		upgrade_building(house)
 	return true
@@ -1031,6 +1034,8 @@ func _update_house_prompt() -> void:
 				text = "[F] Uống nước giếng (hồi %d%% máu cả đội)" % int(WELL_HEAL_RATIO * 100) if wait <= 0.0 else "Giếng đang đầy lại: %d giây" % int(ceil(wait))
 		elif building.building_type_id == &"farm":
 			text = farm_prompt_text(building) if building == target else ""
+		elif building.building_type_id == &"kitchen":
+			text = kitchen_prompt_text() if building == target else ""
 		elif building.building_type_id == &"fence":
 			if building == target:
 				text = "Hàng rào cấp %d (tối đa)" % building.level if building.level >= BaseBuilding.MAX_LEVEL else "[F] Nâng rào lên cấp %d: %s" % [building.level + 1, format_upgrade_cost(get_upgrade_cost(building))]
@@ -1041,9 +1046,9 @@ func _update_house_prompt() -> void:
 				text = "[F] Nâng cấp nhà lên cấp %d: %s" % [building.level + 1, _format_costs(HOUSE_UPGRADE_COSTS[building.level + 1])]
 		building.set_upgrade_prompt(text)
 
-# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng, Giếng nước, Ruộng.
+# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng, Giếng nước, Ruộng, Bếp.
 func _has_building_prompt(building: BaseBuilding) -> bool:
-	return building.building_type_id in [&"house", &"shop", &"fence", &"well", &"farm"] or building.is_staffable()
+	return building.building_type_id in [&"house", &"shop", &"fence", &"well", &"farm", &"kitchen"] or building.is_staffable()
 
 # (2026-12-20) Giếng nước (giả định của Claude, xem docs/CAN_CU.md): F uống nước hồi WELL_HEAL_RATIO máu
 # cả đội; mỗi giếng chờ WELL_COOLDOWN giây giờ game. Lần uống lưu ở cờ WorldState WELL_FLAG
@@ -1170,6 +1175,57 @@ func use_farm(building: BaseBuilding) -> bool:
 		event_bus.item_collected.emit(FARM_SEED_ITEM, FARM_YIELD) # tiếng nhặt + nhiệm vụ thu thập
 	if notifications:
 		notifications.show_success("Thu hoạch %d Thảo dược." % FARM_YIELD)
+	return true
+
+# (2026-12-20) Bếp (giả định của Claude, xem docs/CAN_CU.md): F nấu một bữa cho thợ (MEAL_COSTS); trong
+# MEAL_SECONDS giây giờ game người làm ở trạm khai thác (NPC thuê, nhân vật gacha) làm nhanh x MEAL_WORK_BONUS.
+# Một bữa dùng chung cho cả Trại; hết giờ mới nấu tiếp. Lưu ở cờ MEAL_FLAG = giờ WorldClock hết no.
+const MEAL_COSTS: Dictionary = {&"herb": 2, &"wood": 2}
+const MEAL_SECONDS: float = 360.0
+const MEAL_WORK_BONUS: float = 1.25
+const MEAL_FLAG: StringName = &"meal_until"
+
+func meal_time_left() -> float:
+	var world_state := get_node_or_null("/root/WorldState")
+	var until := float(world_state.get_flag(MEAL_FLAG, 0.0)) if world_state else 0.0
+	return maxf(0.0, until - _clock_now())
+
+# Hệ số tốc độ phần người làm ở trạm khai thác (base_building.gd đọc).
+func get_worker_meal_bonus() -> float:
+	return MEAL_WORK_BONUS if meal_time_left() > 0.0 else 1.0
+
+func kitchen_prompt_text() -> String:
+	var left := meal_time_left()
+	if left > 0.0:
+		return "Thợ đang no: làm nhanh +%d%% còn %d giây" % [int(round((MEAL_WORK_BONUS - 1.0) * 100)), int(ceil(left))]
+	return "[F] Nấu bữa cho thợ: %s" % _format_costs(MEAL_COSTS)
+
+# Nấu bữa: trừ nguyên liệu, đặt giờ hết no. Trả false khi thợ còn no hoặc thiếu nguyên liệu.
+func cook_meal() -> bool:
+	var notifications := get_node_or_null("/root/NotificationManager")
+	var left := meal_time_left()
+	if left > 0.0:
+		if notifications:
+			notifications.show_warning("Thợ còn no, %d giây nữa mới nấu tiếp." % int(ceil(left)))
+		return false
+	var inventory := get_node_or_null("/root/InventoryManager")
+	if not inventory:
+		return false
+	for item_id in MEAL_COSTS:
+		if int(inventory.get_item_count(item_id)) < int(MEAL_COSTS[item_id]):
+			if notifications:
+				notifications.show_warning("Thiếu nguyên liệu nấu bữa: %s." % _format_costs(MEAL_COSTS))
+			return false
+	for item_id in MEAL_COSTS:
+		inventory.remove_item(item_id, int(MEAL_COSTS[item_id]))
+	var world_state := get_node_or_null("/root/WorldState")
+	if world_state:
+		world_state.set_flag(MEAL_FLAG, _clock_now() + MEAL_SECONDS)
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		if node.get("building_type_id") == &"kitchen":
+			(node as Node2D).queue_redraw()
+	if notifications:
+		notifications.show_success("Đã nấu bữa: thợ ở trạm khai thác làm nhanh +%d%% trong %d giây." % [int(round((MEAL_WORK_BONUS - 1.0) * 100)), int(MEAL_SECONDS)])
 	return true
 
 func _is_interact_pressed(event: InputEvent) -> bool:
@@ -1945,18 +2001,22 @@ func _create_build_ui() -> void:
 	_build_ui.visible = false
 	add_child(_build_ui)
 	_build_panel = PanelContainer.new()
-	_build_panel.position = Vector2(8, 24)
+	_build_panel.position = Vector2(8, 4) # (2026-12-20) sát mép trên để 15 ô vừa màn
 	_build_panel.custom_minimum_size = Vector2(170, 0)
 	_build_panel.add_theme_stylebox_override("panel", _panel_style())
 	_build_ui.add_child(_build_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
 	_build_panel.add_child(box)
+	# (2026-12-20) Nút thoát nằm cùng hàng tiêu đề để danh sách 15 ô vừa màn 640x360.
+	var title_row := HBoxContainer.new()
+	box.add_child(title_row)
 	var title := Label.new()
 	title.text = "XÂY DỰNG • %s" % BASE_NAME.to_upper()
 	title.add_theme_font_size_override("font_size", 9)
 	title.add_theme_color_override("font_color", Color(0.55, 0.95, 0.72))
-	box.add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(title)
 	_status_label = Label.new()
 	_status_label.text = "Chọn công trình"
 	_status_label.add_theme_font_size_override("font_size", 8)
@@ -1966,9 +2026,9 @@ func _create_build_ui() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 3)
+	grid.add_theme_constant_override("v_separation", 2)
 	box.add_child(grid)
-	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall", &"gate", &"farm"]:
+	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall", &"gate", &"farm", &"kitchen"]:
 		var captured_type: StringName = type_id
 		var definition := get_definition(type_id)
 		var row := HBoxContainer.new()
@@ -1980,7 +2040,7 @@ func _create_build_ui() -> void:
 		icon.tooltip_text = definition.display_name
 		row.add_child(icon)
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(112, 28)
+		button.custom_minimum_size = Vector2(112, 24) # 15 ô (8 hàng) vẫn vừa màn 640x360
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.add_theme_font_size_override("font_size", 8)
 		button.text = "%s\n%s" % [definition.display_name, _format_cost(definition)]
@@ -1991,7 +2051,7 @@ func _create_build_ui() -> void:
 	exit_button.text = "Thoát xây dựng • G / Esc"
 	exit_button.add_theme_font_size_override("font_size", 8)
 	exit_button.pressed.connect(_exit_build_mode)
-	box.add_child(exit_button)
+	title_row.add_child(exit_button)
 
 # Ô nhập số lượng nhỏ, dùng ở Kho chứa.
 func _make_amount_spin() -> SpinBox:
