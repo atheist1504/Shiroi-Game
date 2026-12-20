@@ -9,12 +9,28 @@ const FRAME_TEXTURE := preload("res://assets/ui/frame_panel.png")
 const TITLE_COLOR := Color(0.9, 0.765, 0.6, 1)
 const TEXT_COLOR := Color(0.88, 0.84, 0.78, 1)
 const MUTED_COLOR := Color(0.7, 0.66, 0.6, 1)
-# Phím tắt, xếp 2 cột trong bảng Cài đặt.
+# Phím cố định, xếp 2 cột trong bảng Cài đặt.
 const CONTROLS: Array[String] = [
-	"WASD: Di chuyển", "Chuột trái: Đánh", "Chuột phải: Chạy", "Space: Né",
-	"E / R: Kỹ năng", "1 / 2 / 3: Đổi người", "F: Tương tác", "G: Xây dựng",
-	"B: Túi đồ", "J: Nhiệm vụ", "C: Nhân vật", "P: Tổ đội",
+	"Chuột trái: Đánh", "Chuột phải: Chạy / lướt", "Space: Nhảy", "1 / 2 / 3: Đổi người",
+	"F: Tương tác", "G: Xây dựng", "C: Nhân vật", "P: Tổ đội",
 	"H: Triệu hồi", "M: Bản đồ", "F5 / F9: Lưu / Tải", "F11: Toàn màn hình",
+]
+# (2026-12-20, giả định của Claude, docs/GIAO_DIEN.md) Phím đổi được: bấm nút rồi nhấn phím mới (Esc hủy).
+# Trùng phím khác trong nhóm thì hai phím đổi chỗ; phím dành riêng (RESERVED_KEYS) bị từ chối. Phím mũi tên
+# luôn đi được. Lưu ở mục [keys] của user://settings.cfg.
+const REBINDABLE: Array = [
+	[&"move_up", "Đi lên"], [&"move_down", "Đi xuống"], [&"move_left", "Sang trái"], [&"move_right", "Sang phải"],
+	[&"skill_e", "Kỹ năng 1"], [&"skill_r", "Kỹ năng 2"], [&"toggle_inventory", "Túi đồ"], [&"toggle_journal", "Nhiệm vụ"],
+]
+const DEFAULT_KEYS: Dictionary = {
+	&"move_up": KEY_W, &"move_down": KEY_S, &"move_left": KEY_A, &"move_right": KEY_D,
+	&"skill_e": KEY_E, &"skill_r": KEY_R, &"toggle_inventory": KEY_B, &"toggle_journal": KEY_J,
+}
+const ARROW_KEYS: Dictionary = {&"move_up": KEY_UP, &"move_down": KEY_DOWN, &"move_left": KEY_LEFT, &"move_right": KEY_RIGHT}
+const RESERVED_KEYS: Array = [
+	KEY_ESCAPE, KEY_F, KEY_G, KEY_C, KEY_P, KEY_H, KEY_M, KEY_1, KEY_2, KEY_3, KEY_SPACE,
+	KEY_F3, KEY_F5, KEY_F9, KEY_F11, KEY_ENTER, KEY_KP_ENTER, KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+	KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK,
 ]
 
 @onready var color_rect: ColorRect = $ColorRect
@@ -32,6 +48,9 @@ var volume_slider: HSlider
 var _volume_label: Label
 var _title_confirm: bool = false # bấm "Về màn hình chính" lần hai mới thật sự về
 var master_volume: float = 1.0 # 0..1
+var waiting_action: StringName = &"" # đang chờ nhấn phím mới cho hành động này
+var _key_buttons: Dictionary = {} # hành động -> Button
+var _key_status: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -48,6 +67,17 @@ func _ready() -> void:
 # F11 hoặc Alt+Enter bật/tắt toàn màn hình ở mọi lúc (cả khi đang đặt tên hay xem màn chữ).
 # Alt+Enter cho laptop có F11 là phím đa phương tiện (phải giữ Fn).
 func _input(event: InputEvent) -> void:
+	if waiting_action != &"" and event is InputEventKey and event.pressed and not event.echo:
+		var key := (event as InputEventKey).physical_keycode
+		if key == KEY_ESCAPE:
+			_set_key_status("Đã hủy đổi phím.")
+		else:
+			var error := rebind_key(waiting_action, key)
+			_set_key_status(error if not error.is_empty() else "Đã đổi phím.")
+		waiting_action = &""
+		_refresh_key_buttons()
+		get_viewport().set_input_as_handled()
+		return
 	if is_fullscreen_key(event):
 		toggle_fullscreen()
 		get_viewport().set_input_as_handled()
@@ -102,6 +132,8 @@ func save_settings(fullscreen: bool = is_fullscreen()) -> void:
 	var config := ConfigFile.new()
 	config.set_value("display", "fullscreen", fullscreen)
 	config.set_value("audio", "master_volume", master_volume)
+	for entry in REBINDABLE:
+		config.set_value("keys", str(entry[0]), int(bound_key(entry[0], DEFAULT_KEYS[entry[0]])))
 	config.save(SETTINGS_PATH)
 
 # Chưa có file thì giữ mặc định (cửa sổ, âm lượng 100%). Bản chạy thử headless không đổi cửa sổ.
@@ -111,6 +143,11 @@ func load_settings() -> void:
 		set_master_volume(1.0)
 		return
 	set_master_volume(float(config.get_value("audio", "master_volume", 1.0)))
+	for entry in REBINDABLE:
+		var saved_key := int(config.get_value("keys", str(entry[0]), DEFAULT_KEYS[entry[0]]))
+		if saved_key > 0 and not saved_key in RESERVED_KEYS:
+			_set_action_key(entry[0], saved_key)
+	_refresh_key_buttons()
 	var fullscreen := bool(config.get_value("display", "fullscreen", false))
 	if fullscreen_check:
 		fullscreen_check.set_pressed_no_signal(fullscreen)
@@ -145,6 +182,7 @@ func open_settings() -> void:
 	set_master_volume(master_volume)
 
 func close_settings() -> void:
+	waiting_action = &""
 	if settings_panel:
 		settings_panel.visible = false
 	panel_container.visible = true
@@ -197,8 +235,8 @@ func _build_settings() -> void:
 	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
 	settings_panel.offset_left = -130
 	settings_panel.offset_right = 130
-	settings_panel.offset_top = -150
-	settings_panel.offset_bottom = 150
+	settings_panel.offset_top = -172
+	settings_panel.offset_bottom = 172
 	settings_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	settings_panel.add_theme_stylebox_override("panel", panel_container.get_theme_stylebox("panel"))
 	add_child(settings_panel)
@@ -209,7 +247,7 @@ func _build_settings() -> void:
 		margin.add_theme_constant_override(side, 10)
 	settings_panel.add_child(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 4)
 	margin.add_child(box)
 
 	var title := _label("CÀI ĐẶT", 14, TITLE_COLOR)
@@ -246,12 +284,34 @@ func _build_settings() -> void:
 	_volume_label = _label("100%", 9, MUTED_COLOR)
 	_volume_label.custom_minimum_size = Vector2(30, 0)
 	volume_row.add_child(_volume_label)
-	var volume_note := _label("Game chưa có âm thanh; thanh này dùng khi có.", 8, MUTED_COLOR)
-	box.add_child(volume_note)
 
 	var line := HSeparator.new()
 	box.add_child(line)
-	var controls_title := _label("Phím tắt", 11, TITLE_COLOR)
+	box.add_child(_label("Đổi phím (bấm rồi nhấn phím mới)", 11, TITLE_COLOR))
+	var bindings := GridContainer.new()
+	bindings.name = "KeyBindings"
+	bindings.columns = 2
+	bindings.add_theme_constant_override("h_separation", 4)
+	bindings.add_theme_constant_override("v_separation", 2)
+	box.add_child(bindings)
+	for entry in REBINDABLE:
+		var key_button := Button.new()
+		key_button.name = "Key_" + str(entry[0])
+		key_button.focus_mode = Control.FOCUS_NONE
+		key_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		key_button.custom_minimum_size = Vector2(0, 16)
+		key_button.add_theme_font_size_override("font_size", 8)
+		key_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		for state in ["normal", "hover", "pressed"]:
+			key_button.add_theme_stylebox_override(state, resume_btn.get_theme_stylebox("hover" if state != "normal" else "normal"))
+		key_button.pressed.connect(start_rebind.bind(entry[0]))
+		bindings.add_child(key_button)
+		_key_buttons[entry[0]] = key_button
+	_key_status = _label("Phím mũi tên luôn dùng để đi được.", 8, MUTED_COLOR)
+	_key_status.name = "KeyStatus"
+	box.add_child(_key_status)
+	_refresh_key_buttons()
+	var controls_title := _label("Phím cố định", 11, TITLE_COLOR)
 	box.add_child(controls_title)
 	var controls := GridContainer.new()
 	controls.name = "Controls"
@@ -271,7 +331,82 @@ func _build_settings() -> void:
 	for state in ["normal", "hover", "pressed"]:
 		back.add_theme_stylebox_override(state, resume_btn.get_theme_stylebox("hover" if state != "normal" else "normal"))
 	back.pressed.connect(close_settings)
-	box.add_child(back)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var reset := Button.new()
+	reset.name = "ResetKeysButton"
+	reset.text = "Phím mặc định"
+	reset.focus_mode = Control.FOCUS_NONE
+	reset.custom_minimum_size = Vector2(0, 22)
+	reset.add_theme_font_size_override("font_size", 10)
+	for state in ["normal", "hover", "pressed"]:
+		reset.add_theme_stylebox_override(state, resume_btn.get_theme_stylebox("hover" if state != "normal" else "normal"))
+	reset.pressed.connect(reset_keys)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 6)
+	bottom.add_child(reset)
+	bottom.add_child(back)
+	box.add_child(bottom)
+
+# Phím đang gán cho hành động (sự kiện phím đầu tiên không phải mũi tên); chưa có thì trả fallback.
+static func bound_key(action: StringName, fallback: Key = KEY_NONE) -> Key:
+	if not InputMap.has_action(action):
+		return fallback
+	for event in InputMap.action_get_events(action):
+		var key := event as InputEventKey
+		if key and key.physical_keycode != ARROW_KEYS.get(action, KEY_NONE):
+			return key.physical_keycode
+	return fallback
+
+# Gán phím mới. Trùng phím khác trong nhóm thì đổi chỗ. Trả chuỗi lỗi, rỗng nếu đổi được.
+func rebind_key(action: StringName, key: Key) -> String:
+	if not DEFAULT_KEYS.has(action):
+		return "Phím này không đổi được."
+	if key in RESERVED_KEYS:
+		return "Phím %s đang dùng cho việc khác." % OS.get_keycode_string(key)
+	var old_key := bound_key(action, DEFAULT_KEYS[action])
+	for entry in REBINDABLE:
+		if entry[0] != action and bound_key(entry[0]) == key:
+			_set_action_key(entry[0], old_key)
+	_set_action_key(action, key)
+	save_settings()
+	_refresh_key_buttons()
+	return ""
+
+func reset_keys() -> void:
+	for entry in REBINDABLE:
+		_set_action_key(entry[0], DEFAULT_KEYS[entry[0]])
+	save_settings()
+	_refresh_key_buttons()
+	_set_key_status("Đã đặt lại phím mặc định.")
+
+# Thay hết sự kiện phím của hành động bằng một phím (giữ thêm mũi tên cho phím đi).
+func _set_action_key(action: StringName, key: Key) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			InputMap.action_erase_event(action, event)
+	for code in [key, ARROW_KEYS.get(action, KEY_NONE)]:
+		if code != KEY_NONE:
+			var event := InputEventKey.new()
+			event.physical_keycode = code
+			InputMap.action_add_event(action, event)
+
+func start_rebind(action: StringName) -> void:
+	waiting_action = action
+	_refresh_key_buttons()
+	_set_key_status("Nhấn phím mới (Esc để hủy).")
+
+func _refresh_key_buttons() -> void:
+	for entry in REBINDABLE:
+		var button: Button = _key_buttons.get(entry[0])
+		if button:
+			var key_text := "..." if waiting_action == entry[0] else OS.get_keycode_string(bound_key(entry[0], DEFAULT_KEYS[entry[0]]))
+			button.text = "%s: %s" % [entry[1], key_text]
+
+func _set_key_status(text: String) -> void:
+	if _key_status:
+		_key_status.text = text
 
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()

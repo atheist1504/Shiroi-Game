@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Thả R khi đang gồng: đánh ra; nếu lúc đó game đang dừng (mở bảng) thì hủy gồng.
-	if is_charging and (event.is_action_released("skill_r") or (event is InputEventKey and not event.pressed and event.physical_keycode == KEY_R)):
+	if is_charging and event.is_action_released("skill_r"):
 		if get_tree().paused:
 			cancel_charge()
 		else:
@@ -180,9 +180,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if inv_ui and inv_ui.visible:
 			return
 
-	if event.is_action_pressed("skill_e") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E):
+	# (2026-12-20) Chỉ theo InputMap: phím E/R đổi được trong bảng Cài đặt (pause_menu.gd).
+	if event.is_action_pressed("skill_e"):
 		try_cast_e()
-	elif event.is_action_pressed("skill_r") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
+	elif event.is_action_pressed("skill_r"):
 		try_cast_r()
 
 func _cast_direction() -> Vector2:

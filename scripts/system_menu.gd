@@ -59,6 +59,11 @@ func _input(event: InputEvent) -> void:
 
 func choose(index: int) -> void:
 	var keycode: Key = ITEMS[index][1]
+	# (2026-12-20) Túi đồ, Nhiệm vụ: phím đổi được trong Cài đặt, bấm theo phím đang gán.
+	if ITEMS[index][2] == &"bag":
+		keycode = PAUSE_MENU.bound_key(&"toggle_inventory", keycode)
+	elif ITEMS[index][2] == &"quest":
+		keycode = PAUSE_MENU.bound_key(&"toggle_journal", keycode)
 	set_open(false)
 	if ITEMS[index][2] == &"shop":
 		get_node("/root/BaseManager").call("open_shop_from_menu")

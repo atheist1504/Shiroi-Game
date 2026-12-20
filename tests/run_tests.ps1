@@ -36,6 +36,22 @@ if ($hasSaves) {
 	Copy-Item -LiteralPath $savesDir -Destination $backupDir -Recurse -Force
 }
 
+# (2026-12-20) Cài đặt máy (user://settings.cfg: âm lượng, toàn màn hình, phím) trả lại sau từng test,
+# để test hỏng giữa chừng không để lại phím đã đổi cho test sau và cho người chơi.
+$settingsFile = Join-Path $env:APPDATA "Godot\app_userdata\Shiroi-The Lost Heir\settings.cfg"
+$settingsBackup = Join-Path $workDir "settings_backup.cfg"
+$hasSettings = Test-Path -LiteralPath $settingsFile
+if ($hasSettings) {
+	Copy-Item -LiteralPath $settingsFile -Destination $settingsBackup -Force
+}
+function Restore-Settings {
+	if ($hasSettings) {
+		Copy-Item -LiteralPath $settingsBackup -Destination $settingsFile -Force
+	} elseif (Test-Path -LiteralPath $settingsFile) {
+		Remove-Item -LiteralPath $settingsFile -Force
+	}
+}
+
 $failedTests = 0
 try {
 	$tests = Get-ChildItem -Path (Join-Path $projectDir "tests") -Filter "test_*.gd" |
@@ -52,6 +68,7 @@ try {
 			$process.Kill()
 			$process.WaitForExit()
 		}
+		Restore-Settings
 		$lines = @(Get-Content -LiteralPath $out -Encoding UTF8) + @(Get-Content -LiteralPath $err -Encoding UTF8)
 		$passes = @($lines | Where-Object { $_ -match "^\s*(->\s*)?\[?PASS\b" }).Count
 		$fails = @($lines | Where-Object { $_ -match "^\s*(->\s*)?\[?FAIL\b" })
@@ -67,6 +84,7 @@ try {
 	}
 }
 finally {
+	Restore-Settings
 	if ($hasSaves -and (Test-Path -LiteralPath $backupDir)) {
 		Get-ChildItem -LiteralPath $savesDir -File | Where-Object {
 			-not (Test-Path -LiteralPath (Join-Path $backupDir $_.Name))

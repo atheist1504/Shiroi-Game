@@ -661,13 +661,14 @@ func _is_attack_triggered() -> bool:
 func _get_input_direction() -> Vector2:
 	var dir := Vector2.ZERO
 
-	if Input.is_action_pressed("move_right") or Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+	# (2026-12-20) Chỉ theo InputMap: phím đi đổi được trong Cài đặt (pause_menu.gd); mũi tên luôn giữ.
+	if Input.is_action_pressed("move_right"):
 		dir.x += 1.0
-	if Input.is_action_pressed("move_left") or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+	if Input.is_action_pressed("move_left"):
 		dir.x -= 1.0
-	if Input.is_action_pressed("move_down") or Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+	if Input.is_action_pressed("move_down"):
 		dir.y += 1.0
-	if Input.is_action_pressed("move_up") or Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+	if Input.is_action_pressed("move_up"):
 		dir.y -= 1.0
 
 	return dir.normalized()

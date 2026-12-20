@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Nhấn phím B để mở/đóng túi đồ
-	if event.is_action_pressed("toggle_inventory") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B):
+	if event.is_action_pressed("toggle_inventory"): # phím đổi được trong Cài đặt (2026-12-20)
 		set_inventory_visible(not visible)
 		get_viewport().set_input_as_handled()
 		return
