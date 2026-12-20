@@ -44,6 +44,9 @@ func _process(_delta: float) -> void:
 		start_raid()
 	elif now >= next_at - WARN_BEFORE and float(_world().get_flag(FLAG_WARNED_AT, -1.0)) != next_at:
 		_world().set_flag(FLAG_WARNED_AT, next_at)
+		var audio := get_node_or_null("/root/AudioManager")
+		if audio:
+			audio.play_sfx(&"raid_warning")
 		_notifications().show_warning("Quái đang kéo về căn cứ! Khoảng %d giây nữa, dự kiến %d con." % [ceili(next_at - now), get_raider_count_for_wave(get_wave() + 1)])
 
 # Tổng cấp các công trình đã xây (công trình cấp 1 tính 1 điểm).

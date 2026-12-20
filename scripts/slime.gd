@@ -447,6 +447,9 @@ func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 
 	current_health = maxf(0.0, current_health - amount)
 	health_changed.emit(current_health, max_health)
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(&"hit")
 
 	# Cập nhật thanh máu trên đầu
 	if health_bar:

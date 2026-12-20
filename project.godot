@@ -29,6 +29,7 @@ WorldClock="*res://scripts/world_clock.gd"
 WalletManager="*res://scripts/wallet_manager.gd"
 GachaManager="*res://scripts/gacha_manager.gd"
 PartyManager="*res://scripts/party_manager.gd"
+AudioManager="*res://scripts/audio_manager.gd"
 
 [display]
 

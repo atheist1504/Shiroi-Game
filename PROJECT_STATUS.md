@@ -41,6 +41,8 @@ WASD di chuyển; chuột trái chém; giữ chuột phải chạy, nhấn nhanh
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, âm thanh: file mới `test_audio.gd` 28/28; toàn bộ 51 file: 50 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (103,5 ms, dao động như trước). Chưa nghe thử bằng tai.
+
 - 2026-12-20, bản xuất `.exe`: màn hình chính để mở 11 phút không tắt; chạy `--headless` 60 giây (thế giới chạy, không lỗi); bấm Tiếp tục (tải save, không ghi), đi lại hơn 1 phút trong game, không tắt. Ảnh `docs/screenshots/ban_xuat_exe.jpg`. Lỗi 9 giây cũ (2026-11-10) coi như không còn; chưa chơi lâu, chưa thử máy khác.
 
 - 2026-12-20, người chở hàng có thân (trạm → Kho chứa): file mới `test_station_porter.gd` 21/21; `test_week8_world` sửa mục chở hàng (chờ người đi bộ thật) 63/63; toàn bộ 50 file PASS. Chưa thử tay, chưa xem bằng mắt.
@@ -100,6 +102,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-20 (mảng 10): **Âm thanh tổng hợp bằng code** (giả định của Claude, chủ dự án giao tự làm): `tools/make_sfx.gd` sinh 11 tiếng hiệu ứng + 2 nhạc nền vào `assets/audio/`; autoload mới `AudioManager` phát theo EventBus, chém/trúng đòn/bị đánh, mọi nút bấm, báo đột kích; nhạc Trại khi trong vòng Trại, nhạc khám phá khi ra ngoài. Chi tiết `docs/AM_THANH.md`. Chưa nghe thử.
 
 - 2026-12-20 (mảng 8): **Người chở hàng có thân**: kho trạm đầy thì một người áo xanh mang bao đi bộ theo lưới đường tới Kho chứa gần nhất còn chỗ, giao rồi về trạm (thời gian chở tùy khoảng cách); Kho hết chỗ thì mang về, 10 giây thử lại; kẹt đường 3 lần thì tới thẳng; không có đường thì chở bằng thời gian như cũ. Không đổi save (người chở không lưu). Code `base_building.gd`, bao hàng vẽ trong `autonomous_test_npc.gd`. Chi tiết `docs/CAN_CU.md`. Còn lại: NPC thuê lúc rảnh vẫn là chấm xanh.
 

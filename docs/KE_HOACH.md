@@ -36,7 +36,7 @@ Tài liệu của một mảng chỉ được tạo khi bắt đầu làm mảng
 | 7 | Tài nguyên, kinh tế | `docs/KINH_TE.md` | `inventory_manager.gd`, `crafting_manager.gd`, `resource_node.gd`, `wallet_manager.gd` |
 | 8 | Căn cứ, NPC | `docs/CAN_CU.md` | `base_manager.gd`, `worker_manager.gd`, `npc_manager.gd`, `base_raid_manager.gd` |
 | 9 | Mỹ thuật | `docs/MY_THUAT.md` (chưa tạo) | sprite, tileset |
-| 10 | Âm thanh | `docs/AM_THANH.md` (chưa tạo) | |
+| 10 | Âm thanh | `docs/AM_THANH.md` | `audio_manager.gd`, `tools/make_sfx.gd` |
 | 11 | Giao diện | `docs/GIAO_DIEN.md` | `hud.gd` |
 | 12 | Kỹ thuật | `docs/KY_THUAT.md` (chưa tạo) | `save_manager.gd`, `tests/` |
 
@@ -112,7 +112,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 
 ### Lớp 8 — Hoàn thiện
 - ★ Sửa lỗi xuất bản tự tắt sau 9 giây, có bản `.exe` chạy được (12). — 2026-12-20: xuất lại, chạy thử không còn tự tắt; xem `PROJECT_STATUS.md`.
-- ★ Âm thanh: nhạc nền theo vùng, tiếng đánh, nhặt đồ, giao diện (10).
+- ★ Âm thanh: nhạc nền theo vùng, tiếng đánh, nhặt đồ, giao diện (10). — 2026-12-20: tổng hợp bằng code 11 tiếng + 2 nhạc (Trại/ngoài), chưa nghe thử; xem `docs/AM_THANH.md`.
 - Font pixel tiếng Việt (11) — chủ dự án chọn.
 - Đổi khung pixel cho các bảng mở bằng phím còn lại (11).
 - Cài đặt (11) — đã làm 2026-12-19: toàn màn hình, âm lượng, xem phím tắt; còn đổi phím.

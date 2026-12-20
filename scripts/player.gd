@@ -242,6 +242,9 @@ func _physics_process(delta: float) -> void:
 # Thực hiện đòn chém theo hướng con trỏ chuột
 func _perform_attack() -> void:
 	attack_cooldown_timer = attack_cooldown
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(&"swing")
 
 	var mouse_pos := get_global_mouse_position()
 	var attack_dir := (mouse_pos - global_position).normalized()
@@ -423,6 +426,9 @@ func take_damage(amount: float) -> void:
 	if skill and skill.has_method("get_damage_taken_multiplier"):
 		amount *= float(skill.call("get_damage_taken_multiplier"))
 	current_health = maxf(0.0, current_health - amount)
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(&"hurt")
 	health_changed.emit(current_health, max_health)
 
 	if current_health <= 0.0:

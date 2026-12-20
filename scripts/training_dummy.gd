@@ -34,6 +34,9 @@ func take_damage(amount: float, _hit_dir: Vector2 = Vector2.ZERO) -> void:
 	_flash = 0.15
 	_shake = 0.2
 	hit.emit(amount)
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(&"hit")
 	queue_redraw()
 
 func _process(delta: float) -> void:

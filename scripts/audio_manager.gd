@@ -1,0 +1,118 @@
+extends Node
+
+# AudioManager (2026-12-20): tiếng hiệu ứng và nhạc nền. Âm thanh tổng hợp bằng code (tools/make_sfx.gd).
+# - Tiếng theo sự kiện của EventBus (nhặt đồ, hạ quái, xây, nhiệm vụ, gacha) và lời gọi play_sfx() từ code.
+# - Mọi nút bấm (Button) trong game kêu "tách" khi bấm.
+# - Nhạc nền: trong vòng Trại phát music_camp, ra ngoài phát music_explore; đổi bài thì mờ dần.
+# Âm lượng chung do bus Master (bảng Cài đặt, pause_menu.gd) quyết định.
+
+const SFX_IDS: Array[StringName] = [&"swing", &"hit", &"hurt", &"enemy_die", &"pickup", &"ui_click", &"level_up", &"quest_done", &"build", &"gacha", &"raid_warning"]
+const MUSIC_IDS: Array[StringName] = [&"music_camp", &"music_explore"]
+const AUDIO_DIR := "res://assets/audio/"
+const SFX_VOICES: int = 8
+const SFX_DB: float = -6.0
+const MUSIC_DB: float = -14.0
+const MUSIC_FADE: float = 1.5 # giây mờ dần khi đổi bài
+const MUSIC_CHECK: float = 1.0 # giây giữa hai lần xem người chơi đang ở đâu
+# Cùng một tiếng phát quá dày (vd. nhiều quái trúng đòn một lúc) thì bỏ bớt.
+const SFX_MIN_GAP: float = 0.04
+
+var _streams: Dictionary = {} # id -> AudioStream
+var _voices: Array[AudioStreamPlayer] = []
+var _next_voice: int = 0
+var _last_played: Dictionary = {} # id -> giây (Time) lần phát gần nhất
+var _music_player: AudioStreamPlayer = null
+var current_music: StringName = &""
+var _music_check_left: float = 0.0
+var played_log: Array[StringName] = [] # để kiểm thử: các tiếng đã phát gần đây
+const LOG_SIZE: int = 32
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for id in SFX_IDS + MUSIC_IDS:
+		var path := AUDIO_DIR + str(id) + ".wav"
+		if ResourceLoader.exists(path):
+			_streams[id] = load(path)
+	for i in SFX_VOICES:
+		var voice := AudioStreamPlayer.new()
+		voice.volume_db = SFX_DB
+		add_child(voice)
+		_voices.append(voice)
+	_music_player = AudioStreamPlayer.new()
+	_music_player.volume_db = MUSIC_DB
+	_music_player.finished.connect(_on_music_finished)
+	add_child(_music_player)
+	var bus := get_node_or_null("/root/EventBus")
+	if bus:
+		bus.item_collected.connect(func(_id: StringName, _n: int) -> void: play_sfx(&"pickup"))
+		bus.enemy_defeated.connect(func(_id: StringName, _r: StringName) -> void: play_sfx(&"enemy_die"))
+		bus.building_placed.connect(func(_i: StringName, _t: StringName, _b: StringName) -> void: play_sfx(&"build"))
+		bus.quest_completed.connect(func(_q: StringName) -> void: play_sfx(&"quest_done"))
+		bus.gacha_pulled.connect(func(_n: int) -> void: play_sfx(&"gacha"))
+	var party := get_node_or_null("/root/PartyManager")
+	if party and party.has_signal("level_up"):
+		party.level_up.connect(func(_c: StringName, _l: int) -> void: play_sfx(&"level_up"))
+	get_tree().node_added.connect(_on_node_added)
+
+func has_sfx(id: StringName) -> bool:
+	return _streams.has(id)
+
+func play_sfx(id: StringName) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_last_played.get(id, -1.0)) < SFX_MIN_GAP:
+		return
+	_last_played[id] = now
+	played_log.append(id)
+	if played_log.size() > LOG_SIZE:
+		played_log.pop_front()
+	if not _streams.has(id):
+		return
+	var voice := _voices[_next_voice]
+	_next_voice = (_next_voice + 1) % _voices.size()
+	voice.stream = _streams[id]
+	voice.play()
+
+func _on_node_added(node: Node) -> void:
+	var button := node as BaseButton
+	if button and not button.pressed.is_connected(_on_button_pressed):
+		button.pressed.connect(_on_button_pressed)
+
+func _on_button_pressed() -> void:
+	play_sfx(&"ui_click")
+
+func _process(delta: float) -> void:
+	_music_check_left -= delta
+	if _music_check_left > 0.0:
+		return
+	_music_check_left = MUSIC_CHECK
+	set_music(pick_music())
+
+# Bài hợp chỗ người chơi đang đứng: trong vòng Trại thì nhạc Trại, còn lại nhạc khám phá.
+func pick_music() -> StringName:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if not player:
+		return &""
+	var base := get_node_or_null("/root/BaseManager")
+	if base and base.has_method("is_in_camp") and bool(base.call("is_in_camp", player.global_position)):
+		return &"music_camp"
+	return &"music_explore"
+
+func set_music(id: StringName) -> void:
+	if id == current_music:
+		return
+	current_music = id
+	var tween := create_tween()
+	if _music_player.playing:
+		tween.tween_property(_music_player, "volume_db", -60.0, MUSIC_FADE * 0.5)
+	tween.tween_callback(_start_music)
+	tween.tween_property(_music_player, "volume_db", MUSIC_DB, MUSIC_FADE * 0.5)
+
+func _start_music() -> void:
+	_music_player.stop()
+	_music_player.stream = _streams.get(current_music)
+	if _music_player.stream:
+		_music_player.play()
+
+func _on_music_finished() -> void:
+	if _music_player.stream:
+		_music_player.play() # lặp lại bài
