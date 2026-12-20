@@ -35,6 +35,15 @@ func _ready() -> void:
 		order_btn = Button.new()
 		order_btn.name = "OrderBtn"
 		order_btn.text = "Đặt thợ làm"
+		order_btn.custom_minimum_size = craft_btn.custom_minimum_size
+		order_btn.add_theme_font_size_override("font_size", craft_btn.get_theme_font_size("font_size"))
+		var order_style := craft_btn.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+		if order_style:
+			order_style.bg_color = Color(0.55, 0.38, 0.16)
+			order_style.border_color = Color(0.85, 0.65, 0.3)
+			order_btn.add_theme_stylebox_override("normal", order_style)
+			order_btn.add_theme_stylebox_override("hover", order_style)
+		order_btn.add_theme_stylebox_override("disabled", craft_btn.get_theme_stylebox("disabled"))
 		order_btn.pressed.connect(_on_order_pressed)
 		craft_btn.get_parent().add_child(order_btn)
 		order_label = Label.new()

@@ -42,7 +42,7 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
-- 2026-12-20, đơn đặt thợ: file mới `test_worker_orders.gd` 18/18; toàn bộ 80 file OK (cả mục tốc độ lưới đường của `test_week8_world`). Chưa xem bảng chế tạo bằng mắt, chưa thử tay.
+- 2026-12-20, đơn đặt thợ: file mới `test_worker_orders.gd` 18/18; toàn bộ 80 file OK (cả mục tốc độ lưới đường của `test_week8_world`). Chụp `che_tao_dat_tho.png`, `che_tao_chua_co_tho.png` (`tools/capture_dec20k.gd`): nút đặt lần đầu chữ to, không kiểu, đã sửa cùng cỡ nút Chế tạo. Chưa thử tay.
 
 - 2026-12-20, nhãn "No" trên HUD: `test_honey_cake` thêm 2 mục, 20/20; toàn bộ: 78 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (125,5 ms). Chụp `hud_no_bung.png` (`tools/capture_dec20j.gd`): lần đầu ghi "· No" cạnh cấp làm tên bị cắt "Nhân vật ch", đã chuyển thành nhãn góc ảnh đại diện; save và `settings.cfg` không đổi.
 
@@ -72,7 +72,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 - 2026-12-20, câu đố trụ đá: file mới `test_switch_puzzle.gd` 19/19; toàn bộ 68 file PASS. Chụp có cửa sổ (`tools/capture_dec20e.gd`): `cau_do_tru_da.png`, `cau_do_tru_da_bam.png`, `cau_do_tru_da_giai.png`; thư mục save không đổi. Chưa thử tay.
 
-- 2026-12-20, Bình hồi phục lớn: file mới `test_glow_potion.gd` 15/15; toàn bộ 67 file PASS. Chưa xem bảng chế tạo bằng mắt, chưa thử tay.
+- 2026-12-20, Bình hồi phục lớn: file mới `test_glow_potion.gd` 15/15; toàn bộ 67 file PASS. Chụp `che_tao_dat_tho.png`, `che_tao_chua_co_tho.png` (`tools/capture_dec20k.gd`): nút đặt lần đầu chữ to, không kiểu, đã sửa cùng cỡ nút Chế tạo. Chưa thử tay.
 
 - 2026-12-20, Cổng: file mới `test_gate.gd` 21/21 (người chơi, dân làng đi xuyên; quái bị chặn, đo bằng `test_move`); toàn bộ 66 file PASS. Chụp có cửa sổ (`tools/capture_dec20d.gd`): `cong_dong.png`, `cong_mo.png`, `xay_dung_13_o.png` (13 ô vừa màn); thư mục save không đổi (chỉ thêm log). Chưa thử tay.
 

@@ -139,7 +139,7 @@ Giả định của Claude. Dữ liệu `data/buildings/kitchen.tres`, code `bas
 - Món ăn cho người chơi: Bánh mật hoa chế ở bàn chế tạo (`docs/KINH_TE.md`). Chưa làm: nhu cầu ngủ (nhà ở đủ chỗ).
 - Bảng Xây dựng nay 15 ô (8 hàng): nút "Thoát xây dựng • G / Esc" dời lên hàng tiêu đề, bảng sát mép trên, ô cao tối thiểu 24 để vừa màn 640×360. Ảnh `docs/screenshots/bep_nguoi.png`, `bep_nau.png`, `xay_dung_15_o.png` (`tools/capture_dec20i.gd`; lần chụp đầu bảng tràn đáy, mất nút Thoát, đã sửa).
 
-## Đơn đặt thợ (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
+## Đơn đặt thợ (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 
 Giả định của Claude. Ở bàn chế tạo, chọn món rồi bấm **Đặt thợ làm** (nút cạnh nút Chế tạo):
 - Thợ rèn nhận vũ khí (mọi bậc) và Vàng khối; Dược sư nhận Bình hồi phục nhỏ, lớn và Bình mana. Món khác không có nút.
@@ -150,3 +150,4 @@ Giả định của Claude. Ở bàn chế tạo, chọn món rồi bấm **Đ�
 - Dòng dưới thanh nút: "Thợ rèn: 1/5 đơn - đang làm ... (còn N giây)" kèm lý do khi không đặt được.
 - Lưu trong save thợ, khóa `orders` (save cũ không có thì rỗng).
 - Code: `worker_manager.gd` (`place_order`, `_tick_orders`), `base_manager.gd` (`count_in_storages`, `take_from_storages`, `deposit_to_any_storage`), `crafting_ui.gd`. Test `tests/test_worker_orders.gd`.
+- Ảnh: `docs/screenshots/che_tao_dat_tho.png`, `che_tao_chua_co_tho.png` (`tools/capture_dec20k.gd`); lần đầu nút "Đặt thợ làm" chữ to, không kiểu, đã cho cùng cỡ nút Chế tạo, nền nâu vàng.
