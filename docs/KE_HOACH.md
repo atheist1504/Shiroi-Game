@@ -100,7 +100,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Dân làng có nhu cầu (ăn, ngủ): thiếu thì làm chậm; cần bếp và nhà ở đủ chỗ (8, 7).
 - Lịch trình ngày đêm cho dân làng: ngày làm, tối về nhà (8). — 2026-12-20: đêm người làm ở trạm nghỉ, người chở hàng chờ sáng, xem `docs/CAN_CU.md`; còn đi về nhà thật.
 - Thợ rèn và Dược sư chế tạo tại căn cứ theo đơn đặt (8, 7).
-- Công trình mới: bếp, ruộng, giếng, tường đá, cổng (8, 7). — 2026-12-20: Giếng nước (F hồi 30% máu cả đội, chờ 2 phút), Tường đá (450 máu, chặn quái như rào); xem `docs/CAN_CU.md`; còn bếp, ruộng, cổng.
+- Công trình mới: bếp, ruộng, giếng, tường đá, cổng (8, 7). — 2026-12-20: Giếng nước (F hồi 30% máu cả đội, chờ 2 phút), Tường đá (450 máu, chặn quái như rào), Cổng (người và dân làng qua, quái bị chặn); xem `docs/CAN_CU.md`; còn bếp, ruộng.
 - Sửa công trình bị hỏng bằng nguyên liệu (8). — đã làm 2026-12-20, xem `docs/CAN_CU.md`.
 
 ### Lớp 7 — Thế giới sống

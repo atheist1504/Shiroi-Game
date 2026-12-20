@@ -103,4 +103,12 @@ Giả định của Claude. Dữ liệu `data/buildings/stone_wall.tres`, hình 
 - Xây bằng G trong vòng Trại, ô nền 2×1 như rào, giá 2 Đá chế biến; 450 máu (rào 150); không nâng cấp.
 - Là vật cản như hàng rào (`BaseBuilding.BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn đường thì phá tới khi sập; tường và rào xây nối sát nhau được.
 - Sửa chỉ tốn đá (mỗi 100 máu 1 đá), không tốn gỗ.
-- Ảnh `docs/screenshots/gieng_tuong_da.png`. Chưa làm: cổng (mở cho người, chặn quái), bếp, ruộng.
+- Ảnh `docs/screenshots/gieng_tuong_da.png`. Chưa làm: bếp, ruộng.
+
+## Cổng (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
+Giả định của Claude. Dữ liệu `data/buildings/gate.tres`, code `base_building.gd` (`_draw_gate`, `_update_gate`), test `tests/test_gate.gd`.
+- Xây bằng G trong vòng Trại, ô nền 2×1, giá 3 Ván gỗ + 1 Đá chế biến; 300 máu; không nâng cấp; sửa như công trình thường (gỗ + đá).
+- Người chơi và dân làng (người chở hàng, thợ) đi xuyên qua, quái bị chặn: cổng nằm ở lớp va chạm 5 (giá trị 16, `BaseBuilding.GATE_COLLISION_LAYER`) thay vì lớp 1; người chơi và dân làng chỉ va lớp 1, `slime.gd` bật thêm lớp 5. Lưới đường A* của dân làng dò lớp 1 nên coi ô cổng là lối đi.
+- Là vật cản như rào (`BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn thì phá; nối sát rào/tường được.
+- Hình: 2 cột đá, 2 cánh gỗ; người chơi hoặc dân làng đứng trong 26 px thì cánh gập mở (chỉ là hình), quái tới gần thì vẫn đóng.
+- Ảnh `docs/screenshots/cong_dong.png`, `cong_mo.png`, `xay_dung_13_o.png` (bảng Xây dựng 13 ô vừa màn), chụp bằng `tools/capture_dec20d.gd`.

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/building_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/base_building.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+building_type_id = &"gate"
+display_name = "Cổng"
+description = "Cổng gỗ: người chơi và dân làng đi qua được, quái bị chặn (300 máu)."
+category = "Phòng thủ"
+footprint_cells = Vector2i(2, 1)
+costs = {"wooden_plank": 3, "processed_stone": 1}
+scene = ExtResource("2")
+color = Color(0.62, 0.42, 0.22, 1)

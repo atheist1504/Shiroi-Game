@@ -8,9 +8,14 @@ class_name BaseBuilding
 @export var is_preview: bool = false
 
 const DEFAULT_MAX_HEALTH: float = 250.0
-const MAX_HEALTH_BY_TYPE: Dictionary = {&"storage": 400.0, &"watchtower": 350.0, &"fence": 150.0, &"stone_wall": 450.0}
+const MAX_HEALTH_BY_TYPE: Dictionary = {&"storage": 400.0, &"watchtower": 350.0, &"fence": 150.0, &"stone_wall": 450.0, &"gate": 300.0}
 # Vật cản (2026-12-20 thêm Tường đá): quái đột kích không nhắm tới, chỉ phá khi bị chặn đường; xây sát nhau được.
-const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall"]
+const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall", &"gate"]
+# Cổng (2026-12-20): nằm ở lớp va chạm 5 (giá trị 16) thay vì lớp 1, nên người chơi (mặt nạ 1), dân làng
+# (mặt nạ 1) và lưới đường A* (dò lớp 1) đi xuyên qua; chỉ quái (slime.gd bật thêm lớp 5) bị chặn.
+const GATE_COLLISION_LAYER: int = 16
+const GATE_OPEN_RADIUS: float = 26.0
+var _gate_open: bool = false
 
 var max_health: float = DEFAULT_MAX_HEALTH
 var current_health: float = DEFAULT_MAX_HEALTH
@@ -69,7 +74,7 @@ var _porter_repaths: int = 0
 func _ready() -> void:
 	if not is_preview:
 		add_to_group("placed_buildings")
-	collision_layer = 0 if is_preview else 1
+	collision_layer = _solid_layer()
 	collision_mask = 0
 	_configure_collision()
 	if not is_preview and building_type_id == &"storage":
@@ -89,8 +94,31 @@ func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base
 	current_health = max_health
 	position = Vector2(grid_position) * 16.0
 	if is_inside_tree():
-		collision_layer = 0 if is_preview else 1
+		collision_layer = _solid_layer()
 		_configure_collision()
+		queue_redraw()
+
+func _solid_layer() -> int:
+	if is_preview:
+		return 0
+	return GATE_COLLISION_LAYER if building_type_id == &"gate" else 1
+
+func is_gate_open() -> bool:
+	return _gate_open
+
+# Cổng mở (chỉ hình) khi người chơi hoặc dân làng đứng gần; quái tới gần thì vẫn đóng.
+func _update_gate() -> void:
+	var open := false
+	for group_name in [&"player", &"autonomous_test_npcs"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			var body := node as Node2D
+			if body and body.visible and body.global_position.distance_to(global_position) <= GATE_OPEN_RADIUS:
+				open = true
+				break
+		if open:
+			break
+	if open != _gate_open:
+		_gate_open = open
 		queue_redraw()
 
 func get_footprint() -> Vector2:
@@ -442,6 +470,9 @@ func _physics_process(delta: float) -> void:
 	if is_station():
 		_update_station(delta)
 		return
+	if building_type_id == &"gate":
+		_update_gate()
+		return
 	if building_type_id != &"watchtower":
 		return
 	if not is_manned():
@@ -614,6 +645,37 @@ func _draw_stone_wall(rect: Rect2) -> void:
 			x += 10.0
 	draw_rect(wall, Color(0.18, 0.18, 0.2, alpha), false, 1.0)
 
+# (2026-12-20) Cổng vẽ bằng code: 2 cột đá hai đầu, 2 cánh gỗ; mở thì cánh gập sát cột, lộ lối đi.
+func _draw_gate(rect: Rect2) -> void:
+	var alpha := 0.55 if is_preview else 1.0
+	var post_color := Color(0.5, 0.5, 0.54, alpha)
+	var wood := Color(0.62, 0.42, 0.22, alpha)
+	var wood_dark := Color(0.32, 0.2, 0.1, alpha)
+	var top := rect.position.y - 10.0
+	var height := rect.size.y + 10.0
+	var post_w := 5.0
+	for x in [rect.position.x, rect.end.x - post_w]:
+		draw_rect(Rect2(x, top - 2.0, post_w, height + 2.0), post_color)
+		draw_rect(Rect2(x, top - 2.0, post_w, height + 2.0), Color(0.2, 0.2, 0.22, alpha), false, 1.0)
+	var inner_left := rect.position.x + post_w
+	var inner_w := rect.size.x - post_w * 2.0
+	if _gate_open:
+		# Cánh gập: dải hẹp sát mỗi cột, giữa trống.
+		for x in [inner_left, inner_left + inner_w - 4.0]:
+			draw_rect(Rect2(x, top + 2.0, 4.0, height - 2.0), wood)
+			draw_rect(Rect2(x, top + 2.0, 4.0, height - 2.0), wood_dark, false, 1.0)
+		return
+	var leaf_w := inner_w * 0.5
+	for i in 2:
+		var leaf := Rect2(inner_left + leaf_w * i, top + 2.0, leaf_w, height - 2.0)
+		draw_rect(leaf, wood)
+		var x := leaf.position.x + 3.0
+		while x < leaf.end.x - 1.0:
+			draw_line(Vector2(x, leaf.position.y), Vector2(x, leaf.end.y), wood_dark, 1.0)
+			x += 4.0
+		draw_line(Vector2(leaf.position.x, leaf.position.y + 3.0), Vector2(leaf.end.x, leaf.end.y - 3.0), wood_dark, 1.0)
+		draw_rect(leaf, wood_dark, false, 1.0)
+
 # Khối màu cũ, dùng khi loại công trình chưa có hình.
 func _draw_block(rect: Rect2) -> void:
 	if building_type_id == &"well":
@@ -621,6 +683,9 @@ func _draw_block(rect: Rect2) -> void:
 		return
 	if building_type_id == &"stone_wall":
 		_draw_stone_wall(rect)
+		return
+	if building_type_id == &"gate":
+		_draw_gate(rect)
 		return
 	var fill := _building_color
 	if is_preview:

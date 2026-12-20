@@ -48,7 +48,8 @@ const BUILDING_DEFINITIONS: Dictionary = {
 	&"herb_garden": preload("res://data/buildings/herb_garden.tres"),
 	&"shop": preload("res://data/buildings/shop.tres"),
 	&"well": preload("res://data/buildings/well.tres"),
-	&"stone_wall": preload("res://data/buildings/stone_wall.tres")
+	&"stone_wall": preload("res://data/buildings/stone_wall.tres"),
+	&"gate": preload("res://data/buildings/gate.tres")
 }
 # Cửa hàng (docs/KINH_TE.md): giá gốc (vàng) mỗi món. Mua theo giá gốc (trừ giảm giá trong ngày),
 # bán lại SHOP_SELL_PERCENT% giá gốc. Món không có giá thì không mua/bán được.
@@ -1875,7 +1876,7 @@ func _create_build_ui() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 3)
 	box.add_child(grid)
-	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall"]:
+	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall", &"gate"]:
 		var captured_type: StringName = type_id
 		var definition := get_definition(type_id)
 		var row := HBoxContainer.new()
