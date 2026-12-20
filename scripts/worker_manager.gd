@@ -277,6 +277,9 @@ func check_order(recipe_id: StringName) -> Dictionary:
 	var recipe: CraftingRecipe = get_node("/root/CraftingManager").get_recipe(recipe_id)
 	if job == &"" or not recipe:
 		return {"ok": false, "reason": "Món này không đặt thợ làm được"}
+	var lock_reason := str(get_node("/root/CraftingManager").call("get_lock_reason", recipe_id))
+	if not lock_reason.is_empty():
+		return {"ok": false, "reason": lock_reason}
 	if not has_assigned_job(job):
 		return {"ok": false, "reason": "Cần %s đang làm ở căn cứ" % ORDER_JOB_NAMES[job]}
 	if _orders[job].size() >= MAX_ORDERS:

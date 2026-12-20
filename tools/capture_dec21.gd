@@ -2,7 +2,7 @@ extends SceneTree
 
 # Chụp ảnh kiểm tra bằng mắt (2026-12-21): chuỗi Rừng Nguyệt Ảnh — người giữ đèn (ngày), bóng người (đêm),
 # đài đá có quái canh giữ, nghi thức. Chạy có cửa sổ:  Godot --path . --script tools/capture_dec21.gd
-# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật. Không lưu game.
+# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật, `-- forge` để chụp vũ khí Tinh Luyện bị khóa. Không lưu game.
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -50,6 +50,17 @@ func _run() -> void:
 		journal.call("show_truth_book")
 		await _wait(10)
 		await _shot("so_su_that.png")
+		quit(0)
+		return
+	if OS.get_cmdline_user_args().has("forge"):
+		var inventory := root.get_node("InventoryManager")
+		inventory.add_item(&"iron_ore", 30)
+		inventory.add_item(&"wind_crystal", 3)
+		var ui: CanvasLayer = scene.get_node("CraftingUI")
+		ui.call("open_station", "workbench")
+		ui.call("_select_recipe", &"weapon_sword_3")
+		await _wait(15)
+		await _shot("che_tao_tinh_luyen_khoa.png")
 		quit(0)
 		return
 	if OS.get_cmdline_user_args().has("kuro"):

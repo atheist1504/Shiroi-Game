@@ -195,6 +195,23 @@ func get_material_cost(recipe: CraftingRecipe, mat_id: Variant) -> int:
 		return ceili(base * (1.0 - SMITH_ORE_DISCOUNT))
 	return base
 
+# (2026-12-21) Vũ khí bậc 3 (Tinh Luyện) chỉ rèn được sau nhiệm vụ phụ "Lửa Rèn Tinh Luyện"
+# (side_refined_forge, thưởng cờ TIER3_FLAG). Vũ khí đã có và hàng mua ở cửa hàng không bị khóa.
+const TIER3_FLAG: StringName = &"weapon_tier3_unlocked"
+const TIER3_LOCK_REASON := "Khóa: xong nhiệm vụ \"Lửa Rèn Tinh Luyện\" (J)"
+
+func get_lock_reason(recipe_id: StringName) -> String:
+	var recipe: CraftingRecipe = get_recipe(recipe_id)
+	if not recipe:
+		return ""
+	var info: Dictionary = INVENTORY_SCRIPT.get_weapon_info(recipe.output_item_id)
+	if info.is_empty() or int(info.get("tier", 1)) < 3:
+		return ""
+	var world_state := get_node_or_null("/root/WorldState")
+	if world_state and world_state.get_flag(TIER3_FLAG, false) == true:
+		return ""
+	return TIER3_LOCK_REASON
+
 func check_craft(recipe_id: StringName, amount: int = 1) -> Dictionary:
 	if amount <= 0:
 		return {"can_craft": false, "reason": "Số lượng chế tạo phải lớn hơn 0!"}
@@ -202,6 +219,9 @@ func check_craft(recipe_id: StringName, amount: int = 1) -> Dictionary:
 	var recipe: CraftingRecipe = get_recipe(recipe_id)
 	if not recipe:
 		return {"can_craft": false, "reason": "Công thức chế tạo không tồn tại!"}
+	var lock_reason := get_lock_reason(recipe_id)
+	if not lock_reason.is_empty():
+		return {"can_craft": false, "reason": lock_reason}
 
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
 	if not inv_mgr:

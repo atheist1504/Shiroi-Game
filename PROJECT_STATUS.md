@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, mở khóa vũ khí Tinh Luyện: file mới `test_weapon_unlock.gd` 11/11; `test_quest_data` thành 20 nhiệm vụ. Toàn bộ 89 file, 2015/2015 mục đạt. Chụp `che_tao_tinh_luyen_khoa.png`. Chưa thử tay.
+
 - 2026-12-21, Sổ Sự Thật: file mới `test_truth_book.gd` 15/15. Toàn bộ 88 file, 2004/2004 mục đạt (gồm cả ô Q trên HUD). Chụp `so_su_that.png`. Chưa thử tay.
 
 - 2026-12-21, ô Q trên HUD: `test_moon_forest.gd` thêm 3 mục (30/30); chạy riêng các test đụng HUD đều đạt: `test_tutorial_tips` 11, `test_week7_party` 71, `test_key_rebind` 20, `test_character_ui` 22, `test_honey_cake` 20, `test_levels` 28, `test_system_menu` 43. Chụp `hud_o_q_luu_anh.png`. Chưa chạy lại toàn bộ.
@@ -181,6 +183,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 7 + 1): **Nhiệm vụ mở khóa vũ khí**: rèn bậc Tinh Luyện cần xong nhiệm vụ phụ "Lửa Rèn Tinh Luyện" (hạ 2 quái tinh anh). Giả định của Claude. Chi tiết `docs/KINH_TE.md`.
 
 - 2026-12-21 (mảng 1 + 11): **Sổ Sự Thật** trong bảng nhiệm vụ (J): liệt kê mảnh đã có và câu hỏi bỏ ngỏ, mở theo nhiệm vụ đã xong; dữ liệu `data/story/truth_book.json`, câu chữ Claude viết từ phần đã chốt, chờ chủ dự án sửa. Chi tiết `docs/NHIEM_VU.md`.
 

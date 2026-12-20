@@ -60,7 +60,7 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 
 ### Phụ
 
-Chưa có.
+- (2026-12-21, không dính lore) **Lửa Rèn Tinh Luyện**: hạ Slime Rêu Tinh Anh và Slime Đá Tinh Anh để mở khóa rèn vũ khí bậc 3. Chi tiết `docs/KINH_TE.md`.
 
 ### Vặt
 

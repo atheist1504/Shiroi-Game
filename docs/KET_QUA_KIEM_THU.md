@@ -3,8 +3,8 @@
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
 - Ngày chạy: 2026-12-21
-- Số file test: 88; đạt trọn: 88
-- Tổng số mục kiểm: 2004; đạt: 2004; trượt: 0
+- Số file test: 89; đạt trọn: 89
+- Tổng số mục kiểm: 2015; đạt: 2015; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -85,6 +85,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_waypoints.gd` | (2026-12-19) Điểm dịch chuyển nhanh: đi tới gần thì mở, hiện ◆ trên bản đồ M, bấm để tới. | 11/11 | Đạt |
 | `test_weapon_refine.gd` | (2026-12-19) Rèn vũ khí: mức rèn theo ô vũ khí, giới hạn theo cấp, tốn vàng + quặng, lưu/tải. | 24/24 | Đạt |
 | `test_weapon_storage.gd` | (2026-12-01) Kho vũ khí trong bảng Nhân vật (C) và thương của Lính canh. | 32/32 | Đạt |
+| `test_weapon_unlock.gd` | (2026-12-21) Nhiệm vụ mở khóa vũ khí: rèn bậc 3 (Tinh Luyện) cần xong "Lửa Rèn Tinh Luyện" (hạ Slime Rêu Tinh Anh và Slime Đá Tinh Anh). Bậc 1, 2 không khóa;... | 11/11 | Đạt |
 | `test_weapons.gd` | (2026-12-01) Vũ khí: vật phẩm, công thức, trang bị theo loại, kiểu đánh 4 loại, save/load, nút ở bảng Tổ đội. | 37/37 | Đạt |
 | `test_weather.gd` | Bão (2026-12-20): ngày có bão quay theo số ngày, bão từ 30% ngày kéo dài 150 giây giờ game, mưa + mép tối, người chơi chậm x0,85; tính từ giờ game nên tải sa... | 13/13 | Đạt |
 | `test_week10_flow.gd` | Tuần 10: chết rồi chơi lại không mất căn cứ, F9 sau khi chết, đợt quái thật mở cổng Tàn Tích. | 24/24 | Đạt |

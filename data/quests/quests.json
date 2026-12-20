@@ -77,6 +77,43 @@
 			}
 		},
 		{
+			"id": "side_refined_forge",
+			"title": "Lửa Rèn Tinh Luyện",
+			"description": "Vũ khí Tinh Luyện cần thứ lửa chịu được sức quái tinh anh. Hạ một Slime Rêu Tinh Anh (tây nam) và một Slime Đá Tinh Anh (phía đông), rồi về bàn chế tạo.",
+			"quest_type": "side",
+			"requires": "sys_02_build",
+			"objectives": [
+				{
+					"id": "moss_elite",
+					"description": "Hạ Slime Rêu Tinh Anh",
+					"type": "defeat_enemy",
+					"target_id": "slime_moss_elite",
+					"region_id": "",
+					"required_amount": 1
+				},
+				{
+					"id": "rock_elite",
+					"description": "Hạ Slime Đá Tinh Anh",
+					"type": "defeat_enemy",
+					"target_id": "slime_rock_elite",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"flags": {
+					"weapon_tier3_unlocked": true
+				},
+				"gold": 150,
+				"xp": 60,
+				"ledger": [
+					"Mở khóa rèn vũ khí bậc 3 (Tinh Luyện)",
+					"150 vàng",
+					"60 KN"
+				]
+			}
+		},
+		{
 			"id": "sys_00_first_night",
 			"title": "[Hệ Thống] Sống Sót Đến Sáng",
 			"description": "Sống sót đến sáng.",
