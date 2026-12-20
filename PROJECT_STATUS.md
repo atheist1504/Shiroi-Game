@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, ô Q trên HUD: `test_moon_forest.gd` thêm 3 mục (30/30); chạy riêng các test đụng HUD đều đạt: `test_tutorial_tips` 11, `test_week7_party` 71, `test_key_rebind` 20, `test_character_ui` 22, `test_honey_cake` 20, `test_levels` 28, `test_system_menu` 43. Chụp `hud_o_q_luu_anh.png`. Chưa chạy lại toàn bộ.
+
 - 2026-12-21, đêm Kuro: file mới `test_kuro_night.gd` 14/14. Toàn bộ 87 file, 1986/1986 mục đạt. Chụp `dem_thuong_ngay6.png`, `dem_kuro.png`. Chưa thử tay.
 
 - 2026-12-21, chuỗi Rừng Nguyệt Ảnh và Lưu Ảnh: file mới `test_moon_forest.gd` 27/27 (khóa trước Dựng Căn Cứ, bóng chỉ hiện đêm, người giữ đèn, ba bóng không tính trùng, quái canh giữ quay về khi người chơi ra xa, nghi thức, Q hồi 35% và chờ 60 giây, đối chiếu trên đài, câu Kuro sau chuỗi). Sửa test cũ: `test_quest_data` 19 nhiệm vụ, `test_key_rebind` thử bằng Z (Q nay dành riêng), `test_pause_settings` 14 phím. Toàn bộ 86 file, 1972/1972 mục đạt (`docs/KET_QUA_KIEM_THU.md`). Chụp `nguyet_anh_*.png`. Chưa thử tay.
@@ -177,6 +179,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 11): **Ô Q trên HUD** cho Lưu Ảnh (chỉ hiện khi đã nhận, ở thẻ người ra sân, có số giây chờ); khung gợi ý Hệ thống dời phải để không che. Chi tiết `docs/KY_NANG.md`.
 
 - 2026-12-21 (mảng 6): **Đêm Kuro** (giả định của Claude: đêm mỗi ngày thứ 7): trời gần đen, quầng sáng nhỏ lại, nhãn "Đêm Kuro", không có bóng người, người giữ đèn nhắc kiêng vào rừng. Chi tiết `docs/BAN_DO.md`.
 

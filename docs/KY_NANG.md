@@ -80,7 +80,8 @@ Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng ch�
 - Nhận khi xong nhiệm vụ 4 chuỗi Rừng Nguyệt Ảnh (cờ `skill_luu_anh`, xem `docs/NHIEM_VU.md`). Chưa có thì Q không làm gì.
 - Q: hồi 35% máu tối đa người đang ra sân, chờ 60 giây (giả định của Claude). Hiện một bóng mờ chữa thương tại chỗ rồi tan. Còn chờ thì báo số giây.
 - Dùng trên đài đá đón trăng, ban đêm, lúc đang làm nhiệm vụ 5: bóng của người chơi đứng lại trên đài, tính là đối chiếu.
-- Phím Q cố định (dành riêng, không đổi được), ghi trong bảng phím ở Cài đặt. Chưa có ô Q trên HUD; thời gian chờ không lưu.
+- Phím Q cố định (dành riêng, không đổi được), ghi trong bảng phím ở Cài đặt. Thời gian chờ không lưu.
+- Ô Q trên HUD (2026-12-21): ô tròn thứ ba cạnh E/R, chỉ ở thẻ người ra sân và khi đã nhận Lưu Ảnh; icon `assets/ui/skills/luu_anh.png` (`tools/make_skill_icons.gd`), đang chờ thì phủ tối và ghi số giây. Khung gợi ý Hệ thống dời sang phải 18 điểm để không che ô này. Ảnh `docs/screenshots/hud_o_q_luu_anh.png`.
 - Code: `scripts/moon_forest.gd` (`use_luu_anh`). Test `tests/test_moon_forest.gd`.
 
 ## Dự kiến

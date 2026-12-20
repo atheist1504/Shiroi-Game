@@ -88,6 +88,9 @@ func _run() -> void:
 	await _frames(3)
 	_check(moon.get_guardian() == null, "Nhiệm vụ 4 xong thì không tạo lại quái canh giữ")
 
+	scene.get_node("PartyUI").call("_refresh_hud")
+	var q_slot: Dictionary = _q_slot(scene)
+	_check(not q_slot.is_empty() and (q_slot["root"] as Control).visible and str((q_slot["key"] as Label).text) == "Q", "HUD hiện ô Q ở thẻ người ra sân")
 	# Q: Lưu Ảnh hồi máu, có thời gian chờ.
 	player.global_position = home + Vector2(300, 0)
 	player.set("current_health", 20.0)
@@ -98,6 +101,8 @@ func _run() -> void:
 	moon.use_luu_anh()
 	_check(is_equal_approx(float(player.get("current_health")), hp), "Đang chờ thì không hồi thêm")
 	_check(quests.get_quest_status(&"moon_05_moment") == 2, "Dùng xa đài thì chưa đối chiếu")
+	scene.get_node("PartyUI").call("_refresh_hud")
+	_check(str((q_slot["cd"] as Label).text) == "60" or str((q_slot["cd"] as Label).text) == "59", "Ô Q ghi số giây chờ")
 
 	moon.set("_cooldown_left", 0.0)
 	player.global_position = moon.get_altar().global_position
@@ -113,7 +118,18 @@ func _run() -> void:
 	world_state.set_flag(moon.SKILL_FLAG, false)
 	moon.set("_cooldown_left", 0.0)
 	_check(not moon.use_luu_anh(), "Chưa có Lưu Ảnh thì Q không làm gì")
+	scene.get_node("PartyUI").call("_refresh_hud")
+	_check(not (q_slot["root"] as Control).visible, "Chưa có Lưu Ảnh thì không có ô Q")
 	_finish()
+
+# Ô Q trên thẻ người ra sân (party_ui.gd).
+func _q_slot(scene: Node) -> Dictionary:
+	var rows: Node = scene.get_node("PartyUI").get("_hud_rows")
+	var active: int = root.get_node("PartyManager").get_active_slot()
+	for line in rows.get_children():
+		if line.has_meta("parts") and line.get_index() == active:
+			return line.get_meta("parts")["q"]
+	return {}
 
 func _close(narrative: CanvasLayer) -> void:
 	if narrative.visible:

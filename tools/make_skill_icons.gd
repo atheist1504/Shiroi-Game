@@ -13,13 +13,13 @@ var img: Image
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	for fx in ["crescent", "orb", "arrow", "arrows", "fire", "firewave", "water", "cyclone", "quake", "smash", "shield", "wall"]:
+	for fx in ["crescent", "orb", "arrow", "arrows", "fire", "firewave", "water", "cyclone", "quake", "smash", "shield", "wall", "luu_anh"]:
 		img = Image.create(S, S, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
 		call("_" + fx)
 		_outline()
 		img.save_png(ProjectSettings.globalize_path(OUT_DIR + fx + ".png"))
-	print("Đã vẽ 12 icon kỹ năng")
+	print("Đã vẽ 13 icon kỹ năng")
 	quit()
 
 # --- Hình ---
@@ -120,6 +120,19 @@ func _wall() -> void:
 	for b in [Rect2i(1, 9, 6, 5), Rect2i(9, 9, 6, 5), Rect2i(5, 3, 6, 5)]:
 		for y in range(b.position.y, b.end.y):
 			_line(b.position.x, y, b.end.x - 1, y, Color8(160, 150, 135) if y == b.position.y else Color8(118, 108, 98))
+
+# Lưu Ảnh (kỹ năng vùng Q, 2026-12-21): bóng người xanh trăng, quầng hồi máu xanh lục.
+func _luu_anh() -> void:
+	for y in S:
+		for x in S:
+			var d := _d(x, y, 7.5, 9.0)
+			if d <= 7.0 and d > 5.6:
+				_p(x, y, Color8(110, 230, 170))
+	_disc(7.5, 4.5, 2.2, Color8(200, 225, 255))
+	for y in range(7, 13):
+		var half := 2 if y < 11 else 3
+		_line(8 - half, y, 7 + half, y, Color8(150, 185, 240))
+	_line(7, 8, 8, 8, Color8(220, 240, 255))
 
 # --- Bút vẽ ---
 

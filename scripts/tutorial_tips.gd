@@ -49,7 +49,7 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "TipPanel"
 	# Giữa phía dưới, bên phải thẻ nhân vật và ô kỹ năng; không đè thông báo góc trái trên.
-	_panel.position = Vector2(196, 0)
+	_panel.position = Vector2(214, 0) # 2026-12-21: dời phải 18 để không che ô Q trên HUD
 	_panel.custom_minimum_size = Vector2(300, 0)
 	_panel.size = Vector2(300, 10)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE

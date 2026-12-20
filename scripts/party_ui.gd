@@ -294,8 +294,12 @@ func _make_hud_row() -> Control:
 	var r := _skill_slot("R", &"skill_r")
 	skills.add_child(e["root"])
 	skills.add_child(r["root"])
+	# (2026-12-21) Ô Q: kỹ năng vùng Lưu Ảnh (moon_forest.gd), chỉ hiện ở thẻ người ra sân khi đã nhận.
+	var q := _skill_slot("Q", &"skill_q")
+	q["root"].visible = false
+	skills.add_child(q["root"])
 
-	line.set_meta("parts", {"card": card, "avatar": avatar, "badge": badge, "name": name_label, "level": level_label, "bar": hp[0], "hp": hp[1], "stamina": stamina[0], "stamina_text": stamina[1], "energy": energy[0], "energy_text": energy[1], "e": e, "r": r})
+	line.set_meta("parts", {"card": card, "avatar": avatar, "badge": badge, "name": name_label, "level": level_label, "bar": hp[0], "hp": hp[1], "stamina": stamina[0], "stamina_text": stamina[1], "energy": energy[0], "energy_text": energy[1], "e": e, "r": r, "q": q})
 	return line
 
 # Một hàng chỉ số: thanh co giãn + số rộng cố định, nên ba thanh trong thẻ dài bằng nhau.
@@ -405,6 +409,11 @@ func _update_hud_row(line: Node, slot: int, character_id: StringName) -> void:
 	var r_spec: Dictionary = kit["r"]
 	_update_skill_slot(parts["e"], kit["e"], float(status["e_cd"]), fallen)
 	_update_skill_slot(parts["r"], r_spec, float(status["r_cd"]), fallen or float(status["energy"]) < float(r_spec.get("cost", 100.0)))
+	var moon := get_tree().get_first_node_in_group("moon_forest")
+	var show_q: bool = is_active and moon != null and bool(moon.call("has_skill"))
+	(parts["q"]["root"] as Control).visible = show_q
+	if show_q:
+		_update_skill_slot(parts["q"], {"fx": "luu_anh"}, float(moon.call("cooldown_left")), fallen)
 
 # Ảnh đầu: nhân vật chính dùng chân dung riêng (2026-11-17), người khác cắt từ hình đi bộ.
 func set_head(avatar: TextureRect, character_id: StringName, profile: Dictionary) -> void:

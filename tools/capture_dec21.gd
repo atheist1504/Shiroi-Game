@@ -79,4 +79,8 @@ func _run() -> void:
 	narrative.call("finish")
 	await _wait(30)
 	await _shot("nguyet_anh_nghi_thuc.png")
+	player.set("current_health", 30.0)
+	moon.call("use_luu_anh")
+	await _wait(40)
+	await _shot("hud_o_q_luu_anh.png")
 	quit(0)
