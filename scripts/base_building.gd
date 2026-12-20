@@ -50,6 +50,18 @@ var station_status: String = ""
 var _produce_progress: float = 0.0
 var _special_progress: int = 0
 var _haul_left: float = -1.0
+# Người chở hàng có thân (2026-12-20): đi bộ theo lưới đường từ trạm tới Kho chứa, giao rồi quay về.
+# Không có lưới đường hoặc không tìm được đường thì chở bằng thời gian như cũ (STATION_HAUL_SECONDS).
+const PORTER_SCENE: PackedScene = preload("res://scenes/autonomous_test_npc.tscn")
+const PORTER_SPEED: float = 80.0
+const PORTER_REACH: float = 32.0
+const PORTER_GAP: float = 16.0
+const PORTER_MAX_REPATHS: int = 3
+const PORTER_COLOR: Color = Color(0.35, 0.7, 0.95, 1)
+var _porter: Node2D = null
+var _porter_returning: bool = false
+var _porter_home: Vector2 = Vector2.ZERO
+var _porter_repaths: int = 0
 
 func _ready() -> void:
 	if not is_preview:
@@ -213,14 +225,22 @@ func hire_npc() -> bool:
 
 func _update_station(delta: float) -> void:
 	if is_hauling():
+		if is_instance_valid(_porter):
+			_update_porter()
+			return
 		_haul_left -= delta
 		if _haul_left <= 0.0:
-			_finish_haul()
+			# Hết giờ chờ (thử lại, hoặc save cũ đang chở): có đường thì cho người đi bộ chở, không thì giao luôn.
+			if get_stock_total() == 0:
+				_haul_left = -1.0
+			elif not _start_porter():
+				_finish_haul()
 		return
 	if get_stock_total() >= get_station_capacity():
 		# Đầy: có người làm thì chở về kho, không có thì đứng chờ.
 		if hired + _gacha_worker_count() > 0:
-			_haul_left = STATION_HAUL_SECONDS
+			if not _start_porter():
+				_haul_left = STATION_HAUL_SECONDS
 			station_status = "Đang chở hàng về kho Trại..."
 		else:
 			station_status = "Kho trạm đầy. Thuê NPC để chở về kho."
@@ -251,6 +271,136 @@ func _finish_haul() -> void:
 		_haul_left = STATION_HAUL_RETRY
 		station_status = "Không có Kho chứa còn chỗ ở Trại."
 	queue_redraw()
+
+func is_porter_out() -> bool:
+	return is_instance_valid(_porter)
+
+func get_porter() -> Node2D:
+	return _porter if is_instance_valid(_porter) else null
+
+func _navigation() -> Node:
+	var scene := get_tree().current_scene
+	var navigation := scene.get_node_or_null("NPCManager") if scene else null
+	if navigation and navigation.has_method("has_world_navigation") and bool(navigation.call("has_world_navigation")):
+		return navigation
+	return null
+
+# Kho chứa gần nhất còn chỗ cho hàng của trạm (quặng vàng đổi thẳng ra vàng nên không cần chỗ).
+func _find_target_storage(from: Vector2) -> Node2D:
+	var base := get_node_or_null("/root/BaseManager")
+	if not base:
+		return null
+	var storable := {}
+	for item_id in stock:
+		if StringName(str(item_id)) != &"gold_ore" and int(stock[item_id]) > 0:
+			storable[item_id] = int(stock[item_id])
+	var best: Node2D = null
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var storage := node as BaseBuilding
+		if not storage or storage.building_type_id != &"storage":
+			continue
+		if not storable.is_empty() and not bool(base.call("can_deposit_npc_cargo", storage.instance_id, storable)):
+			continue
+		if not best or from.distance_squared_to(storage.global_position) < from.distance_squared_to(best.global_position):
+			best = storage
+	return best
+
+func _stand_point(building: Node2D, from: Vector2) -> Vector2:
+	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5 + Vector2(PORTER_GAP, PORTER_GAP)
+	return from.clamp(building.global_position - half, building.global_position + half)
+
+func _near_building(point: Vector2, building: Node2D) -> bool:
+	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5
+	var closest := point.clamp(building.global_position - half, building.global_position + half)
+	return point.distance_to(closest) <= PORTER_REACH
+
+# Cho một người ra khỏi trạm, đi bộ tới Kho chứa. Không đi được thì trả false (dùng cách tính giờ cũ).
+func _start_porter() -> bool:
+	var navigation := _navigation()
+	if not navigation:
+		return false
+	var home: Vector2 = navigation.call("find_walkable_near", global_position + Vector2(0, _footprint.y * 0.5 + PORTER_GAP))
+	if not is_finite(home.x):
+		return false
+	var storage := _find_target_storage(home)
+	if not storage:
+		return false
+	var path: PackedVector2Array = navigation.call("get_world_path", home, _stand_point(storage, home))
+	if path.is_empty() or not _near_building(path[path.size() - 1], storage):
+		return false
+	var body := PORTER_SCENE.instantiate() as Node2D
+	body.set("npc_id", StringName("porter_%s" % str(instance_id)))
+	body.set("move_speed", PORTER_SPEED)
+	body.set("tunic_color", PORTER_COLOR)
+	body.set("display_name", "Chở hàng")
+	body.set("cargo", stock.duplicate())
+	var scene := get_tree().current_scene if get_tree().current_scene else get_parent()
+	scene.add_child(body)
+	body.global_position = home
+	body.connect("repath_requested", _on_porter_repath)
+	body.call("set_path", path, path[path.size() - 1])
+	_porter = body
+	_porter_home = home
+	_porter_returning = false
+	_porter_repaths = 0
+	_haul_left = STATION_HAUL_SECONDS # đánh dấu đang chở để save; giờ không đếm khi người đang đi
+	station_status = "Đang chở hàng về kho Trại..."
+	queue_redraw()
+	return true
+
+# Người chở tới Kho thì giao hàng rồi quay về; về tới trạm thì vào trong, hết lượt chở.
+func _update_porter() -> void:
+	if str(_porter.call("get_state_name")) == "MOVING":
+		return
+	if _porter_returning:
+		_end_porter()
+		return
+	var base := get_node_or_null("/root/BaseManager")
+	if base and bool(base.call("deliver_station_stock", stock)):
+		stock = {}
+		station_status = ""
+		_porter_returning = true
+		_porter.set("cargo", {})
+	else:
+		station_status = "Không có Kho chứa còn chỗ ở Trại."
+		_porter_returning = true
+	_walk_porter_to(_porter_home)
+	queue_redraw()
+
+func _walk_porter_to(destination: Vector2) -> void:
+	var navigation := _navigation()
+	var path: PackedVector2Array = navigation.call("get_world_path", _porter.global_position, destination) if navigation else PackedVector2Array()
+	_porter_repaths = 0
+	if path.is_empty():
+		_porter.global_position = destination
+		_porter.call("set_idle")
+	else:
+		_porter.call("set_path", path, destination)
+
+func _end_porter() -> void:
+	_porter.queue_free()
+	_porter = null
+	# Giao xong thì hết lượt; Kho đầy thì chờ rồi thử lại.
+	_haul_left = -1.0 if get_stock_total() == 0 else STATION_HAUL_RETRY
+	queue_redraw()
+
+# Kẹt đường: tìm lại vài lần, vẫn kẹt thì cho tới thẳng nơi cần đến để không treo việc chở.
+func _on_porter_repath(_npc_id: StringName, destination: Vector2) -> void:
+	if not is_instance_valid(_porter):
+		return
+	_porter_repaths += 1
+	var navigation := _navigation()
+	var path: PackedVector2Array = navigation.call("get_world_path", _porter.global_position, destination) if navigation and _porter_repaths <= PORTER_MAX_REPATHS else PackedVector2Array()
+	if path.is_empty():
+		_porter.global_position = destination
+		_porter.call("set_idle")
+	else:
+		_porter.call("set_path", path, destination)
+
+func _exit_tree() -> void:
+	if is_instance_valid(_porter):
+		_porter.queue_free()
+	_porter = null
 
 func _physics_process(delta: float) -> void:
 	if is_preview:
@@ -376,7 +526,8 @@ func _draw_level_marks() -> void:
 
 # Người làm (chấm áo xanh = NPC thuê) và thanh kho trạm (tháp canh không có kho).
 func _draw_station_status() -> void:
-	for i in hired:
+	var at_home := hired - (1 if is_porter_out() and hired > 0 else 0)
+	for i in at_home:
 		draw_circle(Vector2(-_footprint.x * 0.5 + 6 + i * 8, _footprint.y * 0.5 + 6), 3.0, Color(0.35, 0.7, 0.95, 1))
 	if not is_station():
 		return

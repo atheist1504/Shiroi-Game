@@ -45,7 +45,9 @@ Cách hoạt động (`base_building.gd`, `base_manager.gd`, `worker_manager.gd`
 - NPC dân làng và nhân vật gacha không còn tự đi khai thác điểm tài nguyên.
 - Save lưu kho trạm, số NPC, thời gian chở còn lại.
 
-Chưa làm: NPC thuê chưa có thân đi lại thật (chỉ vẽ chấm xanh dưới trạm, việc chở hàng tính bằng thời gian); số liệu chưa cân bằng.
+- (2026-12-20) **Người chở hàng có thân**: kho trạm đầy và có người làm thì một người áo xanh ("Chở hàng", mang bao trên lưng) ra khỏi trạm, đi bộ theo lưới đường toàn bản đồ (80 px/giây) tới Kho chứa gần nhất còn chỗ, giao hàng rồi đi về, vào trạm thì hết lượt; thời gian chở nay tùy khoảng cách. Khi người đi, chấm NPC ở trạm bớt một. Kho không còn chỗ khi tới nơi: mang hàng về, chờ 10 giây thử lại. Kẹt đường 3 lần thì cho tới thẳng nơi cần đến. Không có lưới đường hoặc không tìm được đường/Kho thì chở bằng thời gian như cũ (20 giây). Người chở không lưu vào save: lưu giữa chuyến thì hàng còn ở trạm, tải lại chờ hết giờ rồi đi chở tiếp. Code: `base_building.gd` (`_start_porter`, `_update_porter`).
+
+Chưa làm: NPC thuê lúc không chở vẫn chỉ là chấm xanh dưới trạm; số liệu chưa cân bằng.
 
 ## Hình công trình do AI vẽ (2026-11-15)
 

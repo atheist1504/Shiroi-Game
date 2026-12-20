@@ -198,6 +198,10 @@ func _draw() -> void:
 	# Placeholder pixel-art silhouette, kept independent of the player's assets.
 	draw_rect(Rect2(-5, -8, 10, 5), Color("e9c49b"), true)
 	draw_rect(Rect2(-6, -3, 12, 8), tunic_color, true)
+	if not cargo.is_empty():
+		# Bao hàng trên lưng khi đang mang đồ (người chở hàng của trạm, thợ giao hàng cũ).
+		draw_circle(Vector2(5, -2), 4.0, Color("a07a48"))
+		draw_line(Vector2(3, -5), Vector2(7, -5), Color("5e4326"), 1.0)
 	if not display_name.is_empty():
 		draw_string(ThemeDB.fallback_font, Vector2(-24, -12), display_name, HORIZONTAL_ALIGNMENT_CENTER, 48, 7, Color(1.0, 1.0, 1.0, 0.85))
 	draw_rect(Rect2(-5, 5, 4, 4), Color("514a68"), true)

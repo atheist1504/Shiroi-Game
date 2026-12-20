@@ -149,9 +149,14 @@ func _run() -> void:
 	# Đầy thì chở về kho Trại.
 	mine.stock = {&"iron_ore": 30}
 	mine._update_station(0.1)
-	_check(mine.is_hauling(), "Kho trạm đầy thì NPC bắt đầu chở hàng")
-	mine._update_station(BaseBuilding.STATION_HAUL_SECONDS + 0.1)
+	_check(mine.is_hauling() and mine.is_porter_out(), "Kho trạm đầy thì người chở hàng ra khỏi trạm")
+	# Người chở đi bộ thật tới Kho (tăng tốc cho test nhanh), giao xong thì quay về trạm.
+	mine.get_porter().set("move_speed", 1600.0)
+	await _wait_until(func() -> bool:
+		mine._update_station(0.016)
+		return not mine.is_hauling(), 1200)
 	_check(_storage_count(base_manager, storage_id, &"iron_ore") == 30 and mine.get_stock_total() == 0, "Chở về kho chứa đủ 30 quặng sắt")
+	_check(not mine.is_porter_out(), "Người chở hàng về lại trạm")
 
 	# Không có người làm thì đầy là dừng.
 	mine.hired = 0
