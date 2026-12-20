@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_save(_slime_sheet(28, 25, _pal_moss_elite(), &"moss_elite"), "slime_moss_elite.png")
 	_save(_slime_sheet(30, 28, _pal_rock_elite(), &"rock_elite"), "slime_rock_elite.png")
 	_save(_slime_sheet(58, 52, _pal_king(), &"king"), "slime_boss.png")
+	_save(_slime_sheet(28, 25, _pal_guardian(), &""), "altar_guardian.png") # (2026-12-21) quái canh giữ đài đá
 	_save(_wolf_sheet(31, 22, _pal_wolf(), false), "wolf.png")
 	_save(_wolf_sheet(46, 33, _pal_alpha(), true), "wolf_alpha.png")
 	print("make_enemy_sprites: xong")
@@ -56,6 +57,11 @@ func _pal_rock_elite() -> Dictionary:
 	p["eye"] = Color("ff9a2e"); p["glow"] = true
 	p["gem_d"] = Color("b4561c"); p["gem"] = Color("f09a3a"); p["gem_l"] = Color("ffe0a0")
 	return p
+
+# Quái canh giữ đài đá đón trăng: thân xanh trăng nhạt, mắt sáng.
+func _pal_guardian() -> Dictionary:
+	return {"line": Color("1c2540"), "dark": Color("4a5d94"), "mid": Color("7f95cf"), "light": Color("b9c8f0"),
+		"shine": Color("f2f6ff"), "eye": Color("9ff4ff")}
 
 func _pal_king() -> Dictionary:
 	return {"line": Color("3a1442"), "dark": Color("7d2f8a"), "mid": Color("b052bf"), "light": Color("d98ae0"),

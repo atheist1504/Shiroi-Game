@@ -1,0 +1,140 @@
+extends SceneTree
+
+# (2026-12-21) Chuỗi Rừng Nguyệt Ảnh (docs/NHIEM_VU.md): bóng người chỉ hiện ban đêm, người giữ đèn, ba cái bóng,
+# quái canh giữ không rời đài đá, nghi thức nhận Lưu Ảnh (Q hồi máu, chờ 60 giây), đối chiếu trên đài.
+var _passed := 0
+var _total := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var scene := (load("res://main.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	await process_frame
+	await physics_frame
+	await physics_frame
+	var first_night := scene.get_node_or_null("FirstNight")
+	if first_night:
+		first_night.call("skip_night")
+	for node in get_nodes_in_group("enemies"):
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+		node.global_position = Vector2(100, 100)
+	scene.get_node("BaseRaid").process_mode = Node.PROCESS_MODE_DISABLED
+	var player: Node2D = scene.get_node("Player")
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	var quests := root.get_node("QuestManager")
+	var world_state := root.get_node("WorldState")
+	var clock := root.get_node("WorldClock")
+	var day_night: Node = scene.get_node("DayNight")
+	var narrative: CanvasLayer = scene.get_node("NarrativeUI")
+	var moon: Node2D = scene.get_node("MoonForest")
+	await _frames(5)
+
+	_check(quests.get_quest_status(&"moon_01_light") == 0, "Chưa dựng căn cứ: chuỗi Nguyệt Ảnh còn khóa")
+	quests.call("_unlock_followups", &"sys_02_build")
+	_check(quests.get_quest_status(&"moon_01_light") == 2, "Dựng căn cứ xong: nhiệm vụ 1 tự nhận")
+
+	_set_phase(world_state, clock, day_night, 0.1)
+	await _frames(3)
+	_check(not moon.get_ghost("sweeper").visible and not moon.observe_ghost("sweeper"), "Ban ngày không có bóng người, không quan sát được")
+	_check(moon.get_keeper() != null and moon.get_altar() != null, "Có người giữ đèn và đài đá")
+
+	_set_phase(world_state, clock, day_night, 0.65)
+	await _frames(3)
+	_check(moon.get_ghost("sweeper").visible and moon.get_ghost("child").visible, "Ban đêm bóng người hiện ra")
+	_check(moon.observe_ghost("sweeper") and narrative.visible, "Quan sát người quét sân: hiện màn chữ")
+	await _close(narrative)
+	_check(quests.get_quest_status(&"moon_01_light") == 4 and quests.get_quest_status(&"moon_02_keeper") == 2, "Nhiệm vụ 1 tự trả, nhiệm vụ 2 mở")
+
+	moon.talk_to_keeper()
+	_check(narrative.visible and narrative.get("_pages").size() == 4, "Người giữ đèn nói 4 câu")
+	await _close(narrative)
+	_check(quests.get_quest_status(&"moon_02_keeper") == 4 and quests.get_quest_status(&"moon_03_shadows") == 2, "Nhiệm vụ 2 xong, nhiệm vụ 3 mở")
+
+	moon.observe_ghost("merchant")
+	await _close(narrative)
+	moon.observe_ghost("merchant")
+	await _close(narrative)
+	_check(int(quests.get("_quest_progress")[&"moon_03_shadows"]["watch_three"]) == 1, "Xem một bóng hai lần chỉ tính một")
+	moon.observe_ghost("child")
+	await _close(narrative)
+	moon.observe_ghost("student")
+	await _close(narrative)
+	_check(quests.get_quest_status(&"moon_03_shadows") == 4 and quests.get_quest_status(&"moon_04_altar") == 2, "Đủ ba bóng: nhiệm vụ 3 xong, nhiệm vụ 4 mở")
+
+	await _frames(3)
+	var guardian: Node2D = moon.get_guardian()
+	_check(guardian != null and guardian.get("enemy_id") == &"altar_guardian" and guardian.is_in_group("no_save"), "Quái canh giữ xuất hiện ở đài đá, không lưu vào save")
+	_check(guardian != null and guardian.global_position.distance_to(moon.get_altar().global_position) < 60.0, "Quái canh giữ đứng sát đài")
+	# Người chơi ra xa ngoài bán kính giữ chỗ: quái quay về đài chứ không đuổi theo.
+	guardian.set("player_ref", player)
+	var home: Vector2 = guardian.get("_home_position")
+	guardian.global_position = home + Vector2(60, 0)
+	player.global_position = home + Vector2(400, 0)
+	var velocity: Vector2 = guardian.call("_process_chase")
+	_check(velocity.x < 0.0, "Người chơi ra xa: quái canh giữ quay về đài")
+	player.global_position = home + Vector2(100, 0)
+	velocity = guardian.call("_process_chase")
+	_check(velocity.x > 0.0, "Người chơi gần đài: quái đuổi")
+
+	guardian.call("_die")
+	await _frames(3)
+	_check(narrative.visible and str(narrative.get("_pages")[2]["text"]).contains("Lưu Ảnh"), "Hạ quái canh giữ: nghi thức, Hệ thống ghi nhận Lưu Ảnh")
+	await _close(narrative)
+	_check(moon.has_skill() and quests.get_quest_status(&"moon_04_altar") == 4 and quests.get_quest_status(&"moon_05_moment") == 2, "Nhận Lưu Ảnh, nhiệm vụ 5 mở")
+	_check(scene.get_node("MoonForest").get_node_or_null("RitualGhost") != null, "Bóng người chữa thương hiện trên đài")
+	await _frames(3)
+	_check(moon.get_guardian() == null, "Nhiệm vụ 4 xong thì không tạo lại quái canh giữ")
+
+	# Q: Lưu Ảnh hồi máu, có thời gian chờ.
+	player.global_position = home + Vector2(300, 0)
+	player.set("current_health", 20.0)
+	var max_hp := float(player.get("max_health"))
+	_check(moon.use_luu_anh() and is_equal_approx(float(player.get("current_health")), 20.0 + max_hp * moon.HEAL_RATIO), "Q hồi 35% máu")
+	_check(is_equal_approx(moon.cooldown_left(), moon.COOLDOWN), "Lưu Ảnh chờ 60 giây")
+	var hp := float(player.get("current_health"))
+	moon.use_luu_anh()
+	_check(is_equal_approx(float(player.get("current_health")), hp), "Đang chờ thì không hồi thêm")
+	_check(quests.get_quest_status(&"moon_05_moment") == 2, "Dùng xa đài thì chưa đối chiếu")
+
+	moon.set("_cooldown_left", 0.0)
+	player.global_position = moon.get_altar().global_position
+	moon.use_luu_anh()
+	await _frames(3)
+	_check(narrative.visible and str(narrative.get("_pages")[2]["text"]).contains("Thời điểm: không xác định"), "Dùng Lưu Ảnh trên đài ban đêm: đối chiếu")
+	await _close(narrative)
+	_check(quests.get_quest_status(&"moon_05_moment") == 4, "Nhiệm vụ 5 xong")
+	moon.talk_to_keeper()
+	_check(str(narrative.get("_pages")[0]["text"]).contains("Đêm Kuro, trong rừng không có bóng nào"), "Người giữ đèn nói câu mới sau chuỗi")
+	await _close(narrative)
+
+	world_state.set_flag(moon.SKILL_FLAG, false)
+	moon.set("_cooldown_left", 0.0)
+	_check(not moon.use_luu_anh(), "Chưa có Lưu Ảnh thì Q không làm gì")
+	_finish()
+
+func _close(narrative: CanvasLayer) -> void:
+	if narrative.visible:
+		narrative.call("finish")
+	await _frames(3)
+
+func _set_phase(world_state: Node, clock: Node, day_night: Node, phase: float) -> void:
+	world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - phase * day_night.DAY_LENGTH)
+
+func _frames(count: int) -> void:
+	for i in count:
+		await process_frame
+
+func _check(ok: bool, description: String) -> void:
+	_total += 1
+	if ok:
+		_passed += 1
+		print("PASS: ", description)
+	else:
+		print("FAIL: ", description)
+
+func _finish() -> void:
+	print("Moon forest checks: %d/%d passed" % [_passed, _total])
+	quit(0 if _passed == _total else 1)

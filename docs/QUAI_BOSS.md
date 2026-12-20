@@ -39,6 +39,7 @@ Trạng thái: phần dưới là những gì source có. Hình quái: pixel art
 
 - `slime.gd` (`_setup_sheet`) nạp ảnh theo `enemy_id`, không có thì dùng `slime.png` (quái đột kích dùng slime thường). Cỡ hiển thị giữ như cũ: `SCALE_NORMAL` cũ theo icon 128px được đổi sang cỡ khung, nên `first_night.gd` vẫn đặt cỡ sói như trước.
 - Thủ Lĩnh Slime (`test_boss.gd`) dùng `slime_boss.png`, khung 4 khi đập đất.
+- (2026-12-21) Quái canh giữ đài đá (`altar_guardian.png`, slime to màu trăng): biến thể `altar_guardian` trong `slime.gd`, có `leash_radius` (không rời chỗ đứng quá bán kính, người chơi ra ngoài thì quay về). Dùng ở chuỗi Rừng Nguyệt Ảnh (`docs/NHIEM_VU.md`).
 - Thay bằng hình vẽ tay/AI: giữ bố cục 5 khung ngang, cỡ khung tuỳ ý (game tự tính tỉ lệ theo bề ngang khung).
 - Tinh anh dậm đất: ngoài vòng đỏ báo trước, lúc dậm có vết nứt toả ra và mảnh đá văng.
 

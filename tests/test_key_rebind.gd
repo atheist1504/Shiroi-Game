@@ -37,33 +37,33 @@ func _run() -> void:
 	# Bấm nút rồi nhấn phím mới.
 	e_button.pressed.emit()
 	_check(menu.get("waiting_action") == &"skill_e" and e_button.text.ends_with("..."), "Bấm nút: chờ phím mới")
-	_press(KEY_Q)
+	_press(KEY_Z)
 	await _frames(2)
-	_check(menu.bound_key(&"skill_e") == KEY_Q and e_button.text == "Kỹ năng 1: Q" and menu.get("waiting_action") == &"", "Nhấn Q: Kỹ năng 1 thành Q")
+	_check(menu.bound_key(&"skill_e") == KEY_Z and e_button.text == "Kỹ năng 1: Z" and menu.get("waiting_action") == &"", "Nhấn Z: Kỹ năng 1 thành Z")
 	_check(menu.visible and settings.visible, "Nhấn phím lúc đổi không đóng bảng")
 	var party_ui := scene.get_node("PartyUI")
 	party_ui.call("_refresh_hud")
-	_check(_find_label(party_ui, "Q") != null and _find_label(party_ui, "E") == null, "Ô kỹ năng trên HUD ghi Q thay cho E")
-	var q_event := InputEventKey.new()
-	q_event.physical_keycode = KEY_Q
-	q_event.pressed = true
+	_check(_find_label(party_ui, "Z") != null and _find_label(party_ui, "E") == null, "Ô kỹ năng trên HUD ghi Z thay cho E")
+	var z_event := InputEventKey.new()
+	z_event.physical_keycode = KEY_Z
+	z_event.pressed = true
 	var e_event := InputEventKey.new()
 	e_event.physical_keycode = KEY_E
 	e_event.pressed = true
-	_check(q_event.is_action_pressed("skill_e") and not e_event.is_action_pressed("skill_e"), "InputMap: Q là kỹ năng 1, E không còn")
+	_check(z_event.is_action_pressed("skill_e") and not e_event.is_action_pressed("skill_e"), "InputMap: Z là kỹ năng 1, E không còn")
 
 	# Esc hủy, không đóng bảng.
 	e_button.pressed.emit()
 	_press(KEY_ESCAPE)
 	await _frames(2)
-	_check(menu.bound_key(&"skill_e") == KEY_Q and settings.visible and menu.get("waiting_action") == &"", "Esc khi chờ: hủy, giữ Q, bảng còn mở")
+	_check(menu.bound_key(&"skill_e") == KEY_Z and settings.visible and menu.get("waiting_action") == &"", "Esc khi chờ: hủy, giữ Z, bảng còn mở")
 
 	# Phím dành riêng bị từ chối.
 	_check(not str(menu.rebind_key(&"skill_r", KEY_F)).is_empty() and menu.bound_key(&"skill_r") == KEY_R, "Phím F (tương tác) bị từ chối")
 	_check(not str(menu.rebind_key(&"move_up", KEY_1)).is_empty(), "Phím 1 (đổi người) bị từ chối")
 
 	# Trùng thì đổi chỗ.
-	_check(str(menu.rebind_key(&"skill_r", KEY_Q)).is_empty() and menu.bound_key(&"skill_r") == KEY_Q and menu.bound_key(&"skill_e") == KEY_R, "Gán Q cho kỹ năng 2: hai phím đổi chỗ (kỹ năng 1 thành R)")
+	_check(str(menu.rebind_key(&"skill_r", KEY_Z)).is_empty() and menu.bound_key(&"skill_r") == KEY_Z and menu.bound_key(&"skill_e") == KEY_R, "Gán Z cho kỹ năng 2: hai phím đổi chỗ (kỹ năng 1 thành R)")
 
 	# Phím đi: đổi W thành I, mũi tên lên vẫn đi được.
 	menu.rebind_key(&"move_up", KEY_I)

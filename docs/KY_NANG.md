@@ -75,9 +75,17 @@ Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng ch�
 - Save: mục `party` thêm `skill_tree` (danh sách mã nút). Save cũ không có thì chưa mở nút nào.
 - Test `tests/test_skill_tree.gd`.
 
+## Kỹ năng vùng Q: Lưu Ảnh (đã làm 2026-12-21)
+
+- Nhận khi xong nhiệm vụ 4 chuỗi Rừng Nguyệt Ảnh (cờ `skill_luu_anh`, xem `docs/NHIEM_VU.md`). Chưa có thì Q không làm gì.
+- Q: hồi 35% máu tối đa người đang ra sân, chờ 60 giây (giả định của Claude). Hiện một bóng mờ chữa thương tại chỗ rồi tan. Còn chờ thì báo số giây.
+- Dùng trên đài đá đón trăng, ban đêm, lúc đang làm nhiệm vụ 5: bóng của người chơi đứng lại trên đài, tính là đối chiếu.
+- Phím Q cố định (dành riêng, không đổi được), ghi trong bảng phím ở Cài đặt. Chưa có ô Q trên HUD; thời gian chờ không lưu.
+- Code: `scripts/moon_forest.gd` (`use_luu_anh`). Test `tests/test_moon_forest.gd`.
+
 ## Dự kiến
 
-- Kỹ năng phụ theo khu vực (nút Q), đầu tiên là Lưu Ảnh ở Rừng Nguyệt Ảnh.
+- Kỹ năng vùng cho các khu khác (chờ lore).
 
 ## Hồi Năng lượng (mana) (đã làm 2026-11-19)
 

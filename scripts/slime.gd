@@ -22,6 +22,8 @@ enum State {
 # (2026-12-19) Quái đặt sẵn trên bản đồ hồi sinh tại chỗ cũ sau chừng này giây giờ game,
 # khi người chơi ở xa. 0 là không hồi. Quái sinh lúc chạy (đêm đầu, đột kích) không hồi.
 @export var respawn_seconds: float = 300.0
+# (2026-12-21) > 0: không rời chỗ đứng quá bán kính này (người chơi ra ngoài thì quay về).
+@export var leash_radius: float = 0.0
 const RESPAWN_MIN_PLAYER_DISTANCE: float = 320.0
 @export var max_health: float = 60.0
 @export var move_speed: float = 65.0
@@ -74,6 +76,10 @@ const VARIANTS: Dictionary = {
 	&"rock_elite": {"enemy_id": &"slime_rock_elite", "color": Color(0.45, 0.42, 0.4), "size": 1.8, "hp": 520.0, "damage": 26.0, "speed": 38.0,
 		"drop": &"gold_bar", "chance": 1.0, "amount": 1,
 		"slam": {"radius": 56.0, "damage_mult": 1.6, "windup": 0.9, "cooldown": 6.0, "range": 64.0}},
+	# (2026-12-21) Quái canh giữ đài đá đón trăng (moon_forest.gd): màu trăng nhạt, không rời đài.
+	&"altar_guardian": {"enemy_id": &"altar_guardian", "color": Color(0.62, 0.7, 0.92), "size": 1.6, "hp": 320.0, "damage": 18.0, "speed": 52.0,
+		"drop": &"glow_mushroom", "chance": 1.0, "amount": 3,
+		"slam": {"radius": 60.0, "damage_mult": 1.4, "windup": 1.0, "cooldown": 7.0, "range": 66.0}},
 }
 
 # (2026-12-19) Hình pixel từng loài (tools/make_enemy_sprites.gd): assets/enemies/<enemy_id>.png,
@@ -303,6 +309,10 @@ func _process_chase() -> Vector2:
 	var dist_to_player: float = global_position.distance_to(player_ref.global_position)
 	var dir_to_player: Vector2 = (player_ref.global_position - global_position).normalized()
 
+	if leash_radius > 0.0 and player_ref.global_position.distance_to(_home_position) > leash_radius:
+		current_state = State.IDLE
+		var to_home := _home_position - global_position
+		return to_home.normalized() * move_speed if to_home.length() > 6.0 else Vector2.ZERO
 	if dist_to_player <= aggro_range:
 		current_state = State.CHASE
 

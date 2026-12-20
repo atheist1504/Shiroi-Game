@@ -2,9 +2,9 @@
 
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
-- Ngày chạy: 2026-12-20
-- Số file test: 85; đạt trọn: 85
-- Tổng số mục kiểm: 1945; đạt: 1945; trượt: 0
+- Ngày chạy: 2026-12-21
+- Số file test: 86; đạt trọn: 86
+- Tổng số mục kiểm: 1972; đạt: 1972; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -35,6 +35,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_map_terrain.gd` | Bản đồ Rừng Nguyệt Ảnh: nền, sông và cầu, hồ, vòng vách Tàn Tích, cổng khóa theo nhiệm vụ, save/load. | 76/76 | Đạt |
 | `test_minimap_fog.gd` | (2026-12-19) Bản đồ nhỏ che chỗ chưa đi, cùng lưới với bản đồ M. | 6/6 | Đạt |
 | `test_monster_migration.gd` | Đàn quái di cư (2026-12-20): xảy ra theo ngày, đàn đi theo tuyến, hạ cả đàn có thưởng, không lưu vào save. | 14/14 | Đạt |
+| `test_moon_forest.gd` | (2026-12-21) Chuỗi Rừng Nguyệt Ảnh (docs/NHIEM_VU.md): bóng người chỉ hiện ban đêm, người giữ đèn, ba cái bóng, quái canh giữ không rời đài đá, nghi thức nhậ... | 27/27 | Đạt |
 | `test_nav_local_refresh.gd` | (2026-12-20) Xây/phá công trình chỉ dò lại lưới đường quanh nó: kết quả phải giống dò cả bản đồ, và nhanh. | 6/6 | Đạt |
 | `test_night_mushrooms.gd` | Nấm phát sáng chỉ hiện ban đêm (2026-12-20): hiện/ẩn theo đêm, F hái, mỗi đêm một lần, lưu bằng cờ. | 21/21 | Đạt |
 | `test_pause_settings.gd` | (2026-12-19) Menu Esc làm lại (docs/GIAO_DIEN.md): 5 nút, bảng Cài đặt (toàn màn hình, âm lượng, phím tắt), Esc trong Cài đặt quay về menu, lưu cài đặt ra us... | 13/13 | Đạt |

@@ -49,6 +49,15 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 
 Điều người chơi có sau chuỗi này: bóng người là dấu vết của cùng một khoảnh khắc, và Kuro là một đêm mà rừng tối hẳn. Chưa ai nói hai điều đó liên quan với nhau.
 
+**Đã làm 2026-12-21** (`scripts/moon_forest.gd`, nút `MoonForest` trong `main.tscn`, nhiệm vụ `moon_01_light`…`moon_05_moment` trong `data/quests/quests.json`, test `tests/test_moon_forest.gd`). Giả định của Claude:
+- Chuỗi mở khi xong "Dựng Căn Cứ" (`sys_02_build`), từng nhiệm vụ tự nhận, xong là tự trả (không cần J) rồi hiện màn chữ. Thưởng 30–60 KN và 30–60 Tinh Vẫn mỗi nhiệm vụ.
+- Bóng người vẽ bằng code, xanh trăng, có quầng sáng, chỉ hiện ban đêm, lặp động tác rồi khựng: người quét sân (gần Trại, phía nam), người bán hàng (đông), đứa trẻ (tây nam), người học phép (nam). F để quan sát.
+- Người giữ đèn đứng ven rừng phía tây Trại (cột đèn lồng), lúc nào cũng có; trước nhiệm vụ 2 chỉ nói câu đầu, sau chuỗi nói câu về đêm Kuro.
+- Ba cái bóng: xem mỗi bóng một lần (cờ `moon_ghosts_seen`), xem lại không tính thêm.
+- Đài đá đón trăng giữa rừng phía bắc; vòng khắc sáng lên ban đêm. Quái canh giữ (`altar_guardian`, slime to màu trăng, 320 máu, hình `assets/enemies/altar_guardian.png`) chỉ có lúc làm nhiệm vụ 4, không rời đài quá 120 px (người chơi ra xa thì nó quay về), không lưu vào save (tải lại thì tạo lại). Hạ nó: bóng người chữa thương hiện trên đài, nhận Lưu Ảnh.
+- Nhiệm vụ 5: ban đêm đứng trên đài, bấm Q.
+- Chưa làm: lịch đêm Kuro (rừng tối hẳn, không có bóng).
+
 ### Phụ
 
 Chưa có.

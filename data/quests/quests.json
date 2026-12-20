@@ -475,6 +475,140 @@
 					"10 KN"
 				]
 			}
+		},
+		{
+			"id": "moon_01_light",
+			"title": "[Nguyệt Ảnh] Ánh Sáng Không Có Nguồn",
+			"description": "Tìm nơi ánh sáng không có nguồn.",
+			"quest_type": "main",
+			"requires": "sys_02_build",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "find_sweeper",
+					"description": "Tìm bóng người trong rừng (chỉ hiện ban đêm), bấm F để quan sát",
+					"type": "story_event",
+					"target_id": "ghost_sweeper",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 30,
+				"tinh_van": 30,
+				"ledger": [
+					"30 KN",
+					"30 Tinh Vẫn"
+				]
+			}
+		},
+		{
+			"id": "moon_02_keeper",
+			"title": "[Nguyệt Ảnh] Người Giữ Đèn",
+			"description": "Hỏi người còn sống.",
+			"quest_type": "main",
+			"requires": "moon_01_light",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "ask_keeper",
+					"description": "Hỏi người giữ đèn ven rừng phía tây Trại (F)",
+					"type": "story_event",
+					"target_id": "lamp_keeper",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 30,
+				"tinh_van": 30,
+				"ledger": [
+					"30 KN",
+					"30 Tinh Vẫn"
+				]
+			}
+		},
+		{
+			"id": "moon_03_shadows",
+			"title": "[Nguyệt Ảnh] Ba Cái Bóng",
+			"description": "Quan sát. Số lượng: 3.",
+			"quest_type": "main",
+			"requires": "moon_02_keeper",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "watch_three",
+					"description": "Quan sát ba bóng người khác trong đêm (F)",
+					"type": "story_event",
+					"target_id": "ghost_watch",
+					"region_id": "",
+					"required_amount": 3
+				}
+			],
+			"rewards": {
+				"xp": 40,
+				"tinh_van": 40,
+				"ledger": [
+					"40 KN",
+					"40 Tinh Vẫn"
+				]
+			}
+		},
+		{
+			"id": "moon_04_altar",
+			"title": "[Nguyệt Ảnh] Đài Đá Đón Trăng",
+			"description": "Đến nơi nó không rời đi.",
+			"quest_type": "main",
+			"requires": "moon_03_shadows",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "defeat_guardian",
+					"description": "Hạ quái canh giữ đài đá giữa rừng phía bắc",
+					"type": "defeat_enemy",
+					"target_id": "altar_guardian",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 60,
+				"tinh_van": 50,
+				"ledger": [
+					"60 KN",
+					"50 Tinh Vẫn",
+					"Kỹ năng vùng: Lưu Ảnh (Q)"
+				],
+				"flags": {
+					"skill_luu_anh": true
+				}
+			}
+		},
+		{
+			"id": "moon_05_moment",
+			"title": "[Nguyệt Ảnh] Cùng Một Khoảnh Khắc",
+			"description": "Đối chiếu.",
+			"quest_type": "main",
+			"requires": "moon_04_altar",
+			"auto_activate": true,
+			"objectives": [
+				{
+					"id": "compare",
+					"description": "Ban đêm đứng trên đài đá, dùng Lưu Ảnh (Q)",
+					"type": "story_event",
+					"target_id": "altar_compare",
+					"region_id": "",
+					"required_amount": 1
+				}
+			],
+			"rewards": {
+				"xp": 60,
+				"tinh_van": 60,
+				"ledger": [
+					"60 KN",
+					"60 Tinh Vẫn"
+				]
+			}
 		}
 	]
 }

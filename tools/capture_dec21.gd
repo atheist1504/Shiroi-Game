@@ -1,0 +1,72 @@
+extends SceneTree
+
+# Chụp ảnh kiểm tra bằng mắt (2026-12-21): chuỗi Rừng Nguyệt Ảnh — người giữ đèn (ngày), bóng người (đêm),
+# đài đá có quái canh giữ, nghi thức. Chạy có cửa sổ:  Godot --path . --script tools/capture_dec21.gd
+# Không lưu game.
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _shot(name: String) -> void:
+	await process_frame
+	await process_frame
+	var img := root.get_viewport().get_texture().get_image()
+	img.save_png(ProjectSettings.globalize_path("res://docs/screenshots/" + name))
+
+func _wait(n: int) -> void:
+	for i in n:
+		await process_frame
+
+func _run() -> void:
+	var scene := (load("res://main.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	await _wait(10)
+	var title := scene.get_node_or_null("TitleMenu")
+	if title and title.visible:
+		title.call("_close", &"new")
+	paused = false
+	scene.get_node("FirstNight").call("skip_night")
+	var raid := scene.get_node_or_null("BaseRaid")
+	if raid:
+		raid.process_mode = Node.PROCESS_MODE_DISABLED
+	await _wait(30)
+	var narrative := scene.get_node("NarrativeUI")
+	if narrative.visible:
+		narrative.call("finish")
+	var player: Node2D = scene.get_node("Player")
+	var moon: Node2D = scene.get_node("MoonForest")
+	var world_state := root.get_node("WorldState")
+	var clock := root.get_node("WorldClock")
+	var day_night: Node = scene.get_node("DayNight")
+	var quests := root.get_node("QuestManager")
+
+	world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - 0.1 * day_night.DAY_LENGTH)
+	player.global_position = moon.get_keeper().global_position + Vector2(30, 10)
+	await _wait(40)
+	await _shot("nguyet_anh_giu_den.png")
+
+	world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - 0.66 * day_night.DAY_LENGTH)
+	for ghost_id in ["sweeper", "merchant", "child", "student"]:
+		player.global_position = moon.get_ghost(ghost_id).global_position + Vector2(26, 12)
+		await _wait(40)
+		await _shot("nguyet_anh_bong_%s.png" % ghost_id)
+
+	quests.call("_unlock_followups", &"sys_02_build")
+	for id in [&"moon_01_light", &"moon_02_keeper", &"moon_03_shadows"]:
+		quests.get("_quest_status")[id] = 4
+	quests.get("_quest_status")[&"moon_04_altar"] = 2
+	player.global_position = moon.get_altar().global_position + Vector2(0, 90)
+	await _wait(60)
+	await _shot("nguyet_anh_dai_da.png")
+	player.global_position = moon.get_altar().global_position + Vector2(150, 40)
+	await _wait(150)
+	await _shot("nguyet_anh_dai_da_canh_giu.png")
+	var guardian: Node2D = moon.get_guardian()
+	if guardian:
+		guardian.call("_die")
+	await _wait(10)
+	await _shot("nguyet_anh_nghi_thuc_chu.png")
+	narrative.call("finish")
+	await _wait(30)
+	await _shot("nguyet_anh_nghi_thuc.png")
+	quit(0)

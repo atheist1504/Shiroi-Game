@@ -52,9 +52,9 @@ Mới dự kiến, trừ màn hướng dẫn đêm đầu (đã làm 2026-11-10,
 
 | Chức năng | Mảng chính | Ghi chú sang |
 |---|---|---|
-| Kỹ năng phụ riêng của mỗi khu vực, dùng nút Q; đầu tiên là Lưu Ảnh (hồi máu) ở Rừng Nguyệt Ảnh | 3 | 6, 11 |
-| Đài đá đón trăng ở Rừng Nguyệt Ảnh để nhận Lưu Ảnh | 6 | 1 |
-| Điểm manh mối theo vùng: di tích, đồ vật, dân địa phương, bóng người đêm trăng | 6 | 1 |
+| Kỹ năng phụ riêng của mỗi khu vực, dùng nút Q; đầu tiên là Lưu Ảnh (hồi máu) ở Rừng Nguyệt Ảnh — đã làm 2026-12-21, xem `docs/KY_NANG.md` | 3 | 6, 11 |
+| Đài đá đón trăng ở Rừng Nguyệt Ảnh để nhận Lưu Ảnh — đã làm 2026-12-21, xem `docs/NHIEM_VU.md` | 6 | 1 |
+| Điểm manh mối theo vùng: di tích, đồ vật, dân địa phương, bóng người đêm trăng — bóng người và người giữ đèn ở Rừng Nguyệt Ảnh đã làm 2026-12-21 | 6 | 1 |
 | Màn hướng dẫn đêm đầu: sói con một đòn là chết để thử kỹ năng, hạ theo số lượng bằng đánh tay/E/R, rồi máu thường với 3 sói và sói đầu đàn làm boss (rớt răng nanh, hướng dẫn F nhặt lần đầu), chuyển cảnh trời sáng, thưởng 10 Tinh Vẫn; slime và Thủ Lĩnh Slime hiện có chuyển sang sau khi trời sáng | 1 | 3, 5, 11 |
 | Khu vực bắt đầu có nền nhà, đường đá cũ dưới lớp cỏ, chỉ lộ rõ khi trời sáng | 6 | 9 |
 | Cơ chế sáng tối theo thời gian; game bắt đầu vào buổi tối, đêm đầu chỉ thấy khu vực quanh mình, trời sáng tầm nhìn mở rộng | 6 | 1, 9, 12 |

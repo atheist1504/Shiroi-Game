@@ -36,11 +36,13 @@ Dữ liệu tạm: chỉ số, nguyên tố, tên kỹ năng, 5 nhân vật gach
 
 ## Điều khiển
 
-WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trái chém; giữ chuột phải chạy, nhấn nhanh chuột phải lướt né; Space nhảy (xuống vách tầng thấp); E/R kỹ năng; F tương tác; B túi; J nhiệm vụ; G xây; H gacha; P tổ đội; 1/2/3 đổi người; F3 debug; F5/F9 lưu/tải; F11 hoặc Alt+Enter toàn màn hình; Ctrl + lăn chuột zoom; M bản đồ; Esc tạm dừng.
+WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trái chém; giữ chuột phải chạy, nhấn nhanh chuột phải lướt né; Space nhảy (xuống vách tầng thấp); E/R kỹ năng; F tương tác; B túi; J nhiệm vụ; G xây; H gacha; P tổ đội; 1/2/3 đổi người; F3 debug; F5/F9 lưu/tải; F11 hoặc Alt+Enter toàn màn hình; Ctrl + lăn chuột zoom; M bản đồ; Q kỹ năng vùng (Lưu Ảnh, khi đã nhận); Esc tạm dừng.
 
 ## Kiểm thử
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
+
+- 2026-12-21, chuỗi Rừng Nguyệt Ảnh và Lưu Ảnh: file mới `test_moon_forest.gd` 27/27 (khóa trước Dựng Căn Cứ, bóng chỉ hiện đêm, người giữ đèn, ba bóng không tính trùng, quái canh giữ quay về khi người chơi ra xa, nghi thức, Q hồi 35% và chờ 60 giây, đối chiếu trên đài, câu Kuro sau chuỗi). Sửa test cũ: `test_quest_data` 19 nhiệm vụ, `test_key_rebind` thử bằng Z (Q nay dành riêng), `test_pause_settings` 14 phím. Toàn bộ 86 file, 1972/1972 mục đạt (`docs/KET_QUA_KIEM_THU.md`). Chụp `nguyet_anh_*.png`. Chưa thử tay.
 
 - 2026-12-20, độ thân thiết: file mới `test_bond.gd` 13/13; `test_week7_party` so dữ liệu tổ đội bỏ khóa `bond` (tăng theo giờ trong lúc chờ) 71/71; `test_monster_migration` lần chạy toàn bộ đầu trượt 3 mục do chờ 60 khung (máy nhanh chưa đủ 0,5 giây), đổi sang chờ theo điều kiện tối đa 3 giây, chạy riêng 3 lần đạt. Toàn bộ 85 file OK (`docs/KET_QUA_KIEM_THU.md`). Chụp `nhan_vat_than_thiet.png` (lần đầu chữ tràn khung, đã sửa). Chưa thử tay.
 
@@ -173,6 +175,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 1 + 3): **Chuỗi Rừng Nguyệt Ảnh và kỹ năng Q Lưu Ảnh**: 5 nhiệm vụ theo khung đã duyệt (bóng người đêm trăng, người giữ đèn, ba cái bóng, đài đá có quái canh giữ, đối chiếu); Q hồi 35% máu, chờ 60 giây. Vị trí, con số, câu dẫn là giả định của Claude; chưa làm lịch đêm Kuro. Chi tiết `docs/NHIEM_VU.md`, `docs/KY_NANG.md`.
 
 - 2026-12-20 (mảng 2): **Độ thân thiết** (giả định của Claude, chỉ cơ chế): nhân vật triệu hồi trong đội tích theo phút giờ game, 5 cấp (10/30/60/100/150 phút), mỗi cấp +5 Tinh Vẫn; bảng Nhân vật ghi "Thân thiết N/5". Dòng hồ sơ chờ chủ dự án viết. Chi tiết `docs/NHAN_VAT.md`.
 

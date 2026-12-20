@@ -23,7 +23,7 @@ signal quest_notification(message: String)
 # 1. DANH MỤC NHIỆM VỤ TĨNH: đọc từ data/quests/quests.json (docs/NHIEM_VU.md, mục "Sửa nhiệm vụ").
 # Sửa nội dung nhiệm vụ thì chỉ sửa file dữ liệu, không cần sửa code.
 const QUEST_DATA_PATH: String = "res://data/quests/quests.json"
-const OBJECTIVE_TYPES: Array[String] = ["defeat_enemy", "discover_region", "collect_item", "build_building", "gacha_pull", "repel_raid", "first_night"]
+const OBJECTIVE_TYPES: Array[String] = ["defeat_enemy", "discover_region", "collect_item", "build_building", "gacha_pull", "repel_raid", "first_night", "story_event"]
 var _quest_definitions: Dictionary = {}
 
 # Đọc file nhiệm vụ, đổi về đúng kiểu code dùng (mã -> StringName, số -> int).

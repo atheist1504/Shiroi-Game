@@ -39,7 +39,7 @@ func _run() -> void:
 	await _frames(1)
 	var settings: Control = menu.get("settings_panel")
 	_check(settings.visible and not menu.get_node("PanelContainer").visible, "Bấm Cài đặt: hiện bảng Cài đặt, ẩn menu")
-	_check(settings.find_child("FullscreenCheck", true, false) != null and settings.find_child("Controls", true, false).get_child_count() == 12, "Bảng Cài đặt có nút toàn màn hình và 12 phím cố định")
+	_check(settings.find_child("FullscreenCheck", true, false) != null and settings.find_child("Controls", true, false).get_child_count() == 14, "Bảng Cài đặt có nút toàn màn hình và 14 phím cố định (thêm Q, Esc 2026-12-21)")
 	var slider := settings.find_child("VolumeSlider", true, false) as HSlider
 	slider.value = 40
 	await _frames(1)
