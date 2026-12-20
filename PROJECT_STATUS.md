@@ -28,6 +28,7 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | Màn bắt đầu | Chơi mới / Tiếp tục (Slot 1) / Thoát; Chơi mới: đặt tên → mở đầu → đêm đầu | `title_menu.gd` |
 | Đêm đầu | Tập lướt/chạy, đánh cọc gỗ (chém 3, E 1, R 1), Enter vào đêm: 3 sói + Sói Đầu Đàn; sáng thì +10 Tinh Vẫn → Người Đến Sau → Dựng nơi trú ngụ → Dựng Căn Cứ | `first_night.gd`, `training_dummy.gd` |
 | HUD | Khung gỗ nâu pixel phẳng (`fantasy_frame.gd`, ảnh vẽ bằng `tools/make_ui_frames.gd`). Góc dưới trái: thẻ từng thành viên (ô ảnh khung gỗ, số ô, tên, cấp, thanh máu có số, thể lực (người ra sân), năng lượng) kèm 2 ô kỹ năng tròn E/R có icon pixel (`tools/make_skill_icons.gd`), hồi chiêu phủ tối + số giây, R thiếu năng lượng phủ tối; người ra sân viền gỗ sáng. Thông báo trên trái; nút Hệ thống bên trái bản đồ nhỏ. Các bảng mở bằng phím cùng tông gỗ nâu. Chi tiết `docs/GIAO_DIEN.md` | `hud.gd`, `party_ui.gd` |
+| Âm thanh | 11 tiếng hiệu ứng + nhạc Trại/khám phá, tổng hợp bằng code; chưa nghe thử. Chi tiết `docs/AM_THANH.md` | `audio_manager.gd`, `tools/make_sfx.gd` |
 | Hình quái | Pixel art vẽ bằng code (`tools/make_enemy_sprites.gd` → `assets/enemies/`): slime, slime rêu, slime đá, 2 tinh anh, Thủ Lĩnh Slime (vương miện), sói, Sói Đầu Đàn; 5 khung (4 đi + 1 ra đòn) | `slime.gd`, `test_boss.gd` |
 | Tên, bảng nhiệm vụ | Tên lưu trong cờ `player_name`; bảng nhiệm vụ 3 ô Chính / Phụ / Vặt; 4 việc vặt làm mới mỗi ngày, thưởng vàng | `narrative_ui.gd`, `quest_journal.gd` |
 
