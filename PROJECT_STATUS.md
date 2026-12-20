@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-20, ô E/R trên HUD theo phím đã đổi: `test_key_rebind` thêm 1 mục, 20/20; toàn bộ: 78 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (150,7 ms). Chưa xem bằng mắt.
+
 - 2026-12-20, đổi phím: file mới `test_key_rebind.gd` 19/19, `test_pause_settings` 13/13 (sửa số dòng phím cố định 16 → 12). Lần chạy đầu `test_key_rebind` lỗi script giữa chừng, không trả lại `settings.cfg` thật nên 3 test sau (step19, view, weapon_storage) nhấn B không mở túi: đã xóa mục `[keys]` khỏi file thật và cho `tests/run_tests.ps1` trả lại `settings.cfg` sau từng test. Toàn bộ: 78 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (108,8 ms). Chụp có cửa sổ (`tools/capture_dec20j.gd`): `cai_dat_doi_phim.png`, `cai_dat_cho_phim.png` (bảng vừa màn), `tui_banh_mat_hoa.png` (icon bánh), `tram_nghi_dem.png`, `tram_tru_bao.png` (2 chấm người tối = đang nghỉ; chữ "Đêm/Bão: người làm nghỉ" chỉ hiện khi kho trạm đầy); thư mục save và `settings.cfg` không đổi. Chưa thử tay.
 
 - 2026-12-20, bão hư hại công trình: file mới `test_storm_damage.gd` 14/14; `test_weather`, `test_storm_effects`, `test_building_repair` PASS; toàn bộ: 77 OK, `test_week8_world` trượt mục đo tốc độ lưới đường (258 ms, càng về tối càng chậm; mục này không dính code đã sửa). Chưa thử tay.
@@ -162,7 +164,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
-- 2026-12-20 (mảng 11): **Đổi phím trong Cài đặt** (giả định của Claude): 8 phím đổi được (đi 4 hướng, E, R, B, J), trùng thì đổi chỗ, phím dành riêng bị từ chối, nút "Phím mặc định"; lưu `[keys]` trong `user://settings.cfg`. Ô E/R trên HUD và chữ nhắc vẫn ghi phím mặc định. Chi tiết `docs/GIAO_DIEN.md`.
+- 2026-12-20 (mảng 11): **Đổi phím trong Cài đặt** (giả định của Claude): 8 phím đổi được (đi 4 hướng, E, R, B, J), trùng thì đổi chỗ, phím dành riêng bị từ chối, nút "Phím mặc định"; lưu `[keys]` trong `user://settings.cfg`. Ô E/R trên HUD ghi theo phím đã đổi; chữ nhắc vẫn ghi phím mặc định. Chi tiết `docs/GIAO_DIEN.md`.
 
 - 2026-12-20 (mảng 8 + 6): **Bão hư hại nhẹ công trình** (giả định của Claude): mỗi 30 giây giờ game của cơn bão mọi công trình mất 2% máu tối đa, không dưới 50%; tải save giữa bão không trừ lại. Chi tiết `docs/CAN_CU.md`.
 

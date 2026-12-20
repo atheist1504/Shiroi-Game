@@ -4,6 +4,7 @@ extends Node
 # Bảng gồm 2 trang: đội hình (3 thẻ đứng) và chọn thành viên (lưới nhân vật đã có),
 # dùng tông xanh của bảng Hệ thống (system_menu.gd).
 
+const PAUSE_MENU_SCRIPT := preload("res://scripts/pause_menu.gd")
 const GOLD_COLOR := Color(1.0, 0.85, 0.35)
 const NORMAL_COLOR := Color(0.88, 0.9, 0.95)
 const MUTED_COLOR := Color(0.62, 0.66, 0.74)
@@ -289,8 +290,8 @@ func _make_hud_row() -> Control:
 	skills.add_theme_constant_override("separation", 1)
 	skills.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(skills)
-	var e := _skill_slot("E")
-	var r := _skill_slot("R")
+	var e := _skill_slot("E", &"skill_e")
+	var r := _skill_slot("R", &"skill_r")
 	skills.add_child(e["root"])
 	skills.add_child(r["root"])
 
@@ -314,7 +315,8 @@ func _stat_row(parent: Control, color: Color) -> Array:
 	row.add_child(label)
 	return [bar, label]
 
-func _skill_slot(key: String) -> Dictionary:
+# (2026-12-20) Chữ phím trên ô lấy theo phím đang gán (đổi được trong Cài đặt, pause_menu.gd).
+func _skill_slot(key: String, action: StringName) -> Dictionary:
 	var root := Control.new()
 	root.custom_minimum_size = SKILL_SLOT_TEXTURE.get_size()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -340,13 +342,15 @@ func _skill_slot(key: String) -> Dictionary:
 	key_label.text = key
 	key_label.position = Vector2(19, 13)
 	root.add_child(key_label)
-	return {"icon": icon, "shade": shade, "cd": cd, "root": root}
+	return {"icon": icon, "shade": shade, "cd": cd, "root": root, "key": key_label, "action": action, "default": key}
 
 func _update_skill_slot(slot: Dictionary, spec: Dictionary, cooldown: float, blocked: bool) -> void:
 	var path := SKILL_ICON_DIR + str(spec.get("fx", "")) + ".png"
 	(slot["icon"] as TextureRect).texture = load(path) if ResourceLoader.exists(path) else null
 	(slot["shade"] as Control).visible = cooldown > 0.0 or blocked
 	(slot["cd"] as Label).text = "%d" % ceili(cooldown) if cooldown > 0.0 else ""
+	var bound: Key = PAUSE_MENU_SCRIPT.bound_key(slot["action"])
+	(slot["key"] as Label).text = OS.get_keycode_string(bound) if bound != KEY_NONE else str(slot["default"])
 
 func _update_hud_row(line: Node, slot: int, character_id: StringName) -> void:
 	var party := _party()

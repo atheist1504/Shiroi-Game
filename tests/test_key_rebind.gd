@@ -41,6 +41,9 @@ func _run() -> void:
 	await _frames(2)
 	_check(menu.bound_key(&"skill_e") == KEY_Q and e_button.text == "Kỹ năng 1: Q" and menu.get("waiting_action") == &"", "Nhấn Q: Kỹ năng 1 thành Q")
 	_check(menu.visible and settings.visible, "Nhấn phím lúc đổi không đóng bảng")
+	var party_ui := scene.get_node("PartyUI")
+	party_ui.call("_refresh_hud")
+	_check(_find_label(party_ui, "Q") != null and _find_label(party_ui, "E") == null, "Ô kỹ năng trên HUD ghi Q thay cho E")
 	var q_event := InputEventKey.new()
 	q_event.physical_keycode = KEY_Q
 	q_event.pressed = true
@@ -114,6 +117,12 @@ func _run() -> void:
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://settings.cfg"))
 	_finish()
+
+func _find_label(node: Node, text: String) -> Label:
+	for child in node.find_children("*", "Label", true, false):
+		if (child as Label).text == text and (child as Label).is_visible_in_tree():
+			return child
+	return null
 
 func _press(keycode: Key) -> void:
 	for pressed in [true, false]:
