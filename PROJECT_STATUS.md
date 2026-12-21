@@ -220,6 +220,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-21 (mảng 12): nháp cho chủ dự án: danh sách thử tay `docs/THU_TAY.md` (6 phần, đánh dấu mục mới), nháp báo cáo `docs/BAO_CAO_NHAP.md` (5 chương, chưa theo mẫu trường, chỗ `[CẦN BỔ SUNG]`), nháp bố cục slide `docs/SLIDE_NHAP.md` (16 slide). Chỉ là tài liệu, không đổi code.
+
 - 2026-12-21 (mảng 12): **Sơ đồ kiến trúc** dạng ảnh cho báo cáo `docs/screenshots/so_do_kien_truc.png` (script `tools/make_architecture_diagram.py`).
 
 - 2026-12-21 (mảng 11): rà soát lần 2; bảng Nhân vật và Tổ đội nền đục hẳn, thông báo không còn lộ qua. `test_character_ui` 22/22, `test_week7_party` đạt.
