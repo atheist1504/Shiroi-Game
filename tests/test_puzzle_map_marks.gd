@@ -31,7 +31,7 @@ func _run() -> void:
 	minimap.set_world_map_open(true)
 	_check(_marks(minimap).is_empty(), "Chưa thấy câu đố thì bản đồ M không đánh dấu")
 	var count: Label = minimap.get("_puzzle_count_label")
-	_check(count != null and count.visible and count.text == "Câu đố: 0/2", "Có dòng đếm Câu đố: 0/2")
+	_check(count != null and count.visible and count.text == "Câu đố: 0/3", "Có dòng đếm Câu đố: 0/3")
 	var chest_count: Label = minimap.get("_chest_count_label")
 	_check(chest_count.position.x + chest_count.size.x <= count.position.x and count.position.x + count.size.x <= 608.0, "Dòng đếm câu đố không đè dòng đếm rương, nằm trong khung")
 	minimap.set_world_map_open(false)
@@ -59,7 +59,7 @@ func _run() -> void:
 	marks = _marks(minimap)
 	var solved_marks := marks.filter(func(m: Control) -> bool: return bool(m.get_meta("solved")))
 	_check(marks.size() == 2 and solved_marks.size() == 1 and solved_marks[0].name == "Puzzle_rock_plate", "Câu đố đã giải có dấu xám riêng")
-	_check(count.text == "Câu đố: 1/2", "Đếm 1/2 sau khi giải")
+	_check(count.text == "Câu đố: 1/3", "Đếm 1/3 sau khi giải")
 	minimap.set_world_map_open(false)
 
 	# Lưu/tải: giữ đã thấy.

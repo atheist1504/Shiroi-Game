@@ -316,6 +316,16 @@ Giả định của Claude (vị trí, bố cục, thưởng chưa hỏi chủ d
 - Đẩy dở không lưu: rời xa 260 px hoặc tải game thì đá về chỗ đầu. Không có cách gỡ khi đá kẹt ngoài việc rời xa.
 - Ảnh `docs/screenshots/cau_do_day_da.png`, `cau_do_day_da_bam.png`, `cau_do_day_da_giai.png` (`tools/capture_dec20f.gd`; lần chụp đầu khung/bàn đạp/rương bị nền che vì `z_index` âm, đã sửa). Test `tests/test_rock_puzzle.gd`.
 
+## Câu đố bếp lửa (đã làm 2026-12-21, đã xem ảnh chụp, chưa thử tay)
+
+Giả định của Claude (vị trí, luật, thưởng chưa hỏi chủ dự án; không dính lore).
+- `scripts/brazier_puzzle.gd` (nút `BrazierPuzzle` trong `main.tscn`): bãi cỏ trống phía đông Mỏ Vàng quanh (2816, 848), dò bằng `get_ground_at` và lớp tán cây `Canopy` (lần dò đầu chỉ xét loại nền nên đặt vào giữa rừng cây, đã dời).
+- 3 bếp lửa xếp tam giác quanh rương phong ấn (xích cam). Tới trong 110 px hiện chữ luật; đứng sát bếp 20 px: "[F] Thắp bếp lửa".
+- Bếp đầu tiên thắp thì đếm 12 giây; chữ hiện "Còn n giây — k/3 bếp". Hết giờ mà chưa đủ 3 bếp: mọi bếp tắt, báo "Hết giờ, các bếp lửa tắt."
+- Đủ 3 bếp trong giờ: phong ấn mở, nhận 150 vàng, 10 Tinh Vẫn, 6 Quặng sắt, 1 Bình hồi phục lớn; một lần, cờ `puzzles_solved` (mã `brazier_race`). Đã giải thì bếp cháy mãi.
+- Có dấu trên bản đồ M như hai câu đố kia (dòng đếm thành "Câu đố: n/3").
+- Ảnh `docs/screenshots/cau_do_bep_lua.png`. Test `tests/test_brazier_puzzle.gd`; `test_puzzle_map_marks.gd` sửa số đếm từ /2 thành /3.
+
 ## Câu đố trên bản đồ M (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 
 Giả định của Claude, cùng kiểu với rương ẩn.

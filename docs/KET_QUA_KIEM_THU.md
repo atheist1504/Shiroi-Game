@@ -3,8 +3,8 @@
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
 - Ngày chạy: 2026-12-21
-- Số file test: 95; đạt trọn: 95
-- Tổng số mục kiểm: 2095; đạt: 2095; trượt: 0
+- Số file test: 96; đạt trọn: 96
+- Tổng số mục kiểm: 2106; đạt: 2106; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -13,6 +13,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_audio.gd` | Âm thanh (2026-12-20): tiếng tổng hợp bằng code, AudioManager phát theo sự kiện, nhạc nền theo chỗ đứng. | 32/32 | Đạt |
 | `test_bond.gd` | (2026-12-20) Độ thân thiết: nhân vật triệu hồi trong đội tích giờ game; mốc 10/30/60/100/150 phút, mỗi cấp +5 Tinh Vẫn; người ngoài đội và nhân vật chính khô... | 13/13 | Đạt |
 | `test_boss_bar.gd` | (2026-12-21) Thanh máu boss/tinh anh (scripts/boss_bar.gd): hiện khi giao chiến gần, tên đúng, máu tụt theo, xa/chết thì ẩn. | 11/11 | Đạt |
+| `test_brazier_puzzle.gd` | (2026-12-21) Câu đố bếp lửa (scripts/brazier_puzzle.gd). | 11/11 | Đạt |
 | `test_building_repair.gd` | Sửa công trình bị hỏng bằng nguyên liệu (2026-12-20). | 14/14 | Đạt |
 | `test_building_upgrade.gd` | Nâng cấp công trình (docs/CAN_CU.md): Kho chứa, tháp canh, rào, trạm khai thác tối đa cấp 3, trả vàng + nguyên liệu (thiếu thì không trừ gì); mỗi cấp +30% má... | 30/30 | Đạt |
 | `test_camp.gd` | Trại: vùng xây là vòng tròn quanh đống lửa, nở rộng theo cấp Nhà ở; tháp canh bắn quái, hàng rào chặn quái. Gọi hàm trực tiếp, không mô phỏng chuột. | 37/37 | Đạt |

@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, cân bằng Mỏ vàng + câu đố bếp lửa: `test_brazier_puzzle.gd` mới 11/11, `test_economy_table` 11/11. Toàn bộ 96 file, 2106/2106 mục đạt. Chưa thử tay.
+
 - 2026-12-21, bảng thương nhân: `test_wandering_merchant` 14/14; toàn bộ 95 file, 2095/2095 mục đạt. Chưa thử tay.
 
 - 2026-12-21, cảnh báo sắp gục: `test_low_health_warning.gd` mới 4/4. Toàn bộ 95 file, 2095/2095 mục đạt. Chưa thử tay.
@@ -217,6 +219,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 6): **Câu đố bếp lửa** phía đông Mỏ Vàng: thắp 3 bếp trong 12 giây để mở rương. Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-21 (mảng 7): **Cân bằng vàng**: trạm Mỏ vàng sinh chậm gấp 3 (~680 vàng/giờ với 1 NPC thay vì ~2040). Chi tiết `docs/KINH_TE.md`.
 
