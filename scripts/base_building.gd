@@ -51,6 +51,8 @@ const STATION_CAPACITY: int = 30
 const STATION_CAPACITY_PER_LEVEL: int = 15
 const STATION_MAX_HIRED: int = 3
 const STATION_SECONDS_PER_UNIT: float = 30.0
+# (2026-12-21) Cân bằng: Mỏ vàng sinh chậm gấp 3 (trước ~2040 vàng/giờ với 1 NPC, áp đảo mọi nguồn; docs/KINH_TE.md).
+const STATION_SLOWDOWN: Dictionary = {&"gold_mine": 3.0}
 const STATION_HAUL_SECONDS: float = 20.0
 const STATION_HAUL_RETRY: float = 10.0
 var stock: Dictionary = {} # item_id -> số lượng trong kho trạm
@@ -259,15 +261,16 @@ func _gacha_worker_count() -> int:
 # Đơn vị tài nguyên mỗi giây: trạm tự sinh theo cấp (1/2/3), mỗi NPC thuê +1, mỗi nhân vật gacha đúng nghề +2.
 # (2026-12-20) Ban đêm người làm ở trạm nghỉ (giả định của Claude): trạm chỉ tự sinh theo cấp.
 func get_production_rate() -> float:
+	var per_unit: float = STATION_SECONDS_PER_UNIT * float(STATION_SLOWDOWN.get(building_type_id, 1.0))
 	if is_resting():
-		return float(level) / STATION_SECONDS_PER_UNIT
+		return float(level) / per_unit
 	# (2026-12-20) Bếp: thợ đã ăn thì phần người làm nhanh hơn (BaseManager.get_worker_meal_bonus).
 	var manager := get_node_or_null("/root/BaseManager")
 	var meal := float(manager.call("get_worker_meal_bonus")) if manager and manager.has_method("get_worker_meal_bonus") else 1.0
 	# (2026-12-20) Thiếu chỗ ngủ (BaseManager.get_worker_sleep_factor): phần người làm chậm lại.
 	if manager and manager.has_method("get_worker_sleep_factor"):
 		meal *= float(manager.call("get_worker_sleep_factor"))
-	return (float(level) + (hired + 2.0 * _gacha_worker_count()) * meal) / STATION_SECONDS_PER_UNIT
+	return (float(level) + (hired + 2.0 * _gacha_worker_count()) * meal) / per_unit
 
 # Lịch trình ngày đêm (2026-12-20, giả định của Claude): đêm (day_night.gd) hoặc bão người làm ở trạm khai thác
 # nghỉ, không làm thêm và người chở hàng không xuất phát (chuyến đang đi vẫn đi nốt). Tháp canh vẫn gác đêm.

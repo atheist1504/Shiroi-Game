@@ -118,8 +118,8 @@ Tính từ hằng số trong code (không chơi thử); "giờ" là giờ chơi 
 
 | Nguồn | Vàng | Ghi chú |
 |---|---|---|
-| Trạm Mỏ vàng cấp 1, 1 NPC | ~2040/giờ | quặng giao về Kho = 10 vàng/quặng; ban đêm chỉ tự sinh theo cấp |
-| Trạm Mỏ vàng cấp 1, 3 NPC | ~3720/giờ | trừ thời gian trạm dừng khi chở (giả định 60 s/chuyến) còn ~79% |
+| Trạm Mỏ vàng cấp 1, 1 NPC | ~680/giờ | quặng giao về Kho = 10 vàng/quặng; ban đêm chỉ tự sinh theo cấp; Mỏ vàng sinh chậm gấp 3 trạm khác (2026-12-21) |
+| Trạm Mỏ vàng cấp 1, 3 NPC | ~1240/giờ | trừ thời gian trạm dừng khi chở (giả định 60 s/chuyến) còn ~92% |
 | Tự đào quặng vàng (5 điểm × 2) | tối đa ~1200/giờ | khai thác liên tục thì độ cạn cân bằng ở 1 lần/300 s mỗi điểm; chưa trừ đường đi |
 | Việc vặt hằng ngày | 250/ngày thật | 40 + 70 + 90 + 50, làm mới theo lịch máy |
 | Rương ẩn | 650 một lần | 6 rương, cộng nguyên liệu và 35 Tinh Vẫn |
@@ -137,6 +137,6 @@ Tính từ hằng số trong code (không chơi thử); "giờ" là giờ chơi 
 | Một lượt triệu hồi đổi bằng vàng | 200 (đổi tối đa 1000 vàng/ngày thật) |
 
 **Nhận xét (chưa sửa, chờ chơi thử)**
-- Mỏ vàng là nguồn vàng áp đảo: thuê 1 NPC ở đó hoàn vốn ~3,6 phút, sau 1 giờ đã đủ tiền nâng mọi công trình. Nếu chơi thử thấy vàng thừa, hướng chỉnh (đề xuất): quặng từ trạm giao về chỉ 3–5 vàng/quặng, hoặc Mỏ vàng sinh chậm gấp 3 các trạm khác, hoặc thuê NPC ở Mỏ vàng đắt hơn.
+- (Trước 2026-12-21) Mỏ vàng là nguồn vàng áp đảo: ~2040 vàng/giờ với 1 NPC, thuê hoàn vốn ~3,6 phút. **Đã chỉnh 2026-12-21:** Mỏ vàng sinh chậm gấp 3 (`BaseBuilding.STATION_SLOWDOWN`), còn ~680 vàng/giờ, thuê hoàn vốn ~10,7 phút; cần khoảng 1 giờ chơi cho mỗi bậc nâng cấp lớn. Chưa chơi thử để xác nhận.
 - Đổi vàng → Tinh Vẫn bị giới hạn 1000 vàng/ngày thật, nên vàng thừa không làm gacha mất cân bằng.
 - Việc vặt và rương là phần nhỏ so với trạm; hợp lý cho giai đoạn đầu khi chưa có Mỏ vàng.

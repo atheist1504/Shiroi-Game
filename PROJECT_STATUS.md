@@ -218,6 +218,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-21 (mảng 7): **Cân bằng vàng**: trạm Mỏ vàng sinh chậm gấp 3 (~680 vàng/giờ với 1 NPC thay vì ~2040). Chi tiết `docs/KINH_TE.md`.
+
 - 2026-12-21 (mảng 11): bảng thương nhân lang thang có hình vật phẩm, giá tô màu theo tiền đang có. Bảng Nhân viên đã xem, ổn.
 
 - 2026-12-21 (mảng 11): **Cảnh báo sắp gục**: máu dưới 25% thì mép màn hình đỏ nhấp nháy. Chi tiết `docs/GIAO_DIEN.md`.

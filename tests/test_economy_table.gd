@@ -18,19 +18,19 @@ func _initialize() -> void:
 	_check(is_equal_approx(day_fraction, 0.7), "Ban ngày (người làm) chiếm 70% thời gian")
 
 	# Trạm Mỏ vàng cấp 1: quặng/giờ (chưa trừ thời gian chở), mỗi quặng giao về = GOLD_PER_ORE vàng.
-	var per_unit: float = BaseBuilding.STATION_SECONDS_PER_UNIT
+	var per_unit: float = BaseBuilding.STATION_SECONDS_PER_UNIT * float(BaseBuilding.STATION_SLOWDOWN[&"gold_mine"])
 	var ore := func(level: int, hired: int) -> float:
 		return 3600.0 * (day_fraction * (level + hired) + (1.0 - day_fraction) * level) / per_unit
-	_check(roundi(ore.call(1, 1) * WALLET.GOLD_PER_ORE) == 2040, "Mỏ vàng cấp 1, 1 NPC: ~2040 vàng/giờ")
-	_check(roundi(ore.call(1, 3) * WALLET.GOLD_PER_ORE) == 3720, "Mỏ vàng cấp 1, 3 NPC: ~3720 vàng/giờ")
+	_check(roundi(ore.call(1, 1) * WALLET.GOLD_PER_ORE) == 680, "Mỏ vàng cấp 1, 1 NPC: ~680 vàng/giờ (2026-12-21 chậm gấp 3)")
+	_check(roundi(ore.call(1, 3) * WALLET.GOLD_PER_ORE) == 1240, "Mỏ vàng cấp 1, 3 NPC: ~1240 vàng/giờ")
 	var extra_per_hour: float = 3600.0 * day_fraction / per_unit * WALLET.GOLD_PER_ORE
 	var payback_minutes: float = BASE.STATION_HIRE_GOLD / extra_per_hour * 60.0
-	_check(is_equal_approx(snappedf(payback_minutes, 0.1), 3.6), "Thuê 1 NPC ở Mỏ vàng hoàn vốn ~3,6 phút")
+	_check(is_equal_approx(snappedf(payback_minutes, 0.1), 10.7), "Thuê 1 NPC ở Mỏ vàng hoàn vốn ~10,7 phút")
 	# Trạm ngừng sinh khi đang chở: 30 quặng mỗi lần đầy, cộng một chuyến.
 	var day_rate: float = 4.0 / per_unit
 	var fill: float = BaseBuilding.STATION_CAPACITY / day_rate
 	var ratio: float = fill / (fill + HAUL_TRIP_SECONDS)
-	_check(is_equal_approx(snappedf(ratio, 0.01), 0.79), "Trừ thời gian chở (60 s/chuyến) còn ~79%")
+	_check(is_equal_approx(snappedf(ratio, 0.01), 0.92), "Trừ thời gian chở (60 s/chuyến) còn ~92%")
 
 	# Tự đào quặng vàng: 5 điểm x 2 quặng; khai thác liên tục thì độ cạn cân bằng ở một lần mỗi 300 s.
 	var steady_interval: float = maxf(float(RESOURCE.DEFAULT_RESPAWN_SECONDS[&"gold_ore"]), RESOURCE.STRAIN_DECAY_SECONDS)
