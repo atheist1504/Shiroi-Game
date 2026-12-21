@@ -42,7 +42,7 @@ const LEVEL_STAT_BONUS: float = 0.08 # mỗi cấp trên 1 cộng 8% máu và s�
 const BENCH_XP_SHARE: float = 0.5
 const ENEMY_XP: Dictionary = {&"slime": 10, &"wolf": 15, &"wolf_alpha": 60, &"slime_boss": 100,
 	&"slime_moss": 15, &"slime_rock": 20, &"slime_moss_elite": 80, &"slime_rock_elite": 100, &"altar_guardian": 120,
-	&"spore_shroom": 15, &"night_bat": 12, &"rock_hog": 25}
+	&"spore_shroom": 15, &"night_bat": 12, &"rock_hog": 25, &"hog_lord": 200}
 const DEFAULT_ENEMY_XP: int = 10
 const HARVEST_XP: int = 2
 const BUILD_XP: int = 15

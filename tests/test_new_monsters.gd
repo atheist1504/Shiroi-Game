@@ -92,6 +92,40 @@ func _run() -> void:
 	_check(after_one < hp_before, "Lăn trúng người chơi")
 	await _wait_until(func() -> bool: return not bool(hog.call("is_charging")), 1.5)
 	_check(float(player.get("current_health")) == after_one, "Một lần lăn chỉ trúng một lần")
+	hog.queue_free()
+
+	# --- Boss vùng mỏ: Nhím Đá Chúa ---
+	var placed_boss: Node = scene.get_node_or_null("MineBossHogLord")
+	_check(placed_boss != null and placed_boss.get("enemy_id") == &"hog_lord" and float(placed_boss.get("respawn_seconds")) == 1200.0, "Mỏ Vàng có boss Nhím Đá Chúa, hồi sinh sau 20 phút")
+	var lord := _spawn(scene, &"hog_lord", ARENA)
+	_check(lord.get("drop_item_id") == &"gold_bar" and float(lord.get("drop_item_chance")) == 1.0, "Boss chắc chắn rơi Vàng khối")
+	player.set("max_health", 9999.0)
+	player.set("current_health", 9999.0)
+	player.global_position = ARENA + Vector2(120, 0)
+	await _physics(3)
+	_check(lord.get("current_state") == 2 and int(lord.call("get_charges_left")) == 3, "Boss gồng, chuẩn bị 3 lượt lăn")
+	var charges_seen := 0
+	var was_charging := false
+	var aims: Array[Vector2] = []
+	for i in 400:
+		await physics_frame
+		var charging := bool(lord.call("is_charging"))
+		if charging and not was_charging:
+			charges_seen += 1
+			aims.append(lord.get("attack_target_dir"))
+			# Người chơi đổi chỗ sau mỗi lần lăn để thấy boss ngắm lại.
+			player.global_position = lord.global_position + (Vector2(0, 110) if charges_seen % 2 == 1 else Vector2(110, 0))
+		was_charging = charging
+		if lord.get("current_state") == 4: # RECOVERY: hết chuỗi
+			break
+	_check(charges_seen == 3, "Boss lăn liên tiếp 3 lần")
+	_check(aims.size() == 3 and absf(aims[1].angle_to(aims[0])) > 0.5, "Mỗi lượt lăn ngắm lại người chơi")
+	lord.set("attack_timer", 5.0)
+	lord.set("_slam_timer", 0.0)
+	lord.set("current_state", 1)
+	player.global_position = lord.global_position + Vector2(45, 0)
+	await _physics(3)
+	_check(lord.get("current_state") == 5, "Người chơi sát bên: boss dậm đất")
 	_finish()
 
 func _spawn(scene: Node, variant: StringName, at: Vector2) -> CharacterBody2D:

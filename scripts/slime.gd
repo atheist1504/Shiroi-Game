@@ -90,6 +90,12 @@ const VARIANTS: Dictionary = {
 		"drop": &"glow_mushroom", "chance": 0.25, "amount": 1, "behavior": "bat", "night_only": true, "windup": 0.22, "cooldown": 1.0},
 	&"rock_hog": {"enemy_id": &"rock_hog", "color": Color(0.6, 0.5, 0.4), "size": 1.2, "hp": 170.0, "damage": 22.0, "speed": 40.0,
 		"drop": &"stone", "chance": 0.7, "amount": 2, "behavior": "charger", "windup": 0.8, "cooldown": 3.0},
+	# (2026-12-21) Boss vùng mỏ: Nhím Đá Chúa. Đòn đặc trưng: lăn liên tiếp "charges" lần, mỗi lần ngắm lại
+	# (gồng ngắn "rewindup"); tới gần thì dậm đất. Hồi sinh lâu, chắc chắn rơi Vàng khối.
+	&"hog_lord": {"enemy_id": &"hog_lord", "color": Color(0.5, 0.42, 0.36), "size": 2.0, "hp": 900.0, "damage": 30.0, "speed": 36.0,
+		"drop": &"gold_bar", "chance": 1.0, "amount": 2, "behavior": "charger", "windup": 1.0, "cooldown": 5.0,
+		"charges": 3, "rewindup": 0.45, "respawn": 1200.0,
+		"slam": {"radius": 70.0, "damage_mult": 1.3, "windup": 1.0, "cooldown": 8.0, "range": 60.0}},
 }
 
 const SPORE_SCRIPT := preload("res://scripts/spore_projectile.gd")
@@ -107,6 +113,10 @@ var _hidden_by_day: bool = false
 var _charge_velocity: Vector2 = Vector2.ZERO
 var _charge_hit: bool = false
 var _bat_time: float = 0.0
+var _body_size: float = 1.0
+var _charges_per_attack: int = 1
+var _charges_left: int = 0
+var _rewindup: float = 0.45
 
 # (2026-12-19) Hình pixel từng loài (tools/make_enemy_sprites.gd): assets/enemies/<enemy_id>.png,
 # 5 khung ngang: 0-3 đi/đứng, 4 ra đòn. Không có ảnh riêng thì dùng ảnh slime.
@@ -171,10 +181,15 @@ func _apply_variant() -> void:
 	_behavior = str(info.get("behavior", ""))
 	_night_only = bool(info.get("night_only", false))
 	windup_time = float(info.get("windup", windup_time))
+	_charges_per_attack = int(info.get("charges", 1))
+	_rewindup = float(info.get("rewindup", 0.45))
+	if info.has("respawn"):
+		respawn_seconds = float(info["respawn"])
 	attack_cooldown = float(info.get("cooldown", attack_cooldown))
 	_slam_timer = SLAM_FIRST_DELAY
 	COLOR_NORMAL = info["color"]
 	var size: float = info["size"]
+	_body_size = size
 	SCALE_NORMAL = SCALE_NORMAL * size
 	var col := get_node_or_null("CollisionShape2D") as Node2D
 	if col:
@@ -307,7 +322,10 @@ func _physics_process(delta: float) -> void:
 			# Đang trong tích tắc phóng tới cắn (Nhím đá: đang lăn)
 			target_vel = _charge_velocity if _behavior == "charger" else Vector2.ZERO
 			state_timer -= delta
-			if state_timer <= 0.0:
+			var chain_done := true
+			if state_timer <= 0.0 and _behavior == "charger":
+				chain_done = _chain_next_charge()
+			if state_timer <= 0.0 and chain_done:
 				_enter_recovery()
 
 		State.SLAM:
@@ -365,7 +383,9 @@ func _process_chase() -> Vector2:
 
 		if _behavior == "spitter":
 			return _chase_spitter(dist_to_player, dir_to_player)
-		if _behavior == "charger" and dist_to_player <= CHARGE_RANGE and dist_to_player > attack_range and attack_timer <= 0.0:
+		var charge_min := float(_slam["range"]) if not _slam.is_empty() else attack_range
+		if _behavior == "charger" and dist_to_player <= CHARGE_RANGE and dist_to_player > charge_min and attack_timer <= 0.0:
+			_charges_left = _charges_per_attack
 			_start_windup(dir_to_player)
 			return Vector2.ZERO
 		if _behavior == "bat" and dist_to_player > attack_range:
@@ -427,13 +447,31 @@ func _start_charge() -> void:
 # Đang lăn: trúng người chơi một lần; đâm tường thì dừng và choáng lâu hơn.
 func _update_charge() -> void:
 	if not _charge_hit and is_instance_valid(player_ref) and player_ref.has_method("take_damage") and not player_ref.get("is_dead"):
-		if global_position.distance_to(player_ref.global_position) <= CHARGE_HIT_RADIUS:
+		if global_position.distance_to(player_ref.global_position) <= CHARGE_HIT_RADIUS * maxf(1.0, _body_size * 0.8):
 			_charge_hit = true
 			player_ref.take_damage(attack_damage * _night_damage_mult())
 	if get_slide_collision_count() > 0 and get_real_velocity().length() < CHARGE_SPEED * 0.3:
 		_charge_velocity = Vector2.ZERO
+		_charges_left = 0
 		_enter_recovery()
 		state_timer = CHARGE_STUN_SECONDS
+
+# Nhím Đá Chúa: còn lượt lăn thì gồng ngắn, ngắm lại người chơi rồi lăn tiếp. Trả true khi hết lượt.
+func _chain_next_charge() -> bool:
+	_charges_left -= 1
+	if _charges_left <= 0 or not is_instance_valid(player_ref) or player_ref.get("is_dead"):
+		_charges_left = 0
+		return true
+	_charge_velocity = Vector2.ZERO
+	var dir := (player_ref.global_position - global_position).normalized()
+	current_state = State.WINDUP
+	state_timer = _rewindup
+	attack_target_dir = dir if dir != Vector2.ZERO else attack_target_dir
+	queue_redraw()
+	return false
+
+func get_charges_left() -> int:
+	return _charges_left
 
 func is_charging() -> bool:
 	return _behavior == "charger" and current_state == State.LUNGE
@@ -524,7 +562,8 @@ func _execute_slam() -> void:
 func _draw() -> void:
 	if _behavior == "charger" and current_state == State.WINDUP and not is_dead:
 		# Vạch báo hướng lăn: dài dần theo thời gian gồng.
-		var progress := 1.0 - clampf(state_timer / windup_time, 0.0, 1.0)
+		var full := _rewindup if _charges_left < _charges_per_attack and _charges_left > 0 else windup_time
+		var progress := 1.0 - clampf(state_timer / full, 0.0, 1.0)
 		var end := attack_target_dir * CHARGE_SPEED * CHARGE_SECONDS
 		draw_line(Vector2.ZERO, end, Color(TELEGRAPH_COLOR, 0.25), 10.0)
 		draw_line(Vector2.ZERO, end * progress, Color(TELEGRAPH_COLOR, 0.6), 10.0)

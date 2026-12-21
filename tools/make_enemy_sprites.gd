@@ -25,6 +25,9 @@ func _initialize() -> void:
 	_save(_sheet_of(16, 18, _draw_shroom), "spore_shroom.png")
 	_save(_sheet_of(22, 16, _draw_bat), "night_bat.png")
 	_save(_sheet_of(22, 16, _draw_hog), "rock_hog.png")
+	_hog_lord = true # Nhím Đá Chúa: cùng dáng, thân sẫm, gai vàng, mắt đỏ
+	_save(_sheet_of(22, 16, _draw_hog), "hog_lord.png")
+	_hog_lord = false
 	_save(_wolf_sheet(31, 22, _pal_wolf(), false), "wolf.png")
 	_save(_wolf_sheet(46, 33, _pal_alpha(), true), "wolf_alpha.png")
 	print("make_enemy_sprites: xong")
@@ -393,11 +396,16 @@ func _draw_bat(img: Image, w: int, h: int, f: int) -> void:
 	# Bóng dưới đất, cách thân (đang bay).
 	_shadow(img, cx, h - 1, 3.0)
 
+var _hog_lord: bool = false
+
 # Nhím đá: thân nâu xám, lưng gai đá, mõm bên phải, chân nhỏ; khung 4 cuộn tròn thành quả cầu gai.
 func _draw_hog(img: Image, w: int, h: int, f: int) -> void:
 	var line := Color("221a14")
 	var body := Color("8a6e55"); var body_d := Color("5e4a38"); var spike := Color("9c9890"); var spike_l := Color("cfcac0")
 	var snout := Color("d9b08c"); var eye := Color("140d0a")
+	if _hog_lord:
+		body = Color("5c4a3e"); body_d = Color("3a2e26"); spike = Color("c8962e"); spike_l = Color("f2cf6a")
+		snout = Color("b08868"); eye = Color("ff4a2a")
 	var cx := w / 2.0
 	if f == 4:
 		var cy := h / 2.0

@@ -87,7 +87,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 
 ### Lớp 5 — Khám phá
 - ★ Vùng đất phía nam: tài nguyên, quái, 2–3 nhiệm vụ (6, 5, 1). — 2026-12-19: vùng tây và đông đã có tài nguyên (từ bước vẽ bản đồ) và nay có quái riêng; còn nhiệm vụ (cần chủ dự án). Xem `docs/QUAI_BOSS.md`.
-- ★ Mỗi vùng một loại quái riêng và một boss có đòn đặc trưng, rớt nguyên liệu hiếm (5). — 2026-12-19: tây/đông có loài riêng + 1 tinh anh rơi đồ hiếm, có đòn dậm đất báo trước.
+- ★ Mỗi vùng một loại quái riêng và một boss có đòn đặc trưng, rớt nguyên liệu hiếm (5). — 2026-12-19: tây/đông có loài riêng + 1 tinh anh rơi đồ hiếm, có đòn dậm đất báo trước; 2026-12-21 thêm Nấm phun, Dơi đêm, Nhím đá và boss mỏ Nhím Đá Chúa (lăn 3 lần liên tiếp), xem `docs/QUAI_BOSS.md`.
 - Bản đồ nhỏ che theo chỗ đã đi (6, 11). — đã làm 2026-12-19, xem `docs/BAN_DO.md`.
 - Điểm khám phá: rương ẩn, di tích, câu đố nhỏ (đẩy đá, công tắc) (6). — 2026-12-20: 6 rương ẩn (bản đồ M đánh dấu rương đã thấy/đã mở), xem `docs/BAN_DO.md`; câu đố 4 trụ đá phía tây Mỏ Vàng và câu đố đẩy đá phía tây bắc Trại (2026-12-20).
 - Nhiệm vụ thế giới mở khóa vũ khí; bảng nhiệm vụ lặp lại hằng ngày (1, 7). — 2026-12-19: đã có 4 việc vặt hằng ngày (xem `docs/NHIEM_VU.md`); nhiệm vụ mở khóa vũ khí bậc Tinh Luyện đã làm 2026-12-21 (`docs/KINH_TE.md`).

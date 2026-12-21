@@ -17,6 +17,7 @@ Trạng thái: phần dưới là những gì source có. Hình quái: pixel art
 | `spore_shroom` (Nấm phun) | Khu Rừng, 3 con (`ForestShroom1..3`) | 70 | 8 | Thảo dược 50% | 15 |
 | `night_bat` (Dơi đêm) | Rừng quanh Trại, 4 con (`NightBat1..4`), chỉ ban đêm | 40 | 9 | Nấm phát sáng 25% | 12 |
 | `rock_hog` (Nhím đá) | Mỏ Đá 2 con, Mỏ Vàng 1 con (`MineHog1..3`) | 170 | 22 | 2 Đá 70% | 25 |
+| `hog_lord` (Nhím Đá Chúa, boss) | Mỏ Vàng, 1 con (`MineBossHogLord`) | 900 | 30 | 2 Vàng khối (chắc chắn) | 200 |
 
 - (2026-12-19) Loài theo vùng dùng chung `slime.tscn`, chọn bằng `variant` (`slime.gd`, bảng `VARIANTS`: màu, cỡ, máu, sát thương, tốc độ, đồ rơi). Bản tinh anh to gấp 1,7–1,8 lần, khung va chạm to theo. Tên "Slime rêu / Slime đá" là tên tạm Claude đặt, chưa hiện trong game.
 - Chỗ đặt (`main.tscn`, `WestSlime1..5`, `EastSlime1..6`) chọn bằng cách dò đất đi được (cỏ/rừng/đất/cát) có đường từ Trại.
@@ -29,6 +30,7 @@ Chủ dự án yêu cầu thêm quái cho đa dạng. Tên kiểu mô tả, khô
 - **Dơi đêm** (`bat`): chỉ có ban đêm (cả đêm Kuro); ban ngày ẩn hẳn, không va chạm, không bị nhắm, về chỗ cũ và hồi đầy máu. Nhanh (95), lượn chữ chi khi bay tới rồi cắn như slime (gồng 0,22 giây).
 - **Nhím đá** (`charger`): người chơi trong 150 thì gồng 0,8 giây, dưới chân có vạch đỏ dài dần chỉ hướng lăn; rồi cuộn tròn lăn thẳng 250/giây trong 0,6 giây, trúng người chơi một lần mỗi lần lăn. Đâm tường thì dừng và choáng 1,4 giây (lúc đánh dễ). Gần thì cắn thường.
 - Người chơi có thêm `apply_slow` (`player.gd`).
+- **Boss vùng mỏ: Nhím Đá Chúa** (`hog_lord`, to gấp đôi, thân sẫm gai vàng mắt đỏ). Đòn đặc trưng: gồng 1 giây rồi **lăn liên tiếp 3 lần**, giữa các lần gồng ngắn 0,45 giây và ngắm lại người chơi (vạch đỏ mỗi lần); đâm tường thì dừng cả chuỗi và choáng. Người chơi sát bên (dưới 60) thì dậm đất (bán kính 70, ×1,3, hồi 8 giây). Hồi sinh sau 1200 giây giờ game. Ảnh `docs/screenshots/boss_nhim_da_chua.png`.
 - Test `tests/test_new_monsters.gd`. Ảnh `docs/screenshots/quai_nam_phun.png`, `quai_nhim_da.png`, `quai_doi_dem.png`.
 
 ## Đòn dậm đất của tinh anh

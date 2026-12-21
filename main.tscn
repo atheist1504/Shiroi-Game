@@ -415,6 +415,12 @@ region_id = &"zone_gold_mine"
 persistent_id = &"mine_hog_03"
 variant = &"rock_hog"
 
+[node name="MineBossHogLord" parent="." unique_id=1771221001 instance=ExtResource("3_slime")]
+position = Vector2(2296, 600)
+region_id = &"zone_gold_mine"
+persistent_id = &"mine_boss_hog_lord"
+variant = &"hog_lord"
+
 [node name="Player" parent="." unique_id=823446148 instance=ExtResource("1_player")]
 position = Vector2(640, 360)
 
