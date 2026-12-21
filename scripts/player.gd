@@ -432,6 +432,7 @@ func heal(amount: float) -> bool:
 	if current_health >= max_health:
 		return false
 
+	DamageNumber.spawn(self, minf(amount, max_health - current_health), "heal")
 	current_health = minf(max_health, current_health + amount)
 	health_changed.emit(current_health, max_health)
 
@@ -462,6 +463,7 @@ func take_damage(amount: float) -> void:
 	var skill := get_node_or_null("SkillComponent")
 	if skill and skill.has_method("get_damage_taken_multiplier"):
 		amount *= float(skill.call("get_damage_taken_multiplier"))
+	DamageNumber.spawn(self, minf(amount, current_health), "player")
 	current_health = maxf(0.0, current_health - amount)
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:

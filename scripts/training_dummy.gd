@@ -31,6 +31,7 @@ func _ready() -> void:
 	add_child(shape)
 
 func take_damage(amount: float, _hit_dir: Vector2 = Vector2.ZERO) -> void:
+	DamageNumber.spawn(self, amount, "enemy")
 	_flash = 0.15
 	_shake = 0.2
 	hit.emit(amount)

@@ -43,3 +43,7 @@ Giả định của Claude (chủ dự án giao tự làm; chữ chỉ nói các
 - Đêm đầu có hướng dẫn riêng nên lúc đó không hiện. Đã xem lưu trong cờ `tips_seen`.
 - Test `tests/test_tutorial_tips.gd`. Ảnh `docs/screenshots/goi_y_ruong_ngay.png` (cùng rương ẩn), `ban_dem.png` (ban đêm); chụp bằng `tools/capture_dec20.gd` (chạy có cửa sổ).
 
+
+## Số sát thương bay lên (đã làm 2026-12-21, chưa thử tay)
+
+Giả định của Claude. `scripts/damage_number.gd` (`DamageNumber.spawn`): mỗi lần trúng đòn hiện số nảy lên rồi mờ trong 0,75 giây, chữ có viền tối. Quái, boss, bù nhìn tập mất máu: số trắng; đòn từ 50 trở lên: số vàng to hơn; người chơi mất máu: đỏ; hồi máu (bình, Lưu Ảnh): xanh có dấu "+". Số không vượt lượng máu còn lại. Đánh dồn dập trong 0,4 giây thì số sau nổi cao hơn (tối đa 4 tầng); quái to thì số nằm cao hơn đầu. Lướt né miễn sát thương thì không hiện số. Test `tests/test_damage_numbers.gd`.
