@@ -83,23 +83,106 @@ func _unhandled_input(event: InputEvent) -> void:
 	if visible and event is InputEventKey:
 		get_viewport().set_input_as_handled()
 
+# (2026-12-21) Nền màn bắt đầu vẽ bằng code: trời đêm chuyển màu, sao lấp lánh, trăng, ba lớp rừng in bóng
+# trôi chậm, đom đóm bay. Nhân vật chính đứng bên phải (hình có sẵn của bảng Nhân vật).
+const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.png")
+
+class TitleBackdrop extends Control:
+	var _t: float = 0.0
+	var _stars: Array[Vector3] = [] # x, y (0..1), pha nhấp nháy
+	var _flies: Array[Vector3] = []
+
+	func _ready() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for i in 90:
+			_stars.append(Vector3(rng.randf(), rng.randf() * 0.6, rng.randf() * TAU))
+		for i in 18:
+			_flies.append(Vector3(rng.randf(), 0.6 + rng.randf() * 0.35, rng.randf() * TAU))
+
+	func _process(delta: float) -> void:
+		if is_visible_in_tree():
+			_t += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		# Trời: dải màu từ xanh đen (trên) tới tím than (gần chân trời).
+		var bands := 24
+		for i in bands:
+			var k := float(i) / bands
+			var c := Color(0.02, 0.03, 0.08).lerp(Color(0.16, 0.12, 0.26), k)
+			draw_rect(Rect2(0, h * k * 0.8, w, h * 0.8 / bands + 1), c)
+		draw_rect(Rect2(0, h * 0.8, w, h * 0.2), Color(0.16, 0.12, 0.26))
+		for star in _stars:
+			var a := 0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 1.5 + star.z))
+			draw_rect(Rect2(star.x * w, star.y * h, 1.5, 1.5), Color(0.9, 0.92, 1.0, a))
+		# Trăng có quầng.
+		var moon := Vector2(w * 0.6, h * 0.15)
+		for k in 12:
+			draw_circle(moon, 20.0 + k * 3.0, Color(0.75, 0.82, 1.0, 0.018))
+		draw_circle(moon, 18.0, Color(0.92, 0.94, 1.0))
+		draw_circle(moon + Vector2(5, -3), 4.0, Color(0.8, 0.84, 0.94))
+		draw_circle(moon + Vector2(-6, 5), 2.5, Color(0.82, 0.86, 0.95))
+		# Ba lớp rừng: lớp xa nhạt, trôi chậm; lớp gần đậm, trôi nhanh hơn.
+		_forest(h * 0.62, 26.0, Color(0.17, 0.14, 0.27), 4.0, 0.0)
+		_forest(h * 0.72, 32.0, Color(0.07, 0.07, 0.13), 8.0, 2.0)
+		_forest(h * 0.84, 40.0, Color(0.03, 0.04, 0.07), 14.0, 5.0)
+		for fly in _flies:
+			var p := Vector2(fmod(fly.x * w + _t * 6.0 + sin(_t * 0.7 + fly.z) * 12.0, w), fly.y * h + sin(_t * 1.3 + fly.z) * 6.0)
+			var a := 0.4 + 0.6 * (0.5 + 0.5 * sin(_t * 2.6 + fly.z))
+			draw_circle(p, 3.0, Color(0.85, 1.0, 0.5, 0.12 * a))
+			draw_rect(Rect2(p - Vector2(0.75, 0.75), Vector2(1.5, 1.5)), Color(0.9, 1.0, 0.6, a))
+
+	# Một hàng cây thông in bóng; speed là điểm/giây trôi ngang, seed đổi chiều cao từng cây.
+	func _forest(base_y: float, tree_h: float, color: Color, speed: float, seed: float) -> void:
+		var w := size.x
+		var step := tree_h * 0.55
+		var offset := fmod(_t * speed, step)
+		var x := -step - offset
+		var i := 0
+		while x < w + step:
+			var th := tree_h * (0.75 + 0.35 * (0.5 + 0.5 * sin(i * 2.3 + seed)))
+			draw_colored_polygon(PackedVector2Array([Vector2(x, base_y), Vector2(x + step * 0.5, base_y - th), Vector2(x + step, base_y)]), color)
+			x += step
+			i += 1
+		draw_rect(Rect2(0, base_y - 1, w, size.y - base_y + 1), color)
+
 func _build_ui() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.02, 0.03, 0.06, 1.0)
+	var backdrop := TitleBackdrop.new()
+	backdrop.name = "Backdrop"
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
+	var art := TextureRect.new()
+	art.texture = CHARACTER_ART
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	art.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	art.offset_left = -230
+	art.offset_right = -10
+	art.offset_top = 30
+	art.offset_bottom = -6
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(art)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
 	box.custom_minimum_size = Vector2(220, 0)
-	box.position = Vector2(-110, -90)
+	box.position = Vector2(-200, -90)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 	var title := Label.new()
 	title.text = "SHIROI"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", SYSTEM_COLOR)
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.2, 0.25))
+	title.add_theme_constant_override("outline_size", 6)
+	title.add_theme_color_override("font_shadow_color", Color(0.45, 0.95, 0.85, 0.35))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 0)
+	title.add_theme_constant_override("shadow_outline_size", 14)
 	box.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = "The Lost Heir"

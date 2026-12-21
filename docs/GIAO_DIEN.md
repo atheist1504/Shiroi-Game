@@ -71,3 +71,7 @@ Kho chứa: tên vật phẩm dài trong ô trước bị cắt cả hai đầu 
 ## Thanh máu boss (đã làm 2026-12-21, chưa thử tay)
 
 Giả định của Claude. `scripts/boss_bar.gd` (nút `BossBar` trong `main.tscn`): thanh đỏ rộng 220 ở giữa phía trên, có tên. Hiện khi một quái nhóm `boss_bar` còn sống, cách người chơi dưới 260 và đã giao chiến (mất máu hoặc đang đuổi); xa ra hoặc quái chết thì mờ đi. Phần máu vừa mất hiện màu vàng nhạt rồi tụt dần. Có thanh: Thủ Lĩnh Slime, Nhím Đá Chúa, Slime Rêu Tinh Anh, Slime Đá Tinh Anh, Kẻ Canh Đài Đá (khóa `title` trong `VARIANTS` của `slime.gd`; tên là tên tạm Claude đặt). Nhím Đá Chúa vào nhóm `boss` nên Lốc xoáy không hút được (như Thủ Lĩnh Slime). Test `tests/test_boss_bar.gd`. Ảnh `docs/screenshots/thanh_mau_boss.png`.
+
+## Màn hình chính (làm đẹp 2026-12-21)
+
+Trước là nền đen trơn. Nay (`title_menu.gd`, lớp `TitleBackdrop`, vẽ bằng code): trời đêm chuyển màu, 90 sao lấp lánh, trăng có quầng mịn, ba lớp rừng thông in bóng trôi chậm (lớp xa trôi chậm hơn), đom đóm bay; hình nhân vật chính (hình của bảng Nhân vật) đứng bên phải; chữ SHIROI có viền và quầng sáng. Nút dùng theme gỗ chung. Ảnh `docs/screenshots/man_hinh_chinh.png`.
