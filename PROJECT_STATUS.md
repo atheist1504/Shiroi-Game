@@ -235,9 +235,14 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Lỗi chờ sửa (ghi trước, sửa sau khi chủ dự án báo hết)
 
-- (trống) Danh sách gom ngày 2026-12-19 → 21 đã sửa hết ngày 2026-12-21, xem mục Kiểm thử và Nhật ký.
+- (Danh sách gom ngày 2026-12-19 → 21 đã sửa hết ngày 2026-12-21, xem mục Kiểm thử và Nhật ký.)
+- (trống)
 
 ## Nhật ký gần nhất
+
+- 2026-12-22 (sửa gom lỗi): vệt chém kiếm quay lại bản quét cung (dựng lại từ lịch sử trò chuyện vì chưa từng commit), bỏ chấm lóe và 3 tia ở mũi; ô kết quả Triệu hồi lúc úp giống hệt nhau (chủ dự án chọn giữ hồi hộp), lật tới nửa mới lóe màu độ hiếm, ô nhân vật lóe to có tia rồi 0,45 giây sau mới vào màn nhân vật. `test_week6_gacha` 51/51 (thêm mục "lóe trước, chưa vào màn nhân vật ngay"), `test_gacha_target` 23/23, `test_weapons` 37/37, `test_weapon_storage` 32/32. Đã xem ảnh vệt chém 4 khung và lưới ô. Chưa thử tay.
+
+- 2026-12-22 (mảng 12): `docs/THU_TAY.md` thêm 21 mục **[22/12]** cho đợt sửa commit `6f5c442`, sửa các dòng cũ (phím T/H, 9 rương, 7 câu đố, bỏ dòng "lỗi lướt chưa sửa"). Chỉ là tài liệu.
 
 - 2026-12-21 (gom lỗi, nhiều mảng): sửa cả danh sách "Lỗi chờ sửa": Esc ở bảng Thương nhân; rương trong tường; chuột phải lướt; vệt chém kiếm; thương dài 56, hồi 0,5 giây; nắng ban ngày và chiều tối sáng hơn; chữ ở Đài đá đón trăng; thương nhân thỉnh thoảng đứng ngoài bản đồ; câu đố (đi vào đá là đẩy, rương ẩn tới khi giải, thêm 4 câu đố, 3 rương ẩn); bảng Triệu hồi lật ô + màn nhân vật 5★; Triệu hồi sang phím T, phím H mở **Thư viện chiến thuật** mới. Chi tiết ở mục Kiểm thử.
 

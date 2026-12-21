@@ -184,7 +184,9 @@ func _run() -> void:
 	ui.call("_clear_cards")
 	ui.call("_add_result_card", {"type": "character", "character_id": &"gacha_char_02", "is_new": true, "tinh_van": 0})
 	ui.get_cards()[0].flip()
-	await create_timer(0.4).timeout
+	await create_timer(0.3).timeout
+	_check(ui.get_cards()[0].face_up and not ui.is_revealing(), "Ô nhân vật lật ra thì lóe trước, chưa vào màn nhân vật ngay")
+	await create_timer(0.6).timeout
 	_check(ui.is_revealing() and ui.find_child("CharacterName", true, false).text == "Tiểu Mộng", "Lật ô nhân vật: hiện màn nhân vật (Tiểu Mộng)")
 	_check((ui.find_child("Art", true, false) as TextureRect).texture != null, "Màn nhân vật có ảnh nhân vật")
 	var esc := InputEventKey.new()

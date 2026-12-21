@@ -1,8 +1,10 @@
 extends Node2D
 
 # (2026-12-21) Vệt chém kiếm có chuyển động: đầu vệt quét từ một mép cung sang mép kia (dày, sáng),
-# đuôi mảnh dần và đuổi theo sau; mỗi nhát đổi chiều quét; tia sáng nhỏ bắn ra ở đầu vệt.
+# đuôi mảnh dần và đuổi theo sau; mỗi nhát đổi chiều quét.
 # Cỡ theo nhân vật đã thu nhỏ còn 70% (bán kính 34 = tầm đánh).
+# (2026-12-22) Chủ dự án chọn lại bản quét cung này (thay bản vòng cung mảnh), bỏ chấm lóe và 3 tia ở mũi
+# (làm đầu vệt giống móc lưỡi hái). Dải tô từng ô hai tam giác để cung hẹp không bị chia tam giác sai.
 
 @export var arc_radius: float = 34.0
 @export var arc_angle_deg: float = 110.0
@@ -48,33 +50,32 @@ func _draw() -> void:
 	var p := 1.0 - timer / duration # 0 → 1
 	var half := deg_to_rad(arc_angle_deg / 2.0)
 	var head := -half + 2.0 * half * _ease_out(p * 1.6)
-	var tail := -half + 2.0 * half * _ease_out(p * 1.6 - 0.45)
+	var tail := -half + 2.0 * half * _ease_out(p * 1.6 - 0.5)
 	if head - tail < 0.01:
 		return
-	var fade := 1.0 - clampf((p - 0.55) / 0.45, 0.0, 1.0)
+	var fade := 1.0 - clampf((p - 0.6) / 0.4, 0.0, 1.0)
 
-	# (2026-12-21) Vệt cong mảnh như trăng lưỡi liềm: dày nhất ở giữa, thuôn đều về hai đầu
-	# (trước dày dần về đầu, có chấm lóe ở mũi nên trông như lưỡi hái).
+	# Dải cung: dày ở đầu, mỏng dần về đuôi; mép ngoài trắng, trong xanh nhạt.
 	var outer := PackedVector2Array()
 	var inner := PackedVector2Array()
 	for i in SEGMENTS + 1:
 		var t := float(i) / SEGMENTS
 		var a := lerpf(tail, head, t)
-		var thick := arc_radius * 0.26 * sin(t * PI)
+		var thick := arc_radius * (0.08 + 0.42 * t * t)
 		var dir := Vector2.from_angle(a)
 		outer.append(dir * arc_radius)
 		inner.append(dir * (arc_radius - thick))
-	# Tô từng ô nhỏ (hai tam giác) để dải cong hẹp không bị chia tam giác sai.
-	var fill := Color(0.5, 0.85, 1.0, 0.5 * fade)
+	var fill := Color(0.45, 0.82, 1.0, 0.45 * fade)
+	var colors := PackedColorArray([fill, fill, fill])
 	for i in SEGMENTS:
-		var colors := PackedColorArray([fill, fill, fill])
 		draw_primitive(PackedVector2Array([outer[i], outer[i + 1], inner[i + 1]]), colors, PackedVector2Array())
 		draw_primitive(PackedVector2Array([outer[i], inner[i + 1], inner[i]]), colors, PackedVector2Array())
-	draw_polyline(outer, Color(0.92, 0.98, 1.0, 0.95 * fade), 1.2)
-	# Vệt mờ đuổi sau, thấp hơn một chút.
-	var ghost := PackedVector2Array()
-	var ghost_tail := -half + 2.0 * half * _ease_out(p * 1.6 - 0.7)
+	# Lõi sáng sát mép ngoài.
+	var core := PackedVector2Array()
 	for i in SEGMENTS + 1:
 		var t := float(i) / SEGMENTS
-		ghost.append(Vector2.from_angle(lerpf(ghost_tail, tail + (head - tail) * 0.6, t)) * arc_radius * 0.82)
-	draw_polyline(ghost, Color(0.6, 0.88, 1.0, 0.35 * fade), 1.0)
+		var a := lerpf(tail, head, t)
+		core.append(Vector2.from_angle(a) * (arc_radius - arc_radius * 0.12 * t))
+	draw_polyline(core, Color(0.85, 0.97, 1.0, 0.9 * fade), 2.0)
+	draw_polyline(outer, Color(1, 1, 1, fade), 1.0)
+

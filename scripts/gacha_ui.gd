@@ -40,6 +40,13 @@ class ResultCard extends Control:
 	var _flip: float = -1.0 # <0: chưa lật; 0..1 đang lật; 1 xong
 	var _delay: float = 0.0
 	var _t: float = 0.0
+	# (2026-12-22, chủ dự án: giữ hồi hộp) Mặt úp mọi ô giống hệt; lật tới nửa thì lóe màu độ hiếm.
+	# Ô nhân vật lóe mạnh, giữ HOLD_CHARACTER giây rồi mới báo revealed (vào màn nhân vật).
+	const BACK_COLOR := Color(0.78, 0.74, 0.92)
+	const HOLD_CHARACTER: float = 0.45
+	var _glow: float = 0.0
+	var _hold: float = 0.0
+	var _done: bool = false
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(44, 58)
@@ -74,8 +81,14 @@ class ResultCard extends Control:
 				_flip = minf(1.0, _flip + delta / 0.28)
 				if _flip >= 0.5 and not face_up:
 					face_up = true
-				if _flip >= 1.0:
-					revealed.emit(self)
+					_glow = 1.0
+					_hold = HOLD_CHARACTER if is_character() else 0.0
+		if _flip >= 1.0 and not _done:
+			_hold -= delta
+			if _hold <= 0.0:
+				_done = true
+				revealed.emit(self)
+		_glow = maxf(0.0, _glow - delta * (0.9 if is_character() else 2.2))
 		queue_redraw()
 
 	func _draw() -> void:
@@ -86,13 +99,21 @@ class ResultCard extends Control:
 		var font := get_theme_default_font()
 		if not face_up:
 			draw_rect(rect, Color(0.12, 0.1, 0.2))
-			var glow := 0.5 + 0.3 * sin(_t * 3.0) if is_character() else 0.0
 			draw_rect(rect.grow(-3), Color(0.2, 0.16, 0.32))
-			draw_circle(c, 9.0, Color(border, 0.25 + 0.25 * glow))
-			draw_arc(c, 9.0, 0, TAU, 24, Color(border, 0.8), 1.0)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(4, 0), c + Vector2(0, 6), c + Vector2(-4, 0)]), Color(border, 0.9))
-			draw_rect(rect, border, false, 2.0 if is_character() else 1.0)
+			draw_circle(c, 9.0, Color(BACK_COLOR, 0.2))
+			draw_arc(c, 9.0, 0, TAU, 24, Color(BACK_COLOR, 0.8), 1.0)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(4, 0), c + Vector2(0, 6), c + Vector2(-4, 0)]), Color(BACK_COLOR, 0.9))
+			draw_rect(rect, BACK_COLOR, false, 1.0)
 		else:
+			# Lóe màu độ hiếm quanh ô lúc vừa lật; ô nhân vật lóe to hơn, có tia.
+			if _glow > 0.0:
+				var spread := (10.0 if is_character() else 5.0) * (1.2 - _glow)
+				draw_rect(rect.grow(spread), Color(border, 0.45 * _glow))
+				draw_rect(rect.grow(spread * 0.5), Color(border.lightened(0.4), 0.5 * _glow))
+				if is_character():
+					for i in 8:
+						var dir := Vector2.from_angle(TAU * i / 8.0 + _t)
+						draw_line(c + dir * 20.0, c + dir * (28.0 + 22.0 * (1.0 - _glow)), Color(1.0, 0.95, 0.7, _glow), 1.5)
 			draw_rect(rect, Color(border.darkened(0.7), 0.95))
 			draw_rect(rect.grow(-2), Color(border.darkened(0.45), 0.6))
 			draw_rect(rect, border, false, 2.0 if is_character() else 1.0)
