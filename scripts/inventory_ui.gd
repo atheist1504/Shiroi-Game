@@ -103,6 +103,7 @@ func _build_slot_grid() -> void:
 		style.set_border_width_all(1)
 		style.border_color = Color8(110, 68, 40)
 		style.anti_aliasing = false
+		style.set_content_margin_all(2)
 		slot_p.add_theme_stylebox_override("panel", style)
 
 		# Icon vật phẩm
@@ -122,9 +123,11 @@ func _build_slot_grid() -> void:
 		amt_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		amt_label.add_theme_font_size_override("font_size", 10)
 		amt_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
-		amt_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		amt_label.offset_right = -2
-		amt_label.offset_bottom = -1
+		# (2026-12-21) PanelContainer bỏ qua neo: co số về góc dưới phải, viền tối cho dễ đọc trên icon.
+		amt_label.size_flags_horizontal = Control.SIZE_SHRINK_END
+		amt_label.size_flags_vertical = Control.SIZE_SHRINK_END
+		amt_label.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.05))
+		amt_label.add_theme_constant_override("outline_size", 3)
 		amt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_p.add_child(amt_label)
 

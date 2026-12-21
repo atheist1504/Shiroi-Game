@@ -31,6 +31,10 @@ GachaManager="*res://scripts/gacha_manager.gd"
 PartyManager="*res://scripts/party_manager.gd"
 AudioManager="*res://scripts/audio_manager.gd"
 
+[gui]
+
+theme/custom="res://assets/ui/game_theme.tres"
+
 [display]
 
 window/size/viewport_width=640

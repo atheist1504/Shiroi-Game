@@ -59,3 +59,9 @@ Nút công thức trước không đặt cỡ chữ nên lấy cỡ mặc địn
 ## Bảng Xây dựng: hình công trình (2026-12-21)
 
 Ô vạch màu cạnh mỗi nút nay là ô hình thu nhỏ có viền màu công trình: công trình có hình (Kho, nhà, tháp, rào, trạm, Cửa hàng) dùng hình thật; 5 công trình vẽ bằng code (giếng, tường đá, cổng, ruộng, bếp) có biểu tượng vẽ riêng (`base_manager.gd`, lớp `BuildIcon`). Ảnh `docs/screenshots/bang_xay_dung_hinh.png`.
+
+## Theme chung cho nút (2026-12-21)
+
+`assets/ui/game_theme.tres`, đặt ở `project.godot` (`gui/theme/custom`): mọi nút không có kiểu riêng (Cửa hàng, màn hình chính, Nhật ký, bảng thợ, debug...) thành nút gỗ như menu Tạm dừng (nền nâu, viền đồng, sáng viền khi rê chuột, mờ khi không bấm được). Nút đã có kiểu riêng giữ nguyên. Ảnh `docs/screenshots/cua_hang_nut_go.png`.
+
+Túi đồ: số lượng trong ô trước nằm giữa mép phải, đè viền (PanelContainer bỏ qua neo); nay ở góc dưới phải, có viền tối (`inventory_ui.gd`).
