@@ -240,6 +240,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-22 (sửa): vệt chém kiếm dày đều (0,28 bán kính) suốt chiều dài, đuôi đứng ở mép bắt đầu nên quét xong thấy trọn cung 110° rồi mờ; vẫn đổi chiều mỗi nhát (chủ dự án chọn A). Đã xem ảnh 4 khung. `test_weapons` 37/37, `test_weapon_storage` 32/32, `test_held_weapon` 9/9. Chưa thử tay.
+
 - 2026-12-22 (sửa gom lỗi): vệt chém kiếm quay lại bản quét cung (dựng lại từ lịch sử trò chuyện vì chưa từng commit), bỏ chấm lóe và 3 tia ở mũi; ô kết quả Triệu hồi lúc úp giống hệt nhau (chủ dự án chọn giữ hồi hộp), lật tới nửa mới lóe màu độ hiếm, ô nhân vật lóe to có tia rồi 0,45 giây sau mới vào màn nhân vật. `test_week6_gacha` 51/51 (thêm mục "lóe trước, chưa vào màn nhân vật ngay"), `test_gacha_target` 23/23, `test_weapons` 37/37, `test_weapon_storage` 32/32. Đã xem ảnh vệt chém 4 khung và lưới ô. Chưa thử tay.
 
 - 2026-12-22 (mảng 12): `docs/THU_TAY.md` thêm 21 mục **[22/12]** cho đợt sửa commit `6f5c442`, sửa các dòng cũ (phím T/H, 9 rương, 7 câu đố, bỏ dòng "lỗi lướt chưa sửa"). Chỉ là tài liệu.
