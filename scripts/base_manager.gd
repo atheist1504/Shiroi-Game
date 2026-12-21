@@ -121,6 +121,59 @@ var _selected_storage_source: StringName = &""
 var _selected_storage_slot: int = -1
 var _active_storage_building_id: StringName = &""
 
+
+# (2026-12-21) Biểu tượng nhỏ cho công trình vẽ bằng code (bảng Xây dựng), khung 20x22.
+class BuildIcon extends Control:
+	var type_id: StringName = &""
+	var base_color: Color = Color.GRAY
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var line := Color(0.12, 0.08, 0.06)
+		var stone := Color(0.6, 0.58, 0.55)
+		var stone_d := Color(0.42, 0.4, 0.38)
+		var wood := Color(0.62, 0.42, 0.24)
+		match type_id:
+			&"well":
+				draw_rect(Rect2(w * 0.15, h * 0.45, w * 0.7, h * 0.4), stone)
+				draw_rect(Rect2(w * 0.15, h * 0.45, w * 0.7, h * 0.4), line, false, 1.0)
+				draw_rect(Rect2(w * 0.25, h * 0.5, w * 0.5, h * 0.12), Color(0.3, 0.55, 0.85))
+				draw_rect(Rect2(w * 0.18, h * 0.12, 2, h * 0.34), wood)
+				draw_rect(Rect2(w * 0.78, h * 0.12, 2, h * 0.34), wood)
+				draw_rect(Rect2(w * 0.12, h * 0.1, w * 0.76, 3), Color(0.55, 0.25, 0.2))
+			&"stone_wall":
+				for row in 3:
+					for col in 3:
+						var off := 0.0 if row % 2 == 0 else w * 0.15
+						var r := Rect2(w * 0.05 + col * w * 0.3 + off - (w * 0.15 if row % 2 == 1 and col == 2 else 0.0), h * 0.2 + row * h * 0.22, w * 0.28, h * 0.2)
+						draw_rect(r, stone if (row + col) % 2 == 0 else stone_d)
+						draw_rect(r, line, false, 1.0)
+			&"gate":
+				draw_rect(Rect2(w * 0.08, h * 0.15, 3, h * 0.75), wood.darkened(0.2))
+				draw_rect(Rect2(w * 0.92 - 3, h * 0.15, 3, h * 0.75), wood.darkened(0.2))
+				draw_rect(Rect2(w * 0.08 + 3, h * 0.3, w * 0.38, h * 0.55), wood)
+				draw_rect(Rect2(w * 0.54, h * 0.3, w * 0.38 - 3, h * 0.55), wood)
+				draw_line(Vector2(w * 0.5, h * 0.3), Vector2(w * 0.5, h * 0.85), line, 1.0)
+				draw_rect(Rect2(w * 0.08, h * 0.12, w * 0.84, 3), Color(0.45, 0.3, 0.18))
+			&"farm":
+				draw_rect(Rect2(w * 0.08, h * 0.3, w * 0.84, h * 0.6), Color(0.42, 0.28, 0.16))
+				for k in 3:
+					var y := h * 0.42 + k * h * 0.17
+					draw_line(Vector2(w * 0.12, y), Vector2(w * 0.88, y), Color(0.3, 0.2, 0.12), 1.0)
+					for m in 3:
+						var x := w * 0.25 + m * w * 0.25
+						draw_line(Vector2(x, y), Vector2(x, y - 3), Color(0.45, 0.8, 0.35), 1.0)
+			&"kitchen":
+				draw_rect(Rect2(w * 0.2, h * 0.7, w * 0.6, h * 0.15), Color(0.4, 0.38, 0.36))
+				draw_colored_polygon(PackedVector2Array([Vector2(w * 0.35, h * 0.72), Vector2(w * 0.5, h * 0.5), Vector2(w * 0.65, h * 0.72)]), Color(1.0, 0.6, 0.2))
+				draw_rect(Rect2(w * 0.22, h * 0.3, w * 0.56, h * 0.28), Color(0.25, 0.25, 0.28))
+				draw_rect(Rect2(w * 0.22, h * 0.3, w * 0.56, h * 0.28), line, false, 1.0)
+				draw_line(Vector2(w * 0.4, h * 0.25), Vector2(w * 0.45, h * 0.1), Color(0.85, 0.85, 0.9, 0.7), 1.0)
+				draw_line(Vector2(w * 0.58, h * 0.25), Vector2(w * 0.55, h * 0.12), Color(0.85, 0.85, 0.9, 0.7), 1.0)
+			_:
+				draw_rect(Rect2(Vector2.ZERO, size), base_color)
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_create_build_ui()
@@ -2138,10 +2191,30 @@ func _create_build_ui() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 3)
 		grid.add_child(row)
-		var icon := ColorRect.new()
-		icon.custom_minimum_size = Vector2(16, 16)
-		icon.color = definition.color
+		# (2026-12-21) Ô hình công trình: có hình (base_building.gd) thì hiện hình thu nhỏ, viền màu công trình;
+		# công trình vẽ bằng code (giếng, tường, cổng, ruộng, bếp) giữ ô màu.
+		var icon := PanelContainer.new()
+		var frame_style := StyleBoxFlat.new()
+		frame_style.bg_color = Color(0.12, 0.09, 0.08)
+		frame_style.border_color = definition.color.darkened(0.1)
+		frame_style.set_border_width_all(1)
+		frame_style.set_content_margin_all(1)
+		icon.add_theme_stylebox_override("panel", frame_style)
+		icon.custom_minimum_size = Vector2(22, 24)
 		icon.tooltip_text = definition.display_name
+		var art: Texture2D = BaseBuilding.ART_HOUSE[0] if type_id == &"house" else BaseBuilding.ART_BY_TYPE.get(type_id, null)
+		if art:
+			var picture := TextureRect.new()
+			picture.texture = art
+			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			icon.add_child(picture)
+		else:
+			var drawn := BuildIcon.new()
+			drawn.type_id = type_id
+			drawn.base_color = definition.color
+			icon.add_child(drawn)
 		row.add_child(icon)
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(112, 24) # 15 ô (8 hàng) vẫn vừa màn 640x360

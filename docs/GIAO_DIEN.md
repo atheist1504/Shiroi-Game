@@ -55,3 +55,7 @@ Giả định của Claude, chỉ đổi giao diện (`gacha_ui.gd`), không đ�
 ## Bảng Chế tạo: cỡ chữ danh sách (2026-12-21)
 
 Nút công thức trước không đặt cỡ chữ nên lấy cỡ mặc định 16 (to gấp đôi phần chi tiết, chỉ thấy 5 công thức). Nay chữ 10, icon 16, nút cao 22: thấy 7 công thức một lúc (`crafting_ui.gd`).
+
+## Bảng Xây dựng: hình công trình (2026-12-21)
+
+Ô vạch màu cạnh mỗi nút nay là ô hình thu nhỏ có viền màu công trình: công trình có hình (Kho, nhà, tháp, rào, trạm, Cửa hàng) dùng hình thật; 5 công trình vẽ bằng code (giếng, tường đá, cổng, ruộng, bếp) có biểu tượng vẽ riêng (`base_manager.gd`, lớp `BuildIcon`). Ảnh `docs/screenshots/bang_xay_dung_hinh.png`.
