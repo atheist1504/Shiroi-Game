@@ -37,6 +37,8 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return not bool(moss.call("is_ring_windup")), 2.0)
 	var spores := _shots(scene, "spore")
 	_check(spores.size() == 8, "Phun ra 8 viên bào tử")
+	var log: Array = root.get_node("AudioManager").get("played_log")
+	_check(log.has(&"windup") and log.has(&"spit"), "Có tiếng gồng và tiếng phun")
 	var dirs_ok := true
 	for i in spores.size():
 		for j in range(i + 1, spores.size()):
@@ -67,6 +69,7 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return not _shots(scene, "shard").is_empty(), 3.0)
 	var shards := _shots(scene, "shard")
 	_check(shards.size() == 6, "Dậm đất xong văng 6 mảnh đá")
+	_check((root.get_node("AudioManager").get("played_log") as Array).has(&"slam"), "Có tiếng dậm đất")
 	_check(shards.size() > 0 and float(shards[0].get("slow_seconds")) == 0.0, "Mảnh đá không làm chậm")
 	var before := float(player.get("current_health"))
 	player.global_position = rock.global_position + (shards[0].get("direction") as Vector2) * 40.0 if shards.size() > 0 else player.global_position

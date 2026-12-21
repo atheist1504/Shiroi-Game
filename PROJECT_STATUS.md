@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, rà soát + tiếng đòn quái: đi hết bản đồ bằng `tools/audit_tour.gd` không lỗi script; `test_elite_moves` 11/11. Toàn bộ 92 file, 2071/2071 mục đạt. Chưa nghe thử tay.
+
 - 2026-12-21, lựa chọn Nguyệt Ảnh: `test_moon_forest.gd` thêm 10 mục (40/40), `test_truth_book` đếm 8 mục. Toàn bộ 92 file, 2065/2065 mục đạt. Chưa thử tay.
 
 - 2026-12-21, đòn thứ hai tinh anh: `test_elite_moves.gd` mới 9/9. Toàn bộ 92 file, 2055/2055 mục đạt. Chưa thử tay.
@@ -197,6 +199,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (rà soát, mảng 11 + 9): công cụ `tools/audit_tour.gd` đi lưới 5×4 khắp bản đồ ngày/đêm và mở 8 bảng, chụp ảnh. Sửa: nhật ký nhiệm vụ hiện mã thô ("forest_clearing", "deep_forest_plot", dòng "Cờ: ... = true") nay là chữ thường; thông báo "Tiến độ [[Hệ Thống] ...]" bỏ ngoặc thừa; bỏ băng thông báo riêng của nhật ký (trùng thông báo góc trái, đè tiêu đề bảng). Vẽ lại cổng khóa vùng (trụ đá + màn sáng, chữ có viền), ảnh `docs/screenshots/cong_tan_tich_moi.png`. Thêm 4 tiếng đòn quái (`docs/AM_THANH.md`). Không thấy lỗi script khi đi hết bản đồ.
 
 - 2026-12-21 (mảng 1): **Lựa chọn có hậu quả** cuối chuỗi Rừng Nguyệt Ảnh: để các bóng ở lại hoặc tiễn đi (bóng tan, thêm mảnh Sổ Sự Thật, người giữ đèn đổi lời). Màn chữ có trang lựa chọn. Chủ dự án đồng ý, lời do Claude viết. Chi tiết `docs/NHIEM_VU.md`.
 

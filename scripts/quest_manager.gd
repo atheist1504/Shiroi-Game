@@ -288,7 +288,7 @@ func _advance_objective(quest_id: StringName, obj_id: StringName, amount: int, r
 
 	var def: Dictionary = _quest_definitions.get(quest_id, {})
 	var title: String = def.get("title", str(quest_id))
-	quest_notification.emit("Tiến độ [%s]: %d/%d (%s)" % [title, cur, required, desc])
+	quest_notification.emit("Tiến độ %s: %d/%d (%s)" % [title, cur, required, desc])
 	_grant_stage_reward(def, obj_id, cur)
 
 	# Kiểm tra xem toàn bộ mục tiêu của nhiệm vụ đã đạt chưa

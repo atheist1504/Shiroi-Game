@@ -451,6 +451,7 @@ func _chase_spitter(dist: float, dir: Vector2) -> Vector2:
 	return dir * move_speed if dist > SPIT_RANGE * 0.85 else Vector2.ZERO
 
 func _spit() -> void:
+	_sfx(&"spit")
 	var spore := Node2D.new()
 	spore.set_script(SPORE_SCRIPT)
 	var aim := attack_target_dir
@@ -462,6 +463,7 @@ func _spit() -> void:
 	get_parent().add_child(spore)
 
 func _start_charge() -> void:
+	_sfx(&"roll")
 	current_state = State.LUNGE
 	state_timer = CHARGE_SECONDS
 	_charge_velocity = attack_target_dir * CHARGE_SPEED
@@ -482,6 +484,7 @@ func _update_charge() -> void:
 
 # Nhím Đá Chúa: còn lượt lăn thì gồng ngắn, ngắm lại người chơi rồi lăn tiếp. Trả true khi hết lượt.
 func _start_ring() -> void:
+	_sfx(&"windup")
 	_ring_timer = float(_ring["cooldown"])
 	_ring_windup = float(_ring["windup"])
 	current_state = State.WINDUP
@@ -496,6 +499,7 @@ func is_ring_windup() -> bool:
 	return _ring_windup > 0.0
 
 func _fire_ring() -> void:
+	_sfx(&"spit")
 	_ring_windup = 0.0
 	_fire_projectiles(str(_ring["kind"]), int(_ring["count"]), attack_damage * float(_ring["damage_mult"]), 100.0, 2.0)
 
@@ -600,6 +604,7 @@ func _distance_to_building(building: Node2D) -> float:
 	return global_position.distance_to(global_position.clamp(building.global_position - half, building.global_position + half))
 
 func start_slam() -> void:
+	_sfx(&"windup")
 	current_state = State.SLAM
 	state_timer = float(_slam["windup"])
 	_slam_timer = float(_slam["cooldown"])
@@ -611,6 +616,7 @@ func start_slam() -> void:
 
 # Trúng mọi thứ trong vòng tròn quanh mình lúc dậm; người chơi đang lướt né thì miễn (I-frame trong player).
 func _execute_slam() -> void:
+	_sfx(&"slam")
 	_slam_flash = 0.25
 	if not _shards.is_empty():
 		_fire_projectiles("shard", int(_shards["count"]), attack_damage * float(_shards["damage_mult"]), float(_shards["speed"]), 0.0)
@@ -662,6 +668,8 @@ func _draw() -> void:
 
 # Giai đoạn 1: Báo hiệu trước đòn đánh (Wind-up / Telegraph)
 func _start_windup(target_dir: Vector2) -> void:
+	if _behavior == "charger":
+		_sfx(&"windup")
 	current_state = State.WINDUP
 	state_timer = windup_time
 	attack_target_dir = target_dir
@@ -711,6 +719,14 @@ func _enter_recovery() -> void:
 func _night_damage_mult() -> float:
 	var day_night := get_tree().get_first_node_in_group("day_night")
 	return float(day_night.call("get_enemy_damage_multiplier")) if day_night else 1.0
+
+# (2026-12-21) Tiếng đòn: chỉ kêu khi quái ở gần người chơi (trong màn hình), tránh ồn từ xa.
+func _sfx(id: StringName) -> void:
+	if not is_instance_valid(player_ref) or global_position.distance_to(player_ref.global_position) > 320.0:
+		return
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(id)
 
 func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 	if is_dead:

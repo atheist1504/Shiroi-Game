@@ -25,6 +25,11 @@ func _initialize() -> void:
 	_save("gacha", _gacha())
 	_save("raid_warning", _concat([_tone(440.0, 0.25, "square", 0.3), _silence(0.08), _tone(330.0, 0.4, "square", 0.3)]))
 	_save("rain", _rain(2.0))
+	# (2026-12-21) Đòn quái: gồng (tiếng ù lên cao), lăn (rền trầm), phun (xì ngắn), dậm (bùm trầm + bụi).
+	_save("windup", _sweep(140.0, 420.0, 0.35, "triangle", 0.3))
+	_save("roll", _mix([_sweep(90.0, 70.0, 0.4, "square", 0.25), _noise(0.4, 0.18)]))
+	_save("spit", _mix([_sweep(600.0, 250.0, 0.1, "noise_tone", 0.3), _noise(0.08, 0.2)]))
+	_save("slam", _mix([_sweep(110.0, 40.0, 0.4, "square", 0.45), _noise(0.3, 0.35)]))
 	_save("music_camp", _music([0, 2, 4, 7, 4, 2, 0, -3, 0, 4, 7, 9, 7, 4, 2, 0], 196.0, 0.42, [0, -5, -3, -7]))
 	_save("music_explore", _music([0, 3, 5, 7, 10, 7, 5, 3, 0, 5, 7, 12, 10, 7, 5, 3], 220.0, 0.34, [0, -4, -2, -5]))
 	print("Đã ghi âm thanh vào ", OUT_DIR)

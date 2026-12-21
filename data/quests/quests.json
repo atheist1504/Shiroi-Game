@@ -4,13 +4,13 @@
 		{
 			"id": "main_clear_slimes",
 			"title": "Thanh Trừng Slime",
-			"description": "Tiêu diệt 3 Slime tại khu vực forest_clearing để dọn đường tiến vào rừng sâu.",
+			"description": "Tiêu diệt 3 Slime ở bãi trống quanh Trại để dọn đường tiến vào rừng sâu.",
 			"quest_type": "main",
 			"auto_available": true,
 			"objectives": [
 				{
 					"id": "defeat_3_slimes",
-					"description": "Tiêu diệt Slime tại forest_clearing",
+					"description": "Tiêu diệt Slime quanh Trại",
 					"type": "defeat_enemy",
 					"target_id": "slime",
 					"region_id": "forest_clearing",
@@ -31,8 +31,7 @@
 				"tinh_van": 100,
 				"xp": 50,
 				"ledger": [
-					"Mở khóa khu vực: deep_forest_plot",
-					"Cờ: forest_slimes_cleared = true",
+					"Mở đường vào rừng sâu",
 					"50 KN",
 					"2 Bình kinh nghiệm",
 					"100 Tinh Vẫn"
@@ -45,13 +44,13 @@
 		{
 			"id": "side_forest_traces",
 			"title": "Dấu Vết Trong Rừng",
-			"description": "Khám phá địa điểm bí ẩn 'forest_traces' ở góc rừng phía Bắc đấu trường.",
+			"description": "Khám phá Di Tích Cổ bí ẩn ở góc rừng phía Bắc đấu trường.",
 			"quest_type": "side",
 			"auto_available": true,
 			"objectives": [
 				{
 					"id": "discover_traces",
-					"description": "Khám phá di tích forest_traces",
+					"description": "Khám phá Di Tích Cổ",
 					"type": "discover_region",
 					"target_id": "forest_traces",
 					"region_id": "",
@@ -66,7 +65,6 @@
 				"tinh_van": 50,
 				"xp": 30,
 				"ledger": [
-					"Cờ: forest_traces_found = true",
 					"30 KN",
 					"1 Bình kinh nghiệm",
 					"50 Tinh Vẫn"

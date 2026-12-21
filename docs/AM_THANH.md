@@ -32,6 +32,7 @@
 - Tiếng mưa: kênh riêng, lặp (`AudioManager` đặt `loop_mode` khi nạp); mỗi giây xem có bão, có thì mờ dần lên −12 dB trong 2 giây, tạnh thì mờ dần rồi dừng. Test `tests/test_rain_sound.gd`.
 - Âm lượng chung: thanh Âm lượng ở bảng Cài đặt (bus Master).
 - Test: `tests/test_audio.gd`.
+- (2026-12-21) Tiếng đòn quái, tổng hợp bằng `tools/make_sfx.gd`: `windup` (gồng: Nhím đá, Nhím Đá Chúa, tinh anh dậm đất và phun vòng), `roll` (bắt đầu lăn), `spit` (Nấm phun, vòng bào tử), `slam` (dậm đất). Chỉ kêu khi quái cách người chơi dưới 320 (`slime.gd` `_sfx`). Test trong `tests/test_elite_moves.gd`.
 
 ## Chưa làm
 

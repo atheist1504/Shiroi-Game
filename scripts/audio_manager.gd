@@ -6,7 +6,8 @@ extends Node
 # - Nhạc nền: trong vòng Trại phát music_camp, ra ngoài phát music_explore; đổi bài thì mờ dần.
 # Âm lượng chung do bus Master (bảng Cài đặt, pause_menu.gd) quyết định.
 
-const SFX_IDS: Array[StringName] = [&"swing", &"hit", &"hurt", &"enemy_die", &"pickup", &"ui_click", &"level_up", &"quest_done", &"build", &"gacha", &"raid_warning"]
+const SFX_IDS: Array[StringName] = [&"swing", &"hit", &"hurt", &"enemy_die", &"pickup", &"ui_click", &"level_up", &"quest_done", &"build", &"gacha", &"raid_warning",
+	&"windup", &"roll", &"spit", &"slam"] # (2026-12-21) tiếng đòn quái: gồng, lăn, phun, dậm
 const MUSIC_IDS: Array[StringName] = [&"music_camp", &"music_explore"]
 # (2026-12-20) Tiếng mưa lặp khi bão (weather.gd is_storm), mờ dần vào/ra; xem docs/AM_THANH.md.
 const RAIN_ID: StringName = &"rain"

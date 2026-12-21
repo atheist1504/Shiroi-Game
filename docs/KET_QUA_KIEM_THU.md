@@ -4,13 +4,13 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 
 - Ngày chạy: 2026-12-21
 - Số file test: 92; đạt trọn: 92
-- Tổng số mục kiểm: 2065; đạt: 2065; trượt: 0
+- Tổng số mục kiểm: 2071; đạt: 2071; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
 |---|---|---|---|
 | `test_anim_8dir.gd` | Hoạt ảnh 8 hướng: chọn đúng hàng chéo, giữ hướng chéo khi nhả hai phím lệch nhau. | 7/7 | Đạt |
-| `test_audio.gd` | Âm thanh (2026-12-20): tiếng tổng hợp bằng code, AudioManager phát theo sự kiện, nhạc nền theo chỗ đứng. | 28/28 | Đạt |
+| `test_audio.gd` | Âm thanh (2026-12-20): tiếng tổng hợp bằng code, AudioManager phát theo sự kiện, nhạc nền theo chỗ đứng. | 32/32 | Đạt |
 | `test_bond.gd` | (2026-12-20) Độ thân thiết: nhân vật triệu hồi trong đội tích giờ game; mốc 10/30/60/100/150 phút, mỗi cấp +5 Tinh Vẫn; người ngoài đội và nhân vật chính khô... | 13/13 | Đạt |
 | `test_building_repair.gd` | Sửa công trình bị hỏng bằng nguyên liệu (2026-12-20). | 14/14 | Đạt |
 | `test_building_upgrade.gd` | Nâng cấp công trình (docs/CAN_CU.md): Kho chứa, tháp canh, rào, trạm khai thác tối đa cấp 3, trả vàng + nguyên liệu (thiếu thì không trừ gì); mỗi cấp +30% má... | 30/30 | Đạt |
@@ -21,7 +21,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_day_night.gd` | Chu kỳ ngày đêm (2026-12-20). | 18/18 | Đạt |
 | `test_drop_and_quantity.gd` | Vứt đồ từ túi (B) và nhập số lượng khi gửi/lấy ở Kho chứa (docs/KINH_TE.md). | 15/15 | Đạt |
 | `test_economy_table.gd` | Bảng cân bằng vàng (2026-12-20): tính lại các con số trong docs/KINH_TE.md mục "Bảng thu nhập vàng và chi phí" từ hằng số trong code, để tài liệu không lệch... | 11/11 | Đạt |
-| `test_elite_moves.gd` | (2026-12-21) Đòn thứ hai của hai tinh anh (docs/QUAI_BOSS.md): Slime rêu tinh anh gồng rồi phun vòng 8 bào tử; Slime đá tinh anh dậm xong văng 6 mảnh đá. | 9/9 | Đạt |
+| `test_elite_moves.gd` | (2026-12-21) Đòn thứ hai của hai tinh anh (docs/QUAI_BOSS.md): Slime rêu tinh anh gồng rồi phun vòng 8 bào tử; Slime đá tinh anh dậm xong văng 6 mảnh đá. | 11/11 | Đạt |
 | `test_farm.gd` | Ruộng thảo dược (2026-12-20, docs/CAN_CU.md): xây trong Trại; F gieo 1 Thảo dược, sau 180 giây giờ game F thu 4 Thảo dược; cờ farm_planted_at; lưu/tải giữ ti... | 15/15 | Đạt |
 | `test_first_night.gd` | Màn đêm đầu: tập phím trên cọc gỗ lúc chạng vạng, Enter vào đêm, bầy sói, nhặt răng nanh, trời sáng. Đòn đánh được gọi theo đúng thứ tự như trong game (take_... | 51/51 | Đạt |
 | `test_gacha_target.gd` | (2026-12-19) docs/GACHA.md: nhân vật mục tiêu (50%, trượt thì lần sau chắc chắn), lịch sử 50 lượt, Tinh Hồn dư đổi Tinh Vẫn, đổi vàng lấy Tinh Vẫn có giới hạ... | 23/23 | Đạt |

@@ -93,8 +93,7 @@ func _ready() -> void:
 			quest_mgr.quest_status_changed.connect(_on_quest_status_changed)
 		if quest_mgr.has_signal("quest_progress_updated"):
 			quest_mgr.quest_progress_updated.connect(_on_quest_progress_updated)
-		if quest_mgr.has_signal("quest_notification"):
-			quest_mgr.quest_notification.connect(_show_toast)
+		# (2026-12-21) Bỏ băng thông báo riêng của nhật ký: trùng dòng của NotificationManager và đè lên tiêu đề bảng.
 		if quest_mgr.has_signal("quest_completed"):
 			quest_mgr.quest_completed.connect(_on_quest_completed_truth)
 
