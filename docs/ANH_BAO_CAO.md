@@ -23,3 +23,9 @@
 | Bản xuất | `ban_xuat_exe.jpg` | | Bản `.exe` chạy được |
 
 Bảng kết quả kiểm thử dùng `docs/KET_QUA_KIEM_THU.md` (sinh tự động).
+
+## Bổ sung 2026-12-21
+
+- Phần kỹ thuật (kiến trúc): `so_do_kien_truc.png` — sơ đồ cảnh chính, 13 autoload, luồng lưu/tải (vẽ bằng `tools/make_architecture_diagram.py`).
+- Phần giao diện: `man_hinh_chinh.png` (màn hình chính mới), `thanh_mau_boss.png`, `canh_bao_sap_guc.png`, `thuong_nhan_moi.png`.
+- Phần khám phá: `cau_do_bep_lua.png` (câu đố thứ ba).

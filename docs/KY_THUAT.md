@@ -35,6 +35,8 @@ Các nhóm nút chính (con trực tiếp của `Main`):
 - **Hệ thống trong cảnh:** `NPCManager` (lưới đường A*, NPC), `WorkerManager` (trạm khai thác, người chở hàng), `BaseRaid` (đột kích), `TreasureChests`, `DayNight`, `TutorialTips`, `WanderingMerchant`, `FirstNight` (màn đêm đầu), `DiscoveryPoint`.
 - **Giao diện:** `UI` (HUD, `hud.gd`), `Minimap` (bản đồ nhỏ + bản đồ M), `QuestJournal`, `InventoryUI`, `CraftingUI`, `GachaUI`, `PartyUI`, `CharacterUI`, `NarrativeUI`, `PauseMenu`, `TitleMenu`, `DebugPanel` (F3).
 
+Sơ đồ kiến trúc dạng ảnh cho báo cáo: `docs/screenshots/so_do_kien_truc.png` (vẽ bằng `python tools/make_architecture_diagram.py`, thêm 2026-12-21; đổi kiến trúc thì sửa danh sách trong script rồi chạy lại).
+
 Sơ đồ phụ thuộc (mũi tên: "đọc/ghi"):
 
 ```
