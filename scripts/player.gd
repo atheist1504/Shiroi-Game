@@ -85,6 +85,8 @@ var _damage_flash_tween: Tween = null
 @onready var skill_comp: Node = get_node_or_null("SkillComponent")
 
 var attack_anim_timer: float = 0.0
+# (2026-12-21) Hướng đòn đánh gần nhất, cho hình vũ khí trên tay (held_weapon.gd).
+var last_attack_dir: Vector2 = Vector2.RIGHT
 var _default_sheet: Texture2D = null
 
 func _ready() -> void:
@@ -96,6 +98,9 @@ func _ready() -> void:
 
 	current_health = max_health
 	stamina = max_stamina
+	var held := Node2D.new()
+	held.set_script(preload("res://scripts/held_weapon.gd"))
+	add_child(held)
 
 	health_changed.emit(current_health, max_health)
 	stamina_changed.emit(stamina, max_stamina)
@@ -273,6 +278,7 @@ func _perform_attack() -> void:
 		attack_dir = last_move_direction
 
 	var attack_angle := attack_dir.angle()
+	last_attack_dir = attack_dir
 
 	# Kích hoạt animation tấn công 4 hướng
 	attack_anim_timer = 0.2

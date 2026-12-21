@@ -2,7 +2,7 @@ extends SceneTree
 
 # Chụp ảnh kiểm tra bằng mắt (2026-12-21): chuỗi Rừng Nguyệt Ảnh — người giữ đèn (ngày), bóng người (đêm),
 # đài đá có quái canh giữ, nghi thức. Chạy có cửa sổ:  Godot --path . --script tools/capture_dec21.gd
-# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật, `-- forge` để chụp vũ khí Tinh Luyện bị khóa, `-- mobs` để chụp 3 loài quái mới. Không lưu game.
+# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật, `-- forge` để chụp vũ khí Tinh Luyện bị khóa, `-- mobs` để chụp 3 loài quái mới, `-- weapon` để chụp vũ khí trên tay. Không lưu game.
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -67,6 +67,26 @@ func _run() -> void:
 		ui.call("_select_recipe", &"weapon_sword_3")
 		await _wait(15)
 		await _shot("che_tao_tinh_luyen_khoa.png")
+		quit(0)
+		return
+	if OS.get_cmdline_user_args().has("weapon"):
+		var party := root.get_node("PartyManager")
+		var weapons: Dictionary = party.get("_weapons")
+		var active: StringName = party.call("get_active_id")
+		var camera := player.get_node("Camera2D") as Camera2D
+		camera.zoom = Vector2(6, 6)
+		for t in [[&"weapon_sword_3", "kiem"], [&"weapon_hammer_2", "bua"], [&"weapon_spear_1", "thuong"], [&"weapon_bow_2", "cung"], [&"weapon_magic_3", "gay"]]:
+			weapons[active] = t[0]
+			player.set("last_move_direction", Vector2.RIGHT)
+			await _wait(6)
+			await _shot("vu_khi_%s_cam.png" % t[1])
+			player.set("last_attack_dir", Vector2(1, -0.3).normalized())
+			player.set("attack_anim_timer", 0.1)
+			player.set_physics_process(false)
+			await _wait(2)
+			await _shot("vu_khi_%s_danh.png" % t[1])
+			player.set_physics_process(true)
+			player.set("attack_anim_timer", 0.0)
 		quit(0)
 		return
 	if OS.get_cmdline_user_args().has("mobs"):

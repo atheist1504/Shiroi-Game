@@ -3,8 +3,8 @@
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
 - Ngày chạy: 2026-12-21
-- Số file test: 90; đạt trọn: 90
-- Tổng số mục kiểm: 2030; đạt: 2030; trượt: 0
+- Số file test: 91; đạt trọn: 91
+- Tổng số mục kiểm: 2039; đạt: 2039; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -26,6 +26,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_gacha_target.gd` | (2026-12-19) docs/GACHA.md: nhân vật mục tiêu (50%, trượt thì lần sau chắc chắn), lịch sử 50 lượt, Tinh Hồn dư đổi Tinh Vẫn, đổi vàng lấy Tinh Vẫn có giới hạ... | 23/23 | Đạt |
 | `test_gate.gd` | Cổng (2026-12-20, docs/CAN_CU.md): người chơi và dân làng đi qua, quái bị chặn; quái đột kích không nhắm cổng nhưng bị chặn thì phá; nối sát rào/tường; lưới... | 21/21 | Đạt |
 | `test_glow_potion.gd` | Bình hồi phục lớn (2026-12-20, docs/KINH_TE.md): công thức ở bàn chế tạo dùng Nấm phát sáng (2 nấm + 2 thảo dược + 1 gel slime), hồi 80 HP; Bình hồi phục nhỏ... | 15/15 | Đạt |
+| `test_held_weapon.gd` | (2026-12-21) Hình vũ khí trên tay (scripts/held_weapon.gd): theo vũ khí người ra sân, tay không thì ẩn, đánh thì đổi góc theo hướng đánh, lướt né thì ẩn. | 9/9 | Đạt |
 | `test_honey_cake.gd` | Bánh mật hoa (2026-12-20, docs/KINH_TE.md, giả định của Claude): bàn chế tạo 2 Mật hoa + 1 Thảo dược; ăn thì no bụng 300 giây giờ game: người ra sân hồi thể... | 20/20 | Đạt |
 | `test_key_rebind.gd` | Đổi phím trong Cài đặt (2026-12-20, docs/GIAO_DIEN.md, giả định của Claude): 8 phím (đi 4 hướng, E, R, B, J); bấm nút rồi nhấn phím mới, Esc hủy; trùng thì đ... | 20/20 | Đạt |
 | `test_kitchen.gd` | Bếp (2026-12-20, docs/CAN_CU.md): F nấu bữa (2 Thảo dược + 2 Gỗ); 360 giây giờ game thợ ở trạm khai thác làm nhanh x1,25 (chỉ phần người làm, không phần trạm... | 16/16 | Đạt |

@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, vũ khí trên tay: file mới `test_held_weapon.gd` 9/9. Toàn bộ 91 file, 2039/2039 mục đạt. Chụp `vu_khi_*.png`. Chưa thử tay.
+
 - 2026-12-21, 3 loài quái mới: file mới `test_new_monsters.gd` 15/15; `test_step19` đếm quái thành 40 (Dơi đêm ban ngày ẩn nên cộng riêng). Toàn bộ 90 file, 2030/2030 mục đạt. Chụp `quai_nam_phun.png`, `quai_nhim_da.png`, `quai_doi_dem.png`. Chưa thử tay.
 
 - 2026-12-21, mở khóa vũ khí Tinh Luyện: file mới `test_weapon_unlock.gd` 11/11; `test_quest_data` thành 20 nhiệm vụ. Toàn bộ 89 file, 2015/2015 mục đạt. Chụp `che_tao_tinh_luyen_khoa.png`. Chưa thử tay.
@@ -185,6 +187,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 9 + 3): **Hình vũ khí trên tay** vẽ bằng code cho 5 loại, động tác theo kiểu đánh. Chi tiết `docs/KINH_TE.md`.
 
 - 2026-12-21 (mảng 5): **3 loài quái mới** (chủ dự án yêu cầu, tên/số liệu Claude đặt): Nấm phun (phun bào tử làm chậm, giữ khoảng cách), Dơi đêm (chỉ ban đêm, lượn chữ chi), Nhím đá (gồng có vạch báo rồi lăn, đâm tường thì choáng). 10 con đặt ở Khu Rừng và các mỏ. Chi tiết `docs/QUAI_BOSS.md`.
 
