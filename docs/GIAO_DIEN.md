@@ -87,3 +87,7 @@ Trước là nền đen trơn. Nay (`title_menu.gd`, lớp `TitleBackdrop`, vẽ
 ## Bảng thương nhân lang thang (làm đẹp 2026-12-21)
 
 Trước mỗi hàng là một dòng chữ trơn ("Bình mana — 36 vàng (còn 2)"). Nay (`wandering_merchant.gd` `_refresh_panel`): hình vật phẩm, tên chữ sáng, giá màu vàng (đỏ khi không đủ vàng), "còn N" chữ mờ, nút Mua (hết hàng thì ghi "Hết"). Ảnh `docs/screenshots/thuong_nhan_moi.png`. Bảng Nhân viên (Dược viên) đã chụp xem, ổn, không sửa.
+
+## Rà soát lần 2 (2026-12-21)
+
+Chạy lại `tools/audit_tour.gd` (20 điểm ngày + đêm, 8 bảng). Sửa: bảng Nhân vật (C) và Tổ đội (P) chiếm cả màn hình, chữ nằm thẳng trên nền, thông báo góc trái lộ mờ qua nền 92% đè lên tên và chỉ số; nay nền hai bảng đục hẳn. Các bảng còn lại và cảnh bản đồ không thấy chỗ lỗi.

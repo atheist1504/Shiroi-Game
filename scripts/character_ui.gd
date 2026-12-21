@@ -15,7 +15,8 @@ const DEFAULT_SHEET := "res://assets/player/shiroi_walk_sheet.png"
 const AVATAR_REGION := Rect2(36, 6, 88, 88)
 const FULL_BODY_REGION := Rect2(0, 0, 160, 170)
 
-const BACKDROP := FANTASY_FRAME.UI_BACKDROP
+# (2026-12-21) Bảng chiếm cả màn hình, chữ nằm thẳng trên nền: nền đục hẳn để thông báo phía sau không lộ qua.
+const BACKDROP := Color(FANTASY_FRAME.UI_BACKDROP, 1.0)
 const PANEL_BG := FANTASY_FRAME.UI_PANEL
 const ACCENT := FANTASY_FRAME.UI_ACCENT
 const LINE := FANTASY_FRAME.UI_LINE

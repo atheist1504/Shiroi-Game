@@ -22,7 +22,8 @@ const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const CARD_BG := Color(0.07, 0.06, 0.08, 0.84)
 const CARD_HP_COLOR := Color(0.86, 0.27, 0.33)
 
-const BACKDROP := FANTASY_FRAME.UI_BACKDROP
+# (2026-12-21) Bảng chiếm cả màn hình, chữ nằm thẳng trên nền: nền đục hẳn để thông báo phía sau không lộ qua.
+const BACKDROP := Color(FANTASY_FRAME.UI_BACKDROP, 1.0)
 const PANEL_BG := FANTASY_FRAME.UI_PANEL
 const BAND_BG := FANTASY_FRAME.UI_BAND
 const ACCENT := FANTASY_FRAME.UI_ACCENT

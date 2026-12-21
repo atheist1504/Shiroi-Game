@@ -220,6 +220,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-21 (mảng 11): rà soát lần 2; bảng Nhân vật và Tổ đội nền đục hẳn, thông báo không còn lộ qua. `test_character_ui` 22/22, `test_week7_party` đạt.
+
 - 2026-12-21 (mảng 6): **Câu đố bếp lửa** phía đông Mỏ Vàng: thắp 3 bếp trong 12 giây để mở rương. Chi tiết `docs/BAN_DO.md`.
 
 - 2026-12-21 (mảng 7): **Cân bằng vàng**: trạm Mỏ vàng sinh chậm gấp 3 (~680 vàng/giờ với 1 NPC thay vì ~2040). Chi tiết `docs/KINH_TE.md`.
