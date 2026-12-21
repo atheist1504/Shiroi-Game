@@ -182,7 +182,7 @@ func _build_panel() -> void:
 	add_child(layer)
 	_panel = PanelContainer.new()
 	_panel.position = Vector2(240, 96) # bên phải cột thông báo góc trái
-	_panel.custom_minimum_size = Vector2(240, 0)
+	_panel.custom_minimum_size = Vector2(230, 0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color8(44, 28, 24, 245)
 	style.border_color = Color8(122, 74, 42)
@@ -200,6 +200,7 @@ func _build_panel() -> void:
 	box.add_child(title)
 	_gold_label = Label.new()
 	_gold_label.add_theme_font_size_override("font_size", 7)
+	_gold_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
 	box.add_child(_gold_label)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 3)
@@ -219,18 +220,42 @@ func _refresh_panel() -> void:
 	var wallet := get_node_or_null("/root/WalletManager")
 	_gold_label.text = "Vàng: %d" % (int(wallet.call("get_gold")) if wallet else 0)
 	var inventory := get_node_or_null("/root/InventoryManager")
+	var gold := int(wallet.call("get_gold")) if wallet else 0
+	# (2026-12-21) Mỗi dòng: hình vật phẩm, tên, giá (đỏ nếu thiếu vàng), số còn lại, nút Mua.
 	for item_id in get_stock():
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 5)
 		var def = inventory.call("get_item_def", item_id) if inventory else null
-		var label := Label.new()
-		label.text = "%s — %d vàng (còn %d)" % [str(def.name) if def else str(item_id), get_price(item_id), get_left(item_id)]
-		label.custom_minimum_size = Vector2(180, 0)
-		label.add_theme_font_size_override("font_size", 7)
-		row.add_child(label)
+		var icon := TextureRect.new()
+		icon.texture = def.icon if def else null
+		icon.custom_minimum_size = Vector2(14, 14)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(icon)
+		var name_label := Label.new()
+		name_label.text = str(def.name) if def else str(item_id)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.add_theme_font_size_override("font_size", 8)
+		name_label.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+		row.add_child(name_label)
+		var price_label := Label.new()
+		var price := get_price(item_id)
+		price_label.text = "%d vàng" % price
+		price_label.add_theme_font_size_override("font_size", 7)
+		price_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if gold >= price else Color(1.0, 0.5, 0.45))
+		row.add_child(price_label)
+		var left_label := Label.new()
+		left_label.text = "còn %d" % get_left(item_id)
+		left_label.custom_minimum_size = Vector2(26, 0)
+		left_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		left_label.add_theme_font_size_override("font_size", 7)
+		left_label.add_theme_color_override("font_color", Color(0.7, 0.65, 0.58))
+		row.add_child(left_label)
 		var button := Button.new()
 		button.name = "Buy_" + str(item_id)
-		button.text = "Mua"
+		button.text = "Mua" if get_left(item_id) > 0 else "Hết"
+		button.custom_minimum_size = Vector2(30, 0)
 		button.add_theme_font_size_override("font_size", 7)
 		button.disabled = get_left(item_id) <= 0
 		button.pressed.connect(buy.bind(item_id))

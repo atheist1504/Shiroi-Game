@@ -83,3 +83,7 @@ Trước là nền đen trơn. Nay (`title_menu.gd`, lớp `TitleBackdrop`, vẽ
 ## Cảnh báo sắp gục (2026-12-21)
 
 `scripts/low_health_warning.gd` (nút `LowHealthWarning`): máu người ra sân dưới 25% thì mép màn hình phủ đỏ nhấp nháy, càng ít máu càng đậm và nhịp nhanh hơn; hồi máu hoặc chết thì tắt. Vẽ dưới HUD (cùng lớp 1, đứng trước `UI`). Test `tests/test_low_health_warning.gd`. Ảnh `docs/screenshots/canh_bao_sap_guc.png`.
+
+## Bảng thương nhân lang thang (làm đẹp 2026-12-21)
+
+Trước mỗi hàng là một dòng chữ trơn ("Bình mana — 36 vàng (còn 2)"). Nay (`wandering_merchant.gd` `_refresh_panel`): hình vật phẩm, tên chữ sáng, giá màu vàng (đỏ khi không đủ vàng), "còn N" chữ mờ, nút Mua (hết hàng thì ghi "Hết"). Ảnh `docs/screenshots/thuong_nhan_moi.png`. Bảng Nhân viên (Dược viên) đã chụp xem, ổn, không sửa.

@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, bảng thương nhân: `test_wandering_merchant` 14/14; toàn bộ 95 file, 2095/2095 mục đạt. Chưa thử tay.
+
 - 2026-12-21, cảnh báo sắp gục: `test_low_health_warning.gd` mới 4/4. Toàn bộ 95 file, 2095/2095 mục đạt. Chưa thử tay.
 
 - 2026-12-21, hiệu ứng quái chết: `test_damage_numbers` thêm 2 mục (9/9). Toàn bộ 94 file, 2091/2091 mục đạt. Chưa thử tay.
@@ -215,6 +217,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 11): bảng thương nhân lang thang có hình vật phẩm, giá tô màu theo tiền đang có. Bảng Nhân viên đã xem, ổn.
 
 - 2026-12-21 (mảng 11): **Cảnh báo sắp gục**: máu dưới 25% thì mép màn hình đỏ nhấp nháy. Chi tiết `docs/GIAO_DIEN.md`.
 
