@@ -36,3 +36,24 @@ func _draw() -> void:
 	# Vạch chia 1s / 2s / 3s.
 	for i in range(1, 3):
 		draw_line(Vector2(length * i / 3.0, -half), Vector2(length * i / 3.0, half), Color(1, 1, 1, 0.3), 1.0)
+	# (2026-12-21) Búa giơ cao trên đầu (nhân vật hệ đất), rung mạnh dần theo mức gồng; không xoay theo hướng ngắm.
+	if bool(spec.get("hammer_fx", false)):
+		var side := -1.0 if cos(rotation) < 0.0 else 1.0
+		var shake := Vector2(sin(_t * 47.0), cos(_t * 53.0)) * 0.9 * ratio
+		var hand := Vector2(-side * 3.0, -6.0) + shake
+		var tilt := deg_to_rad(-100.0) + side * deg_to_rad(-15.0) * (1.0 - ratio)
+		var dir := Vector2.from_angle(tilt)
+		dir.x *= side
+		draw_set_transform(Vector2.ZERO, -rotation, Vector2.ONE)
+		var head := hand + dir * 14.0
+		var metal := color.lerp(Color(0.6, 0.6, 0.65), 0.5)
+		draw_line(hand, head, Color8(28, 18, 20), 3.0)
+		draw_line(hand, head, Color8(92, 60, 36), 2.0)
+		var across := dir.orthogonal()
+		var pts := PackedVector2Array([head - across * 6.0 - dir * 4.0, head + across * 6.0 - dir * 4.0, head + across * 6.0 + dir * 4.0, head - across * 6.0 + dir * 4.0])
+		draw_colored_polygon(pts, metal.darkened(0.15))
+		pts.append(pts[0])
+		draw_polyline(pts, Color8(28, 18, 20), 1.0)
+		if full:
+			draw_circle(head, 9.0, Color(1, 0.95, 0.7, 0.25 + 0.2 * absf(sin(_t * 12.0))))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

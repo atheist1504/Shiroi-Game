@@ -1,6 +1,6 @@
 # Gacha (mảng 4)
 
-Trạng thái thực tế xem `PROJECT_STATUS.md`. Code `scripts/gacha_manager.gd`, giao diện `scripts/gacha_ui.gd` (phím H). Con số chỉnh trong hằng số đầu `gacha_manager.gd`.
+Trạng thái thực tế xem `PROJECT_STATUS.md`. Code `scripts/gacha_manager.gd`, giao diện `scripts/gacha_ui.gd` (phím T, trước 2026-12-21 là H). Con số chỉnh trong hằng số đầu `gacha_manager.gd`.
 
 ## Đã có từ trước (tuần 6)
 

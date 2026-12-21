@@ -34,8 +34,8 @@ func get_energy_regen_rate() -> float:
 @export var r_damage_per_tick: float = 15.0
 @export var r_ticks: int = 4
 @export var r_duration: float = 2.0
-@export var r_pull_radius: float = 96.0
-@export var r_damage_radius: float = 64.0
+@export var r_pull_radius: float = 67.0
+@export var r_damage_radius: float = 45.0
 @export var r_energy_cost: float = 100.0
 @export var r_cooldown: float = 15.0
 @export var r_max_cast_range: float = 180.0
@@ -44,6 +44,7 @@ func get_energy_regen_rate() -> float:
 const SKILL_BURST := preload("res://scripts/skill_burst.gd")
 const SHIELD_AURA := preload("res://scripts/shield_aura.gd")
 const BURN_EFFECT := preload("res://scripts/burn_effect.gd")
+const HAMMER_STRIKE := preload("res://scripts/hammer_strike.gd")
 const FAN_SPREAD: float = 0.26 # góc giữa hai lưỡi liền nhau của kiểu fan (radian)
 
 var e_cooldown_timer: float = 0.0
@@ -299,7 +300,7 @@ func _cast_heal() -> void:
 			party.call("restore_party_energy", energy)
 	elif player_body and player_body.has_method("heal"):
 		player_body.call("heal", float(player_body.get("max_health")) * ratio)
-	_spawn_burst(float(r_spec.get("radius", 56.0)), str(r_spec.get("fx", "water")))
+	_spawn_burst(float(r_spec.get("radius", 40.0)), str(r_spec.get("fx", "water")))
 
 # --- Gồng R (kiểu charge_line, Búa Nghiêm Túc) ---
 
@@ -328,6 +329,8 @@ func release_charge() -> int:
 	var direction := _cast_direction()
 	var length := _line_length(origin, direction)
 	var half_width := float(r_spec.get("width", 40.0)) / 2.0
+	# (2026-12-21) Thêm vòng nhỏ quanh người (circle_radius); quái trong cả vòng lẫn dải chỉ trúng một lần.
+	var circle := float(r_spec.get("circle_radius", 0.0))
 	var hit_count := 0
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Node2D
@@ -335,20 +338,30 @@ func release_charge() -> int:
 			continue
 		var offset := enemy.global_position - origin
 		var along := offset.dot(direction)
-		if along < 0.0 or along > length or absf(offset.cross(direction)) > half_width:
+		var in_line := along >= 0.0 and along <= length and absf(offset.cross(direction)) <= half_width
+		var in_circle := offset.length() <= circle and not _is_wall_between(origin, enemy.global_position)
+		if not in_line and not in_circle:
 			continue
-		enemy.call("take_damage", damage, direction)
+		var push := offset.normalized() if in_circle and not in_line and offset != Vector2.ZERO else direction
+		enemy.call("take_damage", damage, push)
 		hit_count += 1
 		_on_r_tick_hit(enemy, damage, r_spec)
-	var burst: Node2D = SKILL_BURST.new()
-	burst.set("style", str(r_spec.get("fx", "smash")))
-	burst.set("color", skill_tint)
-	burst.set("radius", half_width)
-	burst.set("length", length)
-	burst.set("power", ratio)
-	_effect_parent().add_child(burst)
-	burst.global_position = origin
-	burst.rotation = direction.angle()
+	var show_smash := func() -> void:
+		var burst: Node2D = SKILL_BURST.new()
+		burst.set("style", str(r_spec.get("fx", "smash")))
+		burst.set("color", skill_tint)
+		burst.set("radius", half_width)
+		burst.set("length", length)
+		burst.set("power", ratio)
+		_effect_parent().add_child(burst)
+		burst.global_position = origin
+		burst.rotation = direction.angle()
+		if circle > 0.0:
+			_spawn_burst_at(origin, circle, "quake")
+	if bool(r_spec.get("hammer_fx", false)):
+		_spawn_hammer(origin + direction * 14.0, direction, true, show_smash)
+	else:
+		show_smash.call()
 	_finish_r()
 	return hit_count
 
@@ -403,7 +416,7 @@ func _on_r_tick_hit(enemy: Node2D, dmg: float, spec: Dictionary) -> void:
 func _slam(spec: Dictionary, damage: float, slot: String) -> int:
 	if not player_body:
 		return 0
-	var radius := float(spec.get("radius", 64.0))
+	var radius := float(spec.get("radius", 45.0))
 	var origin := player_body.global_position
 	var hit_count := 0
 	for node in get_tree().get_nodes_in_group("enemies"):
@@ -421,7 +434,12 @@ func _slam(spec: Dictionary, damage: float, slot: String) -> int:
 			_on_e_hit_enemy(enemy, damage, spec)
 		else:
 			_on_r_tick_hit(enemy, damage, spec)
-	_spawn_burst(radius, str(spec.get("fx", "fire")))
+	if bool(spec.get("hammer_fx", false)):
+		# Búa lớn gõ xuống trước mặt; đất nứt khi búa chạm (sát thương đã tính ngay).
+		var fx := str(spec.get("fx", "fire"))
+		_spawn_hammer(origin + _cast_direction() * 14.0, _cast_direction(), false, func() -> void: _spawn_burst_at(origin, radius, fx))
+	else:
+		_spawn_burst(radius, str(spec.get("fx", "fire")))
 	return hit_count
 
 func _apply_status(enemy: Node2D, spec: Dictionary) -> void:
@@ -445,12 +463,25 @@ func _is_wall_between(from: Vector2, target: Vector2) -> bool:
 func _spawn_burst(radius: float, style: String) -> void:
 	if not player_body:
 		return
+	_spawn_burst_at(player_body.global_position, radius, style)
+
+func _spawn_burst_at(at: Vector2, radius: float, style: String) -> void:
 	var burst: Node2D = SKILL_BURST.new()
 	burst.set("radius", radius)
 	burst.set("color", skill_tint)
 	burst.set("style", style)
 	_effect_parent().add_child(burst)
-	burst.global_position = player_body.global_position
+	burst.global_position = at
+
+# (2026-12-21) Búa lớn gõ xuống ở at (nhân vật hệ đất); on_strike chạy đúng lúc búa chạm đất.
+func _spawn_hammer(at: Vector2, direction: Vector2, raised: bool, on_strike: Callable) -> void:
+	var hammer: Node2D = HAMMER_STRIKE.new()
+	hammer.set("color", skill_tint)
+	hammer.set("flip", direction.x < 0.0)
+	hammer.set("start_raised", raised)
+	hammer.connect("struck", on_strike)
+	_effect_parent().add_child(hammer)
+	hammer.global_position = at
 
 # Khiên đi theo người dùng nên gắn làm con của Player; dựng lại khiên thì bỏ hình cũ.
 func _spawn_shield_aura() -> void:

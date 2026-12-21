@@ -17,8 +17,17 @@ const DAY_LENGTH: float = 720.0
 const DUSK_AT: float = 0.55
 const NIGHT_AT: float = 0.62
 const DAWN_AT: float = 0.92
-const DAY_COLOR := Color(1, 1, 1)
-const DUSK_COLOR := Color(0.95, 0.8, 0.72)
+const DAY_COLOR := Color(1, 1, 1) # không phủ màu (trước chu kỳ ngày đêm, màn đêm đầu tự lo trời)
+# (2026-12-21) Nắng ban ngày (chủ dự án thấy ban ngày chưa sáng, chiều tối tối quá): ảnh cảnh vốn tối nên
+# phủ màu sáng hơn gốc (>1 làm sáng lên). Sáng sớm vàng nhạt, trưa sáng nhất, chiều ngả cam, chiều tối
+# giữ màu ấm tới DUSK_HOLD_UNTIL rồi mới tối nhanh vào đêm.
+const MORNING_COLOR := Color(1.08, 1.06, 0.96)
+const NOON_COLOR := Color(1.13, 1.13, 1.09)
+const AFTERNOON_COLOR := Color(1.12, 1.04, 0.92)
+const MORNING_UNTIL: float = 0.12
+const AFTERNOON_FROM: float = 0.38
+const DUSK_HOLD_UNTIL: float = 0.6
+const DUSK_COLOR := Color(1.02, 0.88, 0.76)
 const NIGHT_COLOR := Color(0.32, 0.36, 0.58)
 const DAWN_COLOR := Color(0.85, 0.82, 0.92)
 const NIGHT_ENEMY_DAMAGE: float = 1.25
@@ -126,16 +135,22 @@ func get_sky_color() -> Color:
 	if not is_active():
 		return DAY_COLOR
 	var phase := get_phase()
-	if phase < DUSK_AT - 0.05:
-		return DAY_COLOR
+	if phase < MORNING_UNTIL:
+		return MORNING_COLOR.lerp(NOON_COLOR, phase / MORNING_UNTIL)
+	if phase < AFTERNOON_FROM:
+		return NOON_COLOR
 	if phase < DUSK_AT:
-		return DAY_COLOR.lerp(DUSK_COLOR, (phase - (DUSK_AT - 0.05)) / 0.05)
+		return NOON_COLOR.lerp(AFTERNOON_COLOR, (phase - AFTERNOON_FROM) / (DUSK_AT - 0.05 - AFTERNOON_FROM)) if phase < DUSK_AT - 0.05 \
+			else AFTERNOON_COLOR.lerp(DUSK_COLOR, (phase - (DUSK_AT - 0.05)) / 0.05)
 	var night_color := KURO_COLOR if is_kuro_day() else NIGHT_COLOR
+	if phase < DUSK_HOLD_UNTIL:
+		return DUSK_COLOR
 	if phase < NIGHT_AT:
-		return DUSK_COLOR.lerp(night_color, (phase - DUSK_AT) / (NIGHT_AT - DUSK_AT))
+		var k := (phase - DUSK_HOLD_UNTIL) / (NIGHT_AT - DUSK_HOLD_UNTIL)
+		return DUSK_COLOR.lerp(night_color, k * k)
 	if phase < DAWN_AT:
 		return night_color
-	return night_color.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.04)).lerp(DAY_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
+	return night_color.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.04)).lerp(MORNING_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
 
 func _process(delta: float) -> void:
 	_check_left -= delta
@@ -146,7 +161,7 @@ func _process(delta: float) -> void:
 	_label.visible = active
 	if active:
 		_label.text = "Ngày %d • %s" % [get_day_number(), get_period_name()]
-	_apply_sky(get_sky_color() if active else DAY_COLOR, active and get_phase() >= DUSK_AT + 0.03 and get_phase() < 0.97)
+	_apply_sky(get_sky_color() if active else DAY_COLOR, active and get_phase() >= DUSK_HOLD_UNTIL and get_phase() < 0.97)
 	var kuro := active and is_kuro_night()
 	if kuro and not _was_kuro:
 		var notifications := get_node_or_null("/root/NotificationManager")

@@ -1,17 +1,27 @@
 extends Node2D
 
-@export var arc_radius: float = 48.0
-@export var arc_angle_deg: float = 90.0
-@export var duration: float = 0.14
+# (2026-12-21) Vệt chém kiếm có chuyển động: đầu vệt quét từ một mép cung sang mép kia (dày, sáng),
+# đuôi mảnh dần và đuổi theo sau; mỗi nhát đổi chiều quét; tia sáng nhỏ bắn ra ở đầu vệt.
+# Cỡ theo nhân vật đã thu nhỏ còn 70% (bán kính 34 = tầm đánh).
+
+@export var arc_radius: float = 34.0
+@export var arc_angle_deg: float = 110.0
+@export var duration: float = 0.2
 
 var timer: float = 0.0
 var active: bool = false
+var _flip: bool = false
+
+const SEGMENTS := 18
 
 func _ready() -> void:
 	visible = false
+	z_index = 4
 
 func play(target_angle: float) -> void:
 	rotation = target_angle
+	_flip = not _flip
+	scale = Vector2(1.0, -1.0 if _flip else 1.0)
 	timer = duration
 	active = true
 	visible = true
@@ -21,61 +31,50 @@ func play(target_angle: float) -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
-
 	timer -= delta
 	if timer <= 0.0:
 		active = false
 		visible = false
 	else:
-		modulate.a = timer / duration
 		queue_redraw()
+
+static func _ease_out(x: float) -> float:
+	var c := clampf(x, 0.0, 1.0)
+	return 1.0 - (1.0 - c) * (1.0 - c) * (1.0 - c)
 
 func _draw() -> void:
 	if not active:
 		return
+	var p := 1.0 - timer / duration # 0 → 1
+	var half := deg_to_rad(arc_angle_deg / 2.0)
+	var head := -half + 2.0 * half * _ease_out(p * 1.6)
+	var tail := -half + 2.0 * half * _ease_out(p * 1.6 - 0.45)
+	if head - tail < 0.01:
+		return
+	var fade := 1.0 - clampf((p - 0.55) / 0.45, 0.0, 1.0)
 
-	var half_angle := deg_to_rad(arc_angle_deg / 2.0)
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-
-	var num_segments := 16
-	var inner_radius := arc_radius * 0.45
-	var outer_radius := arc_radius
-
-	# Tạo dải cung kiếm hình bán nguyệt sắc nét
-	for i in range(num_segments + 1):
-		var t := float(i) / float(num_segments)
-		var angle := -half_angle + t * (half_angle * 2.0)
-		var dir := Vector2.from_angle(angle)
-
-		points.append(dir * outer_radius)
-		# Màu trắng xanh cyan rực rỡ ở rìa ngoài
-		colors.append(Color(0.85, 0.95, 1.0, 0.9))
-
-		points.append(dir * inner_radius)
-		# Màu xanh biển nhạt dịu hơn ở phần thân kiếm
-		colors.append(Color(0.35, 0.75, 1.0, 0.2))
-
-	# Vẽ dải tam giác nối các điểm
-	for i in range(num_segments):
-		var idx := i * 2
-		var p1 := points[idx]
-		var p2 := points[idx + 1]
-		var p3 := points[idx + 2]
-		var p4 := points[idx + 3]
-
-		var tri1 := PackedVector2Array([p1, p3, p2])
-		var col1 := PackedColorArray([colors[idx], colors[idx + 2], colors[idx + 1]])
-		draw_polygon(tri1, col1)
-
-		var tri2 := PackedVector2Array([p2, p3, p4])
-		var col2 := PackedColorArray([colors[idx + 1], colors[idx + 2], colors[idx + 3]])
-		draw_polygon(tri2, col2)
-
-	# Vẽ thêm đường viền sắc bén bên ngoài
-	var arc_points := PackedVector2Array()
-	for i in range(num_segments + 1):
-		var t := float(i) / float(num_segments)
-		var angle := -half_angle + t * (half_angle * 2.0)
-		arc_points.append(Vector2.from_angle(angle) * outer_radius)
-	draw_polyline(arc_points, Color(1.0, 1.0, 1.0, 0.95), 1.5)
+	# (2026-12-21) Vệt cong mảnh như trăng lưỡi liềm: dày nhất ở giữa, thuôn đều về hai đầu
+	# (trước dày dần về đầu, có chấm lóe ở mũi nên trông như lưỡi hái).
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in SEGMENTS + 1:
+		var t := float(i) / SEGMENTS
+		var a := lerpf(tail, head, t)
+		var thick := arc_radius * 0.26 * sin(t * PI)
+		var dir := Vector2.from_angle(a)
+		outer.append(dir * arc_radius)
+		inner.append(dir * (arc_radius - thick))
+	# Tô từng ô nhỏ (hai tam giác) để dải cong hẹp không bị chia tam giác sai.
+	var fill := Color(0.5, 0.85, 1.0, 0.5 * fade)
+	for i in SEGMENTS:
+		var colors := PackedColorArray([fill, fill, fill])
+		draw_primitive(PackedVector2Array([outer[i], outer[i + 1], inner[i + 1]]), colors, PackedVector2Array())
+		draw_primitive(PackedVector2Array([outer[i], inner[i + 1], inner[i]]), colors, PackedVector2Array())
+	draw_polyline(outer, Color(0.92, 0.98, 1.0, 0.95 * fade), 1.2)
+	# Vệt mờ đuổi sau, thấp hơn một chút.
+	var ghost := PackedVector2Array()
+	var ghost_tail := -half + 2.0 * half * _ease_out(p * 1.6 - 0.7)
+	for i in SEGMENTS + 1:
+		var t := float(i) / SEGMENTS
+		ghost.append(Vector2.from_angle(lerpf(ghost_tail, tail + (head - tail) * 0.6, t)) * arc_radius * 0.82)
+	draw_polyline(ghost, Color(0.6, 0.88, 1.0, 0.35 * fade), 1.0)

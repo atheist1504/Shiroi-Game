@@ -26,7 +26,7 @@ func _run() -> void:
 	var inventory := root.get_node("InventoryManager")
 	var world_state := root.get_node("WorldState")
 	var npc_manager: Node = scene.get_node("NPCManager")
-	_check(chests.CHESTS.size() == 6, "Có 6 rương ẩn")
+	_check(chests.CHESTS.size() == 9, "Có 9 rương ẩn")
 	var all_walkable := true
 	for data in chests.CHESTS:
 		var chest: Node2D = chests.get_chest(data["id"])
@@ -36,6 +36,19 @@ func _run() -> void:
 		var snapped: Vector2 = npc_manager.call("find_walkable_near", chest.global_position)
 		all_walkable = all_walkable and snapped.distance_to(chest.global_position) < 1.0
 	_check(all_walkable, "Rương nằm trên ô đi được")
+	# (2026-12-21) Không rương nào sát vách: trong 12 điểm ảnh bốn phía đều trống (không đè lên mép tường).
+	var space := (chests as Node2D).get_world_2d().direct_space_state
+	var query := PhysicsPointQueryParameters2D.new()
+	query.collision_mask = 1
+	var cramped: Array = []
+	for data in chests.CHESTS:
+		var chest: Node2D = chests.get_chest(data["id"])
+		for offset in [Vector2(12, 0), Vector2(-12, 0), Vector2(0, 12), Vector2(0, -12)]:
+			query.position = chest.global_position + offset
+			if not space.intersect_point(query).is_empty():
+				cramped.append(data["id"])
+				break
+	_check(cramped.is_empty(), "Rương không nằm sát vách %s" % str(cramped))
 
 	# Ở xa thì ẩn; tới gần thì hiện và có chữ nhắc.
 	var chest: Node2D = chests.get_chest("ruins_altar")

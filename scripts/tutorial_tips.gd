@@ -15,7 +15,7 @@ const TIPS: Dictionary = {
 	"build_mode": "Chuột trái đặt công trình, chuột phải hủy, G hoặc Esc thoát. Công trình tốn nguyên liệu trong túi (B).",
 	"storage": "Đứng cạnh Kho chứa bấm F để cất/lấy đồ. Trạm khai thác chở hàng về đây.",
 	"station": "Trạm khai thác tự sinh tài nguyên. Bấm F cạnh trạm để thuê NPC hoặc giao nhân vật đúng nghề; kho trạm đầy thì người chở hàng mang về Kho chứa.",
-	"gacha": "Đã có đủ Tinh Vẫn để triệu hồi. Bấm H mở bảng Triệu hồi; P để xếp đội, 1/2/3 để đổi người.",
+	"gacha": "Đã có đủ Tinh Vẫn để triệu hồi. Bấm T mở bảng Triệu hồi; P để xếp đội, 1/2/3 để đổi người.",
 	"level_up": "Lên cấp! Bấm C mở bảng Nhân vật: xem chỉ số, vũ khí và Cây kỹ năng (mua bằng Tinh Vẫn).",
 	"raid": "Quái sắp đột kích Trại. Tháp canh chỉ bắn khi có người canh (F cạnh tháp). Rào chặn đường quái.",
 	"damaged": "Có công trình bị hỏng. Đứng cạnh và bấm F để sửa bằng gỗ, đá trong túi.",

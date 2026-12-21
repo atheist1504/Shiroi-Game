@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-# Giao diện Gacha, mở bằng phím H. UI chỉ gọi GachaManager/WalletManager.
+# Giao diện Gacha, mở bằng phím T (2026-12-21: trước là H). UI chỉ gọi GachaManager/WalletManager.
 
 const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const GOLD_COLOR := Color(1.0, 0.85, 0.35)
@@ -17,6 +17,193 @@ var _pull_ten_button: Button
 var _exchange_button: Button
 var _exchange_label: Label
 var _circle: SummonCircle
+# (2026-12-21) Kết quả quay hiện thành ô úp (chủ dự án: chờ người chơi bấm lật, có nút Mở hết); ra nhân vật
+# 5★ thì phát màn hiện nhân vật (CharacterReveal). Lịch sử vẫn là danh sách chữ như cũ.
+var _card_grid: GridContainer
+var _open_all_button: Button
+var _reveal_layer: Control
+var _reveal: CharacterReveal = null
+var _reveal_queue: Array[Dictionary] = []
+
+const CHARACTER_BORDER := Color(1.0, 0.8, 0.3)
+const ITEM_BORDER := Color(0.45, 0.7, 1.0)
+const GOLD_BORDER := Color(0.7, 0.72, 0.78)
+
+# Một ô kết quả: úp mặt (viền màu theo độ hiếm), bấm thì lật (co ngang rồi mở ra mặt trước).
+class ResultCard extends Control:
+	signal revealed(card: ResultCard)
+	var entry: Dictionary = {}
+	var title: String = ""
+	var subtitle: String = ""
+	var border: Color = Color.WHITE
+	var face_up: bool = false
+	var _flip: float = -1.0 # <0: chưa lật; 0..1 đang lật; 1 xong
+	var _delay: float = 0.0
+	var _t: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(44, 58)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	func is_character() -> bool:
+		return str(entry.get("type", "")) == "character"
+
+	# Bắt đầu lật (sau delay giây). Trả true nếu ô chưa lật.
+	func flip(delay: float = 0.0) -> bool:
+		if _flip >= 0.0:
+			return false
+		_flip = 0.0
+		_delay = delay
+		return true
+
+	func is_flipping_or_up() -> bool:
+		return _flip >= 0.0
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			flip()
+			accept_event()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _flip >= 0.0 and _flip < 1.0:
+			if _delay > 0.0:
+				_delay -= delta
+			else:
+				_flip = minf(1.0, _flip + delta / 0.28)
+				if _flip >= 0.5 and not face_up:
+					face_up = true
+				if _flip >= 1.0:
+					revealed.emit(self)
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := absf(cos(clampf(_flip, 0.0, 1.0) * PI)) if _flip >= 0.0 else 1.0
+		var c := size * 0.5
+		draw_set_transform(Vector2(c.x * (1.0 - w), 0), 0.0, Vector2(maxf(w, 0.02), 1.0))
+		var rect := Rect2(Vector2.ZERO, size)
+		var font := get_theme_default_font()
+		if not face_up:
+			draw_rect(rect, Color(0.12, 0.1, 0.2))
+			var glow := 0.5 + 0.3 * sin(_t * 3.0) if is_character() else 0.0
+			draw_rect(rect.grow(-3), Color(0.2, 0.16, 0.32))
+			draw_circle(c, 9.0, Color(border, 0.25 + 0.25 * glow))
+			draw_arc(c, 9.0, 0, TAU, 24, Color(border, 0.8), 1.0)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(4, 0), c + Vector2(0, 6), c + Vector2(-4, 0)]), Color(border, 0.9))
+			draw_rect(rect, border, false, 2.0 if is_character() else 1.0)
+		else:
+			draw_rect(rect, Color(border.darkened(0.7), 0.95))
+			draw_rect(rect.grow(-2), Color(border.darkened(0.45), 0.6))
+			draw_rect(rect, border, false, 2.0 if is_character() else 1.0)
+			if is_character():
+				draw_string(font, Vector2(0, 12), "★★★★★", HORIZONTAL_ALIGNMENT_CENTER, size.x, 6, Color(1.0, 0.88, 0.4))
+			draw_multiline_string(font, Vector2(2, 24), title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 7, 3, Color(1, 1, 1))
+			draw_string(font, Vector2(0, size.y - 5), subtitle, HORIZONTAL_ALIGNMENT_CENTER, size.x, 6, Color(0.85, 0.88, 0.95))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Màn hiện nhân vật 5★: tối nền, cột sáng màu hệ, ảnh nhân vật trượt vào, 5 sao hiện dần, tên/nghề/hệ.
+# Bấm chuột hoặc Esc để tiếp.
+class CharacterReveal extends Control:
+	signal closed
+	var color: Color = Color(1.0, 0.85, 0.4)
+	var _t: float = 0.0
+	var _art: TextureRect
+	var _info: VBoxContainer
+	var _stars: Label
+
+	func setup(character: Dictionary, entry: Dictionary, element: Dictionary) -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		position = Vector2.ZERO
+		size = get_viewport_rect().size
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		color = element.get("color", color)
+		var path := str(character.get("art", character.get("portrait", "")))
+		_art = TextureRect.new()
+		_art.name = "Art"
+		_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art.texture = load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
+		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_art)
+		_info = VBoxContainer.new()
+		_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_info)
+		_stars = _make_label("", 14, Color(1.0, 0.86, 0.35))
+		_stars.name = "Stars"
+		_info.add_child(_stars)
+		var name_label := _make_label(str(character.get("name", "")), 16, Color(1, 1, 1))
+		name_label.name = "CharacterName"
+		_info.add_child(name_label)
+		_info.add_child(_make_label("%s · Hệ %s" % [character.get("job_name", ""), element.get("name", "?")], 9, color.lightened(0.3)))
+		var note := "MỚI!" if entry.get("is_new", false) else ("Đủ cung mệnh: +%d Tinh Vẫn" % int(entry["tinh_van"]) if int(entry.get("tinh_van", 0)) > 0 else "Trùng: +1 Tinh Hồn")
+		_info.add_child(_make_label(note, 10, Color(1.0, 0.95, 0.7) if entry.get("is_new", false) else Color(0.8, 0.85, 0.95)))
+		_info.add_child(_make_label("Bấm để tiếp tục", 7, Color(0.7, 0.72, 0.8)))
+		_layout()
+
+	func _make_label(text: String, font_size: int, font_color: Color) -> Label:
+		var label := Label.new()
+		label.text = text
+		label.add_theme_font_size_override("font_size", font_size)
+		label.add_theme_color_override("font_color", font_color)
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		label.add_theme_constant_override("outline_size", 3)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return label
+
+	func _ease(x: float) -> float:
+		var c := clampf(x, 0.0, 1.0)
+		return 1.0 - (1.0 - c) * (1.0 - c) * (1.0 - c)
+
+	func _layout() -> void:
+		var view := get_viewport_rect().size if is_inside_tree() else Vector2(640, 360)
+		var slide := _ease((_t - 0.35) / 0.5)
+		_art.size = Vector2(view.y * 0.95, view.y * 0.95)
+		_art.position = Vector2(view.x * 0.42 + (1.0 - slide) * 160.0, view.y * 0.04)
+		_art.modulate = Color(1, 1, 1, slide) if _art.texture else Color(0, 0, 0, 0)
+		_info.position = Vector2(view.x * 0.1, view.y * 0.5 - 40)
+		_info.modulate.a = _ease((_t - 1.1) / 0.4)
+		_stars.text = "★".repeat(clampi(int((_t - 0.8) / 0.12) + 1, 0, 5)) if _t >= 0.8 else ""
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_layout()
+		queue_redraw()
+
+	func _draw() -> void:
+		var view := get_viewport_rect().size
+		draw_rect(Rect2(Vector2.ZERO, view), Color(0.01, 0.01, 0.03, 0.88 * _ease(_t / 0.25)))
+		# Cột sáng màu hệ từ trên xuống chỗ nhân vật, loé rồi dịu lại.
+		var beam := _ease(_t / 0.35)
+		var fade := 1.0 - 0.6 * _ease((_t - 0.6) / 0.8)
+		var cx := view.x * 0.42 + view.y * 0.475
+		var half := 50.0 * beam
+		draw_rect(Rect2(cx - half, 0, half * 2.0, view.y), Color(color, 0.18 * fade))
+		draw_rect(Rect2(cx - half * 0.4, 0, half * 0.8, view.y), Color(color.lightened(0.4), 0.3 * fade))
+		draw_circle(Vector2(cx, view.y * 0.6), 90.0 * beam, Color(color, 0.12 * fade))
+		# Bóng người khi nhân vật chưa có ảnh.
+		if not _art.texture:
+			var a := _ease((_t - 0.35) / 0.5)
+			var base := Vector2(cx, view.y * 0.85)
+			draw_circle(base + Vector2(0, -150), 22.0, Color(0, 0, 0, 0.85 * a))
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-34, 0), base + Vector2(-24, -120), base + Vector2(24, -120), base + Vector2(34, 0)]), Color(0, 0, 0, 0.85 * a))
+			draw_arc(base + Vector2(0, -150), 23.0, 0, TAU, 32, Color(color, 0.7 * a), 1.5)
+		# Hạt sáng bay lên.
+		for i in 14:
+			var seed := float(i) * 12.9898
+			var px := cx + (fmod(sin(seed) * 43758.5, 1.0) - 0.5) * 160.0
+			var py := view.y - fmod(_t * (40.0 + 6.0 * i) + i * 37.0, view.y)
+			draw_circle(Vector2(px, py), 1.5, Color(color.lightened(0.5), 0.6 * beam))
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			accept_event()
+			if _t > 0.4:
+				close()
+
+	func close() -> void:
+		closed.emit()
+		queue_free()
 
 # (2026-12-21) Vòng triệu hồi vẽ bằng code nằm sau danh sách kết quả: 3 vòng tròn, ký tự xoay hai chiều,
 # ngôi sao 6 cánh ở giữa. Quay gacha thì lóe sáng; đang hiện kết quả thì mờ xuống để chữ dễ đọc.
@@ -80,6 +267,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_gacha_visible(true)
 			get_viewport().set_input_as_handled()
 		return
+	if is_revealing() and (event.is_action_pressed("pause_game") or event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and (event as InputEventKey).physical_keycode == KEY_SPACE)):
+		_reveal.close()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause_game") or event.is_action_pressed("open_gacha"):
 		set_gacha_visible(false)
 		get_viewport().set_input_as_handled()
@@ -90,9 +281,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_gacha_visible(is_visible_now: bool) -> void:
 	visible = is_visible_now
 	get_tree().paused = is_visible_now
+	if not is_visible_now:
+		_clear_cards()
 	if is_visible_now:
 		_circle.dim = false
 		_clear_children(_results_list)
+		_clear_cards()
 		_status_label.text = "Mỗi lượt tốn %d Tinh Vẫn." % _gacha().COST_PER_PULL
 		_refresh()
 
@@ -102,8 +296,12 @@ func pull_and_show(count: int) -> void:
 	if not result["ok"]:
 		return
 	_clear_children(_results_list)
+	_clear_cards()
+	_card_grid.columns = 1 if result["results"].size() == 1 else 5
 	for entry in result["results"]:
-		_add_result_row(entry)
+		_add_result_card(entry)
+	_open_all_button.visible = true
+	_status_label.text = "Bấm từng ô để lật, hoặc Mở hết."
 	_circle.flash()
 	_circle.dim = true
 	_refresh()
@@ -113,6 +311,7 @@ func show_history() -> void:
 	var history: Array = _gacha().get_history()
 	_status_label.text = "Lịch sử %d lượt gần nhất:" % history.size() if not history.is_empty() else "Chưa có lượt quay nào."
 	_clear_children(_results_list)
+	_clear_cards()
 	_circle.dim = not history.is_empty()
 	for i in range(history.size() - 1, -1, -1):
 		_add_result_row(history[i])
@@ -191,8 +390,16 @@ func _build_layout() -> void:
 	exchange_row.add_child(_exchange_label)
 	_pity_label = _label("", 9, MUTED_COLOR)
 	left.add_child(_pity_label)
+	var status_row := HBoxContainer.new()
+	left.add_child(status_row)
 	_status_label = _label("", 9, NORMAL_COLOR)
-	left.add_child(_status_label)
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_row.add_child(_status_label)
+	_open_all_button = _button("Mở hết")
+	_open_all_button.name = "OpenAllButton"
+	_open_all_button.visible = false
+	_open_all_button.pressed.connect(open_all)
+	status_row.add_child(_open_all_button)
 	var stage := Control.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.custom_minimum_size = Vector2(0, 150)
@@ -208,6 +415,16 @@ func _build_layout() -> void:
 	_results_list = VBoxContainer.new()
 	_results_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	results_scroll.add_child(_results_list)
+	var card_center := CenterContainer.new()
+	card_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	card_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(card_center)
+	_card_grid = GridContainer.new()
+	_card_grid.name = "ResultCards"
+	_card_grid.columns = 5
+	_card_grid.add_theme_constant_override("h_separation", 4)
+	_card_grid.add_theme_constant_override("v_separation", 4)
+	card_center.add_child(_card_grid)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -216,6 +433,11 @@ func _build_layout() -> void:
 	_roster_list = VBoxContainer.new()
 	_roster_list.add_theme_constant_override("separation", 4)
 	right.add_child(_roster_list)
+	_reveal_layer = Control.new()
+	_reveal_layer.name = "RevealLayer"
+	_reveal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_reveal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_reveal_layer)
 
 func _refresh() -> void:
 	if not visible:
@@ -332,6 +554,80 @@ func _add_result_row(entry: Dictionary) -> void:
 			if int(entry["converted_gold"]) > 0:
 				text += " (túi đầy: +%d vàng)" % int(entry["converted_gold"])
 	_results_list.add_child(_label(text, 9, color))
+
+func _add_result_card(entry: Dictionary) -> void:
+	var card := ResultCard.new()
+	card.entry = entry
+	match entry["type"]:
+		"character":
+			var character: Dictionary = _gacha().get_character(entry["character_id"])
+			card.border = CHARACTER_BORDER
+			card.title = str(character["name"])
+			card.subtitle = "MỚI!" if entry["is_new"] else ("+%d Tinh Vẫn" % int(entry["tinh_van"]) if int(entry.get("tinh_van", 0)) > 0 else "+1 Tinh Hồn")
+		"gold":
+			card.border = GOLD_BORDER
+			card.title = "Vàng"
+			card.subtitle = "x%d" % int(entry["amount"])
+		"item":
+			var definition = get_node("/root/InventoryManager").get_item_def(entry["item_id"])
+			card.border = ITEM_BORDER
+			card.title = definition.name if definition else str(entry["item_id"])
+			card.subtitle = "x%d" % int(entry["amount"]) if int(entry["converted_gold"]) <= 0 else "+%d vàng" % int(entry["converted_gold"])
+	card.tooltip_text = ""
+	card.revealed.connect(_on_card_revealed)
+	_card_grid.add_child(card)
+
+func get_cards() -> Array[Node]:
+	return _card_grid.get_children()
+
+# Lật mọi ô còn úp, lần lượt cách nhau một chút.
+func open_all() -> void:
+	var delay := 0.0
+	for card in _card_grid.get_children():
+		if (card as ResultCard).flip(delay):
+			delay += 0.07
+	_open_all_button.visible = false
+
+func _on_card_revealed(card: ResultCard) -> void:
+	if card.is_character():
+		_reveal_queue.append(card.entry)
+		_show_next_reveal()
+	var all_up := true
+	for other in _card_grid.get_children():
+		all_up = all_up and (other as ResultCard).is_flipping_or_up()
+	if all_up:
+		_open_all_button.visible = false
+
+func is_revealing() -> bool:
+	return _reveal != null and is_instance_valid(_reveal)
+
+func _show_next_reveal() -> void:
+	if is_revealing() or _reveal_queue.is_empty():
+		return
+	var entry: Dictionary = _reveal_queue.pop_front()
+	var character: Dictionary = _gacha().get_character(entry["character_id"])
+	var party := get_node_or_null("/root/PartyManager")
+	var element: Dictionary = party.ELEMENTS.get(character.get("element", &""), {}) if party else {}
+	_reveal = CharacterReveal.new()
+	_reveal.name = "CharacterReveal"
+	_reveal_layer.add_child(_reveal)
+	_reveal.setup(character, entry, element)
+	_reveal.closed.connect(func():
+		_reveal = null
+		_show_next_reveal.call_deferred())
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(&"quest_done")
+
+func _clear_cards() -> void:
+	if _card_grid:
+		_clear_children(_card_grid)
+	_reveal_queue.clear()
+	if is_revealing():
+		_reveal.queue_free()
+		_reveal = null
+	if _open_all_button:
+		_open_all_button.visible = false
 
 func _clear_children(container: Node) -> void:
 	for child in container.get_children():

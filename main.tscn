@@ -39,6 +39,8 @@
 [ext_resource type="Script" path="res://scripts/boss_bar.gd" id="36_boss_bar"]
 [ext_resource type="Script" path="res://scripts/low_health_warning.gd" id="37_low_hp"]
 [ext_resource type="Script" path="res://scripts/brazier_puzzle.gd" id="38_brazier"]
+[ext_resource type="Script" path="res://scripts/slab_puzzle.gd" id="39_slab_puzzle"]
+[ext_resource type="Script" path="res://scripts/tactics_library.gd" id="40_tactics_library"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horiz_wall"]
 size = Vector2(2560, 24)
@@ -481,6 +483,42 @@ script = ExtResource("33_switch_puzzle")
 [node name="RockPuzzle" type="Node2D" parent="." unique_id=262012209]
 script = ExtResource("34_rock_puzzle")
 
+[node name="RuinsRockPuzzle" type="Node2D" parent="." unique_id=262012401]
+script = ExtResource("34_rock_puzzle")
+puzzle_id = "ruins_rock"
+map_name = "Câu đố đẩy đá Tàn Tích"
+origin = Vector2(1828, 950)
+rock_start = Vector2i(4, 3)
+plate_cell = Vector2i(1, 1)
+chest_cell = Vector2i(0, 4)
+reward_gold = 140
+reward_tinh_van = 10
+reward_items = {&"iron_ore": 5, &"small_health_potion": 2}
+
+[node name="RuinsSwitchPuzzle" type="Node2D" parent="." unique_id=262012402]
+script = ExtResource("33_switch_puzzle")
+puzzle_id = "ruins_pillars"
+map_name = "Câu đố trụ đá Tàn Tích"
+origin = Vector2(1930, 905)
+start_state = Array[bool]([true, false, false, true])
+reward_gold = 140
+reward_tinh_van = 10
+reward_items = {&"gold_bar": 1, &"large_health_potion": 1}
+
+[node name="SlabPuzzle" type="Node2D" parent="." unique_id=262012403]
+script = ExtResource("39_slab_puzzle")
+
+[node name="ForestBrazierPuzzle" type="Node2D" parent="." unique_id=262012404]
+script = ExtResource("38_brazier")
+puzzle_id = "forest_braziers"
+map_name = "Câu đố bếp lửa trong rừng"
+origin = Vector2(1544, 300)
+brazier_offsets = Array[Vector2]([Vector2(-80, 30), Vector2(80, 30), Vector2(-40, -50), Vector2(40, -50)])
+time_limit = 14.0
+reward_gold = 130
+reward_tinh_van = 10
+reward_items = {&"wood": 10, &"herb": 4}
+
 [node name="DiscoveryPoint" parent="." unique_id=1533715145 instance=ExtResource("6_discovery_pt")]
 position = Vector2(640, 110)
 
@@ -497,6 +535,9 @@ position = Vector2(1000, 650)
 
 [node name="GachaUI" type="CanvasLayer" parent="." unique_id=1628661453]
 script = ExtResource("15_gacha_ui")
+
+[node name="TacticsLibrary" type="CanvasLayer" parent="." unique_id=262012405]
+script = ExtResource("40_tactics_library")
 
 [node name="PartyUI" type="Node" parent="." unique_id=104281554]
 script = ExtResource("16_party_ui")

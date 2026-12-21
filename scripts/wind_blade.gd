@@ -20,6 +20,8 @@ var _spin: float = 0.0
 # Lưu vị trí trước đó để vẽ vệt gió (wind trail)
 var trail_positions: Array[Vector2] = []
 const MAX_TRAIL_COUNT := 4
+var _CRESCENT := PackedVector2Array([Vector2(14, 0), Vector2(10, -8), Vector2(2, -14), Vector2(-4, -16), Vector2(0, -9),
+	Vector2(4, 0), Vector2(0, 9), Vector2(-4, 16), Vector2(2, 14), Vector2(10, 8)])
 
 func _ready() -> void:
 	# Thiết lập va chạm: theo dõi Layer 1 (Tường) và Layer 4 (Quái)
@@ -105,7 +107,18 @@ func _draw() -> void:
 	for i in range(trail_positions.size()):
 		var local_trail_pos := to_local(trail_positions[i])
 		var alpha := 1.0 - (float(i) / float(MAX_TRAIL_COUNT))
-		draw_circle(local_trail_pos, 3.5 * alpha, Color(color_wind.r, color_wind.g, color_wind.b, alpha * 0.3))
+		draw_circle(local_trail_pos, 2.5 * alpha, Color(color_wind.r, color_wind.g, color_wind.b, alpha * 0.3))
+
+	# (2026-12-21) Hình còn 70% cho hợp nhân vật đã thu nhỏ, phập phồng nhẹ khi bay.
+	_spin += 0.35
+	var s := 0.7 * (1.0 + 0.06 * sin(_spin * 1.3))
+	if style == "crescent":
+		# Bóng mờ lưỡi gió nối đuôi phía sau.
+		for g in 2:
+			var back := -(g + 1) * 7.0
+			draw_set_transform(Vector2(back, 0), 0.0, Vector2(s, s) * (0.85 - g * 0.15))
+			draw_colored_polygon(_CRESCENT, Color(color_outer.r, color_outer.g, color_outer.b, 0.25 - g * 0.1))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
 
 	match style:
 		"orb":
@@ -116,19 +129,7 @@ func _draw() -> void:
 			return
 
 	# Điểm tọa độ lưỡi liềm gió (hướng về phía +X theo góc quay rotation)
-	var points_outer := PackedVector2Array([
-		Vector2(14, 0),
-		Vector2(10, -8),
-		Vector2(2, -14),
-		Vector2(-4, -16),
-		Vector2(0, -9),
-		Vector2(4, 0),
-		Vector2(0, 9),
-		Vector2(-4, 16),
-		Vector2(2, 14),
-		Vector2(10, 8)
-	])
-	draw_colored_polygon(points_outer, color_outer)
+	draw_colored_polygon(_CRESCENT, color_outer)
 
 	# Lõi sáng trắng ở giữa lưỡi dao
 	var points_inner := PackedVector2Array([
@@ -147,7 +148,6 @@ func _draw() -> void:
 
 # Cầu nước: khối tròn lắc nhẹ, viền sáng, đốm phản chiếu, giọt nước văng phía sau.
 func _draw_orb(color_inner: Color) -> void:
-	_spin += 0.35
 	var wobble := 1.0 + 0.08 * sin(_spin)
 	draw_circle(Vector2.ZERO, 11.0 * wobble, Color(tint.r, tint.g, tint.b, 0.25))
 	draw_circle(Vector2.ZERO, 8.0, Color(tint.r, tint.g, tint.b, 0.9))

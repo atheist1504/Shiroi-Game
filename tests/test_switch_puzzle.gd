@@ -23,6 +23,7 @@ func _run() -> void:
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	_check(puzzle != null, "Có nút SwitchPuzzle trong cảnh chính")
 	_check(not puzzle.is_solved(), "Game mới: câu đố chưa giải")
+	_check(not puzzle.get_chest().visible, "Chưa giải: rương ẩn")
 	_check(str(puzzle.get_lit_states()) == "[false, true, false, false]", "Trạng thái đầu: chỉ trụ 2 sáng")
 
 	# Vị trí: trên ô đi được, nền cỏ/rừng, không sát tài nguyên, rương, nấm.
@@ -71,6 +72,10 @@ func _run() -> void:
 	_check(not puzzle.is_solved(), "Bấm một trụ chưa giải xong")
 	puzzle.press_pillar(2)
 	_check(puzzle.is_solved() and str(puzzle.get_lit_states()) == "[true, true, true, true]", "Bấm trụ 1 rồi trụ 3: cả 4 sáng, giải xong")
+	# (2026-12-21) Giải xong rương mới hiện; thưởng khi người chơi mở rương.
+	var chest: Node2D = puzzle.get_chest()
+	_check(int(wallet.get_gold()) == gold_before and chest.visible and not chest.is_opened(), "Giải xong: rương hiện ra, chưa nhận thưởng")
+	_check(chest.open() and not chest.open(), "Mở rương được một lần")
 	_check(int(wallet.get_gold()) == gold_before + 120 and int(wallet.get_tinh_van()) == tv_before + 10, "Thưởng 120 vàng + 10 Tinh Vẫn")
 	_check(int(inventory.get_item_count(&"wind_crystal")) == crystal_before + 2, "Thưởng 2 Tinh thể phong")
 	var solved: Variant = world_state.get_flag(&"puzzles_solved", [])

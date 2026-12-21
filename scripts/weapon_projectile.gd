@@ -2,8 +2,8 @@ extends Node2D
 
 # (2026-12-01) Đạn của vũ khí: mũi tên (cung) bay thẳng, trúng quái đầu tiên;
 # cầu phép (gậy phép) bay chậm, trúng quái thì nổ vùng. Gặp tường thì dừng.
-const ENEMY_HIT_RADIUS: float = 12.0
-const ENEMY_SIZE_TOLERANCE: float = 14.0
+const ENEMY_HIT_RADIUS: float = 9.0
+const ENEMY_SIZE_TOLERANCE: float = 10.0
 
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 360.0

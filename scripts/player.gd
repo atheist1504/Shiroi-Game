@@ -19,7 +19,9 @@ signal player_died
 @export var dodge_stamina_cost: float = 25.0
 
 # (2026-11-24) Chuột phải: nhấn nhanh (nhả trước SPRINT_HOLD_DELAY) là lướt né, giữ là chạy.
-const SPRINT_HOLD_DELAY: float = 0.18
+const SPRINT_HOLD_DELAY: float = 0.25
+# (2026-12-21) Nhấn lướt được nhớ trong DODGE_BUFFER giây: bấm hơi sớm lúc lướt còn hồi thì vẫn lướt khi hồi xong.
+const DODGE_BUFFER: float = 0.2
 
 # (2026-11-24) Nhảy (Space): đứng ở mép vách, quay mặt ra vách thì nhảy xuống tầng thấp hơn
 # (lên tầng cao phải đi đèo); đứng sát suối hẹp 1 ô thì nhảy qua; chỗ khác chỉ bật tại chỗ.
@@ -39,7 +41,7 @@ const STAMINA_REGEN_BASE: float = 18.0
 # Cơ chế Chiến đấu (Combat & HP)
 @export_group("Chiến đấu")
 @export var max_health: float = 100.0
-@export var attack_range: float = 48.0
+@export var attack_range: float = 34.0
 @export var attack_arc_deg: float = 90.0
 @export var attack_damage: float = 20.0
 @export var attack_cooldown: float = 0.45
@@ -48,11 +50,11 @@ const STAMINA_REGEN_BASE: float = 18.0
 # scale nhân với attack_damage; hồi chiêu tính bằng giây.
 const WEAPON_STYLES: Dictionary = {
 	&"sword": {"cooldown": 0.45, "scale": 1.0},
-	&"hammer": {"cooldown": 0.9, "scale": 1.8, "radius": 40.0, "reach": 22.0, "knockback": 260.0},
+	&"hammer": {"cooldown": 0.9, "scale": 1.8, "radius": 28.0, "reach": 15.0, "knockback": 260.0},
 	&"bow": {"cooldown": 0.6, "scale": 0.8, "range": 220.0, "speed": 360.0},
-	&"magic": {"cooldown": 0.8, "scale": 1.0, "range": 200.0, "speed": 170.0, "radius": 24.0},
-	# (2026-12-01) Thương (Lính canh): đâm thẳng theo hướng chuột, trúng mọi quái trong dải dài 56 rộng 18.
-	&"spear": {"cooldown": 0.6, "scale": 1.2, "length": 56.0, "width": 18.0, "knockback": 120.0},
+	&"magic": {"cooldown": 0.8, "scale": 1.0, "range": 200.0, "speed": 170.0, "radius": 17.0},
+	# (2026-12-01) Thương (Lính canh): đâm thẳng theo hướng chuột, trúng mọi quái trong dải dài 56 rộng 13 (2026-12-21: dài hơn kiếm ~1,5 lần, hồi 0,5 giây).
+	&"spear": {"cooldown": 0.5, "scale": 1.2, "length": 56.0, "width": 13.0, "knockback": 120.0},
 }
 const HAMMER_COLOR := Color(0.95, 0.8, 0.5)
 var weapon_type: StringName = &"sword"
@@ -71,7 +73,8 @@ var last_move_direction: Vector2 = Vector2.DOWN
 
 var is_jumping: bool = false
 var _sprint_hold: float = 0.0
-var _rmb_tap: bool = false
+var _rmb_down: bool = false
+var _dodge_buffer: float = 0.0
 var _jump_tween: Tween = null
 var _jump_over_cliff: bool = false
 
@@ -302,7 +305,7 @@ func _perform_attack() -> void:
 	if slash_effect and slash_effect.has_method("play"):
 		slash_effect.play(attack_angle)
 
-	# Kiểm tra hình học hitbox: góc quét 90 độ, phạm vi 48px
+	# Kiểm tra hình học hitbox: góc quét 90 độ, phạm vi 34px
 	var half_arc_rad: float = deg_to_rad(attack_arc_deg / 2.0)
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("enemies")
 
@@ -317,8 +320,8 @@ func _perform_attack() -> void:
 			continue
 
 		var dist: float = global_position.distance_to(enemy.global_position)
-		# Bổ sung dung sai kích thước hitbox của quái (~14px)
-		if dist <= (attack_range + 14.0):
+		# Bổ sung dung sai kích thước hitbox của quái (~10px, quái đã thu nhỏ)
+		if dist <= (attack_range + 10.0):
 			var to_enemy: Vector2 = (enemy.global_position - global_position).normalized()
 			var angle_diff: float = absf(attack_dir.angle_to(to_enemy))
 
@@ -338,7 +341,7 @@ func _hammer_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -
 		if not is_instance_valid(node) or not (node is Node2D) or node.get("is_dead"):
 			continue
 		var enemy := node as Node2D
-		if enemy.global_position.distance_to(center) > radius + 14.0:
+		if enemy.global_position.distance_to(center) > radius + 10.0:
 			continue
 		if enemy.has_method("take_damage"):
 			var push := (enemy.global_position - center).normalized()
@@ -349,8 +352,17 @@ func _hammer_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -
 				enemy.set("knockback_velocity", push * float(style["knockback"]))
 			if skill_comp and skill_comp.has_method("on_sword_hit"):
 				skill_comp.on_sword_hit(enemy)
-	_spawn_ring(center, radius, HAMMER_COLOR)
-	_shake_camera(3.0, 0.18)
+	# (2026-12-21) Bỏ vòng sáng lớn và rung màn hình; khi đầu búa trên tay chạm đất (~0,13 giây sau,
+	# theo động tác held_weapon) thì hiện cú chạm nhỏ: lóe, vết nứt ngắn, bụi.
+	var impact_at := global_position + attack_dir * 12.0
+	get_tree().create_timer(0.13).timeout.connect(func() -> void:
+		var burst: Node2D = preload("res://scripts/skill_burst.gd").new()
+		burst.set("style", "impact")
+		burst.set("radius", 12.0)
+		burst.set("color", HAMMER_COLOR)
+		var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
+		parent.add_child(burst)
+		burst.global_position = impact_at)
 
 # (2026-12-01) Thương: đâm thẳng, trúng mọi quái trong dải trước mặt (không xuyên tường), đẩy lùi nhẹ.
 func _spear_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -> void:
@@ -375,15 +387,28 @@ func _spear_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) ->
 				enemy.set("knockback_velocity", attack_dir * float(style["knockback"]))
 			if skill_comp and skill_comp.has_method("on_sword_hit"):
 				skill_comp.on_sword_hit(enemy)
-	# Vệt đâm: đường sáng ngắn rồi mờ đi.
-	var thrust := Line2D.new()
-	thrust.width = 4.0
-	thrust.default_color = Color(0.95, 0.9, 0.75, 0.9)
-	thrust.points = PackedVector2Array([attack_dir * 10.0, attack_dir * length])
+	# (2026-12-21) Vệt đâm: mũi nhọn phóng ra rất nhanh, lõi sáng, đầu mũi lóe; rồi co lại và mờ đi.
+	var thrust := Node2D.new()
 	thrust.z_index = 5
+	thrust.rotation = attack_dir.angle()
+	var trail := Polygon2D.new()
+	trail.polygon = PackedVector2Array([Vector2(6, -3), Vector2(length, 0), Vector2(6, 3)])
+	trail.color = Color(0.95, 0.88, 0.7, 0.55)
+	thrust.add_child(trail)
+	var core := Polygon2D.new()
+	core.polygon = PackedVector2Array([Vector2(8, -1), Vector2(length, 0), Vector2(8, 1)])
+	core.color = Color(1, 1, 0.95, 1)
+	thrust.add_child(core)
+	var tip := Polygon2D.new()
+	tip.polygon = PackedVector2Array([Vector2(length - 3, 0), Vector2(length, -3), Vector2(length + 3, 0), Vector2(length, 3)])
+	tip.color = Color(1, 1, 1, 1)
+	thrust.add_child(tip)
+	thrust.scale = Vector2(0.25, 1.0)
 	add_child(thrust)
 	var tween := thrust.create_tween()
-	tween.tween_property(thrust, "modulate:a", 0.0, 0.18)
+	tween.tween_property(thrust, "scale:x", 1.0, 0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(thrust, "scale:y", 0.3, 0.14)
+	tween.parallel().tween_property(thrust, "modulate:a", 0.0, 0.14)
 	tween.finished.connect(thrust.queue_free)
 
 # Cung và gậy phép: bắn đạn theo hướng chuột.
@@ -405,14 +430,6 @@ func _shoot_projectile(attack_dir: Vector2, hit_damage: float, style: Dictionary
 	var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
 	parent.add_child(shot)
 	shot.global_position = global_position + attack_dir * 8.0
-
-func _spawn_ring(at: Vector2, radius: float, color: Color) -> void:
-	var ring: Node2D = preload("res://scripts/combo_ring.gd").new()
-	ring.set("radius", radius)
-	ring.set("color", color)
-	var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
-	parent.add_child(ring)
-	ring.global_position = at
 
 func _shake_camera(strength: float, duration: float) -> void:
 	var camera := get_viewport().get_camera_2d()
@@ -570,21 +587,55 @@ func _end_dodge() -> void:
 		sprite_2d.modulate.a = 1.0
 
 # Kiểm tra người chơi có bấm nút né không: nhấn nhanh chuột phải (hoặc hành động "dodge").
+# (2026-12-21) Cú nhấn được nhớ DODGE_BUFFER giây; đang hồi lướt thì chờ, thiếu thể lực thì báo rồi bỏ.
 func _is_dodge_triggered() -> bool:
-	if _rmb_tap:
-		_rmb_tap = false
-		return true
-	return Input.is_action_just_pressed("dodge")
+	if Input.is_action_just_pressed("dodge"):
+		_dodge_buffer = DODGE_BUFFER
+	if _dodge_buffer <= 0.0 or is_dodging or dodge_cooldown_timer > 0.0:
+		return false
+	_dodge_buffer = 0.0
+	if stamina < dodge_stamina_cost:
+		if skill_comp:
+			skill_comp.skill_feedback.emit("Không đủ thể lực để lướt!")
+		return false
+	return true
 
-# Đếm thời gian giữ chuột phải; nhả trước SPRINT_HOLD_DELAY thì tính là một lần nhấn (lướt).
-func _update_right_mouse(delta: float) -> void:
-	var held := not _is_ui_modal_open() and (Input.is_action_pressed("sprint") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
-	if held:
-		_sprint_hold += delta
+# (2026-12-21) Bắt sự kiện nhấn/nhả chuột phải (hành động sprint) để cú nhấn ngắn hơn một khung hình
+# (bấm touchpad) không bị lọt; _update_right_mouse vẫn dò trạng thái nút để dự phòng.
+func _input(event: InputEvent) -> void:
+	if not event.is_action("sprint") or (event is InputEventKey and event.is_echo()):
 		return
-	if _sprint_hold > 0.0 and _sprint_hold < SPRINT_HOLD_DELAY:
-		_rmb_tap = true
+	if event.is_pressed():
+		if not _is_ui_modal_open() and not is_dead:
+			_rmb_down = true
+			_sprint_hold = 0.0
+	elif _rmb_down:
+		_release_right_mouse()
+
+# Nhả trước SPRINT_HOLD_DELAY thì tính là một lần nhấn (lướt), giữ lâu hơn là chạy.
+func _release_right_mouse() -> void:
+	if _sprint_hold < SPRINT_HOLD_DELAY:
+		_dodge_buffer = DODGE_BUFFER
+	_rmb_down = false
 	_sprint_hold = 0.0
+
+# Đếm thời gian giữ chuột phải.
+func _update_right_mouse(delta: float) -> void:
+	_dodge_buffer = maxf(0.0, _dodge_buffer - delta)
+	var pressed_now := Input.is_action_pressed("sprint") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if _is_ui_modal_open():
+		_rmb_down = false
+		_sprint_hold = 0.0
+		return
+	if pressed_now and not _rmb_down:
+		_rmb_down = true
+		_sprint_hold = 0.0
+	if not _rmb_down:
+		return
+	if pressed_now:
+		_sprint_hold += delta
+	else:
+		_release_right_mouse()
 
 # ---------------------------------------------------------------- nhảy (2026-11-24)
 

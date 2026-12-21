@@ -54,7 +54,7 @@ func _run() -> void:
 	var e_spec: Dictionary = skill.get("e_spec")
 	var r_spec: Dictionary = skill.get("r_spec")
 	_check(str(e_spec["kind"]) == "fan" and int(e_spec["count"]) == 2 and is_equal_approx(float(skill.get("e_cooldown")), 4.0), "Song Phong Nhận 2 lưỡi, hồi chiêu E 5 -> 4 giây")
-	_check(int(skill.get("r_ticks")) == 6 and is_equal_approx(float(skill.get("r_energy_cost")), 80.0) and is_equal_approx(float(skill.get("r_damage_radius")), 80.0), "Cuồng Phong 6 đợt, tốn 80; Bão Lớn bán kính 64 -> 80")
+	_check(int(skill.get("r_ticks")) == 6 and is_equal_approx(float(skill.get("r_energy_cost")), 80.0) and is_equal_approx(float(skill.get("r_damage_radius")), 56.25), "Cuồng Phong 6 đợt, tốn 80; Bão Lớn bán kính 45 -> 56")
 	_check(is_equal_approx(float(skill.get("e_damage")), 30.0 * float(profile["attack_damage"]) / 20.0 * 1.2), "Gió Mạnh: sát thương E +20%%")
 	_check(is_equal_approx(float(skill.call("get_damage_taken_multiplier")), 0.9), "Vững Chân: nhận 90%% sát thương")
 	# Phong Thuẫn: dùng E có khiên giảm thêm 30%.

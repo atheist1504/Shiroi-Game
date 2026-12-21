@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=6 format=3]
+[gd_resource type="Theme" load_steps=7 format=3]
 
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 content_margin_left = 6.0
@@ -56,6 +56,18 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(1, 0.8, 0.5, 0.8)
 
+[sub_resource type="StyleBoxFlat" id="tooltip_panel"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.12, 0.09, 0.08, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.525, 0.35, 0.21, 1)
+
 [resource]
 Button/colors/font_color = Color(0.95, 0.9, 0.82, 1)
 Button/colors/font_hover_color = Color(1, 0.95, 0.85, 1)
@@ -66,3 +78,7 @@ Button/styles/hover = SubResource("btn_hover")
 Button/styles/pressed = SubResource("btn_pressed")
 Button/styles/disabled = SubResource("btn_disabled")
 Button/styles/focus = SubResource("btn_focus")
+TooltipLabel/colors/font_color = Color(0.95, 0.9, 0.82, 1)
+TooltipLabel/colors/font_shadow_color = Color(0, 0, 0, 0)
+TooltipLabel/font_sizes/font_size = 8
+TooltipPanel/styles/panel = SubResource("tooltip_panel")

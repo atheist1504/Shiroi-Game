@@ -42,6 +42,25 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, sửa gom lỗi (giả định của Claude ghi trong code; chưa thử tay phần nào):
+  - Esc: `pause_menu.gd` nhường Esc cho mọi bảng trong nhóm `esc_panels` đang mở (Thương nhân, Thư viện). `test_wandering_merchant` thêm mục Esc qua đường nhập thật (đã xác nhận trượt khi bỏ dòng nhóm).
+  - Rương `ruins_altar` dời về (1768, 872); `test_treasure_chests` thêm mục "4 phía trống 12px".
+  - Chuột phải: bắt sự kiện nhấn/nhả (`_input`), giữ quá 0,25 giây mới là chạy, nhấn khi đang hồi lướt thì nhớ 0,2 giây, thiếu thể lực thì báo. `test_map_terrain` thêm cú bấm ngắn hơn một khung và lướt nhớ khi đang hồi: 78/78.
+  - Ánh sáng (`day_night.gd`): ban ngày phủ nắng sáng hơn gốc (sớm vàng nhạt, trưa sáng nhất, chiều ngả cam), chiều tối giữ màu ấm (1,02; 0,88; 0,76) tới phase 0,6 rồi tối nhanh. Đo ảnh: trưa sáng hơn không phủ ~11%. `test_day_night` 19/19, `test_kuro_night` 14/14, `test_first_night` 51/51.
+  - Kiếm: vệt cong mảnh, dày giữa thuôn hai đầu, bỏ lóe mũi, vệt mờ đuổi sau (đã xem ảnh 4 khung). Thương dài 56, hồi 0,5 giây; `test_weapon_storage` 32/32, `test_weapons` 37/37.
+  - Đài đá đón trăng hiện chữ theo tiến độ (câu chữ giả định, cần duyệt); thương nhân ngày không ghé Trại có 30% đứng ở 1 trong 5 điểm ngoài bản đồ (không báo, không chấm). `test_moon_forest` 42/42, `test_wandering_merchant` 17/17.
+  - Câu đố: đẩy đá bằng cách đi vào đá (giữ hướng 0,15 giây), khung dời sang bãi cỏ trống tây nam Trại (344, 700) (chỗ cũ sát chỗ xuất hiện); rương thưởng `puzzle_chest.gd` ẩn tới khi giải, bấm F mở; thêm đẩy đá, trụ đá, phiến đá (loại mới, `slab_puzzle.gd`) ở Tàn Tích và bếp lửa 4 bếp trong rừng; thêm 3 rương ẩn (9). Save giải câu đố trước bản này sẽ nhận thưởng thêm một lần khi mở rương. `test_more_puzzles` mới 15/15, `test_rock_puzzle` 27/27, `test_switch_puzzle` 22/22, `test_brazier_puzzle` 12/12, `test_puzzle_map_marks` 12/12, `test_treasure_chests` 14/14, `test_chest_map_marks` 8/8. Đã xem ảnh Tàn Tích, rương hiện ra.
+  - Triệu hồi: kết quả là ô úp viền theo độ hiếm, bấm lật từng ô, nút "Mở hết"; lật ô nhân vật thì màn tối, cột sáng màu hệ, ảnh trượt vào (chưa có ảnh thì bóng đen), 5 sao, tên/nghề/hệ, bấm hoặc Esc để tiếp. `test_week6_gacha` 50/50, `test_gacha_target` 23/23. Đã xem ảnh.
+  - Phím: Triệu hồi sang **T**; **H** mở Thư viện chiến thuật (`tactics_library.gd`: Câu đố, Địa hình, Quái vật, Vật phẩm, Nhân vật, Vũ khí; chưa gặp hiện "???"; ghi nhận qua cờ WorldState). Bảng Hệ thống thêm ô Thư viện (12 ô). `test_tactics_library` mới 13/13, `test_system_menu` 46/46, `test_key_rebind` 20/20.
+  - Toàn bộ 98 file: chỉ trượt 1 mục `test_pause_settings` (đếm 14 dòng phím, nay 15 vì thêm H); sửa test, chạy lại 13/13. Không có lỗi script.
+- 2026-12-21, khung gợi ý (tooltip) chữ to gấp đôi, ví dụ khi chỉ chuột vào biểu tượng bản đồ M: theme chưa đặt nên lấy cỡ mặc định 16 (×3 lên màn hình). Thêm `TooltipLabel` (cỡ 8, màu kem) và `TooltipPanel` (nền tối, viền nâu như nút gỗ) vào `assets/ui/game_theme.tres`, áp cho mọi tooltip. Xem ảnh khung dựng bằng đúng kiểu đó cạnh biểu tượng Trại; chưa chụp được tooltip thật (chuột giả không bật được). `test_view` 39/39, `test_minimap_fog` 6/6, `test_system_menu` 43/43. Chưa thử tay.
+
+- 2026-12-21, búa hệ đất + đòn búa thường: `hammer_strike.gd` mới (búa lớn giơ lên rồi gõ xuống trước mặt 14px, bóng mờ, lóe; phát `struck` lúc chạm). Kỹ năng có cờ `hammer_fx` (Địa Chấn, Búa Nghiêm Túc) hiện búa, hình đất nứt chờ búa chạm mới hiện (sát thương vẫn tính ngay). Búa Nghiêm Túc: gồng thì búa giơ trên đầu rung dần; thả ra trúng thêm **vòng 30 quanh người** ngoài đường thẳng (mỗi quái trúng 1 lần), mô tả cập nhật. Đòn búa thường: bỏ vòng sáng "mặt trời" và rung màn hình, thay bằng cú chạm nhỏ (style `impact`) tại đầu búa sau 0,13 giây; xóa `_spawn_ring` không còn dùng. `test_skill_kits` thêm mục vòng quanh người, chờ búa chạm trước khi đọc hình: 74/74; `test_weapons` 37/37, `test_weapon_storage` 32/32; toàn bộ 96 file chạy lại không có mục FAIL, không lỗi script. Đã xem ảnh chụp. Chưa thử tay.
+
+- 2026-12-21, thu nhỏ đòn đánh + kỹ năng theo nhân vật 70% (cả 6 bộ kỹ năng): vùng trúng và hình ×0,7 — bán kính R/E trong `SKILL_KITS` (Bão Phong 45/hút 67, Búa Nung 50, Lò Rèn 91, Suối Dược 40, Mưa Tên 56, Địa Chấn 45, Thành Trì 67, Búa Nghiêm Túc rộng 28), phối hợp 67, đòn nối 50; kiếm 34, búa 28/15, thương 40×13, cầu phép nổ 17; dung sai thân quái 14 → 10, đạn trúng 12 → 9; khung lưỡi gió nhỏ lại. **Giả định:** tầm bay của đạn/lưỡi gió/mũi tên, tầm thả lốc 180 và dài Búa Nghiêm Túc 220 là khoảng cách nên giữ. Làm lại animation: chém kiếm quét có đầu sáng, đổi chiều mỗi nhát; vòng xung kích (búa/nổ/phối hợp) lóe + 2 sóng + bụi; đâm thương phóng mũi nhọn; `skill_burst` lan ease-out, sóng xung kích, đá văng có trọng lực, cột đá trồi lệch nhịp; lốc bung ra lúc thả, nhánh gió 2 lớp, vòng hút nét đứt xoay, lá cuốn vào tâm; lưỡi gió có bóng mờ nối đuôi; khiên bật ra lúc dựng. Sửa test theo cỡ mới (`test_skill_kits` 73/73, `test_weapon_storage` 32/32, `test_skill_tree` 34/34); toàn bộ test chạy trước khi sửa 3 test này chỉ trượt đúng 3 mục khoảng cách cũ. Đã xem ảnh chụp hiệu ứng. Chưa thử tay (cảm giác đánh, độ khó khi vùng trúng nhỏ lại).
+
+- 2026-12-21, hạ nhân vật màn hình chính xuống 55 đơn vị (`title_menu.gd`) cho ngang cụm nút: đã xem ảnh chụp; `test_title_menu` 14/14. Chưa thử tay.
+
 - 2026-12-21, cân bằng Mỏ vàng + câu đố bếp lửa: `test_brazier_puzzle.gd` mới 11/11, `test_economy_table` 11/11. Toàn bộ 96 file, 2106/2106 mục đạt. Chưa thử tay.
 
 - 2026-12-21, bảng thương nhân: `test_wandering_merchant` 14/14; toàn bộ 95 file, 2095/2095 mục đạt. Chưa thử tay.
@@ -216,9 +235,11 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Lỗi chờ sửa (ghi trước, sửa sau khi chủ dự án báo hết)
 
-- 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
+- (trống) Danh sách gom ngày 2026-12-19 → 21 đã sửa hết ngày 2026-12-21, xem mục Kiểm thử và Nhật ký.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (gom lỗi, nhiều mảng): sửa cả danh sách "Lỗi chờ sửa": Esc ở bảng Thương nhân; rương trong tường; chuột phải lướt; vệt chém kiếm; thương dài 56, hồi 0,5 giây; nắng ban ngày và chiều tối sáng hơn; chữ ở Đài đá đón trăng; thương nhân thỉnh thoảng đứng ngoài bản đồ; câu đố (đi vào đá là đẩy, rương ẩn tới khi giải, thêm 4 câu đố, 3 rương ẩn); bảng Triệu hồi lật ô + màn nhân vật 5★; Triệu hồi sang phím T, phím H mở **Thư viện chiến thuật** mới. Chi tiết ở mục Kiểm thử.
 
 - 2026-12-21 (mảng 12): nháp cho chủ dự án: danh sách thử tay `docs/THU_TAY.md` (6 phần, đánh dấu mục mới), nháp báo cáo `docs/BAO_CAO_NHAP.md` (5 chương, chưa theo mẫu trường, chỗ `[CẦN BỔ SUNG]`), nháp bố cục slide `docs/SLIDE_NHAP.md` (16 slide). Chỉ là tài liệu, không đổi code.
 

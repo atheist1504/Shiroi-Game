@@ -5,6 +5,8 @@ extends Node2D
 # - Bếp đầu tiên được thắp bắt đầu đếm TIME_LIMIT giây; hết giờ mà chưa đủ 3 bếp thì mọi bếp tắt.
 # - Thắp đủ 3 bếp trong thời gian: phong ấn mở, nhận thưởng một lần. Cờ chung `puzzles_solved`
 #   (mã PUZZLE_ID), không đổi cấu trúc save. Thắp dở không lưu.
+# - (2026-12-21) Rương ẩn tới khi giải rồi hiện ra để người chơi bấm F mở (puzzle_chest.gd). Nhiều câu đố
+#   cùng loại: chỉnh puzzle_id, origin, brazier_offsets, time_limit, thưởng bằng thuộc tính (main.tscn).
 
 const SOLVED_FLAG: StringName = &"puzzles_solved"
 const SEEN_FLAG: StringName = &"puzzles_seen"
@@ -18,7 +20,16 @@ const HINT_RADIUS: float = 110.0
 const REWARD_GOLD: int = 150
 const REWARD_TINH_VAN: int = 10
 const REWARD_ITEMS: Dictionary = {&"iron_ore": 6, &"large_health_potion": 1}
-const PICKUP_SCENE: PackedScene = preload("res://scenes/pickup_item.tscn")
+const PUZZLE_CHEST := preload("res://scripts/puzzle_chest.gd")
+
+@export var puzzle_id: String = PUZZLE_ID
+@export var map_name: String = MAP_NAME
+@export var origin: Vector2 = ORIGIN
+@export var brazier_offsets: Array[Vector2] = BRAZIER_OFFSETS
+@export var time_limit: float = TIME_LIMIT
+@export var reward_gold: int = REWARD_GOLD
+@export var reward_tinh_van: int = REWARD_TINH_VAN
+@export var reward_items: Dictionary = REWARD_ITEMS
 
 class Brazier extends Node2D:
 	var lit: bool = false
@@ -43,23 +54,9 @@ class Brazier extends Node2D:
 		if not lit:
 			draw_rect(Rect2(-4, -9, 8, 2), Color(0.2, 0.18, 0.16)) # than nguội
 
-class SealedChest extends Node2D:
-	var opened: bool = false
-
-	func _draw() -> void:
-		if opened:
-			draw_rect(Rect2(-7, -6, 14, 8), Color(0.42, 0.26, 0.12))
-			draw_rect(Rect2(-7, -11, 14, 4), Color(0.3, 0.18, 0.08))
-			draw_rect(Rect2(-6, -6, 12, 2), Color(0.1, 0.07, 0.04))
-			return
-		draw_rect(Rect2(-7, -6, 14, 8), Color(0.55, 0.34, 0.15))
-		draw_rect(Rect2(-7, -9, 14, 4), Color(0.66, 0.42, 0.2))
-		draw_rect(Rect2(-7, -9, 14, 11), Color(0.2, 0.12, 0.05), false, 1.0)
-		draw_line(Vector2(-8, -10), Vector2(8, 3), Color(0.85, 0.45, 0.2), 2.0)
-		draw_line(Vector2(8, -10), Vector2(-8, 3), Color(0.85, 0.45, 0.2), 2.0)
-
 var _braziers: Array[Brazier] = []
-var _chest: SealedChest = null
+var _chest: Node2D = null
+var _was_solved: bool = false
 var _prompt: Label = null
 var _time_left: float = 0.0
 var _snapped: bool = false
@@ -69,15 +66,19 @@ func _ready() -> void:
 	_spawn.call_deferred()
 
 func _spawn() -> void:
-	global_position = ORIGIN
-	for i in BRAZIER_OFFSETS.size():
+	global_position = origin
+	for i in brazier_offsets.size():
 		var brazier := Brazier.new()
 		brazier.name = "Brazier%d" % i
-		brazier.position = BRAZIER_OFFSETS[i]
+		brazier.position = brazier_offsets[i]
 		add_child(brazier)
 		_braziers.append(brazier)
-	_chest = SealedChest.new()
-	_chest.name = "SealedChest"
+	_chest = PUZZLE_CHEST.new()
+	_chest.name = "Chest"
+	_chest.set("puzzle_id", puzzle_id)
+	_chest.set("reward_gold", reward_gold)
+	_chest.set("reward_tinh_van", reward_tinh_van)
+	_chest.set("reward_items", reward_items)
 	add_child(_chest)
 	_prompt = Label.new()
 	_prompt.add_theme_font_size_override("font_size", 7)
@@ -93,7 +94,10 @@ func _spawn() -> void:
 func is_solved() -> bool:
 	var world_state := get_node_or_null("/root/WorldState")
 	var solved: Variant = world_state.get_flag(SOLVED_FLAG, []) if world_state else []
-	return solved is Array and (solved as Array).has(PUZZLE_ID)
+	return solved is Array and (solved as Array).has(puzzle_id)
+
+func get_chest() -> Node2D:
+	return _chest
 
 func get_lit_count() -> int:
 	var count := 0
@@ -109,9 +113,7 @@ func get_brazier_position(index: int) -> Vector2:
 
 func sync_solved() -> void:
 	var solved := is_solved()
-	if _chest:
-		_chest.opened = solved
-		_chest.queue_redraw()
+	_was_solved = solved
 	for brazier in _braziers:
 		brazier.lit = solved
 		brazier.queue_redraw()
@@ -130,7 +132,7 @@ func light_brazier(index: int) -> bool:
 	if is_solved() or index < 0 or index >= _braziers.size() or _braziers[index].lit:
 		return false
 	if get_lit_count() == 0:
-		_time_left = TIME_LIMIT
+		_time_left = time_limit
 	_braziers[index].lit = true
 	_braziers[index].queue_redraw()
 	var audio := get_node_or_null("/root/AudioManager")
@@ -145,38 +147,18 @@ func _solve() -> void:
 	if not world_state or is_solved():
 		return
 	var solved: Array = (world_state.get_flag(SOLVED_FLAG, []) as Array).duplicate() if world_state.get_flag(SOLVED_FLAG, []) is Array else []
-	solved.append(PUZZLE_ID)
+	solved.append(puzzle_id)
 	world_state.set_flag(SOLVED_FLAG, solved)
+	_was_solved = true
 	_time_left = 0.0
-	var parts: Array[String] = []
-	var wallet := get_node_or_null("/root/WalletManager")
-	if wallet:
-		wallet.add_gold(REWARD_GOLD)
-		wallet.add_tinh_van(REWARD_TINH_VAN)
-		parts.append("%d vàng" % REWARD_GOLD)
-		parts.append("%d Tinh Vẫn" % REWARD_TINH_VAN)
-	var inventory := get_node_or_null("/root/InventoryManager")
-	if inventory:
-		for item_id: StringName in REWARD_ITEMS:
-			var amount := int(REWARD_ITEMS[item_id])
-			var left := int(inventory.add_item(item_id, amount))
-			if left > 0:
-				var pickup := PICKUP_SCENE.instantiate() as Node2D
-				pickup.set("item_id", item_id)
-				pickup.set("amount", left)
-				get_parent().add_child(pickup)
-				pickup.global_position = _chest.global_position + Vector2(randf_range(-12.0, 12.0), 14.0)
-			var item_def = inventory.get_item_def(item_id)
-			parts.append("%d %s" % [amount, str(item_def.name) if item_def else str(item_id)])
 	if _chest:
-		_chest.opened = true
-		_chest.queue_redraw()
+		_chest.call("reveal")
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:
 		audio.play_sfx(&"quest_done")
 	var notifications := get_node_or_null("/root/NotificationManager")
 	if notifications:
-		notifications.show_success("Ba bếp lửa cùng cháy, phong ấn mở: %s." % ", ".join(PackedStringArray(parts)))
+		notifications.show_success("Các bếp lửa cùng cháy. Một chiếc rương hiện ra!")
 
 func _player() -> Node2D:
 	return get_tree().get_first_node_in_group("player") as Node2D
@@ -186,7 +168,7 @@ func _snap_to_walkable() -> void:
 	if not navigation or not navigation.has_method("has_world_navigation") or not bool(navigation.call("has_world_navigation")):
 		return
 	_snapped = true
-	var walkable: Vector2 = navigation.call("find_walkable_near", ORIGIN)
+	var walkable: Vector2 = navigation.call("find_walkable_near", origin)
 	if is_finite(walkable.x):
 		global_position = walkable
 
@@ -203,7 +185,7 @@ func _nearest_brazier(player: Node2D) -> int:
 func _process(delta: float) -> void:
 	if not _snapped and not _braziers.is_empty():
 		_snap_to_walkable()
-	if _chest and _chest.opened != is_solved():
+	if _was_solved != is_solved():
 		sync_solved() # tải save thì cờ đổi
 	if _time_left > 0.0 and not is_solved():
 		_time_left -= delta
@@ -227,10 +209,10 @@ func _process(delta: float) -> void:
 		_prompt.text = "[F] Thắp bếp lửa"
 		_prompt.position = _braziers[target].position + Vector2(-80, -34)
 	elif _time_left > 0.0:
-		_prompt.text = "Còn %d giây — %d/3 bếp" % [ceili(_time_left), get_lit_count()]
+		_prompt.text = "Còn %d giây — %d/%d bếp" % [ceili(_time_left), get_lit_count(), _braziers.size()]
 		_prompt.position = Vector2(-80, 16)
 	else:
-		_prompt.text = "Thắp cả 3 bếp lửa trong %d giây kể từ bếp đầu tiên." % int(TIME_LIMIT)
+		_prompt.text = "Thắp cả %d bếp lửa trong %d giây kể từ bếp đầu tiên." % [_braziers.size(), int(time_limit)]
 		_prompt.position = Vector2(-80, 16)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -250,21 +232,25 @@ func is_seen() -> bool:
 		return true
 	var world_state := get_node_or_null("/root/WorldState")
 	var seen: Variant = world_state.get_flag(SEEN_FLAG, []) if world_state else []
-	return seen is Array and (seen as Array).has(PUZZLE_ID)
+	return seen is Array and (seen as Array).has(puzzle_id)
 
 func _mark_seen() -> void:
 	var world_state := get_node_or_null("/root/WorldState")
 	if not world_state or is_seen():
 		return
 	var seen: Array = (world_state.get_flag(SEEN_FLAG, []) as Array).duplicate() if world_state.get_flag(SEEN_FLAG, []) is Array else []
-	seen.append(PUZZLE_ID)
+	seen.append(puzzle_id)
 	world_state.set_flag(SEEN_FLAG, seen)
 
+# (2026-12-21) Hướng dẫn hiện trong Thư viện chiến thuật (tactics_library.gd).
+func get_guide() -> String:
+	return "Đứng sát bếp bấm F để thắp. Bếp đầu tiên bắt đầu đếm giờ; hết giờ mà chưa thắp đủ thì mọi bếp tắt. Mẹo: thắp bếp xa nhất trước, giữ chuột phải để chạy giữa các bếp."
+
 func get_puzzle_id() -> String:
-	return PUZZLE_ID
+	return puzzle_id
 
 func get_map_name() -> String:
-	return MAP_NAME
+	return map_name
 
 func get_map_position() -> Vector2:
 	return global_position

@@ -65,9 +65,10 @@ func _run() -> void:
 		["Tổ đội", func() -> bool: return bool(party_ui.call("is_open"))],
 		["Bản đồ", func() -> bool: return bool(minimap.call("is_world_map_open"))],
 		["Nhân vật", func() -> bool: return bool(scene.get_node("CharacterUI").call("is_open"))],
+		["Thư viện", func() -> bool: return scene.get_node("TacticsLibrary").visible],
 	]
 	var items: Node = menu.find_child("Items", true, false)
-	_check(items != null and items.get_child_count() == cases.size() + 4, "Bảng có 11 chức năng (thêm Cửa hàng, Lưu, Tải, Cài đặt)")
+	_check(items != null and items.get_child_count() == cases.size() + 4, "Bảng có 12 chức năng (thêm Cửa hàng, Lưu, Tải, Cài đặt)")
 	for i in cases.size():
 		var is_open: Callable = cases[i][1]
 		var item := items.get_child(i) as Button

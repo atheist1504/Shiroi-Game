@@ -13,8 +13,8 @@ const MUTED_COLOR := Color(0.7, 0.66, 0.6, 1)
 const CONTROLS: Array[String] = [
 	"Chuột trái: Đánh", "Chuột phải: Chạy / lướt", "Space: Nhảy", "1 / 2 / 3: Đổi người",
 	"F: Tương tác", "G: Xây dựng", "C: Nhân vật", "P: Tổ đội",
-	"H: Triệu hồi", "M: Bản đồ", "F5 / F9: Lưu / Tải", "F11: Toàn màn hình",
-	"Q: Kỹ năng vùng", "Esc: Tạm dừng",
+	"T: Triệu hồi", "M: Bản đồ", "F5 / F9: Lưu / Tải", "F11: Toàn màn hình",
+	"Q: Kỹ năng vùng", "H: Thư viện chiến thuật", "Esc: Tạm dừng",
 ]
 # (2026-12-20, giả định của Claude, docs/GIAO_DIEN.md) Phím đổi được: bấm nút rồi nhấn phím mới (Esc hủy).
 # Trùng phím khác trong nhóm thì hai phím đổi chỗ; phím dành riêng (RESERVED_KEYS) bị từ chối. Phím mũi tên
@@ -29,7 +29,7 @@ const DEFAULT_KEYS: Dictionary = {
 }
 const ARROW_KEYS: Dictionary = {&"move_up": KEY_UP, &"move_down": KEY_DOWN, &"move_left": KEY_LEFT, &"move_right": KEY_RIGHT}
 const RESERVED_KEYS: Array = [
-	KEY_ESCAPE, KEY_F, KEY_G, KEY_Q, KEY_C, KEY_P, KEY_H, KEY_M, KEY_1, KEY_2, KEY_3, KEY_SPACE,
+	KEY_ESCAPE, KEY_F, KEY_G, KEY_Q, KEY_C, KEY_P, KEY_H, KEY_T, KEY_M, KEY_1, KEY_2, KEY_3, KEY_SPACE,
 	KEY_F3, KEY_F5, KEY_F9, KEY_F11, KEY_ENTER, KEY_KP_ENTER, KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
 	KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK,
 ]
@@ -91,6 +91,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			for panel_name in ["QuestJournal", "DebugPanel", "InventoryUI"]:
 				var panel := root.get_node_or_null(panel_name)
 				if panel and panel.visible:
+					return
+			# (2026-12-21) Bảng tự đăng ký nhóm esc_panels (có is_panel_open) đang mở thì nhường Esc cho nó đóng,
+			# vì Godot đưa phím chưa xử lý tới PauseMenu trước các node đứng trước nó trong cây.
+			for panel in get_tree().get_nodes_in_group("esc_panels"):
+				if panel.has_method("is_panel_open") and bool(panel.call("is_panel_open")):
 					return
 		if visible and is_settings_open():
 			close_settings()

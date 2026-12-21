@@ -341,12 +341,36 @@ func _run() -> void:
 	_check(bool(player.get("is_dodging")), "Nhấn nhanh chuột phải thì lướt né")
 	player.call("_end_dodge")
 	Input.action_press("sprint")
-	for _i in 15:
+	for _i in 20:
 		player.call("_physics_process", 1.0 / 60.0)
 	_check(bool(player.call("_is_sprint_active")) and not bool(player.get("is_dodging")), "Giữ chuột phải thì chạy, không lướt")
 	Input.action_release("sprint")
 	player.call("_physics_process", 1.0 / 60.0)
 	_check(not bool(player.get("is_dodging")), "Nhả chuột phải sau khi giữ thì không lướt")
+	# (2026-12-21) Cú nhấn ngắn hơn một khung hình (bấm touchpad): nhấn và nhả tới trong cùng khung vẫn lướt.
+	player.set("dodge_cooldown_timer", 0.0)
+	player.set("stamina", 100.0)
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_RIGHT
+		click.pressed = pressed
+		player.call("_input", click)
+	player.call("_physics_process", 1.0 / 60.0)
+	_check(bool(player.get("is_dodging")), "Nhấn nhả chuột phải trong cùng một khung vẫn lướt")
+	player.call("_end_dodge")
+	# Bấm lúc lướt còn hồi (dưới 0,2 giây) thì lướt ngay khi hồi xong.
+	player.set("dodge_cooldown_timer", 0.1)
+	player.set("stamina", 100.0)
+	Input.action_press("sprint")
+	player.call("_physics_process", 1.0 / 60.0)
+	Input.action_release("sprint")
+	player.call("_physics_process", 1.0 / 60.0)
+	var dodged_late := false
+	for _i in 10:
+		player.call("_physics_process", 1.0 / 60.0)
+		dodged_late = dodged_late or bool(player.get("is_dodging"))
+	_check(dodged_late, "Bấm lướt hơi sớm lúc còn hồi thì lướt khi hồi xong")
+	player.call("_end_dodge")
 
 	# (2026-11-24) Tài nguyên mới: đồng hoa có bụi Mật hoa, núi tuyết có Tinh ngân, Trường sinh thảo.
 	var inv_new := root.get_node("InventoryManager")

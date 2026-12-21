@@ -90,7 +90,7 @@ func _run() -> void:
 	gacha.load_from_dict(day_snapshot)
 	_check(gacha.get_exchange_left() == 0, "Tải lại giữ số đã đổi hôm nay")
 
-	# Giao diện (phím H).
+	# Giao diện (phím T).
 	var ui: Node = scene.get_node("GachaUI")
 	ui.set_gacha_visible(true)
 	await process_frame

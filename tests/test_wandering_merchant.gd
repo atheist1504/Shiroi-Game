@@ -74,12 +74,37 @@ func _run() -> void:
 	_check(merchant.buy(item) and merchant.buy(item), "Mua được 2 lần")
 	_check(int(inventory.get_item_count(item)) == have + 2 and int(wallet.get_gold()) == gold - price * 2, "Nhận 2 món, trừ đúng vàng")
 	_check(not merchant.buy(item) and merchant.get_left(item) == 0, "Món thứ 3 không bán")
+	# (2026-12-21) Esc qua đường nhập thật: đóng bảng mua, không bật bảng Tạm dừng.
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc)
+	await _frames(2)
+	_check(not merchant.is_panel_open() and not paused, "Esc đóng bảng mua, không tạm dừng game")
+	merchant._unhandled_input(event)
 
 	# Tối thì rời đi.
 	clock.advance(day_night.DAY_LENGTH * 0.7)
 	merchant.set("_check_left", 0.0)
 	await _frames(3)
 	_check(not merchant.is_present() and not merchant.visible and not merchant.is_panel_open(), "Đêm thì thương nhân rời đi, đóng bảng")
+
+	# (2026-12-21) Ngày không ghé Trại: thỉnh thoảng đứng ở một chỗ ngoài bản đồ, không trùng ngày ghé Trại.
+	var field_day := -1
+	var overlap := false
+	for day in range(1, 60):
+		clock.load_from_dict({"schema_version": 1, "elapsed": start + (day - 1) * day_night.DAY_LENGTH + 10.0})
+		var spot: int = merchant.field_spot_today()
+		overlap = overlap or (spot >= 0 and merchant.visits_today())
+		if spot >= 0 and field_day < 0:
+			field_day = day
+	_check(field_day > 0 and not overlap, "Có ngày đứng ngoài bản đồ, không trùng ngày ghé Trại")
+	clock.load_from_dict({"schema_version": 1, "elapsed": start + (field_day - 1) * day_night.DAY_LENGTH + 10.0})
+	merchant.set("_check_left", 0.0)
+	await _frames(3)
+	var field_spot: Vector2 = merchant.FIELD_SPOTS[merchant.field_spot_today()]
+	_check(merchant.visible and merchant.global_position.distance_to(field_spot) < 60.0 and merchant.global_position.distance_to(Vector2(944, 640)) > 200.0, "Đứng ở chỗ ngoài bản đồ, xa Trại")
 	_finish()
 
 func _frames(count: int) -> void:

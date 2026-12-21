@@ -67,6 +67,15 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([_p(6.5, 1.5), _p(9.5, 1.5), _p(8, 4)]), color)
 			draw_circle(_p(10.5, 11), _w(2.6), Color(1.0, 0.85, 0.35))
 			return
+		&"library":
+			# (2026-12-21) Thư viện chiến thuật: quyển sách mở, gáy giữa, dải đánh dấu.
+			draw_colored_polygon(PackedVector2Array([_p(1.5, 4), _p(7.5, 5), _p(7.5, 14), _p(1.5, 13)]), color)
+			draw_colored_polygon(PackedVector2Array([_p(8.5, 5), _p(14.5, 4), _p(14.5, 13), _p(8.5, 14)]), color)
+			for y in [7.0, 9.0, 11.0]:
+				draw_line(_p(3, y), _p(6.5, y + 0.5), Color(0.17, 0.1, 0.08), _w(0.7), true)
+				draw_line(_p(9.5, y + 0.5), _p(13, y), Color(0.17, 0.1, 0.08), _w(0.7), true)
+			draw_colored_polygon(PackedVector2Array([_p(11, 2), _p(12.5, 2), _p(12.5, 6.5), _p(11.75, 5.5), _p(11, 6.5)]), Color(0.55, 0.9, 1.0))
+			return
 		&"save":
 			# Lưu: đĩa mềm.
 			draw_colored_polygon(PackedVector2Array([_p(2.5, 2.5), _p(11.5, 2.5), _p(13.5, 4.5), _p(13.5, 13.5), _p(2.5, 13.5)]), color)

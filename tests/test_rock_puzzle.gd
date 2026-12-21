@@ -63,6 +63,22 @@ func _run() -> void:
 	_check(puzzle.push_direction_from(rock + Vector2(-14, 2)) == Vector2i(1, 0), "Đứng bên trái: đẩy sang phải")
 	_check(puzzle.push_direction_from(rock + Vector2(3, 14)) == Vector2i(0, -1), "Đứng bên dưới: đẩy lên")
 
+	# (2026-12-21) Đi vào đá là đẩy (không bấm F): giữ hướng đi đủ PUSH_HOLD giây.
+	var start_cell: Vector2i = puzzle.get_rock_cell()
+	_check(not puzzle.walk_push(rock + Vector2(-14, 2), Vector2(0, -1), 0.3) and puzzle.get_rock_cell() == start_cell, "Đi lệch hướng (đi lên khi đứng bên trái) thì không đẩy")
+	_check(not puzzle.walk_push(rock + Vector2(-14, 2), Vector2(1, 0), 0.1), "Chạm đá chưa đủ lâu thì chưa đẩy")
+	_check(puzzle.walk_push(rock + Vector2(-14, 2), Vector2(1, 0), 0.1) and puzzle.get_rock_cell() == start_cell + Vector2i(1, 0), "Giữ hướng đi vào đá: đá trượt 1 ô")
+	puzzle.reset_rock()
+	# Qua đường nhập thật: giữ phím đi sang phải khi đứng sát bên trái đá.
+	player.global_position = puzzle.get_rock_position() + Vector2(-14, 0)
+	Input.action_press("move_right")
+	await create_timer(0.3).timeout
+	Input.action_release("move_right")
+	_check(puzzle.get_rock_cell() == start_cell + Vector2i(1, 0), "Giữ phím đi sang phải sát đá: đá trượt sang phải")
+	_check(not puzzle.get_chest().visible, "Chưa giải: rương ẩn")
+	puzzle.reset_rock()
+	rock = puzzle.get_rock_position()
+
 	# Đá chặn người chơi (vật cản lớp 1).
 	_check(puzzle.get_node("Rock").collision_layer == 1, "Tảng đá là vật cản")
 
@@ -84,6 +100,9 @@ func _run() -> void:
 	var ore_before := int(inventory.get_item_count(&"gold_ore"))
 	_check(puzzle.push(Vector2i(1, 0)) and puzzle.push(Vector2i(1, 0)) and not puzzle.is_solved(), "Đẩy sang phải 2 ô, chưa giải")
 	_check(puzzle.push(Vector2i(0, -1)) and puzzle.get_rock_cell() == puzzle.PLATE_CELL and puzzle.is_solved(), "Đẩy lên bàn đạp: giải xong")
+	var chest: Node2D = puzzle.get_chest()
+	_check(int(wallet.get_gold()) == gold_before and chest.visible, "Giải xong: rương hiện ra, chưa nhận thưởng")
+	_check(chest.open() and not chest.open(), "Mở rương được một lần")
 	_check(int(wallet.get_gold()) == gold_before + 100 and int(wallet.get_tinh_van()) == tv_before + 5, "Thưởng 100 vàng + 5 Tinh Vẫn")
 	_check(int(inventory.get_item_count(&"gold_ore")) == ore_before + 3, "Thưởng 3 Quặng vàng")
 	var solved: Variant = world_state.get_flag(&"puzzles_solved", [])

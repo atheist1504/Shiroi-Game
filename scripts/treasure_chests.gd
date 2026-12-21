@@ -16,9 +16,13 @@ const CHESTS: Array[Dictionary] = [
 	{"id": "forest_roots", "position": Vector2(1480, 170), "gold": 60, "items": {"wood": 8, "herb": 4}, "tinh_van": 0},
 	{"id": "stone_ledge", "position": Vector2(2140, 150), "gold": 80, "items": {"stone": 10, "processed_stone": 2}, "tinh_van": 0},
 	{"id": "iron_hollow", "position": Vector2(1440, 520), "gold": 90, "items": {"iron_ore": 6}, "tinh_van": 5},
-	{"id": "ruins_altar", "position": Vector2(1820, 900), "gold": 120, "items": {"small_health_potion": 2, "basic_building_kit": 1}, "tinh_van": 10},
+	{"id": "ruins_altar", "position": Vector2(1768, 872), "gold": 120, "items": {"small_health_potion": 2, "basic_building_kit": 1}, "tinh_van": 10},
 	{"id": "west_shore", "position": Vector2(-120, 1340), "gold": 150, "items": {"wooden_plank": 6, "small_health_potion": 2}, "tinh_van": 10},
 	{"id": "east_hills", "position": Vector2(2620, 660), "gold": 150, "items": {"iron_ore": 6, "gold_ore": 3}, "tinh_van": 10},
+	# (2026-12-21) Chủ dự án: thêm rương ẩn rải khắp bản đồ ở vị trí cố định (Claude chọn chỗ trống).
+	{"id": "northwest_meadow", "position": Vector2(244, 212), "gold": 70, "items": {"herb": 5, "small_health_potion": 1}, "tinh_van": 5},
+	{"id": "south_field", "position": Vector2(1000, 1300), "gold": 90, "items": {"wooden_plank": 4, "stone": 6}, "tinh_van": 5},
+	{"id": "forest_north", "position": Vector2(1720, 76), "gold": 100, "items": {"wood": 8, "glow_mushroom": 2}, "tinh_van": 5},
 ]
 
 class Chest extends Node2D:

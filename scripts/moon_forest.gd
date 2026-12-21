@@ -329,10 +329,24 @@ func _update_prompt() -> void:
 					text = "[F] Quan sát bóng người"
 				"altar":
 					text = "[F] Quyết định về các bóng"
+		elif _altar and _altar.global_position.distance_to(player.global_position) <= ALTAR_RADIUS:
+			# (2026-12-21) Đứng gần đài thì luôn có chữ cho biết đài dùng làm gì theo tiến độ chuỗi.
+			text = get_altar_hint()
+			at = _altar.global_position
 	_prompt.visible = not text.is_empty()
 	if _prompt.visible:
 		_prompt.text = text
 		_prompt.global_position = at + Vector2(-80, -40)
+
+# Chữ hiện khi đứng gần Đài đá đón trăng (câu chữ là giả định của Claude, 2026-12-21).
+func get_altar_hint() -> String:
+	if is_night() and needs_ghost_choice():
+		return "[F] Quyết định về các bóng"
+	if is_quest_active(&"moon_04_altar"):
+		return "Đài đá đón trăng — hạ quái canh giữ"
+	if is_quest_active(&"moon_05_moment"):
+		return "[Q] Dùng Lưu Ảnh trên đài" if is_night() else "Quay lại ban đêm, dùng Lưu Ảnh (Q) trên đài"
+	return "Đài đá đón trăng"
 
 func _nearest_target(player: Node2D) -> Dictionary:
 	if _keeper and _keeper.global_position.distance_to(player.global_position) <= TALK_RADIUS:

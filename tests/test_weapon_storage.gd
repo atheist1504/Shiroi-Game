@@ -45,7 +45,7 @@ func _run() -> void:
 	var style: Dictionary = player.WEAPON_STYLES[&"spear"]
 	var dir := Vector2.RIGHT
 	for candidate in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
-		var query := PhysicsRayQueryParameters2D.create(player.global_position, player.global_position + candidate * 70.0)
+		var query := PhysicsRayQueryParameters2D.create(player.global_position, player.global_position + candidate * 90.0)
 		query.collision_mask = 1
 		if player.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			dir = candidate
@@ -54,15 +54,15 @@ func _run() -> void:
 	var hp := float(slime.get("current_health"))
 	player.call("_spear_attack", dir, 12.0, style)
 	_check(is_equal_approx(hp - float(slime.get("current_health")), 12.0), "Đâm thương trúng quái cách 50 phía trước")
-	slime.global_position = player.global_position + dir * 50.0 + dir.orthogonal() * 30.0
+	slime.global_position = player.global_position + dir * 50.0 + dir.orthogonal() * 21.0
 	hp = float(slime.get("current_health"))
 	player.call("_spear_attack", dir, 12.0, style)
-	_check(is_equal_approx(hp - float(slime.get("current_health")), 0.0), "Quái lệch 30 sang bên không trúng")
-	slime.global_position = player.global_position + dir * 90.0
+	_check(is_equal_approx(hp - float(slime.get("current_health")), 0.0), "Quái lệch 21 sang bên không trúng")
+	slime.global_position = player.global_position + dir * 80.0
 	hp = float(slime.get("current_health"))
 	player.call("_spear_attack", dir, 12.0, style)
 	_check(is_equal_approx(hp - float(slime.get("current_health")), 0.0), "Quái ngoài tầm 56 không trúng")
-	_check(is_equal_approx(float(style["scale"]), 1.2) and is_equal_approx(float(style["cooldown"]), 0.6), "Thương x1,2 sát thương, hồi 0,6 giây")
+	_check(is_equal_approx(float(style["scale"]), 1.2) and is_equal_approx(float(style["cooldown"]), 0.5), "Thương x1,2 sát thương, hồi 0,5 giây")
 
 	# Save cũ Lính canh cầm kiếm: kiếm trả về túi.
 	var snapshot: Dictionary = party.to_dict()
@@ -154,10 +154,10 @@ func _run() -> void:
 	var journal: Node = scene.get_node("QuestJournal")
 	ui.call("open", HERO, 0)
 	await process_frame
-	for key in [KEY_B, KEY_J, KEY_P, KEY_H, KEY_M, KEY_G]:
+	for key in [KEY_B, KEY_J, KEY_P, KEY_H, KEY_T, KEY_M, KEY_G]:
 		_press(key)
 		await process_frame
-	_check(ui.call("is_open") and not inventory_ui.visible and not journal.visible and not party_ui.call("is_open"), "Đang mở bảng Nhân vật thì B/J/P/H/M/G không mở bảng khác")
+	_check(ui.call("is_open") and not inventory_ui.visible and not journal.visible and not party_ui.call("is_open"), "Đang mở bảng Nhân vật thì B/J/P/H/T/M/G không mở bảng khác")
 	_press(KEY_ESCAPE)
 	await process_frame
 	_check(not ui.call("is_open") and not paused, "Esc đóng bảng Nhân vật")

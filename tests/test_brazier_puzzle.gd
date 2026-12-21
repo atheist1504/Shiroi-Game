@@ -44,7 +44,9 @@ func _run() -> void:
 	puzzle.call("light_brazier", 1)
 	_check(not puzzle.call("is_solved"), "Hai bếp chưa đủ")
 	puzzle.call("light_brazier", 0)
-	_check(puzzle.call("is_solved") and int(wallet.call("get_gold")) == gold_before + 150, "Đủ 3 bếp trong giờ: giải xong, nhận 150 vàng")
+	var chest: Node2D = puzzle.call("get_chest")
+	_check(puzzle.call("is_solved") and int(wallet.call("get_gold")) == gold_before and chest.visible, "Đủ 3 bếp trong giờ: giải xong, rương hiện ra")
+	_check(chest.open() and int(wallet.call("get_gold")) == gold_before + 150, "Mở rương nhận 150 vàng")
 	_check(not puzzle.call("light_brazier", 0), "Đã giải thì không thao tác được")
 	await create_timer(0.2).timeout
 	_check(int(puzzle.call("get_lit_count")) == 3, "Đã giải: bếp cháy mãi")

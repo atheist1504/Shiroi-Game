@@ -161,8 +161,8 @@ func _build_ui() -> void:
 	art.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	art.offset_left = -230
 	art.offset_right = -10
-	art.offset_top = 30
-	art.offset_bottom = -6
+	art.offset_top = 85
+	art.offset_bottom = 49
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(art)
 	var box := VBoxContainer.new()

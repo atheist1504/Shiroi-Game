@@ -33,7 +33,7 @@ func _run() -> void:
 	_check(day_night.is_active(), "Qua đêm đầu thì chu kỳ chạy")
 	_check(day_night.get_day_number() == 1 and day_night.get_period_name() == "Sáng", "Bắt đầu Ngày 1, buổi sáng")
 	_check(day_night.get("_label").visible and str(day_night.get("_label").text) == "Ngày 1 • Sáng", "Nhãn ghi Ngày 1 • Sáng")
-	_check(not is_instance_valid(day_night.get("_modulate")), "Ban ngày không phủ màu")
+	_check(is_instance_valid(day_night.get("_modulate")) and (day_night.get("_modulate") as CanvasModulate).color.v >= 1.0, "Ban ngày phủ nắng sáng hơn gốc")
 	_check(is_equal_approx(day_night.get_enemy_damage_multiplier(), 1.0), "Ban ngày quái gây sát thương thường")
 
 	# Sang chiều tối rồi đêm.
@@ -62,7 +62,8 @@ func _run() -> void:
 	clock.advance(day_night.DAY_LENGTH * 0.06)
 	await _frames(3)
 	_check(day_night.get_day_number() == 2 and day_night.get_period_name() == "Sáng", "Sang Ngày 2, buổi sáng")
-	_check(not is_instance_valid(day_night.get("_modulate")) and not day_night.has_night_light(), "Sáng ra thì hết màu tối và quầng sáng")
+	var morning: Color = day_night.get_sky_color()
+	_check(morning.r >= 1.0 and morning.g >= 1.0 and not day_night.has_night_light(), "Sáng ra thì trời nắng (sáng hơn gốc), hết quầng sáng")
 
 	# Lưu/tải: mốc nằm trong cờ WorldState và đồng hồ.
 	var saved_world: Dictionary = world_state.to_dict()
@@ -72,6 +73,11 @@ func _run() -> void:
 	world_state.load_from_dict(saved_world)
 	clock.load_from_dict(saved_clock)
 	_check(day_night.get_day_number() == 2 and not day_night.is_night(), "Tải lại về đúng Ngày 2 buổi sáng")
+	# (2026-12-21) Chiều tối: nửa đầu vẫn giữ màu chiều ấm, chưa tối như đêm.
+	clock.advance(day_night.DAY_LENGTH * (0.57 - day_night.get_phase()))
+	await _frames(2)
+	var dusk: Color = day_night.get_sky_color()
+	_check(dusk.v > 0.75 and day_night.get_period_name() == "Chiều tối", "Giữa chiều tối vẫn sáng ấm, chưa tối")
 	_finish()
 
 func _frames(count: int) -> void:

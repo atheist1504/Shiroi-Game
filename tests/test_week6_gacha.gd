@@ -158,7 +158,42 @@ func _run() -> void:
 	_check(ui.visible and paused, "Mở UI gacha và tạm dừng game")
 	var count_before := int(wallet.get_tinh_van())
 	ui.pull_and_show(10)
-	_check(int(wallet.get_tinh_van()) == count_before - 100 and ui.get("_results_list").get_child_count() == 10, "UI quay 10 lượt hiện đủ 10 kết quả")
+	var cards: Array = ui.get_cards()
+	_check(int(wallet.get_tinh_van()) == count_before - 100 and cards.size() == 10, "UI quay 10 lượt hiện đủ 10 ô kết quả")
+	# (2026-12-21) Ô úp, chờ người chơi bấm: bấm một ô thì chỉ ô đó lật; Mở hết lật phần còn lại.
+	var all_down := true
+	for card in cards:
+		all_down = all_down and not card.face_up
+	_check(all_down and ui.find_child("OpenAllButton", true, false).visible, "Kết quả úp hết, có nút Mở hết")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	cards[0]._gui_input(click)
+	await create_timer(0.4).timeout
+	_check(cards[0].face_up and not cards[1].face_up, "Bấm ô đầu: chỉ ô đó lật")
+	ui.open_all()
+	await create_timer(1.2).timeout
+	var all_up := true
+	for card in cards:
+		all_up = all_up and card.face_up
+	_check(all_up and not ui.find_child("OpenAllButton", true, false).visible, "Mở hết: mọi ô lật, nút ẩn đi")
+	# Ra nhân vật: lật ô nhân vật thì hiện màn nhân vật; Esc đóng màn đó, bảng vẫn mở.
+	while ui.is_revealing():
+		ui.get("_reveal").close()
+		await process_frame
+	ui.call("_clear_cards")
+	ui.call("_add_result_card", {"type": "character", "character_id": &"gacha_char_02", "is_new": true, "tinh_van": 0})
+	ui.get_cards()[0].flip()
+	await create_timer(0.4).timeout
+	_check(ui.is_revealing() and ui.find_child("CharacterName", true, false).text == "Tiểu Mộng", "Lật ô nhân vật: hiện màn nhân vật (Tiểu Mộng)")
+	_check((ui.find_child("Art", true, false) as TextureRect).texture != null, "Màn nhân vật có ảnh nhân vật")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	ui._unhandled_input(esc)
+	await process_frame
+	_check(not ui.is_revealing() and ui.visible, "Esc đóng màn nhân vật, bảng Triệu hồi vẫn mở")
 	ui.pull_and_show(1)
 	_check(str(ui.get("_status_label").text).contains("Không đủ"), "UI báo khi không đủ Tinh Vẫn")
 	ui.set_gacha_visible(false)

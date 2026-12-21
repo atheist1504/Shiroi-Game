@@ -63,6 +63,7 @@ func _run() -> void:
 	moon.observe_ghost("student")
 	await _close(narrative)
 	_check(quests.get_quest_status(&"moon_03_shadows") == 4 and quests.get_quest_status(&"moon_04_altar") == 2, "Đủ ba bóng: nhiệm vụ 3 xong, nhiệm vụ 4 mở")
+	_check(moon.get_altar_hint().contains("hạ quái canh giữ"), "Nhiệm vụ 4: chữ ở đài nhắc hạ quái canh giữ")
 
 	await _frames(3)
 	var guardian: Node2D = moon.get_guardian()
@@ -84,6 +85,7 @@ func _run() -> void:
 	_check(narrative.visible and str(narrative.get("_pages")[2]["text"]).contains("Lưu Ảnh"), "Hạ quái canh giữ: nghi thức, Hệ thống ghi nhận Lưu Ảnh")
 	await _close(narrative)
 	_check(moon.has_skill() and quests.get_quest_status(&"moon_04_altar") == 4 and quests.get_quest_status(&"moon_05_moment") == 2, "Nhận Lưu Ảnh, nhiệm vụ 5 mở")
+	_check(moon.get_altar_hint().contains("Lưu Ảnh"), "Nhiệm vụ 5: chữ ở đài nhắc dùng Lưu Ảnh")
 	_check(scene.get_node("MoonForest").get_node_or_null("RitualGhost") != null, "Bóng người chữa thương hiện trên đài")
 	await _frames(3)
 	_check(moon.get_guardian() == null, "Nhiệm vụ 4 xong thì không tạo lại quái canh giữ")

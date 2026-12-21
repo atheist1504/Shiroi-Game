@@ -21,13 +21,13 @@ const MAX_STAMINA: float = 100.0
 const STAMINA_REGEN_OFF_FIELD: float = 18.0
 const COMBO_WINDOW: float = 4.0
 const COMBO_COOLDOWN: float = 6.0
-const COMBO_RADIUS: float = 96.0
+const COMBO_RADIUS: float = 67.0
 # (2026-12-20, giả định của Claude, docs/KY_NANG.md) Đòn nối khi đổi người: người trên sân dùng E/R rồi đổi
 # người trong FOLLOWUP_WINDOW giây thì người vào sân chém quanh mình (FOLLOWUP_RADIUS), sát thương
 # FOLLOWUP_DAMAGE_RATIO × tấn công của người vào, không xuyên tường; hồi FOLLOWUP_COOLDOWN. Không phụ thuộc nguyên tố.
 const FOLLOWUP_WINDOW: float = 2.0
 const FOLLOWUP_COOLDOWN: float = 5.0
-const FOLLOWUP_RADIUS: float = 72.0
+const FOLLOWUP_RADIUS: float = 50.0
 const FOLLOWUP_DAMAGE_RATIO: float = 1.5
 # (2026-12-01) Có quái còn sống trong bán kính này quanh người chơi thì coi là đang chiến đấu:
 # không thêm/bỏ người khỏi đội và không đổi vũ khí (vẫn đổi người ra sân bằng 1/2/3).
@@ -73,15 +73,15 @@ const ELEMENTS: Dictionary = {
 const SKILL_KITS: Dictionary = {
 	&"protagonist": {
 		"e": {"kind": "blade", "name": "Phong Nhận", "fx": "crescent", "desc": "Phóng lưỡi gió bay thẳng theo chuột, xuyên qua quái.", "damage": 30.0, "cooldown": 5.0, "range": 240.0},
-		"r": {"kind": "cyclone", "name": "Bão Phong", "fx": "cyclone", "desc": "Tạo lốc xoáy hút quái thường vào tâm, gây sát thương 4 đợt.", "damage": 15.0, "ticks": 4, "radius": 64.0, "pull": true, "cost": 100.0, "cooldown": 15.0}
+		"r": {"kind": "cyclone", "name": "Bão Phong", "fx": "cyclone", "desc": "Tạo lốc xoáy hút quái thường vào tâm, gây sát thương 4 đợt.", "damage": 15.0, "ticks": 4, "radius": 45.0, "pull": true, "cost": 100.0, "cooldown": 15.0}
 	},
 	&"gacha_char_01": {
-		"e": {"kind": "slam", "name": "Búa Nung", "fx": "fire", "desc": "Vung búa nung đỏ quanh mình, quái trúng bị thiêu đốt 6 sát thương mỗi giây trong 4 giây.", "damage": 24.0, "cooldown": 6.0, "radius": 72.0, "knockback": false, "burn_dps": 6.0, "burn_time": 4.0},
-		"r": {"kind": "slam", "name": "Lò Rèn Bùng Cháy", "fx": "firewave", "desc": "Nện búa xuống đất, sóng lửa lan rộng bán kính 130 quanh mình, một đòn sát thương lớn.", "damage": 70.0, "radius": 130.0, "cost": 100.0, "cooldown": 15.0}
+		"e": {"kind": "slam", "name": "Búa Nung", "fx": "fire", "desc": "Vung búa nung đỏ quanh mình, quái trúng bị thiêu đốt 6 sát thương mỗi giây trong 4 giây.", "damage": 24.0, "cooldown": 6.0, "radius": 50.0, "knockback": false, "burn_dps": 6.0, "burn_time": 4.0},
+		"r": {"kind": "slam", "name": "Lò Rèn Bùng Cháy", "fx": "firewave", "desc": "Nện búa xuống đất, sóng lửa lan rộng bán kính 91 quanh mình, một đòn sát thương lớn.", "damage": 70.0, "radius": 91.0, "cost": 100.0, "cooldown": 15.0}
 	},
 	&"gacha_char_02": {
 		"e": {"kind": "blade", "name": "Thủy Cầu", "fx": "orb", "desc": "Bắn cầu nước theo chuột, làm chậm quái trúng 40% trong 2 giây.", "damage": 26.0, "cooldown": 5.0, "range": 240.0, "slow": 0.4, "slow_time": 2.0},
-		"r": {"kind": "heal", "name": "Suối Dược", "fx": "water", "desc": "Hồi ngay 30% máu tối đa cho mọi đồng đội chưa gục, kể cả người không ra sân.", "damage": 0.0, "radius": 56.0, "heal": 0.3, "cost": 100.0, "cooldown": 18.0},
+		"r": {"kind": "heal", "name": "Suối Dược", "fx": "water", "desc": "Hồi ngay 30% máu tối đa cho mọi đồng đội chưa gục, kể cả người không ra sân.", "damage": 0.0, "radius": 40.0, "heal": 0.3, "cost": 100.0, "cooldown": 18.0},
 		# Bị động: cầu phép đánh tay không trúng quái thì nằm lại; ai đang ra sân đi qua nhặt được.
 		"passive": {"name": "Giọt Dược", "desc": "Cầu phép đánh tay không trúng quái thì nằm lại cuối đường 8 giây (tối đa 5 cầu). Người đang ra sân đi qua nhặt, hồi 5% máu tối đa.", "orb_heal": 0.05, "orb_time": 8.0, "orb_max": 5},
 		# Hiệu ứng riêng thêm vào nút cung mệnh (khóa = số thứ tự nút), ngoài +10% chỉ số sẵn có.
@@ -92,16 +92,16 @@ const SKILL_KITS: Dictionary = {
 	},
 	&"gacha_char_03": {
 		"e": {"kind": "fan", "name": "Tên Gió Tỏa", "fx": "arrow", "desc": "Bắn 3 mũi tên gió tỏa hình quạt theo chuột.", "damage": 20.0, "cooldown": 5.0, "range": 260.0, "count": 3},
-		"r": {"kind": "cyclone", "name": "Mưa Tên", "fx": "arrows", "desc": "Tên rơi xuống một vùng, 8 đợt sát thương nhỏ.", "damage": 9.0, "ticks": 8, "radius": 80.0, "cost": 100.0, "cooldown": 15.0}
+		"r": {"kind": "cyclone", "name": "Mưa Tên", "fx": "arrows", "desc": "Tên rơi xuống một vùng, 8 đợt sát thương nhỏ.", "damage": 9.0, "ticks": 8, "radius": 56.0, "cost": 100.0, "cooldown": 15.0}
 	},
 	&"gacha_char_04": {
-		"e": {"kind": "slam", "name": "Địa Chấn", "fx": "quake", "desc": "Đập đất quanh mình, gây sát thương và choáng quái 1 giây.", "damage": 24.0, "cooldown": 7.0, "radius": 64.0, "stun": 1.0},
+		"e": {"kind": "slam", "name": "Địa Chấn", "fx": "quake", "desc": "Đập đất quanh mình, gây sát thương và choáng quái 1 giây.", "damage": 24.0, "cooldown": 7.0, "radius": 45.0, "stun": 1.0, "hammer_fx": true},
 		# Giữ R để gồng (tối đa charge_time giây, đi chậm 50%), thả ra đánh theo đường thẳng về phía chuột.
-		"r": {"kind": "charge_line", "name": "Búa Nghiêm Túc", "fx": "smash", "desc": "Giữ R để gồng (đi chậm), thả ra nện búa theo đường thẳng dài 220. Gồng càng lâu càng mạnh: 40 đến 120 sát thương khi gồng đủ 3 giây.", "damage": 40.0, "max_damage": 120.0, "charge_time": 3.0, "length": 220.0, "width": 40.0, "cost": 100.0, "cooldown": 16.0}
+		"r": {"kind": "charge_line", "name": "Búa Nghiêm Túc", "fx": "smash", "desc": "Giữ R để gồng (đi chậm), thả ra nện búa: trúng vòng nhỏ quanh mình và đường thẳng dài 220. Gồng càng lâu càng mạnh: 40 đến 120 sát thương khi gồng đủ 3 giây.", "damage": 40.0, "max_damage": 120.0, "charge_time": 3.0, "length": 220.0, "width": 28.0, "circle_radius": 30.0, "hammer_fx": true, "cost": 100.0, "cooldown": 16.0}
 	},
 	&"gacha_char_05": {
 		"e": {"kind": "shield", "name": "Khiên Đá", "fx": "shield", "desc": "Dựng khiên đá: giảm 50% sát thương nhận trong 4 giây, nhận 10 Năng lượng.", "damage": 0.0, "cooldown": 10.0, "reduction": 0.5, "duration": 4.0},
-		"r": {"kind": "slam", "name": "Thành Trì", "fx": "wall", "desc": "Sóng đá rộng quanh mình, đẩy lùi và choáng quái 1,5 giây.", "damage": 40.0, "radius": 96.0, "stun": 1.5, "cost": 100.0, "cooldown": 15.0}
+		"r": {"kind": "slam", "name": "Thành Trì", "fx": "wall", "desc": "Sóng đá rộng quanh mình, đẩy lùi và choáng quái 1,5 giây.", "damage": 40.0, "radius": 67.0, "stun": 1.5, "cost": 100.0, "cooldown": 15.0}
 	}
 }
 

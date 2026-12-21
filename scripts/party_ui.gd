@@ -182,7 +182,7 @@ func _build_modal() -> void:
 	_roster_list.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(_roster_list)
 	_roster_empty = _outlined_label(10, MUTED_TEXT)
-	_roster_empty.text = "Chưa có nhân vật nào khác. Nhấn H để triệu hồi."
+	_roster_empty.text = "Chưa có nhân vật nào khác. Nhấn T để triệu hồi."
 	_roster_empty.position = Vector2(20, 46 + TILE_SIZE.y + 14)
 	_roster_page.add_child(_roster_empty)
 	var roster_hint := _outlined_label(8, MUTED_TEXT)

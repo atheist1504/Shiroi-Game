@@ -31,10 +31,6 @@ GachaManager="*res://scripts/gacha_manager.gd"
 PartyManager="*res://scripts/party_manager.gd"
 AudioManager="*res://scripts/audio_manager.gd"
 
-[gui]
-
-theme/custom="res://assets/ui/game_theme.tres"
-
 [display]
 
 window/size/viewport_width=640
@@ -42,6 +38,10 @@ window/size/viewport_height=360
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
+
+[gui]
+
+theme/custom="res://assets/ui/game_theme.tres"
 
 [input]
 
@@ -119,6 +119,11 @@ skill_r={
 ]
 }
 open_gacha={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":84,"key_label":0,"unicode":116,"location":0,"echo":false,"script":null)
+]
+}
+open_library={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":72,"key_label":0,"unicode":104,"location":0,"echo":false,"script":null)
 ]

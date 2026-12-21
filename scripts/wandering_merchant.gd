@@ -15,6 +15,11 @@ const STOCK_LIMIT: int = 2
 const PRICE_MARKUP: float = 1.2
 const INTERACT_RADIUS: float = 36.0
 const SPOT_OFFSET := Vector2(56, 36) # so với đống lửa Trại
+# (2026-12-21) Ngày không ghé Trại thì có FIELD_CHANCE đứng ở một chỗ ngoài bản đồ (gieo theo ngày như ghé Trại).
+# Không báo, không hiện trên bản đồ: người chơi tự tình cờ gặp. Chỗ đứng: cạnh đường ở các vùng mở sớm
+# (rừng, mỏ đá, mỏ sắt, mỏ vàng, bãi cỏ tây bắc Trại); khi đặt thì dời về ô đi được gần nhất.
+const FIELD_CHANCE: float = 0.3
+const FIELD_SPOTS: Array[Vector2] = [Vector2(1440, 200), Vector2(2100, 200), Vector2(1400, 560), Vector2(2000, 470), Vector2(520, 460)]
 const POOL: Array[StringName] = [
 	&"wind_essence", &"mat_hoa", &"tinh_ngan", &"truong_sinh_thao", &"exp_potion", &"mana_potion",
 	&"weapon_sword_2", &"weapon_hammer_2", &"weapon_bow_2", &"weapon_magic_2", &"weapon_spear_2",
@@ -29,6 +34,7 @@ var _placed: bool = false
 
 func _ready() -> void:
 	add_to_group("wandering_merchant")
+	add_to_group("esc_panels") # pause_menu.gd nhường Esc khi bảng mua đang mở
 	visible = false
 	_prompt = Label.new()
 	_prompt.text = "[F] Thương nhân lang thang"
@@ -54,7 +60,17 @@ func visits_today() -> bool:
 	rng.seed = hash("merchant_%d" % get_day())
 	return rng.randf() < VISIT_CHANCE
 
-# Đang có mặt ở Trại: chu kỳ ngày chạy, đã mở Trại, hôm nay ghé, chưa tới đêm.
+# Hôm nay đứng ngoài bản đồ (chỉ khi không ghé Trại). Trả chỉ số FIELD_SPOTS, -1 là không.
+func field_spot_today() -> int:
+	if visits_today():
+		return -1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("merchant_field_%d" % get_day())
+	if rng.randf() >= FIELD_CHANCE:
+		return -1
+	return rng.randi_range(0, FIELD_SPOTS.size() - 1)
+
+# Đang có mặt (ở Trại hoặc ngoài bản đồ): chu kỳ ngày chạy, đã mở Trại, hôm nay có ghé, chưa tới đêm.
 func is_present() -> bool:
 	var day_night := _day_night()
 	if not day_night or not bool(day_night.call("is_active")):
@@ -62,7 +78,7 @@ func is_present() -> bool:
 	var base := get_node_or_null("/root/BaseManager")
 	if not base or not bool(base.call("is_base_unlocked")):
 		return false
-	return visits_today() and float(day_night.call("get_phase")) < float(day_night.NIGHT_AT)
+	return (visits_today() or field_spot_today() >= 0) and float(day_night.call("get_phase")) < float(day_night.NIGHT_AT)
 
 func get_stock() -> Array[StringName]:
 	var rng := RandomNumberGenerator.new()
@@ -121,7 +137,8 @@ func _player() -> Node2D:
 	return get_tree().get_first_node_in_group("player") as Node2D
 
 func _place() -> void:
-	var spot: Vector2 = Vector2(944, 640) + SPOT_OFFSET
+	var field := field_spot_today()
+	var spot: Vector2 = FIELD_SPOTS[field] if field >= 0 else Vector2(944, 640) + SPOT_OFFSET
 	var navigation := get_parent().get_node_or_null("NPCManager") if get_parent() else null
 	if navigation and bool(navigation.call("has_world_navigation")):
 		var walkable: Vector2 = navigation.call("find_walkable_near", spot)
@@ -138,7 +155,7 @@ func _process(delta: float) -> void:
 		if present and not visible:
 			_place()
 			var notifications := get_node_or_null("/root/NotificationManager")
-			if notifications:
+			if notifications and visits_today():
 				notifications.show_info("Một thương nhân lang thang ghé Trại hôm nay.")
 		elif present and not _placed:
 			_place()

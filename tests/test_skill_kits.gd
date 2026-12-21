@@ -83,10 +83,10 @@ func _run() -> void:
 	hp = _slime_hp()
 	_skill.call("try_cast_e")
 	_check(is_equal_approx(_slime_hp(), hp) and _slime.get_node_or_null("Burn") == null, "Búa Nung không trúng quái ngoài bán kính")
-	_place_slime(120.0)
+	_place_slime(84.0)
 	hp = _slime_hp()
 	_skill.set("current_energy", 100.0)
-	_check(_skill.call("try_cast_r") and is_equal_approx(hp - _slime_hp(), 70.0 * 26.0 / 20.0), "Lò Rèn Bùng Cháy: một đòn 70 (theo tấn công) trúng quái cách 120")
+	_check(_skill.call("try_cast_r") and is_equal_approx(hp - _slime_hp(), 70.0 * 26.0 / 20.0), "Lò Rèn Bùng Cháy: một đòn 70 (theo tấn công) trúng quái cách 84")
 	_place_slime(150.0)
 	hp = _slime_hp()
 	_skill.set("current_energy", 100.0)
@@ -158,7 +158,13 @@ func _run() -> void:
 	_slime.global_position = _player.global_position + aim * 100.0 + aim.orthogonal() * 60.0
 	hp = _slime_hp()
 	_skill.call("try_cast_r")
-	_check(int(_skill.call("release_charge")) == 0 and _slime_hp() == hp, "Quái lệch khỏi đường (60 > nửa bề rộng 20) không trúng")
+	_check(int(_skill.call("release_charge")) == 0 and _slime_hp() == hp, "Quái lệch khỏi đường (60 > nửa bề rộng 14), ngoài vòng 30 thì không trúng")
+	_skill.set("r_cooldown_timer", 0.0)
+	_skill.set("current_energy", 100.0)
+	_slime.global_position = _player.global_position - aim * 20.0
+	hp = _slime_hp()
+	_skill.call("try_cast_r")
+	_check(int(_skill.call("release_charge")) == 1 and is_equal_approx(hp - _slime_hp(), 40.0 * miner_scale), "Quái sau lưng trong vòng 30 quanh người cũng trúng")
 	_skill.set("r_cooldown_timer", 0.0)
 	_skill.set("current_energy", 100.0)
 	_slime.global_position = _player.global_position + aim * 100.0
@@ -185,10 +191,10 @@ func _run() -> void:
 	_player.take_damage(20.0)
 	_check(is_equal_approx(float(_player.get("current_health")), 70.0), "Hết khiên thì nhận đủ sát thương")
 	_status.call("remove_hard_cc")
-	_place_slime(80.0)
+	_place_slime(56.0)
 	hp = _slime_hp()
 	_skill.set("current_energy", 100.0)
-	_check(_skill.call("try_cast_r") and _slime_hp() < hp and bool(_status.get("is_hard_cc")), "Thành Trì trúng quái trong 96 và choáng")
+	_check(_skill.call("try_cast_r") and _slime_hp() < hp and bool(_status.get("is_hard_cc")), "Thành Trì trúng quái trong 67 và choáng")
 	_check(is_equal_approx(float(_skill.get("current_energy")), 0.0), "Thành Trì tốn 100 Năng lượng")
 	_skill.call("try_cast_e")
 	_switch_to(HERO)
@@ -253,6 +259,9 @@ func _run() -> void:
 		_skill.call("apply_member_kit", {"e": kit["e"], "r": kit["r"], "tint": Color.WHITE, "damage_scale": 1.0}, 100.0, 0.0, 0.0)
 		var before_e := _scene.get_children()
 		_skill.call("try_cast_e")
+		# Hệ đất: hình đất nứt hiện khi búa lớn gõ xuống (~0,17 giây).
+		if bool(kit["e"].get("hammer_fx", false)):
+			await create_timer(0.25).timeout
 		var e_fx := ""
 		for child in _scene.get_children():
 			if not child in before_e and child.get("style") != null:
@@ -264,9 +273,11 @@ func _run() -> void:
 		_skill.call("try_cast_r")
 		if bool(_skill.get("is_charging")):
 			_skill.call("release_charge")
+		if bool(kit["r"].get("hammer_fx", false)):
+			await create_timer(0.25).timeout
 		var r_fx := ""
 		for child in _scene.get_children():
-			if not child in before_r and child.get("style") != null:
+			if not child in before_r and child.get("style") != null and r_fx == "":
 				r_fx = str(child.get("style"))
 		_check(e_fx == str(kit["e"]["fx"]) and r_fx == str(kit["r"]["fx"]), "%s / %s có hình riêng (%s / %s)" % [kit["e"]["name"], kit["r"]["name"], e_fx, r_fx])
 		fx_seen[e_fx] = true

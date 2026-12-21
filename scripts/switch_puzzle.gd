@@ -2,7 +2,8 @@ extends Node2D
 
 # (2026-12-20) Câu đố trụ đá (mảng 6, khám phá). Giả định của Claude: vị trí, luật, thưởng.
 # - 4 trụ đá xếp hàng cạnh một rương bị phong ấn. Đứng sát trụ bấm F: trụ đó và trụ hai bên đổi sáng/tối.
-# - Thắp sáng cả 4 trụ thì phong ấn mở: nhận thưởng một lần, rương hiện mở.
+# - Thắp sáng cả 4 trụ thì rương thưởng hiện ra (2026-12-21: rương ẩn tới khi giải, người chơi bấm F mở,
+#   puzzle_chest.gd). Nhiều câu đố cùng loại: chỉnh puzzle_id, origin, start_state, thưởng bằng thuộc tính.
 # - Đã giải lưu trong cờ WorldState SOLVED_FLAG (mảng mã câu đố), không đổi cấu trúc save. Trạng thái trụ
 #   đang dở không lưu: tải game hoặc rời xa (RESET_RADIUS) thì trụ về trạng thái đầu.
 # Vị trí được dời về ô đi được gần nhất của lưới đường (NPCManager) khi bắt đầu.
@@ -20,6 +21,15 @@ const RESET_RADIUS: float = 260.0
 const REWARD_GOLD: int = 120
 const REWARD_TINH_VAN: int = 10
 const REWARD_ITEMS: Dictionary = {&"wind_crystal": 2, &"large_health_potion": 1}
+const PUZZLE_CHEST := preload("res://scripts/puzzle_chest.gd")
+
+@export var puzzle_id: String = PUZZLE_ID
+@export var map_name: String = MAP_NAME
+@export var origin: Vector2 = ORIGIN
+@export var start_state: Array[bool] = START_STATE
+@export var reward_gold: int = REWARD_GOLD
+@export var reward_tinh_van: int = REWARD_TINH_VAN
+@export var reward_items: Dictionary = REWARD_ITEMS
 
 class Pillar extends Node2D:
 	var lit: bool = false
@@ -41,25 +51,8 @@ class Pillar extends Node2D:
 		draw_rect(Rect2(-2, -11, 4, 4), gem)
 		draw_rect(Rect2(-6, -16, 12, 19), Color(0.18, 0.18, 0.2), false, 1.0)
 
-class SealedChest extends Node2D:
-	var opened: bool = false
-
-	func _draw() -> void:
-		if opened:
-			draw_rect(Rect2(-7, -6, 14, 8), Color(0.42, 0.26, 0.12))
-			draw_rect(Rect2(-7, -11, 14, 4), Color(0.3, 0.18, 0.08))
-			draw_rect(Rect2(-6, -6, 12, 2), Color(0.1, 0.07, 0.04))
-			return
-		draw_rect(Rect2(-7, -6, 14, 8), Color(0.55, 0.34, 0.15))
-		draw_rect(Rect2(-7, -9, 14, 4), Color(0.66, 0.42, 0.2))
-		draw_rect(Rect2(-7, -9, 14, 11), Color(0.2, 0.12, 0.05), false, 1.0)
-		# Phong ấn: hai dải xích xám bắt chéo.
-		draw_line(Vector2(-8, -10), Vector2(8, 3), Color(0.6, 0.62, 0.68), 2.0)
-		draw_line(Vector2(8, -10), Vector2(-8, 3), Color(0.6, 0.62, 0.68), 2.0)
-		draw_rect(Rect2(-2, -5, 4, 4), Color(0.35, 0.37, 0.42))
-
 var _pillars: Array[Pillar] = []
-var _chest: SealedChest = null
+var _chest: Node2D = null
 var _prompt: Label = null
 var _snapped: bool = false
 
@@ -69,15 +62,19 @@ func _ready() -> void:
 	_spawn.call_deferred()
 
 func _spawn() -> void:
-	global_position = ORIGIN
+	global_position = origin
 	for i in PILLAR_COUNT:
 		var pillar := Pillar.new()
 		pillar.name = "Pillar%d" % i
 		pillar.position = Vector2((i - (PILLAR_COUNT - 1) * 0.5) * PILLAR_SPACING, 0)
 		add_child(pillar)
 		_pillars.append(pillar)
-	_chest = SealedChest.new()
-	_chest.name = "SealedChest"
+	_chest = PUZZLE_CHEST.new()
+	_chest.name = "Chest"
+	_chest.set("puzzle_id", puzzle_id)
+	_chest.set("reward_gold", reward_gold)
+	_chest.set("reward_tinh_van", reward_tinh_van)
+	_chest.set("reward_items", reward_items)
 	_chest.position = Vector2(0, -34)
 	add_child(_chest)
 	_prompt = Label.new()
@@ -95,7 +92,10 @@ func _spawn() -> void:
 func is_solved() -> bool:
 	var world_state := get_node_or_null("/root/WorldState")
 	var solved: Variant = world_state.get_flag(SOLVED_FLAG, []) if world_state else []
-	return solved is Array and (solved as Array).has(PUZZLE_ID)
+	return solved is Array and (solved as Array).has(puzzle_id)
+
+func get_chest() -> Node2D:
+	return _chest
 
 func get_lit_states() -> Array[bool]:
 	var states: Array[bool] = []
@@ -109,14 +109,13 @@ func get_pillar_position(index: int) -> Vector2:
 func reset_pillars() -> void:
 	var solved := is_solved()
 	for i in _pillars.size():
-		_pillars[i].lit = true if solved else START_STATE[i]
+		_pillars[i].lit = true if solved else start_state[i]
 		_pillars[i].queue_redraw()
 
-# Tải save thì cờ đổi: vẽ lại rương, trụ theo cờ.
+# Tải save thì cờ đổi: trụ theo cờ (rương tự theo cờ).
+var _was_solved: bool = false
 func sync_solved() -> void:
-	if _chest:
-		_chest.opened = is_solved()
-		_chest.queue_redraw()
+	_was_solved = is_solved()
 	reset_pillars()
 
 # Bấm trụ thứ index: đổi nó và hai trụ cạnh. Trả true nếu bấm được (chưa giải).
@@ -142,42 +141,17 @@ func _solve() -> void:
 	if not world_state or is_solved():
 		return
 	var solved: Array = (world_state.get_flag(SOLVED_FLAG, []) as Array).duplicate() if world_state.get_flag(SOLVED_FLAG, []) is Array else []
-	solved.append(PUZZLE_ID)
+	solved.append(puzzle_id)
 	world_state.set_flag(SOLVED_FLAG, solved)
-	var parts: Array[String] = []
-	var wallet := get_node_or_null("/root/WalletManager")
-	if wallet:
-		wallet.add_gold(REWARD_GOLD)
-		wallet.add_tinh_van(REWARD_TINH_VAN)
-		parts.append("%d vàng" % REWARD_GOLD)
-		parts.append("%d Tinh Vẫn" % REWARD_TINH_VAN)
-	var inventory := get_node_or_null("/root/InventoryManager")
-	if inventory:
-		for item_id: StringName in REWARD_ITEMS:
-			var amount := int(REWARD_ITEMS[item_id])
-			var left := int(inventory.add_item(item_id, amount))
-			if left > 0:
-				_drop_beside(item_id, left)
-			var item_def = inventory.get_item_def(item_id)
-			parts.append("%d %s" % [amount, str(item_def.name) if item_def else str(item_id)])
+	_was_solved = true
 	if _chest:
-		_chest.opened = true
-		_chest.queue_redraw()
+		_chest.call("reveal")
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:
 		audio.play_sfx(&"quest_done")
 	var notifications := get_node_or_null("/root/NotificationManager")
 	if notifications:
-		notifications.show_success("Thắp sáng cả 4 trụ, phong ấn mở: %s." % ", ".join(PackedStringArray(parts)))
-
-const PICKUP_SCENE: PackedScene = preload("res://scenes/pickup_item.tscn")
-
-func _drop_beside(item_id: StringName, amount: int) -> void:
-	var pickup := PICKUP_SCENE.instantiate() as Node2D
-	pickup.set("item_id", item_id)
-	pickup.set("amount", amount)
-	get_parent().add_child(pickup)
-	pickup.global_position = _chest.global_position + Vector2(randf_range(-12.0, 12.0), randf_range(10.0, 16.0))
+		notifications.show_success("Thắp sáng cả 4 trụ. Một chiếc rương hiện ra!")
 
 func _player() -> Node2D:
 	return get_tree().get_first_node_in_group("player") as Node2D
@@ -188,7 +162,7 @@ func _snap_to_walkable() -> void:
 	if not navigation or not navigation.has_method("has_world_navigation") or not bool(navigation.call("has_world_navigation")):
 		return
 	_snapped = true
-	var walkable: Vector2 = navigation.call("find_walkable_near", ORIGIN)
+	var walkable: Vector2 = navigation.call("find_walkable_near", origin)
 	if is_finite(walkable.x):
 		global_position = walkable
 
@@ -205,7 +179,7 @@ func _nearest_pillar(player: Node2D) -> int:
 func _process(_delta: float) -> void:
 	if not _snapped and not _pillars.is_empty():
 		_snap_to_walkable()
-	if _chest and _chest.opened != is_solved():
+	if _was_solved != is_solved():
 		sync_solved() # tải save thì cờ đổi
 	var player := _player()
 	if not player or not _prompt:
@@ -215,7 +189,7 @@ func _process(_delta: float) -> void:
 		# Rời xa thì trụ về trạng thái đầu, lần sau giải lại từ đầu.
 		var states := get_lit_states()
 		for i in states.size():
-			if states[i] != START_STATE[i]:
+			if states[i] != start_state[i]:
 				reset_pillars()
 				break
 	if distance <= HINT_RADIUS:
@@ -252,21 +226,25 @@ func is_seen() -> bool:
 		return true
 	var world_state := get_node_or_null("/root/WorldState")
 	var seen: Variant = world_state.get_flag(SEEN_FLAG, []) if world_state else []
-	return seen is Array and (seen as Array).has(PUZZLE_ID)
+	return seen is Array and (seen as Array).has(puzzle_id)
 
 func _mark_seen() -> void:
 	var world_state := get_node_or_null("/root/WorldState")
 	if not world_state or is_seen():
 		return
 	var seen: Array = (world_state.get_flag(SEEN_FLAG, []) as Array).duplicate() if world_state.get_flag(SEEN_FLAG, []) is Array else []
-	seen.append(PUZZLE_ID)
+	seen.append(puzzle_id)
 	world_state.set_flag(SEEN_FLAG, seen)
 
+# (2026-12-21) Hướng dẫn hiện trong Thư viện chiến thuật (tactics_library.gd).
+func get_guide() -> String:
+	return "Đứng sát trụ bấm F: trụ đó và hai trụ bên cạnh đổi sáng/tối. Thắp sáng cả 4 trụ để rương hiện ra. Mẹo: trụ ở mép chỉ đổi 2 trụ; đi xa thì các trụ về như lúc đầu."
+
 func get_puzzle_id() -> String:
-	return PUZZLE_ID
+	return puzzle_id
 
 func get_map_name() -> String:
-	return MAP_NAME
+	return map_name
 
 func get_map_position() -> Vector2:
 	return global_position

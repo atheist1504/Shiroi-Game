@@ -14,11 +14,11 @@ const PAUSE_MENU := preload("res://scripts/pause_menu.gd")
 const CHARACTER_ART: Texture2D = preload("res://assets/player/shiroi_character.png")
 const ITEMS := [
 	["Túi đồ", KEY_B, &"bag"], ["Nhiệm vụ", KEY_J, &"quest"], ["Xây dựng", KEY_G, &"build"],
-	["Triệu hồi", KEY_H, &"summon"], ["Tổ đội", KEY_P, &"party"], ["Bản đồ", KEY_M, &"map"],
-	["Nhân vật", KEY_C, &"character"], ["Cửa hàng", KEY_NONE, &"shop"],
+	["Triệu hồi", KEY_T, &"summon"], ["Tổ đội", KEY_P, &"party"], ["Bản đồ", KEY_M, &"map"],
+	["Nhân vật", KEY_C, &"character"], ["Thư viện", KEY_H, &"library"], ["Cửa hàng", KEY_NONE, &"shop"],
 	["Lưu game", KEY_F5, &"save"], ["Tải game", KEY_F9, &"load"], ["Cài đặt", KEY_NONE, &"settings"],
 ]
-const ITEM_SIZE := 84.0 # 11 ô, 4 cột × 3 hàng vừa màn 360
+const ITEM_SIZE := 84.0 # 12 ô, 4 cột × 3 hàng vừa màn 360
 const COLUMNS := 4
 
 # Tông xanh hợp với viền bản đồ nhỏ, váy và tóc Shiroi.
