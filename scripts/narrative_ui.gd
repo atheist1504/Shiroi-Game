@@ -5,6 +5,9 @@ extends CanvasLayer
 # "{name}" trong lời thoại được thay bằng tên người chơi đặt khi vào game.
 
 signal sequence_finished(pages: Array[Dictionary])
+# (2026-12-21) Trang có khóa "choices" (mảng chữ) là trang lựa chọn: phải chọn (phím 1, 2... hoặc nhấp nút),
+# không bỏ qua bằng Space/Esc. Chọn xong phát choice_made(choice_id của trang, số thứ tự) rồi sang trang sau.
+signal choice_made(choice_id: String, index: int)
 
 const FLAG_OPENING_SEEN: StringName = &"opening_seen"
 const SYSTEM_COLOR := Color(0.45, 0.95, 0.85)
@@ -36,6 +39,7 @@ var _hint_label: Label
 var _name_box: Control
 var _name_edit: LineEdit
 var _name_hint: Label
+var _choice_box: VBoxContainer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -50,6 +54,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_naming():
 		if event is InputEventKey:
+			get_viewport().set_input_as_handled()
+		return
+	if is_choosing():
+		if event is InputEventKey and event.pressed and not event.echo:
+			var index := (event as InputEventKey).physical_keycode - KEY_1
+			if index >= 0 and index < (_pages[_page_index]["choices"] as Array).size():
+				choose(index)
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause_game"):
@@ -104,7 +115,21 @@ func play(pages: Array[Dictionary]) -> void:
 	get_tree().paused = true
 	_show_page()
 
+func is_choosing() -> bool:
+	return visible and _page_index < _pages.size() and _pages[_page_index].has("choices")
+
+func choose(index: int) -> void:
+	if not is_choosing():
+		return
+	var page: Dictionary = _pages[_page_index]
+	_choice_box.visible = false
+	choice_made.emit(str(page.get("choice_id", "")), index)
+	if visible and _pages[_page_index] == page: # người nghe có thể đã mở màn chữ mới
+		advance()
+
 func advance() -> void:
+	if is_choosing():
+		return
 	_page_index += 1
 	if _page_index >= _pages.size():
 		finish()
@@ -123,6 +148,18 @@ func _show_page() -> void:
 	_text_label.text = str(page["text"]).replace("{name}", get_node("/root/PartyManager").get_player_name())
 	_text_label.add_theme_color_override("font_color", SYSTEM_COLOR if page.get("system", false) else STORY_COLOR)
 	_hint_label.text = "%d/%d   Space hoặc nhấp chuột: tiếp   Esc: bỏ qua" % [_page_index + 1, _pages.size()]
+	for child in _choice_box.get_children():
+		child.queue_free()
+	_choice_box.visible = page.has("choices")
+	if _choice_box.visible:
+		var options: Array = page["choices"]
+		for i in options.size():
+			var button := Button.new()
+			button.text = "%d. %s" % [i + 1, str(options[i])]
+			button.add_theme_font_size_override("font_size", 10)
+			button.pressed.connect(choose.bind(i))
+			_choice_box.add_child(button)
+		_hint_label.text = "Bấm 1–%d hoặc nhấp để chọn" % options.size()
 
 func _on_quest_completed(quest_id: StringName) -> void:
 	if quest_id == &"sys_06_archive":
@@ -131,7 +168,7 @@ func _on_quest_completed(quest_id: StringName) -> void:
 func _on_backdrop_input(event: InputEvent) -> void:
 	if is_naming():
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not is_choosing():
 		advance()
 
 func _build_layout() -> void:
@@ -160,6 +197,13 @@ func _build_layout() -> void:
 	_hint_label.add_theme_font_size_override("font_size", 8)
 	_hint_label.add_theme_color_override("font_color", Color(0.6, 0.64, 0.72))
 	add_child(_hint_label)
+	_choice_box = VBoxContainer.new()
+	_choice_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_choice_box.custom_minimum_size = Vector2(220, 0)
+	_choice_box.position = Vector2(-110, -110)
+	_choice_box.add_theme_constant_override("separation", 6)
+	_choice_box.visible = false
+	add_child(_choice_box)
 	_name_box = VBoxContainer.new()
 	_name_box.set_anchors_preset(Control.PRESET_CENTER)
 	_name_box.custom_minimum_size = Vector2(200, 0)

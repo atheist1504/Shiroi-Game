@@ -21,6 +21,9 @@
 			"question": "Vì sao nó không rời chỗ đó?"},
 		{"id": "same_moment", "after_quest": "moon_05_moment",
 			"fact": "Các bóng người đều dừng ở cùng một khoảnh khắc. Hệ thống: \"Thời điểm: không xác định.\" Đêm Kuro, trong rừng không có bóng nào.",
-			"question": "Khoảnh khắc ấy và đêm Kuro có liên quan không?"}
+			"question": "Khoảnh khắc ấy và đêm Kuro có liên quan không?"},
+		{"id": "released", "after_quest": "moon_05_moment", "flag": "moon_ghost_choice", "flag_value": "release",
+			"fact": "Được tiễn đi, mỗi bóng làm nốt việc còn dang dở rồi tan. Hệ thống ghi: \"Đã xóa: 4 bản ghi.\"",
+			"question": "Nếu họ là bản ghi, ai đã lưu họ?"}
 	]
 }

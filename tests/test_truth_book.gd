@@ -19,7 +19,7 @@ func _run() -> void:
 	await _frames(5)
 
 	var entries: Array = journal.load_truth_entries()
-	_check(entries.size() == 7, "Đọc 7 mục từ data/story/truth_book.json")
+	_check(entries.size() == 8, "Đọc 8 mục từ data/story/truth_book.json")
 	var all_quests_exist := true
 	for entry in entries:
 		all_quests_exist = all_quests_exist and not quests.get_quest_definition(StringName(str(entry["after_quest"]))).is_empty()

@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, lựa chọn Nguyệt Ảnh: `test_moon_forest.gd` thêm 10 mục (40/40), `test_truth_book` đếm 8 mục. Toàn bộ 92 file, 2065/2065 mục đạt. Chưa thử tay.
+
 - 2026-12-21, đòn thứ hai tinh anh: `test_elite_moves.gd` mới 9/9. Toàn bộ 92 file, 2055/2055 mục đạt. Chưa thử tay.
 
 - 2026-12-21, đồ trang trí theo cấp: không thêm test riêng (chỉ là hình vẽ), đã xem ảnh chụp. Toàn bộ 91 file, 2046/2046 mục đạt (gồm cả gợi ý mới). Chưa thử tay.
@@ -195,6 +197,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 1): **Lựa chọn có hậu quả** cuối chuỗi Rừng Nguyệt Ảnh: để các bóng ở lại hoặc tiễn đi (bóng tan, thêm mảnh Sổ Sự Thật, người giữ đèn đổi lời). Màn chữ có trang lựa chọn. Chủ dự án đồng ý, lời do Claude viết. Chi tiết `docs/NHIEM_VU.md`.
 
 - 2026-12-21 (mảng 12): chọn sơ bộ 17 cặp ảnh cho báo cáo đồ án, `docs/ANH_BAO_CAO.md` (đã kiểm các tệp có thật). Chờ chủ dự án duyệt.
 

@@ -54,8 +54,14 @@ func get_unlocked_truths() -> Array:
 	if not quest_mgr:
 		return out
 	for entry in load_truth_entries():
-		if int(quest_mgr.get_quest_status(StringName(str(entry["after_quest"])))) == 4:
-			out.append(entry)
+		if int(quest_mgr.get_quest_status(StringName(str(entry["after_quest"])))) != 4:
+			continue
+		# (2026-12-21) Mục có "flag" chỉ mở khi cờ WorldState bằng "flag_value" (lựa chọn trong nhiệm vụ).
+		if entry.has("flag"):
+			var world_state := get_node_or_null("/root/WorldState")
+			if not world_state or str(world_state.get_flag(StringName(str(entry["flag"])), "")) != str(entry["flag_value"]):
+				continue
+		out.append(entry)
 	return out
 
 static func get_category(quest_type: String) -> StringName:

@@ -107,7 +107,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Thế giới tiếp tục chạy khi người chơi đi xa: trạm sinh, dân làm, đột kích xảy ra (12, 8). — 2026-12-20 rà lại: không có chỗ nào tắt xử lý theo khoảng cách; test `test_world_far.gd` đứng ở cột đá phía đông vẫn thấy trạm sinh hàng, đồng hồ chạy, đột kích tới và quái đi về Trại. Chưa mô phỏng lúc tắt game.
 - Tài nguyên ngoài thế giới cạn dần nếu khai thác quá mức, hồi chậm (7, 6). — đã làm 2026-12-20 (mọc lại chậm dần tới x4), xem `docs/KINH_TE.md`.
 - Sự kiện ngẫu nhiên: thương nhân lang thang, bão, đàn quái di cư (1, 6). — 2026-12-20: đã có thương nhân lang thang (`docs/KINH_TE.md`) và đàn quái di cư (`docs/QUAI_BOSS.md`); bão (mưa, mép tối, người và quái đi chậm 85%, người làm ở trạm trú mưa, công trình hư hại nhẹ tới tối đa còn 50% máu, tiếng mưa; `docs/BAN_DO.md`, `docs/CAN_CU.md`).
-- Lựa chọn trong nhiệm vụ để lại hậu quả (NPC ở lại/rời đi, vùng đổi trạng thái) (1).
+- Lựa chọn trong nhiệm vụ để lại hậu quả (NPC ở lại/rời đi, vùng đổi trạng thái) (1). — 2026-12-21: làm mẫu ở cuối chuỗi Rừng Nguyệt Ảnh (giữ hay tiễn các bóng), màn chữ có trang lựa chọn dùng lại được; xem `docs/NHIEM_VU.md`.
 - Quan hệ phe phái (1) — chờ chốt lore.
 
 ### Lớp 8 — Hoàn thiện

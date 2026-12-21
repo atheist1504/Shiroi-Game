@@ -69,6 +69,13 @@ func _run() -> void:
 		await _shot("che_tao_tinh_luyen_khoa.png")
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("choice"):
+		var choice_pages: Array[Dictionary] = [scene.get_node("MoonForest").CHOICE_PAGE]
+		scene.get_node("NarrativeUI").call("play", choice_pages)
+		await _wait(10)
+		await _shot("nguyet_anh_lua_chon.png")
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("levels"):
 		var base_manager := root.get_node("BaseManager")
 		var inventory := root.get_node("InventoryManager")

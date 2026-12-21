@@ -56,6 +56,10 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 - Ba cái bóng: xem mỗi bóng một lần (cờ `moon_ghosts_seen`), xem lại không tính thêm.
 - Đài đá đón trăng giữa rừng phía bắc; vòng khắc sáng lên ban đêm. Quái canh giữ (`altar_guardian`, slime to màu trăng, 320 máu, hình `assets/enemies/altar_guardian.png`) chỉ có lúc làm nhiệm vụ 4, không rời đài quá 120 px (người chơi ra xa thì nó quay về), không lưu vào save (tải lại thì tạo lại). Hạ nó: bóng người chữa thương hiện trên đài, nhận Lưu Ảnh.
 - Nhiệm vụ 5: ban đêm đứng trên đài, bấm Q.
+- **Lựa chọn có hậu quả** (thêm 2026-12-21, chủ dự án đồng ý làm, lời do Claude viết): sau màn chữ nhiệm vụ 5 là trang chọn "Các bóng vẫn đứng đó, chờ hết một nhịp không bao giờ hết." với 2 lựa chọn, bấm 1/2 hoặc nhấp (không bỏ qua bằng Space/Esc). Lỡ đóng màn chữ trước khi tới trang chọn thì ban đêm đứng trên đài bấm F "Quyết định về các bóng". Chọn một lần, không đổi lại; lưu ở cờ WorldState `moon_ghost_choice`.
+  - **Để họ ở lại**: bóng vẫn hiện ban đêm, quan sát được như cũ.
+  - **Tiễn họ đi**: màn chữ các bóng làm nốt việc dang dở rồi tan, "[HỆ THỐNG] Đã xóa: 4 bản ghi."; từ đó không còn bóng; Sổ Sự Thật thêm mục `released` (mục có `flag`/`flag_value` trong `truth_book.json`); người giữ đèn: "Mấy đêm nay rừng yên quá. Ta vẫn thắp đèn, chẳng để làm gì."
+  - Màn chữ (`narrative_ui.gd`) nay hỗ trợ trang lựa chọn (khóa `choices`, tín hiệu `choice_made`), dùng lại được cho nhiệm vụ khác. Ảnh `docs/screenshots/nguyet_anh_lua_chon.png`.
 - Đêm Kuro (thêm 2026-12-21, xem `docs/BAN_DO.md`): không có bóng người; ngày có đêm Kuro người giữ đèn nói "Đêm nay là đêm Kuro. Đừng vào rừng." (câu của Claude).
 
 ### Phụ

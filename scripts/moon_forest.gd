@@ -13,6 +13,12 @@ extends Node2D
 const QUESTS: Array[StringName] = [&"moon_01_light", &"moon_02_keeper", &"moon_03_shadows", &"moon_04_altar", &"moon_05_moment"]
 const SKILL_FLAG: StringName = &"skill_luu_anh"
 const SEEN_FLAG: StringName = &"moon_ghosts_seen"
+# (2026-12-21) Lựa chọn sau nhiệm vụ 5: "keep" (các bóng ở lại, đêm vẫn gặp) hoặc "release" (tiễn đi:
+# bóng tan hẳn, thêm một mảnh Sổ Sự Thật). Chưa chọn thì đứng trên đài ban đêm bấm F để chọn.
+const CHOICE_FLAG: StringName = &"moon_ghost_choice"
+const CHOICE_ID: String = "moon_ghosts"
+const CHOICE_PAGE: Dictionary = {"text": "Các bóng vẫn đứng đó, chờ hết một nhịp không bao giờ hết.",
+	"choices": ["Để họ ở lại", "Tiễn họ đi"], "choice_id": CHOICE_ID}
 const HEAL_RATIO: float = 0.35
 const COOLDOWN: float = 60.0
 const TALK_RADIUS: float = 36.0
@@ -177,6 +183,12 @@ func _ready() -> void:
 	_build.call_deferred()
 	var quests := get_node("/root/QuestManager")
 	quests.quest_ready_to_complete.connect(_on_quest_ready)
+	_connect_narrative.call_deferred()
+
+func _connect_narrative() -> void:
+	var narrative := get_tree().current_scene.get_node_or_null("NarrativeUI") if get_tree().current_scene else null
+	if narrative and narrative.has_signal("choice_made") and not narrative.choice_made.is_connected(_on_choice_made):
+		narrative.choice_made.connect(_on_choice_made)
 
 func _build() -> void:
 	_altar = Altar.new()
@@ -245,6 +257,15 @@ func get_keeper() -> Node2D:
 func get_guardian() -> Node2D:
 	return _guardian if is_instance_valid(_guardian) and not bool(_guardian.get("is_dead")) else null
 
+func get_ghost_choice() -> String:
+	return str(_world().get_flag(CHOICE_FLAG, ""))
+
+func ghosts_released() -> bool:
+	return get_ghost_choice() == "release"
+
+func needs_ghost_choice() -> bool:
+	return is_quest_done(&"moon_05_moment") and get_ghost_choice() == ""
+
 func _seen() -> Array:
 	var value: Variant = _world().get_flag(SEEN_FLAG, [])
 	return value if value is Array else []
@@ -270,8 +291,9 @@ func _process(delta: float) -> void:
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	var night := is_night()
 	_altar.night = night
+	var released := ghosts_released()
 	for ghost: Ghost in _ghosts.values():
-		ghost.visible = night
+		ghost.visible = night and not released
 	_update_guardian()
 	_update_prompt()
 
@@ -305,6 +327,8 @@ func _update_prompt() -> void:
 					text = "[F] Nói chuyện với người giữ đèn"
 				"ghost":
 					text = "[F] Quan sát bóng người"
+				"altar":
+					text = "[F] Quyết định về các bóng"
 	_prompt.visible = not text.is_empty()
 	if _prompt.visible:
 		_prompt.text = text
@@ -313,7 +337,9 @@ func _update_prompt() -> void:
 func _nearest_target(player: Node2D) -> Dictionary:
 	if _keeper and _keeper.global_position.distance_to(player.global_position) <= TALK_RADIUS:
 		return {"kind": "keeper", "node": _keeper}
-	if is_night():
+	if is_night() and needs_ghost_choice() and _altar and _altar.global_position.distance_to(player.global_position) <= ALTAR_RADIUS:
+		return {"kind": "altar", "node": _altar}
+	if is_night() and not ghosts_released():
 		for ghost_id in _ghosts:
 			var ghost: Ghost = _ghosts[ghost_id]
 			if ghost.global_position.distance_to(player.global_position) <= TALK_RADIUS:
@@ -340,6 +366,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if target["kind"] == "keeper":
 		talk_to_keeper()
+	elif target["kind"] == "altar":
+		var pages: Array[Dictionary] = [CHOICE_PAGE]
+		_play(pages)
 	else:
 		observe_ghost(target["id"])
 	get_viewport().set_input_as_handled()
@@ -350,6 +379,8 @@ func talk_to_keeper() -> void:
 	var pages: Array[Dictionary] = []
 	if _kuro_today() and not is_quest_active(&"moon_02_keeper"):
 		pages = [{"text": "Người giữ đèn: \"Đêm nay là đêm Kuro. Đừng vào rừng.\""}]
+	elif is_quest_done(&"moon_05_moment") and ghosts_released():
+		pages = [{"text": "Người giữ đèn: \"Mấy đêm nay rừng yên quá. Ta vẫn thắp đèn, chẳng để làm gì.\""}]
 	elif is_quest_done(&"moon_05_moment"):
 		pages = [{"text": "Người giữ đèn: \"Đêm Kuro, trong rừng không có bóng nào. Ta cũng không biết vì sao.\""}]
 	elif is_quest_active(&"moon_02_keeper"):
@@ -365,7 +396,7 @@ func talk_to_keeper() -> void:
 	_play(pages)
 
 func observe_ghost(ghost_id: String) -> bool:
-	if not is_night() or not _ghosts.has(ghost_id):
+	if not is_night() or not _ghosts.has(ghost_id) or ghosts_released():
 		return false
 	var text := ""
 	for data in GHOSTS:
@@ -441,7 +472,33 @@ func _finish_quest(quest_id: StringName) -> void:
 				{"text": "Bóng của chính {name} hiện ra trên đài, đứng cạnh những cái bóng cũ."},
 				{"text": "Người quét sân, người bán hàng, đứa trẻ, người học phép. Tất cả dừng ở cùng một nhịp."},
 				{"text": "[HỆ THỐNG]\nThời điểm: không xác định.\nĐã lưu.", "system": true},
+				CHOICE_PAGE,
 			])
+
+func _on_choice_made(choice_id: String, index: int) -> void:
+	if choice_id == CHOICE_ID:
+		choose_ghost_fate(index == 0)
+
+# Chọn một lần, không đổi lại được.
+func choose_ghost_fate(keep: bool) -> bool:
+	if not needs_ghost_choice():
+		return false
+	_world().set_flag(CHOICE_FLAG, "keep" if keep else "release")
+	if keep:
+		_play([
+			{"text": "{name} bước xuống khỏi đài. Sau lưng, cái chổi lại bắt đầu từ nhát đầu tiên."},
+		])
+	else:
+		_play([
+			{"text": "Người quét sân quét nốt nhát cuối. Người bán hàng buông tay, tiền thối đã có người nhận."},
+			{"text": "Chân đứa trẻ chạm đất. Người học phép đọc hết câu."},
+			{"text": "Rồi từng bóng một tan vào ánh trăng."},
+			{"text": "[HỆ THỐNG]\nĐã xóa: 4 bản ghi.", "system": true},
+		])
+	var notifications := get_node_or_null("/root/NotificationManager")
+	if notifications:
+		notifications.show_info("Các bóng ở lại Rừng Nguyệt Ảnh." if keep else "Các bóng đã được tiễn đi. Sổ Sự Thật: thêm một mảnh (J).")
+	return true
 
 func _ritual() -> void:
 	_ritual_ghost = Ghost.new()
