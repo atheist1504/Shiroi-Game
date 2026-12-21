@@ -4,7 +4,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 
 - Ngày chạy: 2026-12-21
 - Số file test: 91; đạt trọn: 91
-- Tổng số mục kiểm: 2045; đạt: 2045; trượt: 0
+- Tổng số mục kiểm: 2046; đạt: 2046; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -81,7 +81,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_title_menu.gd` | Màn bắt đầu: Chơi mới / Tiếp tục. Dùng slot mặc định (run_tests.ps1 sao lưu và trả lại save thật). Nút được gọi qua hàm, không mô phỏng chuột. | 14/14 | Đạt |
 | `test_treasure_chests.gd` | Rương ẩn (2026-12-20): hiện khi tới gần, F mở, thưởng, lưu bằng cờ WorldState. | 13/13 | Đạt |
 | `test_truth_book.gd` | (2026-12-21) Sổ Sự Thật trong bảng nhiệm vụ (J): mục mở khi xong nhiệm vụ đi kèm, cột phải liệt kê mảnh đã có và câu hỏi còn bỏ ngỏ, có thông báo khi thêm mảnh. | 15/15 | Đạt |
-| `test_tutorial_tips.gd` | Gợi ý hướng dẫn lần đầu (2026-12-20). | 11/11 | Đạt |
+| `test_tutorial_tips.gd` | Gợi ý hướng dẫn lần đầu (2026-12-20). | 12/12 | Đạt |
 | `test_view.gd` | Ctrl + lăn chuột phóng to thu nhỏ trong giới hạn; bản đồ nhỏ. | 39/39 | Đạt |
 | `test_wandering_merchant.gd` | Thương nhân lang thang (2026-12-20). | 14/14 | Đạt |
 | `test_waypoints.gd` | (2026-12-19) Điểm dịch chuyển nhanh: đi tới gần thì mở, hiện ◆ trên bản đồ M, bấm để tới. | 11/11 | Đạt |

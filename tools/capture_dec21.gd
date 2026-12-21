@@ -2,7 +2,7 @@ extends SceneTree
 
 # Chụp ảnh kiểm tra bằng mắt (2026-12-21): chuỗi Rừng Nguyệt Ảnh — người giữ đèn (ngày), bóng người (đêm),
 # đài đá có quái canh giữ, nghi thức. Chạy có cửa sổ:  Godot --path . --script tools/capture_dec21.gd
-# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật, `-- forge` để chụp vũ khí Tinh Luyện bị khóa, `-- mobs` để chụp 3 loài quái mới, `-- weapon` để chụp vũ khí trên tay. Không lưu game.
+# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật, `-- forge` để chụp vũ khí Tinh Luyện bị khóa, `-- mobs` để chụp 3 loài quái mới, `-- weapon` để chụp vũ khí trên tay, `-- levels` để chụp công trình cấp 1-3. Không lưu game.
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -67,6 +67,38 @@ func _run() -> void:
 		ui.call("_select_recipe", &"weapon_sword_3")
 		await _wait(15)
 		await _shot("che_tao_tinh_luyen_khoa.png")
+		quit(0)
+		return
+	if OS.get_cmdline_user_args().has("levels"):
+		var base_manager := root.get_node("BaseManager")
+		var inventory := root.get_node("InventoryManager")
+		for item in [&"wood", &"stone", &"wooden_plank", &"processed_stone", &"iron_ore", &"gold_ore", &"basic_building_kit"]:
+			inventory.add_item(item, 99)
+		base_manager.unlock_base_for_debug()
+		base_manager.set("is_build_mode", true)
+		var row := 0
+		for type_id in [&"watchtower", &"storage", &"fence", &"herb_garden"]:
+			for lv in [1, 2, 3]:
+				var want := Vector2i(54 + lv * 4, 30 + row * 5)
+				var grid := want
+				for d in 10:
+					if str(base_manager._get_placement_block_reason(type_id, want + Vector2i(d, 0))).is_empty():
+						grid = want + Vector2i(d, 0)
+						break
+				var ok: bool = base_manager.place_building(type_id, grid)
+				if ok:
+					var placed: Node = get_nodes_in_group("placed_buildings").back()
+					placed.call("set_level", lv)
+			row += 1
+		base_manager.set("is_build_mode", false)
+		player.global_position = Vector2(62 * 16, 46 * 16)
+		var camera := player.get_node("Camera2D") as Camera2D
+		camera.zoom = Vector2(1.5, 1.5)
+		await _wait(30)
+		await _shot("cong_trinh_theo_cap.png")
+		player.global_position = Vector2(62 * 16, 34 * 16)
+		await _wait(30)
+		await _shot("cong_trinh_theo_cap_thap_kho.png")
 		quit(0)
 		return
 	if OS.get_cmdline_user_args().has("weapon"):
