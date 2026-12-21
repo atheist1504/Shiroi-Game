@@ -118,7 +118,7 @@ Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số tro
 - Cài đặt (11) — đã làm 2026-12-19: toàn màn hình, âm lượng, xem phím tắt; 2026-12-20: đổi 8 phím (đi, E, R, B, J), xem `docs/GIAO_DIEN.md`.
 - Màn hướng dẫn ngắn cho các hệ thống chính (1, 11). — 2026-12-20: 10 gợi ý lần đầu, xem `docs/GIAO_DIEN.md`.
 - Cân bằng toàn game, người ngoài chơi thử, ghi nhận phản hồi (12).
-- Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12). — 2026-12-20: `docs/KY_THUAT.md` (autoload, cảnh chính, luồng lưu/tải, kiểm thử); bảng kết quả kiểm thử sinh tự động `docs/KET_QUA_KIEM_THU.md` (`tools/make_test_report.py`, 2026-12-20); còn chọn ảnh chụp cho báo cáo.
+- Tài liệu báo cáo đồ án: sơ đồ kiến trúc, ảnh chụp, kết quả kiểm thử (12). — 2026-12-20: `docs/KY_THUAT.md` (autoload, cảnh chính, luồng lưu/tải, kiểm thử); bảng kết quả kiểm thử sinh tự động `docs/KET_QUA_KIEM_THU.md` (`tools/make_test_report.py`, 2026-12-20); 2026-12-21 chọn sơ bộ ảnh theo từng phần ở `docs/ANH_BAO_CAO.md`, chờ chủ dự án duyệt.
 
 ## Quyết định chung
 

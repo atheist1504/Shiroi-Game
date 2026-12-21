@@ -196,6 +196,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-21 (mảng 12): chọn sơ bộ 17 cặp ảnh cho báo cáo đồ án, `docs/ANH_BAO_CAO.md` (đã kiểm các tệp có thật). Chờ chủ dự án duyệt.
+
 - 2026-12-21 (mảng 5): **Đòn thứ hai cho hai tinh anh**: rêu tinh anh phun vòng 8 bào tử, đá tinh anh dậm xong văng 6 mảnh đá. Giả định của Claude. Chi tiết `docs/QUAI_BOSS.md`.
 
 - 2026-12-21 (mảng 9 + 8): **Đồ trang trí theo cấp** cho tháp canh, Kho chứa, Hàng rào, trạm khai thác (vẽ bằng code, chờ hình riêng). Chi tiết `docs/CAN_CU.md`.
