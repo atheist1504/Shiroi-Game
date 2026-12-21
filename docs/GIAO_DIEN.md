@@ -65,3 +65,5 @@ Nút công thức trước không đặt cỡ chữ nên lấy cỡ mặc địn
 `assets/ui/game_theme.tres`, đặt ở `project.godot` (`gui/theme/custom`): mọi nút không có kiểu riêng (Cửa hàng, màn hình chính, Nhật ký, bảng thợ, debug...) thành nút gỗ như menu Tạm dừng (nền nâu, viền đồng, sáng viền khi rê chuột, mờ khi không bấm được). Nút đã có kiểu riêng giữ nguyên. Ảnh `docs/screenshots/cua_hang_nut_go.png`.
 
 Túi đồ: số lượng trong ô trước nằm giữa mép phải, đè viền (PanelContainer bỏ qua neo); nay ở góc dưới phải, có viền tối (`inventory_ui.gd`).
+
+Kho chứa: tên vật phẩm dài trong ô trước bị cắt cả hai đầu ("inh kinh nghiệ"); nay cắt đuôi có "…" ("Bình kinh n…") (`base_manager.gd`).

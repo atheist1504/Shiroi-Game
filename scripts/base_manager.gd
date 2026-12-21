@@ -1888,6 +1888,8 @@ func _create_storage_grid_column(heading: String, is_player: bool) -> VBoxContai
 		name_label.offset_bottom = -1
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.clip_text = true
+		# (2026-12-21) Tên dài cắt đuôi có "…" (trước căn giữa + cắt nên mất cả chữ đầu: "inh kinh nghiệ").
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_label.add_theme_font_size_override("font_size", 5)
 		name_label.add_theme_color_override("font_color", Color(0.88, 0.9, 0.9, 1.0))
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE

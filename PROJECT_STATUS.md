@@ -208,6 +208,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- 2026-12-21 (mảng 11): Kho chứa: tên vật phẩm dài cắt đuôi có "…" thay vì mất chữ đầu. Chạy riêng 3 test Kho (`test_drop_and_quantity`, `test_step20_3`, `test_step20_4_5`) đều đạt.
+
 - 2026-12-21 (mảng 11): **Theme nút gỗ chung** cho mọi nút chưa có kiểu riêng (`assets/ui/game_theme.tres`); sửa số lượng trong ô Túi đồ đè viền. Chi tiết `docs/GIAO_DIEN.md`.
 
 - 2026-12-21 (mảng 11 + 8): bảng Xây dựng hiện hình thu nhỏ từng công trình thay cho vạch màu; bảng Chế tạo sửa cỡ chữ danh sách. Chi tiết `docs/GIAO_DIEN.md`.
