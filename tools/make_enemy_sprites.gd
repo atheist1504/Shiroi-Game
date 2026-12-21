@@ -21,6 +21,10 @@ func _initialize() -> void:
 	_save(_slime_sheet(30, 28, _pal_rock_elite(), &"rock_elite"), "slime_rock_elite.png")
 	_save(_slime_sheet(58, 52, _pal_king(), &"king"), "slime_boss.png")
 	_save(_slime_sheet(28, 25, _pal_guardian(), &""), "altar_guardian.png") # (2026-12-21) quái canh giữ đài đá
+	# (2026-12-21) Ba loài mới: Nấm phun, Dơi đêm, Nhím đá.
+	_save(_sheet_of(16, 18, _draw_shroom), "spore_shroom.png")
+	_save(_sheet_of(22, 16, _draw_bat), "night_bat.png")
+	_save(_sheet_of(22, 16, _draw_hog), "rock_hog.png")
 	_save(_wolf_sheet(31, 22, _pal_wolf(), false), "wolf.png")
 	_save(_wolf_sheet(46, 33, _pal_alpha(), true), "wolf_alpha.png")
 	print("make_enemy_sprites: xong")
@@ -314,6 +318,122 @@ func _crown(img: Image, cx: float, top: float, rx: float, pal: Dictionary) -> vo
 					break
 	for m in marks:
 		_put(img, m.x, m.y, pal["line"])
+
+# --- Loài mới 2026-12-21 (nhìn ngang, quay phải) ---
+
+func _sheet_of(w: int, h: int, painter: Callable) -> Image:
+	var sheet := _new_sheet(w, h)
+	for f in FRAMES:
+		var frame := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		painter.call(frame, w, h, f)
+		sheet.blit_rect(frame, Rect2i(0, 0, w, h), Vector2i(f * w, 0))
+	return sheet
+
+# Nấm phun: thân trắng ngà có mắt, mũ tím đốm sáng; nhún mũ, khung 4 mũ bẹt và phụt bào tử.
+func _draw_shroom(img: Image, w: int, h: int, f: int) -> void:
+	var line := Color("2a1838")
+	var cap_d := Color("5e3478"); var cap := Color("8a52a8"); var cap_l := Color("b98bd4"); var spot := Color("f0e6ff")
+	var stem := Color("e8dcc0"); var stem_d := Color("bfae8c")
+	var attack := f == 4
+	var lift: int = [0, 1, 0, -1, 0][f]
+	var cx := w / 2.0
+	var cap_cy := 7.0 + lift + (1.0 if attack else 0.0)
+	var cap_ry := 3.0 if attack else 4.5
+	var cap_rx := 8.0 if attack else 7.0
+	for y in h:
+		for x in w:
+			var px := x + 0.5
+			var py := y + 0.5
+			if px > cx - 3.5 and px < cx + 3.5 and py > cap_cy and py < h - 2:
+				_put(img, x, y, stem if px < cx + 1.5 else stem_d)
+			if _in_ellipse(px, py, cx, cap_cy, cap_rx, cap_ry) and py <= cap_cy + 1.0:
+				var c := cap
+				if py < cap_cy - cap_ry * 0.4:
+					c = cap_l
+				elif px > cx + cap_rx * 0.5:
+					c = cap_d
+				_put(img, x, y, c)
+	for s in [Vector2(cx - 3, cap_cy - 2), Vector2(cx + 2, cap_cy - 3), Vector2(cx + 4, cap_cy - 1)]:
+		_put(img, int(s.x), int(s.y), spot)
+	var eye_y := int(cap_cy + 3)
+	_put(img, int(cx), eye_y, line); _put(img, int(cx + 2), eye_y, line)
+	if attack:
+		for p in [Vector2i(int(cx + 5), int(cap_cy) - 3), Vector2i(int(cx + 7), int(cap_cy) - 4), Vector2i(int(cx + 6), int(cap_cy) - 6)]:
+			_put(img, p.x, p.y, Color("b4e07a"))
+	_outline(img, line)
+	_shadow(img, cx, h - 1, 5.0)
+
+# Dơi đêm: thân tím than, tai nhọn, cánh vỗ lên xuống; khung 4 cánh khép, há miệng có nanh.
+func _draw_bat(img: Image, w: int, h: int, f: int) -> void:
+	var line := Color("140f1e")
+	var body := Color("3b3050"); var body_l := Color("5d4f7a"); var wing := Color("2a2238"); var wing_l := Color("4a3d63")
+	var eye := Color("ff5a5a")
+	var attack := f == 4
+	var flap: int = [-4, -1, 3, -1, 1][f]
+	var cx := w / 2.0
+	var cy := 7.0
+	for y in h:
+		for x in w:
+			var p := Vector2(x + 0.5, y + 0.5)
+			# Cánh: hai tam giác từ vai ra đầu cánh, đầu cánh lên xuống theo nhịp vỗ.
+			var tip_l := Vector2(1.5, cy + flap)
+			var tip_r := Vector2(w - 1.5, cy + flap)
+			if attack:
+				tip_l = Vector2(cx - 5, cy + 4); tip_r = Vector2(cx + 5, cy + 4)
+			if _in_tri(p, Vector2(cx - 2, cy - 1), Vector2(cx - 2, cy + 2), tip_l) or _in_tri(p, Vector2(cx + 2, cy - 1), Vector2(cx + 2, cy + 2), tip_r):
+				_put(img, x, y, wing_l if p.y < cy else wing)
+			if _in_ellipse(p.x, p.y, cx, cy + 0.5, 3.0, 3.5):
+				_put(img, x, y, body_l if p.x < cx else body)
+	# Tai.
+	_put(img, int(cx - 2), int(cy - 4), body); _put(img, int(cx + 1), int(cy - 4), body)
+	_put(img, int(cx - 1), int(cy - 1), eye); _put(img, int(cx + 1), int(cy - 1), eye)
+	if attack:
+		_put(img, int(cx), int(cy + 2), Color("f4f0ff"))
+	_outline(img, line)
+	# Bóng dưới đất, cách thân (đang bay).
+	_shadow(img, cx, h - 1, 3.0)
+
+# Nhím đá: thân nâu xám, lưng gai đá, mõm bên phải, chân nhỏ; khung 4 cuộn tròn thành quả cầu gai.
+func _draw_hog(img: Image, w: int, h: int, f: int) -> void:
+	var line := Color("221a14")
+	var body := Color("8a6e55"); var body_d := Color("5e4a38"); var spike := Color("9c9890"); var spike_l := Color("cfcac0")
+	var snout := Color("d9b08c"); var eye := Color("140d0a")
+	var cx := w / 2.0
+	if f == 4:
+		var cy := h / 2.0
+		for y in h:
+			for x in w:
+				var p := Vector2(x + 0.5, y + 0.5)
+				var d := p.distance_to(Vector2(cx, cy))
+				if d <= 5.5:
+					_put(img, x, y, body if p.y > cy else body_d)
+				elif d <= 7.0:
+					var ang := atan2(p.y - cy, p.x - cx)
+					if int(round(ang / (TAU / 10.0))) % 2 == 0:
+						_put(img, x, y, spike_l if p.y < cy else spike)
+		_outline(img, line)
+		_shadow(img, cx, h - 1, 5.0)
+		return
+	var step: int = [0, 1, 0, -1][f]
+	var cy := 9.0
+	for y in h:
+		for x in w:
+			var p := Vector2(x + 0.5, y + 0.5)
+			if _in_ellipse(p.x, p.y, cx - 1, cy, 7.0, 4.0):
+				_put(img, x, y, body if p.y > cy - 1 else body_d)
+			# Gai đá dọc lưng.
+			for i in 5:
+				var bx := cx - 6 + i * 2.6
+				if _in_tri(p, Vector2(bx - 1.5, cy - 2), Vector2(bx + 1.5, cy - 2), Vector2(bx - 0.5, cy - 6.5)):
+					_put(img, x, y, spike_l if i % 2 == 0 else spike)
+			if _in_ellipse(p.x, p.y, cx + 6.5, cy + 0.5, 2.5, 2.0):
+				_put(img, x, y, snout)
+	_put(img, int(cx + 5), int(cy - 1), eye)
+	_put(img, int(cx + 8), int(cy + 1), line)
+	for lx in [cx - 5 + step, cx + 2 - step]:
+		_put(img, int(lx), int(cy + 4), body_d); _put(img, int(lx), int(cy + 5), body_d)
+	_outline(img, line)
+	_shadow(img, cx, h - 1, 6.0)
 
 # --- Sói (nhìn ngang) ---
 

@@ -80,7 +80,33 @@ const VARIANTS: Dictionary = {
 	&"altar_guardian": {"enemy_id": &"altar_guardian", "color": Color(0.62, 0.7, 0.92), "size": 1.6, "hp": 320.0, "damage": 18.0, "speed": 52.0,
 		"drop": &"glow_mushroom", "chance": 1.0, "amount": 3,
 		"slam": {"radius": 60.0, "damage_mult": 1.4, "windup": 1.0, "cooldown": 7.0, "range": 66.0}},
+	# (2026-12-21) Ba loài mới cho đa dạng (docs/QUAI_BOSS.md), mỗi loài một kiểu đánh ("behavior"):
+	# - spitter: Nấm phun, giữ khoảng cách, gồng rồi phun bào tử bay chậm, trúng thì làm chậm.
+	# - bat: Dơi đêm, chỉ có ban đêm (ban ngày ẩn, không bị đánh), lượn chữ chi khi bay tới rồi cắn.
+	# - charger: Nhím đá, gồng có vạch báo hướng rồi lăn thẳng; đâm tường thì choáng lâu.
+	&"spore_shroom": {"enemy_id": &"spore_shroom", "color": Color(0.7, 0.5, 0.85), "size": 1.0, "hp": 70.0, "damage": 8.0, "speed": 24.0,
+		"drop": &"herb", "chance": 0.5, "amount": 1, "behavior": "spitter", "windup": 0.6, "cooldown": 2.6},
+	&"night_bat": {"enemy_id": &"night_bat", "color": Color(0.45, 0.4, 0.6), "size": 0.9, "hp": 40.0, "damage": 9.0, "speed": 95.0,
+		"drop": &"glow_mushroom", "chance": 0.25, "amount": 1, "behavior": "bat", "night_only": true, "windup": 0.22, "cooldown": 1.0},
+	&"rock_hog": {"enemy_id": &"rock_hog", "color": Color(0.6, 0.5, 0.4), "size": 1.2, "hp": 170.0, "damage": 22.0, "speed": 40.0,
+		"drop": &"stone", "chance": 0.7, "amount": 2, "behavior": "charger", "windup": 0.8, "cooldown": 3.0},
 }
+
+const SPORE_SCRIPT := preload("res://scripts/spore_projectile.gd")
+const SPIT_RANGE: float = 150.0
+const SPIT_KEEP_AWAY: float = 70.0
+const CHARGE_RANGE: float = 150.0
+const CHARGE_SPEED: float = 250.0
+const CHARGE_SECONDS: float = 0.6
+const CHARGE_HIT_RADIUS: float = 18.0
+const CHARGE_STUN_SECONDS: float = 1.4
+const TELEGRAPH_COLOR := Color(0.95, 0.3, 0.15)
+var _behavior: String = ""
+var _night_only: bool = false
+var _hidden_by_day: bool = false
+var _charge_velocity: Vector2 = Vector2.ZERO
+var _charge_hit: bool = false
+var _bat_time: float = 0.0
 
 # (2026-12-19) Hình pixel từng loài (tools/make_enemy_sprites.gd): assets/enemies/<enemy_id>.png,
 # 5 khung ngang: 0-3 đi/đứng, 4 ra đòn. Không có ảnh riêng thì dùng ảnh slime.
@@ -142,6 +168,10 @@ func _apply_variant() -> void:
 	drop_item_chance = info["chance"]
 	drop_item_amount = info["amount"]
 	_slam = info.get("slam", {})
+	_behavior = str(info.get("behavior", ""))
+	_night_only = bool(info.get("night_only", false))
+	windup_time = float(info.get("windup", windup_time))
+	attack_cooldown = float(info.get("cooldown", attack_cooldown))
 	_slam_timer = SLAM_FIRST_DELAY
 	COLOR_NORMAL = info["color"]
 	var size: float = info["size"]
@@ -213,6 +243,8 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		_try_respawn()
 		return
+	if _night_only and _update_night_only():
+		return
 	_update_anim(delta)
 
 	# Hồi chiêu đòn đánh
@@ -259,12 +291,21 @@ func _physics_process(delta: float) -> void:
 			# Đang gồng cảnh báo cắn: đứng yên tuyệt đối, không đẩy vào người chơi
 			target_vel = Vector2.ZERO
 			state_timer -= delta
+			if _behavior == "charger":
+				queue_redraw()
 			if state_timer <= 0.0:
-				_execute_lunge()
+				match _behavior:
+					"spitter":
+						_spit()
+						_enter_recovery()
+					"charger":
+						_start_charge()
+					_:
+						_execute_lunge()
 
 		State.LUNGE:
-			# Đang trong tích tắc phóng tới cắn
-			target_vel = Vector2.ZERO
+			# Đang trong tích tắc phóng tới cắn (Nhím đá: đang lăn)
+			target_vel = _charge_velocity if _behavior == "charger" else Vector2.ZERO
 			state_timer -= delta
 			if state_timer <= 0.0:
 				_enter_recovery()
@@ -295,6 +336,8 @@ func _physics_process(delta: float) -> void:
 	var pull := status_effect.get_pull_velocity() if status_effect else Vector2.ZERO
 	velocity = target_vel + knockback_velocity + pull
 	move_and_slide()
+	if _behavior == "charger" and current_state == State.LUNGE:
+		_update_charge()
 	if raid_mode:
 		_check_fence_block()
 
@@ -320,6 +363,16 @@ func _process_chase() -> Vector2:
 		if sprite_2d and dir_to_player.x != 0.0:
 			sprite_2d.flip_h = (dir_to_player.x < 0.0)
 
+		if _behavior == "spitter":
+			return _chase_spitter(dist_to_player, dir_to_player)
+		if _behavior == "charger" and dist_to_player <= CHARGE_RANGE and dist_to_player > attack_range and attack_timer <= 0.0:
+			_start_windup(dir_to_player)
+			return Vector2.ZERO
+		if _behavior == "bat" and dist_to_player > attack_range:
+			_bat_time += get_physics_process_delta_time()
+			var side := Vector2(-dir_to_player.y, dir_to_player.x) * sin(_bat_time * 6.0) * 0.7
+			return (dir_to_player + side) * move_speed
+
 		# Tinh anh: tới gần thì dậm đất (ưu tiên hơn cắn)
 		if not _slam.is_empty() and _slam_timer <= 0.0 and dist_to_player <= float(_slam["range"]):
 			start_slam()
@@ -341,6 +394,75 @@ func _process_chase() -> Vector2:
 	else:
 		current_state = State.IDLE
 		return _process_migrate()
+
+# --- Kiểu đánh của các loài mới (2026-12-21) ---
+
+# Nấm phun: quá gần thì lùi, trong tầm thì gồng phun, xa thì nhích tới.
+func _chase_spitter(dist: float, dir: Vector2) -> Vector2:
+	if dist < SPIT_KEEP_AWAY:
+		return -dir * move_speed
+	if dist <= SPIT_RANGE and attack_timer <= 0.0:
+		_start_windup(dir)
+		return Vector2.ZERO
+	return dir * move_speed if dist > SPIT_RANGE * 0.85 else Vector2.ZERO
+
+func _spit() -> void:
+	var spore := Node2D.new()
+	spore.set_script(SPORE_SCRIPT)
+	var aim := attack_target_dir
+	if is_instance_valid(player_ref):
+		aim = (player_ref.global_position + Vector2(0, -6) - global_position).normalized()
+	spore.set("direction", aim)
+	spore.set("damage", attack_damage * _night_damage_mult())
+	spore.position = global_position + aim * 8.0
+	get_parent().add_child(spore)
+
+func _start_charge() -> void:
+	current_state = State.LUNGE
+	state_timer = CHARGE_SECONDS
+	_charge_velocity = attack_target_dir * CHARGE_SPEED
+	_charge_hit = false
+	queue_redraw()
+
+# Đang lăn: trúng người chơi một lần; đâm tường thì dừng và choáng lâu hơn.
+func _update_charge() -> void:
+	if not _charge_hit and is_instance_valid(player_ref) and player_ref.has_method("take_damage") and not player_ref.get("is_dead"):
+		if global_position.distance_to(player_ref.global_position) <= CHARGE_HIT_RADIUS:
+			_charge_hit = true
+			player_ref.take_damage(attack_damage * _night_damage_mult())
+	if get_slide_collision_count() > 0 and get_real_velocity().length() < CHARGE_SPEED * 0.3:
+		_charge_velocity = Vector2.ZERO
+		_enter_recovery()
+		state_timer = CHARGE_STUN_SECONDS
+
+func is_charging() -> bool:
+	return _behavior == "charger" and current_state == State.LUNGE
+
+# Dơi đêm: ban ngày ẩn hẳn (không va chạm, không nằm trong nhóm enemies). Trả true khi đang ẩn.
+func _update_night_only() -> bool:
+	var day_night := get_tree().get_first_node_in_group("day_night")
+	var night: bool = day_night != null and bool(day_night.call("is_night"))
+	if night == not _hidden_by_day:
+		return _hidden_by_day
+	_hidden_by_day = not night
+	visible = night
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col:
+		col.set_deferred("disabled", not night)
+	if night:
+		add_to_group("enemies")
+	else:
+		remove_from_group("enemies")
+		current_state = State.IDLE
+		global_position = _home_position
+		current_health = max_health
+		if health_bar:
+			health_bar.value = current_health
+			health_bar.visible = false
+	return _hidden_by_day
+
+func is_hidden_by_day() -> bool:
+	return _hidden_by_day
 
 func _process_raid() -> Vector2:
 	_raid_retarget_timer -= get_physics_process_delta_time()
@@ -400,6 +522,13 @@ func _execute_slam() -> void:
 			player_ref.take_damage(attack_damage * float(_slam["damage_mult"]) * _night_damage_mult())
 
 func _draw() -> void:
+	if _behavior == "charger" and current_state == State.WINDUP and not is_dead:
+		# Vạch báo hướng lăn: dài dần theo thời gian gồng.
+		var progress := 1.0 - clampf(state_timer / windup_time, 0.0, 1.0)
+		var end := attack_target_dir * CHARGE_SPEED * CHARGE_SECONDS
+		draw_line(Vector2.ZERO, end, Color(TELEGRAPH_COLOR, 0.25), 10.0)
+		draw_line(Vector2.ZERO, end * progress, Color(TELEGRAPH_COLOR, 0.6), 10.0)
+		return
 	if _slam.is_empty():
 		return
 	var radius := float(_slam["radius"])
@@ -591,6 +720,7 @@ func _try_respawn() -> void:
 
 # Hồi sinh đầy máu tại chỗ đặt ban đầu.
 func respawn() -> void:
+	_hidden_by_day = false # Dơi đêm: xét lại ngày/đêm ở khung sau
 	is_dead = false
 	dead_at = -1.0
 	_slam_timer = SLAM_FIRST_DELAY

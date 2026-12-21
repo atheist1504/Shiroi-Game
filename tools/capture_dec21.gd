@@ -2,7 +2,7 @@ extends SceneTree
 
 # Chụp ảnh kiểm tra bằng mắt (2026-12-21): chuỗi Rừng Nguyệt Ảnh — người giữ đèn (ngày), bóng người (đêm),
 # đài đá có quái canh giữ, nghi thức. Chạy có cửa sổ:  Godot --path . --script tools/capture_dec21.gd
-# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật, `-- forge` để chụp vũ khí Tinh Luyện bị khóa. Không lưu game.
+# Thêm `-- kuro` để chụp đêm thường và đêm Kuro, `-- truth` để chụp Sổ Sự Thật, `-- forge` để chụp vũ khí Tinh Luyện bị khóa, `-- mobs` để chụp 3 loài quái mới. Không lưu game.
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -11,6 +11,12 @@ func _shot(name: String) -> void:
 	await process_frame
 	var img := root.get_viewport().get_texture().get_image()
 	img.save_png(ProjectSettings.globalize_path("res://docs/screenshots/" + name))
+
+func _wait_until_state(node: Node, state: int, max_frames: int) -> void:
+	for i in max_frames:
+		if int(node.get("current_state")) == state:
+			return
+		await process_frame
 
 func _wait(n: int) -> void:
 	for i in n:
@@ -61,6 +67,25 @@ func _run() -> void:
 		ui.call("_select_recipe", &"weapon_sword_3")
 		await _wait(15)
 		await _shot("che_tao_tinh_luyen_khoa.png")
+		quit(0)
+		return
+	if OS.get_cmdline_user_args().has("mobs"):
+		player.set("max_health", 9999.0)
+		player.set("current_health", 9999.0)
+		var shroom: Node2D = scene.get_node("ForestShroom3")
+		player.global_position = shroom.global_position + Vector2(110, 10)
+		await _wait(150)
+		await _shot("quai_nam_phun.png")
+		var hog: Node2D = scene.get_node("MineHog1")
+		player.global_position = hog.global_position + Vector2(110, 0)
+		await _wait_until_state(hog, 2, 300)
+		await _wait(20)
+		await _shot("quai_nhim_da.png")
+		world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - 0.66 * day_night.DAY_LENGTH)
+		var bat: Node2D = scene.get_node("NightBat1")
+		player.global_position = bat.global_position + Vector2(90, 20)
+		await _wait(50)
+		await _shot("quai_doi_dem.png")
 		quit(0)
 		return
 	if OS.get_cmdline_user_args().has("kuro"):

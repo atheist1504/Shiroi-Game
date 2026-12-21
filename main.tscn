@@ -355,6 +355,66 @@ region_id = &"east_lands"
 persistent_id = &"east_lands_slime_06"
 variant = &"rock_elite"
 
+[node name="ForestShroom1" parent="." unique_id=227347643 instance=ExtResource("3_slime")]
+position = Vector2(1448, 168)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_01"
+variant = &"spore_shroom"
+
+[node name="ForestShroom2" parent="." unique_id=999569424 instance=ExtResource("3_slime")]
+position = Vector2(1784, 264)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_02"
+variant = &"spore_shroom"
+
+[node name="ForestShroom3" parent="." unique_id=1864918141 instance=ExtResource("3_slime")]
+position = Vector2(1048, 776)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_03"
+variant = &"spore_shroom"
+
+[node name="NightBat1" parent="." unique_id=680961520 instance=ExtResource("3_slime")]
+position = Vector2(1304, 904)
+region_id = &"zone_forest"
+persistent_id = &"night_bat_01"
+variant = &"night_bat"
+
+[node name="NightBat2" parent="." unique_id=1400123373 instance=ExtResource("3_slime")]
+position = Vector2(904, 1144)
+region_id = &"zone_forest"
+persistent_id = &"night_bat_02"
+variant = &"night_bat"
+
+[node name="NightBat3" parent="." unique_id=1424589439 instance=ExtResource("3_slime")]
+position = Vector2(1704, 648)
+region_id = &"zone_forest"
+persistent_id = &"night_bat_03"
+variant = &"night_bat"
+
+[node name="NightBat4" parent="." unique_id=331117977 instance=ExtResource("3_slime")]
+position = Vector2(600, 856)
+region_id = &"zone_forest"
+persistent_id = &"night_bat_04"
+variant = &"night_bat"
+
+[node name="MineHog1" parent="." unique_id=1359474330 instance=ExtResource("3_slime")]
+position = Vector2(2104, 152)
+region_id = &"zone_stone_mine"
+persistent_id = &"mine_hog_01"
+variant = &"rock_hog"
+
+[node name="MineHog2" parent="." unique_id=788260601 instance=ExtResource("3_slime")]
+position = Vector2(2408, 248)
+region_id = &"zone_stone_mine"
+persistent_id = &"mine_hog_02"
+variant = &"rock_hog"
+
+[node name="MineHog3" parent="." unique_id=1360006358 instance=ExtResource("3_slime")]
+position = Vector2(2456, 488)
+region_id = &"zone_gold_mine"
+persistent_id = &"mine_hog_03"
+variant = &"rock_hog"
+
 [node name="Player" parent="." unique_id=823446148 instance=ExtResource("1_player")]
 position = Vector2(640, 360)
 

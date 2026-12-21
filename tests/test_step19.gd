@@ -84,7 +84,12 @@ func _run() -> void:
 	_check(bool(slime.get("is_dead")) and is_equal_approx(float(slime.get("current_health")), 0.0), "Enemy dead before save stays dead")
 	_check(_defeated_event_count == defeated_before_load, "Load does not emit enemy_defeated or increment quest kills")
 	_check(int(quest_manager.call("get_objective_progress", &"main_clear_slimes", &"defeat_3_slimes")) == quest_kills_before_load, "Load leaves saved quest kill count unchanged")
-	_check(get_nodes_in_group("enemies").size() == 30, "Repeated loads do not duplicate scene-authored enemies") # 19 + 11 quái vùng tây/đông (2026-12-19)
+	# 19 + 11 quái vùng tây/đông (2026-12-19) + 10 loài mới (2026-12-21); Dơi đêm ban ngày rời nhóm enemies nên đếm thêm.
+	var hidden_bats := 0
+	for child in current_scene.get_children():
+		if child.has_method("is_hidden_by_day") and bool(child.call("is_hidden_by_day")):
+			hidden_bats += 1
+	_check(get_nodes_in_group("enemies").size() + hidden_bats == 40, "Repeated loads do not duplicate scene-authored enemies")
 
 	# Boss HP uses the same persistence path.
 	var boss := scene.get_node("TestBoss")

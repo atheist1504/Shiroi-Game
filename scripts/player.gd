@@ -154,6 +154,8 @@ func apply_party_member(profile: Dictionary, health: float) -> void:
 	health_changed.emit(current_health, max_health)
 
 func _physics_process(delta: float) -> void:
+	if slow_left > 0.0:
+		slow_left = maxf(0.0, slow_left - delta)
 	if is_dead:
 		velocity = Vector2.ZERO
 		move_and_slide()
@@ -220,6 +222,8 @@ func _physics_process(delta: float) -> void:
 		# (2026-12-01) Đang gồng R (Búa Nghiêm Túc) thì đi chậm.
 		if skill_comp and skill_comp.has_method("get_move_speed_multiplier"):
 			target_speed *= float(skill_comp.call("get_move_speed_multiplier"))
+		if slow_left > 0.0:
+			target_speed *= slow_multiplier
 		# (2026-12-20) Bão làm chậm bước chân (weather.gd).
 		var weather := get_tree().get_first_node_in_group("weather")
 		if weather:
@@ -434,6 +438,16 @@ func heal(amount: float) -> bool:
 	return true
 
 # Nhận sát thương từ quái vật
+# (2026-12-21) Bị làm chậm (bào tử của Nấm phun, slime.gd): nhân tốc độ đi/chạy trong một lúc.
+var slow_left: float = 0.0
+var slow_multiplier: float = 1.0
+
+func apply_slow(multiplier: float, seconds: float) -> void:
+	if is_dead or is_dodging:
+		return
+	slow_multiplier = minf(slow_multiplier, multiplier) if slow_left > 0.0 else multiplier
+	slow_left = maxf(slow_left, seconds)
+
 func take_damage(amount: float) -> void:
 	# Yêu cầu 4: Trong thời gian né, người chơi miễn sát thương hoàn toàn
 	if is_dead or is_dodging:
