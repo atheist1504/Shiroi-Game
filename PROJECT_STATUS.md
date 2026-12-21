@@ -42,6 +42,8 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
+- 2026-12-21, làm đẹp bảng Triệu hồi + cỡ chữ bảng Chế tạo: đã xem ảnh chụp; toàn bộ 93 file, 2078/2078 mục đạt. Chưa thử tay.
+
 - 2026-12-21, số sát thương: `test_damage_numbers.gd` mới 7/7. Toàn bộ 93 file, 2078/2078 mục đạt. Chưa thử tay.
 
 - 2026-12-21, rà soát + tiếng đòn quái: đi hết bản đồ bằng `tools/audit_tour.gd` không lỗi script; `test_elite_moves` 11/11. Toàn bộ 92 file, 2071/2071 mục đạt. Chưa nghe thử tay.
@@ -201,6 +203,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 - 2026-12-19: chuột phải lâu lâu không lướt. Nguyên nhân (đọc `player.gd`, chưa sửa): (1) giữ quá 0,18 giây (`SPRINT_HOLD_DELAY`) thì tính là chạy, không lướt; (2) `_update_right_mouse` dò trạng thái nút mỗi khung vật lý, cú nhấn ngắn hơn một khung (bấm touchpad) bị bỏ qua; (3) im lặng khi đang hồi lướt 0,7 giây hoặc thể lực dưới 25. Hướng sửa: bắt sự kiện nhấn/nhả chuột thay vì dò trạng thái, nới ngưỡng khoảng 0,25 giây, báo khi thiếu thể lực.
 
 ## Nhật ký gần nhất
+
+- 2026-12-21 (mảng 11 + 4): **Làm đẹp bảng Triệu hồi**: nút gỗ, thẻ nhân vật có chân dung/viền màu nghề/sao, vòng triệu hồi xoay và lóe khi quay. Chi tiết `docs/GIAO_DIEN.md`.
 
 - 2026-12-21 (mảng 11 + 5): **Số sát thương bay lên** (trắng/vàng khi đánh quái, đỏ khi mất máu, xanh khi hồi máu, xếp tầng khi đánh dồn dập). Chi tiết `docs/GIAO_DIEN.md`.
 

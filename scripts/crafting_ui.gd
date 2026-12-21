@@ -134,13 +134,15 @@ func _refresh_recipe_list(reset_selection: bool = true) -> void:
 
 	for recipe in recipes:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(160, 32)
+		btn.custom_minimum_size = Vector2(160, 22)
+		# (2026-12-21) Cỡ chữ khớp phần chi tiết (trước lấy cỡ mặc định 16, chỉ thấy 5 công thức).
+		btn.add_theme_font_size_override("font_size", 10)
+		btn.add_theme_constant_override("icon_max_width", 16)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 		var out_def = inv_mgr.get_item_def(recipe.output_item_id)
 		if out_def and out_def.icon:
 			btn.icon = out_def.icon
-			btn.expand_icon = true
 
 		var can_make: bool = craft_mgr.can_craft(recipe.id, 1)
 		btn.text = " " + recipe.name

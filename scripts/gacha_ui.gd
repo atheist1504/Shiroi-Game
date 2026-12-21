@@ -16,6 +16,51 @@ var _pull_one_button: Button
 var _pull_ten_button: Button
 var _exchange_button: Button
 var _exchange_label: Label
+var _circle: SummonCircle
+
+# (2026-12-21) Vòng triệu hồi vẽ bằng code nằm sau danh sách kết quả: 3 vòng tròn, ký tự xoay hai chiều,
+# ngôi sao 6 cánh ở giữa. Quay gacha thì lóe sáng; đang hiện kết quả thì mờ xuống để chữ dễ đọc.
+class SummonCircle extends Control:
+	var dim: bool = false
+	var _t: float = 0.0
+	var _flash: float = 0.0
+
+	func flash() -> void:
+		_flash = 1.0
+
+	func _process(delta: float) -> void:
+		if is_visible_in_tree():
+			_t += delta
+			_flash = maxf(0.0, _flash - delta * 1.6)
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.46
+		var base_a := (0.12 if dim else 0.55) + (0.25 if dim else 0.45) * _flash
+		var gold := Color(1.0, 0.82, 0.4)
+		var cyan := Color(0.5, 0.9, 1.0)
+		draw_circle(c, r * (1.05 + 0.1 * _flash), Color(0.45, 0.35, 0.9, 0.08 + 0.2 * _flash))
+		draw_arc(c, r, 0, TAU, 72, Color(gold, base_a), 1.5)
+		draw_arc(c, r * 0.8, 0, TAU, 64, Color(cyan, base_a * 0.8), 1.0)
+		draw_arc(c, r * 0.42, 0, TAU, 48, Color(gold, base_a * 0.7), 1.0)
+		# Ký tự nhỏ giữa vòng ngoài và vòng giữa, xoay thuận; chấm vòng trong xoay ngược.
+		for i in 16:
+			var a := _t * 0.25 + TAU * i / 16.0
+			var p := c + Vector2.from_angle(a) * r * 0.9
+			var d := Vector2.from_angle(a) * 2.5
+			var t := d.orthogonal()
+			draw_colored_polygon(PackedVector2Array([p + d, p + t, p - d, p - t]), Color(gold, base_a))
+		for i in 8:
+			var a := -_t * 0.4 + TAU * i / 8.0
+			draw_circle(c + Vector2.from_angle(a) * r * 0.61, 1.6, Color(cyan, base_a))
+		# Ngôi sao 6 cánh (hai tam giác lồng nhau) xoay chậm.
+		for k in 2:
+			var pts := PackedVector2Array()
+			for j in 4:
+				pts.append(c + Vector2.from_angle(_t * 0.1 + TAU * j / 3.0 + k * PI / 3.0 - PI / 2.0) * r * 0.8)
+			draw_polyline(pts, Color(cyan, base_a * 0.7), 1.0)
+		draw_circle(c, 3.0 + 4.0 * _flash, Color(1.0, 0.95, 0.8, base_a))
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -46,6 +91,7 @@ func set_gacha_visible(is_visible_now: bool) -> void:
 	visible = is_visible_now
 	get_tree().paused = is_visible_now
 	if is_visible_now:
+		_circle.dim = false
 		_clear_children(_results_list)
 		_status_label.text = "Mỗi lượt tốn %d Tinh Vẫn." % _gacha().COST_PER_PULL
 		_refresh()
@@ -58,6 +104,8 @@ func pull_and_show(count: int) -> void:
 	_clear_children(_results_list)
 	for entry in result["results"]:
 		_add_result_row(entry)
+	_circle.flash()
+	_circle.dim = true
 	_refresh()
 
 # 50 kết quả gần nhất, mới nhất lên đầu.
@@ -65,6 +113,7 @@ func show_history() -> void:
 	var history: Array = _gacha().get_history()
 	_status_label.text = "Lịch sử %d lượt gần nhất:" % history.size() if not history.is_empty() else "Chưa có lượt quay nào."
 	_clear_children(_results_list)
+	_circle.dim = not history.is_empty()
 	for i in range(history.size() - 1, -1, -1):
 		_add_result_row(history[i])
 
@@ -88,7 +137,7 @@ func _build_layout() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(590, 320)
+	panel.custom_minimum_size = Vector2(632, 320) # đủ chỗ cho nút "Tăng bậc", bảng không giãn khi có nhân vật
 	panel.add_theme_stylebox_override("panel", FANTASY_FRAME.new())
 	center.add_child(panel)
 	var margin := MarginContainer.new()
@@ -144,9 +193,18 @@ func _build_layout() -> void:
 	left.add_child(_pity_label)
 	_status_label = _label("", 9, NORMAL_COLOR)
 	left.add_child(_status_label)
+	var stage := Control.new()
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.custom_minimum_size = Vector2(0, 150)
+	left.add_child(stage)
+	_circle = SummonCircle.new()
+	_circle.name = "SummonCircle"
+	_circle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(_circle)
 	var results_scroll := ScrollContainer.new()
-	results_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(results_scroll)
+	results_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(results_scroll)
 	_results_list = VBoxContainer.new()
 	_results_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	results_scroll.add_child(_results_list)
@@ -185,28 +243,69 @@ func _add_roster_row(character: Dictionary) -> void:
 	var gacha := _gacha()
 	var character_id: StringName = character["id"]
 	var owned: bool = gacha.is_owned(character_id)
+	# (2026-12-21) Mỗi nhân vật một thẻ: chân dung (chưa có: bóng mờ + "?"), viền màu nghề, sao, tên, nghề.
+	var job_color: Color = character["color"]
+	var card := PanelContainer.new()
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = Color(0.16, 0.11, 0.1, 0.9) if owned else Color(0.11, 0.09, 0.09, 0.85)
+	card_style.border_color = job_color if owned else job_color.darkened(0.55)
+	card_style.border_width_left = 3
+	card_style.set_content_margin_all(3)
+	card.add_theme_stylebox_override("panel", card_style)
+	_roster_list.add_child(card)
 	var row := HBoxContainer.new()
-	_roster_list.add_child(row)
-	var swatch := ColorRect.new()
-	swatch.custom_minimum_size = Vector2(14, 14)
-	swatch.color = character["color"] if owned else Color(0.25, 0.27, 0.32)
-	row.add_child(swatch)
+	row.add_theme_constant_override("separation", 6)
+	card.add_child(row)
+	var frame := PanelContainer.new()
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = job_color.darkened(0.7)
+	frame_style.border_color = job_color.darkened(0.2) if owned else Color(0.3, 0.27, 0.27)
+	frame_style.set_border_width_all(1)
+	frame.add_theme_stylebox_override("panel", frame_style)
+	frame.custom_minimum_size = Vector2(26, 26)
+	row.add_child(frame)
+	var portrait_path := str(character.get("portrait", ""))
+	if not portrait_path.is_empty() and ResourceLoader.exists(portrait_path):
+		var picture := TextureRect.new()
+		picture.texture = load(portrait_path)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.custom_minimum_size = Vector2(24, 24)
+		picture.modulate = Color.WHITE if owned else Color(0.1, 0.1, 0.14, 0.9)
+		frame.add_child(picture)
+	elif owned:
+		# Chưa có ảnh: chữ cái đầu của nghề, màu nghề.
+		var initial := _label(str(character["job_name"]).left(1), 12, job_color.lightened(0.35))
+		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		frame.add_child(initial)
+	if not owned:
+		var unknown := _label("?", 12, Color(0.75, 0.7, 0.65))
+		unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		unknown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		frame.add_child(unknown)
 	var is_target: bool = gacha.get_target() == character_id
 	var text := ("◎ " if is_target else "") + "%s – %s" % [character["name"], character["job_name"]]
 	if owned:
 		text += " | Bậc %d · Tinh Hồn %d" % [gacha.get_rank(character_id), gacha.get_souls(character_id)]
 	else:
 		text += " | Chưa có"
+	var info_box := VBoxContainer.new()
+	info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_box.add_theme_constant_override("separation", 0)
+	row.add_child(info_box)
 	var info := _label(text, 9, GOLD_COLOR if is_target else (NORMAL_COLOR if owned else MUTED_COLOR))
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
+	info_box.add_child(info)
+	info_box.add_child(_label("★★★★★", 7, GOLD_COLOR if owned else Color(0.45, 0.38, 0.25)))
 	var target_button := _button("Bỏ" if is_target else "Mục tiêu")
 	target_button.name = "Target_%s" % str(character_id)
+	target_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	target_button.pressed.connect(func(): gacha.set_target(&"" if is_target else character_id))
 	row.add_child(target_button)
 	if owned:
 		var upgrade := _button("Tăng bậc")
 		upgrade.disabled = gacha.get_souls(character_id) < 1 or gacha.get_rank(character_id) >= gacha.MAX_RANK
+		upgrade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		upgrade.pressed.connect(func(): gacha.rank_up(character_id))
 		row.add_child(upgrade)
 
@@ -246,8 +345,27 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_color_override("font_color", color)
 	return label
 
+# (2026-12-21) Nút kiểu gỗ như menu Tạm dừng (pause_menu.tscn).
 func _button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.add_theme_font_size_override("font_size", 9)
+	var looks := {
+		"normal": [Color(0.256, 0.168, 0.141), Color(0.525, 0.35, 0.21)],
+		"hover": [Color(0.387, 0.253, 0.213), Color(1.0, 0.667, 0.4)],
+		"pressed": [Color(0.18, 0.12, 0.1), Color(1.0, 0.667, 0.4)],
+		"disabled": [Color(0.17, 0.13, 0.12), Color(0.3, 0.24, 0.2)],
+		"focus": [Color(0, 0, 0, 0), Color(1.0, 0.8, 0.5)],
+	}
+	for state in looks:
+		var style := StyleBoxFlat.new()
+		style.bg_color = looks[state][0]
+		style.border_color = looks[state][1]
+		style.set_border_width_all(1)
+		style.content_margin_left = 6
+		style.content_margin_right = 6
+		style.content_margin_top = 2
+		style.content_margin_bottom = 2
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_disabled_color", Color(0.5, 0.45, 0.42))
 	return button

@@ -47,3 +47,11 @@ Giả định của Claude (chủ dự án giao tự làm; chữ chỉ nói các
 ## Số sát thương bay lên (đã làm 2026-12-21, chưa thử tay)
 
 Giả định của Claude. `scripts/damage_number.gd` (`DamageNumber.spawn`): mỗi lần trúng đòn hiện số nảy lên rồi mờ trong 0,75 giây, chữ có viền tối. Quái, boss, bù nhìn tập mất máu: số trắng; đòn từ 50 trở lên: số vàng to hơn; người chơi mất máu: đỏ; hồi máu (bình, Lưu Ảnh): xanh có dấu "+". Số không vượt lượng máu còn lại. Đánh dồn dập trong 0,4 giây thì số sau nổi cao hơn (tối đa 4 tầng); quái to thì số nằm cao hơn đầu. Lướt né miễn sát thương thì không hiện số. Test `tests/test_damage_numbers.gd`.
+
+## Làm đẹp bảng Triệu hồi (2026-12-21, chưa thử tay)
+
+Giả định của Claude, chỉ đổi giao diện (`gacha_ui.gd`), không đổi luật gacha: nút kiểu gỗ như menu Tạm dừng; mỗi nhân vật một thẻ có viền màu nghề, ô chân dung (chưa có: bóng tối + "?"; đã có mà chưa có ảnh: chữ cái đầu của nghề), hàng sao ★ (vàng khi đã có); khoảng trống bên trái là vòng triệu hồi vẽ bằng code xoay chậm, quay thì lóe sáng, có kết quả thì mờ xuống. Bảng rộng cố định 632 để không giãn khi hiện nút "Tăng bậc". Ảnh `docs/screenshots/trieu_hoi_moi.png`.
+
+## Bảng Chế tạo: cỡ chữ danh sách (2026-12-21)
+
+Nút công thức trước không đặt cỡ chữ nên lấy cỡ mặc định 16 (to gấp đôi phần chi tiết, chỉ thấy 5 công thức). Nay chữ 10, icon 16, nút cao 22: thấy 7 công thức một lúc (`crafting_ui.gd`).
