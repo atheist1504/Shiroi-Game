@@ -889,6 +889,15 @@ func _die() -> void:
 
 	# Rơi chiến lợi phẩm thử nghiệm xuống mặt đất (thủ công nhặt bằng phím F)
 	_spawn_loot()
+	# (2026-12-21) Giọt văng màu thân quái; boss chết thì rung màn hình nhẹ.
+	var burst_color := Color(0.35, 0.8, 0.4) # slime thường
+	if VARIANTS.has(variant):
+		burst_color = VARIANTS[variant]["color"]
+	elif str(enemy_id).begins_with("wolf"):
+		burst_color = Color(0.5, 0.5, 0.56)
+	DeathBurst.spawn(self, burst_color, _body_size)
+	if is_in_group("boss") and is_instance_valid(player_ref) and player_ref.has_method("_shake_camera"):
+		player_ref.call("_shake_camera", 5.0, 0.35)
 
 	if status_effect:
 		status_effect.remove_hard_cc()

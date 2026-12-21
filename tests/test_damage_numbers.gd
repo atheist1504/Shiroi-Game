@@ -36,6 +36,10 @@ func _run() -> void:
 	var hp_before_big := float(mob.get("max_health")) - 12.4
 	_check(last.size() == 2 and last[1].text == str(roundi(minf(80.0, hp_before_big))) and last[1].kind == ("big" if minf(80.0, hp_before_big) >= 50.0 else "enemy"), "Đòn lớn hiện số vàng, không vượt máu còn lại")
 	_check(last[1].z_index >= 50 and last[1].get_parent() == scene, "Số gắn vào cảnh, vẽ trên quái")
+	# (2026-12-21) Quái chết thì có chùm giọt văng (death_burst.gd), tự biến mất.
+	mob.call("take_damage", 99999.0)
+	var bursts := scene.get_children().filter(func(n): return n is DeathBurst)
+	_check(bursts.size() == 1 and (bursts[0] as DeathBurst).get("_drops").size() >= 10, "Quái chết có chùm giọt văng")
 
 	player.set("is_dodging", false)
 	player.set("current_health", 50.0)
@@ -54,6 +58,7 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	await _frames(2)
 	_check(_numbers(scene).is_empty(), "Số tự biến mất sau chưa tới 1 giây")
+	_check(scene.get_children().filter(func(n): return n is DeathBurst).is_empty(), "Chùm giọt văng tự biến mất")
 	_finish()
 
 func _numbers(scene: Node) -> Array:

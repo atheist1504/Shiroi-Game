@@ -180,6 +180,9 @@ func _die() -> void:
 		return
 	is_dead = true
 	died.emit()
+	DeathBurst.spawn(self, Color(0.75, 0.45, 0.85), 2.0) # (2026-12-21) giọt văng tím như thân Thủ Lĩnh
+	if is_instance_valid(player_ref) and player_ref.has_method("_shake_camera"):
+		player_ref.call("_shake_camera", 5.0, 0.35)
 
 	# Phát sự kiện hạ gục quái qua EventBus
 	var event_bus = get_node_or_null("/root/EventBus")

@@ -4,7 +4,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 
 - Ngày chạy: 2026-12-21
 - Số file test: 94; đạt trọn: 94
-- Tổng số mục kiểm: 2089; đạt: 2089; trượt: 0
+- Tổng số mục kiểm: 2091; đạt: 2091; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -19,7 +19,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_character_ui.gd` | (2026-12-01) Bảng Nhân vật: 3 tab, nâng cấp bằng Bình kinh nghiệm, vũ khí, cung mệnh; thưởng nhiệm vụ. | 22/22 | Đạt |
 | `test_chest_map_marks.gd` | Rương ẩn trên bản đồ M (2026-12-20): chỉ đánh dấu rương đã thấy, màu theo đã/chưa mở, có dòng đếm. | 8/8 | Đạt |
 | `test_daily_chores.gd` | (2026-12-19) Việc vặt hằng ngày: mở sau khi xây Kho, thưởng vàng, nộp đồ bị trừ, làm mới khi sang ngày. | 21/21 | Đạt |
-| `test_damage_numbers.gd` | (2026-12-21) Số sát thương bay lên (scripts/damage_number.gd): quái trúng đòn, người chơi mất máu, hồi máu. | 7/7 | Đạt |
+| `test_damage_numbers.gd` | (2026-12-21) Số sát thương bay lên (scripts/damage_number.gd): quái trúng đòn, người chơi mất máu, hồi máu. | 9/9 | Đạt |
 | `test_day_night.gd` | Chu kỳ ngày đêm (2026-12-20). | 18/18 | Đạt |
 | `test_drop_and_quantity.gd` | Vứt đồ từ túi (B) và nhập số lượng khi gửi/lấy ở Kho chứa (docs/KINH_TE.md). | 15/15 | Đạt |
 | `test_economy_table.gd` | Bảng cân bằng vàng (2026-12-20): tính lại các con số trong docs/KINH_TE.md mục "Bảng thu nhập vàng và chi phí" từ hằng số trong code, để tài liệu không lệch... | 11/11 | Đạt |

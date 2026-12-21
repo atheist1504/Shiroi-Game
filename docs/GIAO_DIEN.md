@@ -75,3 +75,7 @@ Giả định của Claude. `scripts/boss_bar.gd` (nút `BossBar` trong `main.ts
 ## Màn hình chính (làm đẹp 2026-12-21)
 
 Trước là nền đen trơn. Nay (`title_menu.gd`, lớp `TitleBackdrop`, vẽ bằng code): trời đêm chuyển màu, 90 sao lấp lánh, trăng có quầng mịn, ba lớp rừng thông in bóng trôi chậm (lớp xa trôi chậm hơn), đom đóm bay; hình nhân vật chính (hình của bảng Nhân vật) đứng bên phải; chữ SHIROI có viền và quầng sáng. Nút dùng theme gỗ chung. Ảnh `docs/screenshots/man_hinh_chinh.png`.
+
+## Hiệu ứng quái chết (2026-12-21)
+
+`scripts/death_burst.gd` (`DeathBurst.spawn`): quái chết văng chùm giọt màu thân (lấy từ `VARIANTS`, slime thường xanh lá, sói xám), bay toả rồi rơi nhẹ, mờ trong 0,55 giây; quái to văng nhiều và xa hơn. Boss (Thủ Lĩnh Slime, Nhím Đá Chúa) chết thì rung màn hình nhẹ. Kiểm trong `tests/test_damage_numbers.gd`.
