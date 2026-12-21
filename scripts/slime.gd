@@ -70,18 +70,18 @@ const VARIANTS: Dictionary = {
 		"drop": &"herb", "chance": 0.6, "amount": 1},
 	&"rock": {"enemy_id": &"slime_rock", "color": Color(0.62, 0.6, 0.56), "size": 1.15, "hp": 140.0, "damage": 16.0, "speed": 42.0,
 		"drop": &"iron_ore", "chance": 0.5, "amount": 1},
-	&"moss_elite": {"enemy_id": &"slime_moss_elite", "color": Color(0.16, 0.5, 0.42), "size": 1.7, "hp": 360.0, "damage": 20.0, "speed": 50.0,
+	&"moss_elite": {"title": "Slime Rêu Tinh Anh", "enemy_id": &"slime_moss_elite", "color": Color(0.16, 0.5, 0.42), "size": 1.7, "hp": 360.0, "damage": 20.0, "speed": 50.0,
 		"drop": &"wind_crystal", "chance": 1.0, "amount": 2,
 		"slam": {"radius": 64.0, "damage_mult": 1.3, "windup": 1.0, "cooldown": 7.0, "range": 70.0},
 		# (2026-12-21) Đòn thứ hai: gồng rồi phun một vòng bào tử ra mọi phía, trúng thì chậm.
 		"ring": {"kind": "spore", "count": 8, "cooldown": 9.0, "range": 140.0, "windup": 0.8, "damage_mult": 0.6}},
-	&"rock_elite": {"enemy_id": &"slime_rock_elite", "color": Color(0.45, 0.42, 0.4), "size": 1.8, "hp": 520.0, "damage": 26.0, "speed": 38.0,
+	&"rock_elite": {"title": "Slime Đá Tinh Anh", "enemy_id": &"slime_rock_elite", "color": Color(0.45, 0.42, 0.4), "size": 1.8, "hp": 520.0, "damage": 26.0, "speed": 38.0,
 		"drop": &"gold_bar", "chance": 1.0, "amount": 1,
 		"slam": {"radius": 56.0, "damage_mult": 1.6, "windup": 0.9, "cooldown": 6.0, "range": 64.0},
 		# (2026-12-21) Đòn thứ hai: dậm xong thì 6 mảnh đá văng ra xung quanh (né ra xa vòng đỏ chưa chắc an toàn).
 		"shards_after_slam": {"count": 6, "damage_mult": 0.5, "speed": 140.0}},
 	# (2026-12-21) Quái canh giữ đài đá đón trăng (moon_forest.gd): màu trăng nhạt, không rời đài.
-	&"altar_guardian": {"enemy_id": &"altar_guardian", "color": Color(0.62, 0.7, 0.92), "size": 1.6, "hp": 320.0, "damage": 18.0, "speed": 52.0,
+	&"altar_guardian": {"title": "Kẻ Canh Đài Đá", "enemy_id": &"altar_guardian", "color": Color(0.62, 0.7, 0.92), "size": 1.6, "hp": 320.0, "damage": 18.0, "speed": 52.0,
 		"drop": &"glow_mushroom", "chance": 1.0, "amount": 3,
 		"slam": {"radius": 60.0, "damage_mult": 1.4, "windup": 1.0, "cooldown": 7.0, "range": 66.0}},
 	# (2026-12-21) Ba loài mới cho đa dạng (docs/QUAI_BOSS.md), mỗi loài một kiểu đánh ("behavior"):
@@ -96,9 +96,9 @@ const VARIANTS: Dictionary = {
 		"drop": &"stone", "chance": 0.7, "amount": 2, "behavior": "charger", "windup": 0.8, "cooldown": 3.0},
 	# (2026-12-21) Boss vùng mỏ: Nhím Đá Chúa. Đòn đặc trưng: lăn liên tiếp "charges" lần, mỗi lần ngắm lại
 	# (gồng ngắn "rewindup"); tới gần thì dậm đất. Hồi sinh lâu, chắc chắn rơi Vàng khối.
-	&"hog_lord": {"enemy_id": &"hog_lord", "color": Color(0.5, 0.42, 0.36), "size": 2.0, "hp": 900.0, "damage": 30.0, "speed": 36.0,
+	&"hog_lord": {"title": "Nhím Đá Chúa", "enemy_id": &"hog_lord", "color": Color(0.5, 0.42, 0.36), "size": 2.0, "hp": 900.0, "damage": 30.0, "speed": 36.0,
 		"drop": &"gold_bar", "chance": 1.0, "amount": 2, "behavior": "charger", "windup": 1.0, "cooldown": 5.0,
-		"charges": 3, "rewindup": 0.45, "respawn": 1200.0,
+		"charges": 3, "rewindup": 0.45, "respawn": 1200.0, "boss": true,
 		"slam": {"radius": 70.0, "damage_mult": 1.3, "windup": 1.0, "cooldown": 8.0, "range": 60.0}},
 }
 
@@ -118,6 +118,7 @@ var _charge_velocity: Vector2 = Vector2.ZERO
 var _charge_hit: bool = false
 var _bat_time: float = 0.0
 var _body_size: float = 1.0
+var display_title: String = ""
 var _ring: Dictionary = {}
 var _ring_timer: float = 0.0
 var _ring_windup: float = 0.0 # > 0: đang gồng phun vòng
@@ -190,6 +191,12 @@ func _apply_variant() -> void:
 	_ring = info.get("ring", {})
 	_ring_timer = 3.0
 	_shards = info.get("shards_after_slam", {})
+	# (2026-12-21) Có "title" (tinh anh, boss) thì hiện thanh máu lớn khi giao chiến (boss_bar.gd); "boss" như Thủ Lĩnh Slime.
+	display_title = str(info.get("title", ""))
+	if not display_title.is_empty():
+		add_to_group("boss_bar")
+	if bool(info.get("boss", false)):
+		add_to_group("boss")
 	_night_only = bool(info.get("night_only", false))
 	windup_time = float(info.get("windup", windup_time))
 	_charges_per_attack = int(info.get("charges", 1))

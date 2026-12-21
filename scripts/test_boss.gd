@@ -28,10 +28,12 @@ var _anim_time: float = 0.0
 @onready var status_effect: StatusEffectComponent = $StatusEffectComponent
 
 var player_ref: Node2D = null
+var display_title: String = "Thủ Lĩnh Slime"
 
 func _ready() -> void:
 	add_to_group("enemies")
 	add_to_group("boss")
+	add_to_group("boss_bar")
 	if persistent_id == StringName():
 		persistent_id = StringName("%s:%s" % [str(region_id), str(get_path())])
 

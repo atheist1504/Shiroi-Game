@@ -67,3 +67,7 @@ Nút công thức trước không đặt cỡ chữ nên lấy cỡ mặc địn
 Túi đồ: số lượng trong ô trước nằm giữa mép phải, đè viền (PanelContainer bỏ qua neo); nay ở góc dưới phải, có viền tối (`inventory_ui.gd`).
 
 Kho chứa: tên vật phẩm dài trong ô trước bị cắt cả hai đầu ("inh kinh nghiệ"); nay cắt đuôi có "…" ("Bình kinh n…") (`base_manager.gd`).
+
+## Thanh máu boss (đã làm 2026-12-21, chưa thử tay)
+
+Giả định của Claude. `scripts/boss_bar.gd` (nút `BossBar` trong `main.tscn`): thanh đỏ rộng 220 ở giữa phía trên, có tên. Hiện khi một quái nhóm `boss_bar` còn sống, cách người chơi dưới 260 và đã giao chiến (mất máu hoặc đang đuổi); xa ra hoặc quái chết thì mờ đi. Phần máu vừa mất hiện màu vàng nhạt rồi tụt dần. Có thanh: Thủ Lĩnh Slime, Nhím Đá Chúa, Slime Rêu Tinh Anh, Slime Đá Tinh Anh, Kẻ Canh Đài Đá (khóa `title` trong `VARIANTS` của `slime.gd`; tên là tên tạm Claude đặt). Nhím Đá Chúa vào nhóm `boss` nên Lốc xoáy không hút được (như Thủ Lĩnh Slime). Test `tests/test_boss_bar.gd`. Ảnh `docs/screenshots/thanh_mau_boss.png`.
