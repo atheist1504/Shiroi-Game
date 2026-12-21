@@ -37,6 +37,7 @@
 [ext_resource type="Script" path="res://scripts/rock_puzzle.gd" id="34_rock_puzzle"]
 [ext_resource type="Script" path="res://scripts/moon_forest.gd" id="35_moon_forest"]
 [ext_resource type="Script" path="res://scripts/boss_bar.gd" id="36_boss_bar"]
+[ext_resource type="Script" path="res://scripts/low_health_warning.gd" id="37_low_hp"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horiz_wall"]
 size = Vector2(2560, 24)
@@ -463,6 +464,9 @@ script = ExtResource("35_moon_forest")
 
 [node name="BossBar" type="CanvasLayer" parent="." unique_id=262012311]
 script = ExtResource("36_boss_bar")
+
+[node name="LowHealthWarning" type="CanvasLayer" parent="." unique_id=262012312]
+script = ExtResource("37_low_hp")
 
 [node name="Weather" type="Node2D" parent="." unique_id=262012207]
 script = ExtResource("32_weather")

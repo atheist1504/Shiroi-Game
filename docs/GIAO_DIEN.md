@@ -79,3 +79,7 @@ Trước là nền đen trơn. Nay (`title_menu.gd`, lớp `TitleBackdrop`, vẽ
 ## Hiệu ứng quái chết (2026-12-21)
 
 `scripts/death_burst.gd` (`DeathBurst.spawn`): quái chết văng chùm giọt màu thân (lấy từ `VARIANTS`, slime thường xanh lá, sói xám), bay toả rồi rơi nhẹ, mờ trong 0,55 giây; quái to văng nhiều và xa hơn. Boss (Thủ Lĩnh Slime, Nhím Đá Chúa) chết thì rung màn hình nhẹ. Kiểm trong `tests/test_damage_numbers.gd`.
+
+## Cảnh báo sắp gục (2026-12-21)
+
+`scripts/low_health_warning.gd` (nút `LowHealthWarning`): máu người ra sân dưới 25% thì mép màn hình phủ đỏ nhấp nháy, càng ít máu càng đậm và nhịp nhanh hơn; hồi máu hoặc chết thì tắt. Vẽ dưới HUD (cùng lớp 1, đứng trước `UI`). Test `tests/test_low_health_warning.gd`. Ảnh `docs/screenshots/canh_bao_sap_guc.png`.

@@ -3,8 +3,8 @@
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
 - Ngày chạy: 2026-12-21
-- Số file test: 94; đạt trọn: 94
-- Tổng số mục kiểm: 2091; đạt: 2091; trượt: 0
+- Số file test: 95; đạt trọn: 95
+- Tổng số mục kiểm: 2095; đạt: 2095; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -35,6 +35,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_kitchen.gd` | Bếp (2026-12-20, docs/CAN_CU.md): F nấu bữa (2 Thảo dược + 2 Gỗ); 360 giây giờ game thợ ở trạm khai thác làm nhanh x1,25 (chỉ phần người làm, không phần trạm... | 16/16 | Đạt |
 | `test_kuro_night.gd` | (2026-12-21) Đêm Kuro: đêm của mỗi ngày thứ 7 rừng tối hẳn, quầng sáng nhỏ lại, nhãn "Đêm Kuro", bóng người không hiện, người giữ đèn nhắc kiêng vào rừng. | 14/14 | Đạt |
 | `test_levels.gd` | Lớp 3: cấp độ nhân vật (docs/KY_NANG.md). | 28/28 | Đạt |
+| `test_low_health_warning.gd` | (2026-12-21) Cảnh báo sắp gục (scripts/low_health_warning.gd). | 4/4 | Đạt |
 | `test_magic_elements.gd` | (2026-12-19) Cầu phép nổ gây hiệu ứng theo nguyên tố người bắn. | 7/7 | Đạt |
 | `test_mana.gd` | (2026-11-19) Hồi Năng lượng mặc định, vỏ sò trên bãi biển, bình mana; bờ biển cát, bờ sông hồ cỏ rậm, cột mốc cuối đường mòn (docs/BAN_DO.md, docs/KINH_TE.md). | 15/15 | Đạt |
 | `test_map_terrain.gd` | Bản đồ Rừng Nguyệt Ảnh: nền, sông và cầu, hồ, vòng vách Tàn Tích, cổng khóa theo nhiệm vụ, save/load. | 76/76 | Đạt |
