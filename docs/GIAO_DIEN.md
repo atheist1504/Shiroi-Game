@@ -39,7 +39,7 @@ Chủ dự án muốn HUD có khung riêng, bớt lấp lánh. Bản vẽ mượ
 
 Giả định của Claude (chủ dự án giao tự làm; chữ chỉ nói cách chơi, không đụng cốt truyện).
 - `scripts/tutorial_tips.gd` (nút `TutorialTips` trong `main.tscn`): khung "[HỆ THỐNG] Gợi ý" viền xanh ngọc ở giữa phía dưới (bên phải thẻ nhân vật), không dừng game, tự tắt sau 9 giây, nhiều gợi ý thì xếp hàng.
-- 10 gợi ý, mỗi cái hiện một lần: mở Trại, vào chế độ xây, có Kho chứa, có trạm khai thác, đủ 10 Tinh Vẫn (triệu hồi), lên cấp (bảng C, cây kỹ năng), báo đột kích, công trình hỏng (F sửa), đêm đầu tiên của chu kỳ, mở cột đá dịch chuyển (M).
+- 10 gợi ý, mỗi cái hiện một lần: mở Trại, vào chế độ xây, có Kho chứa, có trạm khai thác, đủ 10 Tinh Vẫn (triệu hồi), lên cấp (bảng C, cây kỹ năng), báo đột kích, công trình hỏng (F sửa), đêm đầu tiên của chu kỳ, mở cột đá dịch chuyển (M). Thêm 2026-12-21: nhận Lưu Ảnh (Q), có mảnh Sổ Sự Thật (J), bị bào tử làm chậm (lướt né để tránh); tổng 13. Khung gợi ý dời sang phải 18 điểm để không che ô Q.
 - Đêm đầu có hướng dẫn riêng nên lúc đó không hiện. Đã xem lưu trong cờ `tips_seen`.
 - Test `tests/test_tutorial_tips.gd`. Ảnh `docs/screenshots/goi_y_ruong_ngay.png` (cùng rương ẩn), `ban_dem.png` (ban đêm); chụp bằng `tools/capture_dec20.gd` (chạy có cửa sổ).
 

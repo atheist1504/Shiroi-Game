@@ -55,6 +55,15 @@ func _run() -> void:
 	await _frames(2)
 	_check(tips.is_seen("gacha"), "Đủ Tinh Vẫn có gợi ý Triệu hồi")
 	_check(not tips.get("_panel").get_global_rect().size.x > 640.0, "Khung gợi ý vừa màn hình")
+	# (2026-12-21) Gợi ý cho Lưu Ảnh, Sổ Sự Thật, bị làm chậm.
+	world_state.set_flag(&"skill_luu_anh", true)
+	var statuses: Dictionary = root.get_node("QuestManager").get("_quest_status")
+	statuses[&"sys_00_first_night"] = 4
+	var player := current_scene.get_node("Player")
+	player.set("slow_left", 2.0)
+	tips.set("_check_left", 0.0)
+	await _frames(2)
+	_check(tips.is_seen("luu_anh") and tips.is_seen("truth_book") and tips.is_seen("slowed"), "Có gợi ý Lưu Ảnh, Sổ Sự Thật, bị làm chậm")
 	_finish()
 
 func _frames(count: int) -> void:

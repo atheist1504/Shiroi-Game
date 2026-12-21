@@ -21,6 +21,10 @@ const TIPS: Dictionary = {
 	"damaged": "Có công trình bị hỏng. Đứng cạnh và bấm F để sửa bằng gỗ, đá trong túi.",
 	"night": "Trời tối: quái gây sát thương mạnh hơn. Về Trại hoặc cẩn thận khi đi xa.",
 	"map": "Bấm M mở bản đồ lớn. Cột đá dịch chuyển ◆ mở khi tới gần, bấm trên bản đồ để đi nhanh.",
+	# (2026-12-21) Gợi ý cho phần mới: kỹ năng vùng, Sổ Sự Thật, bị làm chậm.
+	"luu_anh": "Đã có kỹ năng vùng Lưu Ảnh. Bấm Q để hồi máu người đang ra sân; ô Q cạnh E/R hiện thời gian chờ.",
+	"truth_book": "Bảng nhiệm vụ (J) có Sổ Sự Thật ở cuối cột trái: ghi những gì đã thấy và các câu hỏi chưa có lời đáp.",
+	"slowed": "Trúng bào tử nên đi chậm một lúc. Lướt né (nhấn nhanh chuột phải) để tránh viên bào tử.",
 }
 
 var _queue: Array[String] = []
@@ -155,3 +159,11 @@ func _check_conditions() -> void:
 		request_tip("night")
 	if world_state and world_state.get_flag(&"waypoints_found", []) is Array and not (world_state.get_flag(&"waypoints_found", []) as Array).is_empty():
 		request_tip("map")
+	if world_state and world_state.get_flag(&"skill_luu_anh", false) == true:
+		request_tip("luu_anh")
+	var journal := get_parent().get_node_or_null("QuestJournal") if get_parent() else null
+	if journal and journal.has_method("get_unlocked_truths") and not (journal.call("get_unlocked_truths") as Array).is_empty():
+		request_tip("truth_book")
+	var player := get_tree().get_first_node_in_group("player")
+	if player and float(player.get("slow_left")) > 0.0:
+		request_tip("slowed")
