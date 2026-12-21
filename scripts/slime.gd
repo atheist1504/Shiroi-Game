@@ -72,10 +72,14 @@ const VARIANTS: Dictionary = {
 		"drop": &"iron_ore", "chance": 0.5, "amount": 1},
 	&"moss_elite": {"enemy_id": &"slime_moss_elite", "color": Color(0.16, 0.5, 0.42), "size": 1.7, "hp": 360.0, "damage": 20.0, "speed": 50.0,
 		"drop": &"wind_crystal", "chance": 1.0, "amount": 2,
-		"slam": {"radius": 64.0, "damage_mult": 1.3, "windup": 1.0, "cooldown": 7.0, "range": 70.0}},
+		"slam": {"radius": 64.0, "damage_mult": 1.3, "windup": 1.0, "cooldown": 7.0, "range": 70.0},
+		# (2026-12-21) Đòn thứ hai: gồng rồi phun một vòng bào tử ra mọi phía, trúng thì chậm.
+		"ring": {"kind": "spore", "count": 8, "cooldown": 9.0, "range": 140.0, "windup": 0.8, "damage_mult": 0.6}},
 	&"rock_elite": {"enemy_id": &"slime_rock_elite", "color": Color(0.45, 0.42, 0.4), "size": 1.8, "hp": 520.0, "damage": 26.0, "speed": 38.0,
 		"drop": &"gold_bar", "chance": 1.0, "amount": 1,
-		"slam": {"radius": 56.0, "damage_mult": 1.6, "windup": 0.9, "cooldown": 6.0, "range": 64.0}},
+		"slam": {"radius": 56.0, "damage_mult": 1.6, "windup": 0.9, "cooldown": 6.0, "range": 64.0},
+		# (2026-12-21) Đòn thứ hai: dậm xong thì 6 mảnh đá văng ra xung quanh (né ra xa vòng đỏ chưa chắc an toàn).
+		"shards_after_slam": {"count": 6, "damage_mult": 0.5, "speed": 140.0}},
 	# (2026-12-21) Quái canh giữ đài đá đón trăng (moon_forest.gd): màu trăng nhạt, không rời đài.
 	&"altar_guardian": {"enemy_id": &"altar_guardian", "color": Color(0.62, 0.7, 0.92), "size": 1.6, "hp": 320.0, "damage": 18.0, "speed": 52.0,
 		"drop": &"glow_mushroom", "chance": 1.0, "amount": 3,
@@ -114,6 +118,10 @@ var _charge_velocity: Vector2 = Vector2.ZERO
 var _charge_hit: bool = false
 var _bat_time: float = 0.0
 var _body_size: float = 1.0
+var _ring: Dictionary = {}
+var _ring_timer: float = 0.0
+var _ring_windup: float = 0.0 # > 0: đang gồng phun vòng
+var _shards: Dictionary = {}
 var _charges_per_attack: int = 1
 var _charges_left: int = 0
 var _rewindup: float = 0.45
@@ -179,6 +187,9 @@ func _apply_variant() -> void:
 	drop_item_amount = info["amount"]
 	_slam = info.get("slam", {})
 	_behavior = str(info.get("behavior", ""))
+	_ring = info.get("ring", {})
+	_ring_timer = 3.0
+	_shards = info.get("shards_after_slam", {})
 	_night_only = bool(info.get("night_only", false))
 	windup_time = float(info.get("windup", windup_time))
 	_charges_per_attack = int(info.get("charges", 1))
@@ -265,6 +276,14 @@ func _physics_process(delta: float) -> void:
 	# Hồi chiêu đòn đánh
 	if attack_timer > 0.0:
 		attack_timer -= delta
+	if not _ring.is_empty():
+		_ring_timer = maxf(0.0, _ring_timer - delta)
+		if _ring_windup > 0.0:
+			_ring_windup -= delta
+			queue_redraw()
+			if _ring_windup <= 0.0:
+				_fire_ring()
+				_enter_recovery()
 	if not _slam.is_empty():
 		_slam_timer = maxf(0.0, _slam_timer - delta)
 		if _slam_flash > 0.0:
@@ -393,6 +412,11 @@ func _process_chase() -> Vector2:
 			var side := Vector2(-dir_to_player.y, dir_to_player.x) * sin(_bat_time * 6.0) * 0.7
 			return (dir_to_player + side) * move_speed
 
+		# Tinh anh có đòn vòng: người chơi trong tầm mà chưa sát bên thì gồng phun vòng.
+		if not _ring.is_empty() and _ring_timer <= 0.0 and dist_to_player <= float(_ring["range"]) and dist_to_player > float(_slam.get("range", 0.0)):
+			_start_ring()
+			return Vector2.ZERO
+
 		# Tinh anh: tới gần thì dậm đất (ưu tiên hơn cắn)
 		if not _slam.is_empty() and _slam_timer <= 0.0 and dist_to_player <= float(_slam["range"]):
 			start_slam()
@@ -457,6 +481,40 @@ func _update_charge() -> void:
 		state_timer = CHARGE_STUN_SECONDS
 
 # Nhím Đá Chúa: còn lượt lăn thì gồng ngắn, ngắm lại người chơi rồi lăn tiếp. Trả true khi hết lượt.
+func _start_ring() -> void:
+	_ring_timer = float(_ring["cooldown"])
+	_ring_windup = float(_ring["windup"])
+	current_state = State.WINDUP
+	state_timer = 999.0 # vòng tự kết thúc theo _ring_windup
+	if sprite_2d:
+		sprite_2d.modulate = COLOR_WINDUP
+		var tween := create_tween()
+		tween.tween_property(sprite_2d, "scale", _squash(Vector2(0.85, 1.25)), _ring_windup)
+	queue_redraw()
+
+func is_ring_windup() -> bool:
+	return _ring_windup > 0.0
+
+func _fire_ring() -> void:
+	_ring_windup = 0.0
+	_fire_projectiles(str(_ring["kind"]), int(_ring["count"]), attack_damage * float(_ring["damage_mult"]), 100.0, 2.0)
+
+# Bắn count viên ra đều mọi phía (viên đầu lệch ngẫu nhiên để không lặp y hệt).
+func _fire_projectiles(kind: String, count: int, damage: float, speed: float, slow_seconds: float) -> void:
+	var offset := randf() * TAU
+	for i in count:
+		var dir := Vector2.from_angle(offset + TAU * i / float(count))
+		var shot := Node2D.new()
+		shot.set_script(SPORE_SCRIPT)
+		shot.set("direction", dir)
+		shot.set("speed", speed)
+		shot.set("damage", damage * _night_damage_mult())
+		shot.set("kind", kind)
+		shot.set("slow_seconds", slow_seconds)
+		shot.set("life", 1.6)
+		shot.position = global_position + dir * 12.0
+		get_parent().add_child(shot)
+
 func _chain_next_charge() -> bool:
 	_charges_left -= 1
 	if _charges_left <= 0 or not is_instance_valid(player_ref) or player_ref.get("is_dead"):
@@ -554,12 +612,20 @@ func start_slam() -> void:
 # Trúng mọi thứ trong vòng tròn quanh mình lúc dậm; người chơi đang lướt né thì miễn (I-frame trong player).
 func _execute_slam() -> void:
 	_slam_flash = 0.25
+	if not _shards.is_empty():
+		_fire_projectiles("shard", int(_shards["count"]), attack_damage * float(_shards["damage_mult"]), float(_shards["speed"]), 0.0)
 	queue_redraw()
 	if is_instance_valid(player_ref) and player_ref.has_method("take_damage") and not player_ref.get("is_dead"):
 		if global_position.distance_to(player_ref.global_position) <= float(_slam["radius"]):
 			player_ref.take_damage(attack_damage * float(_slam["damage_mult"]) * _night_damage_mult())
 
 func _draw() -> void:
+	if _ring_windup > 0.0 and not is_dead:
+		# Báo trước đòn vòng: các tia xanh ngắn toả ra, dài dần.
+		var progress := 1.0 - clampf(_ring_windup / float(_ring["windup"]), 0.0, 1.0)
+		for i in int(_ring["count"]):
+			var dir := Vector2.from_angle(TAU * i / float(_ring["count"]))
+			draw_line(dir * 10.0, dir * (10.0 + 22.0 * progress), Color(0.6, 0.9, 0.35, 0.7), 2.0)
 	if _behavior == "charger" and current_state == State.WINDUP and not is_dead:
 		# Vạch báo hướng lăn: dài dần theo thời gian gồng.
 		var full := _rewindup if _charges_left < _charges_per_attack and _charges_left > 0 else windup_time
@@ -787,6 +853,7 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	_ring_windup = 0.0
 	dead_at = _clock_now()
 	queue_redraw()
 	died.emit()

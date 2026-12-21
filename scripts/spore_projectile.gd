@@ -12,6 +12,8 @@ var damage: float = 8.0
 var slow_multiplier: float = 0.6
 var slow_seconds: float = 2.0
 var life: float = 1.8
+# (2026-12-21) Mảnh đá văng của Slime đá tinh anh dùng chung: kind "shard" vẽ mảnh đá xám, không làm chậm.
+var kind: String = "spore"
 var _t: float = 0.0
 
 func _ready() -> void:
@@ -28,7 +30,7 @@ func _physics_process(delta: float) -> void:
 		var dodging := bool(player.get("is_dodging"))
 		if not dodging:
 			player.call("take_damage", damage)
-			if player.has_method("apply_slow"):
+			if slow_seconds > 0.0 and player.has_method("apply_slow"):
 				player.call("apply_slow", slow_multiplier, slow_seconds)
 			queue_free()
 			return
@@ -37,6 +39,14 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var fade := clampf(life / 0.3, 0.0, 1.0)
+	if kind == "shard":
+		var r := _t * 9.0
+		var pts := PackedVector2Array()
+		for i in 4:
+			pts.append(Vector2.from_angle(r + TAU * i / 4.0) * (2.8 if i % 2 == 0 else 1.8))
+		draw_colored_polygon(pts, Color(0.62, 0.58, 0.52, fade))
+		draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.2, 0.17, 0.14, fade), 1.0)
+		return
 	draw_circle(Vector2.ZERO, 5.0, Color(0.55, 0.85, 0.35, 0.25 * fade))
 	draw_circle(Vector2.ZERO, 3.0, Color(0.75, 0.95, 0.45, 0.85 * fade))
 	for i in 3:

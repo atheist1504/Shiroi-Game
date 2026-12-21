@@ -3,8 +3,8 @@
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
 - Ngày chạy: 2026-12-21
-- Số file test: 91; đạt trọn: 91
-- Tổng số mục kiểm: 2046; đạt: 2046; trượt: 0
+- Số file test: 92; đạt trọn: 92
+- Tổng số mục kiểm: 2055; đạt: 2055; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -21,6 +21,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_day_night.gd` | Chu kỳ ngày đêm (2026-12-20). | 18/18 | Đạt |
 | `test_drop_and_quantity.gd` | Vứt đồ từ túi (B) và nhập số lượng khi gửi/lấy ở Kho chứa (docs/KINH_TE.md). | 15/15 | Đạt |
 | `test_economy_table.gd` | Bảng cân bằng vàng (2026-12-20): tính lại các con số trong docs/KINH_TE.md mục "Bảng thu nhập vàng và chi phí" từ hằng số trong code, để tài liệu không lệch... | 11/11 | Đạt |
+| `test_elite_moves.gd` | (2026-12-21) Đòn thứ hai của hai tinh anh (docs/QUAI_BOSS.md): Slime rêu tinh anh gồng rồi phun vòng 8 bào tử; Slime đá tinh anh dậm xong văng 6 mảnh đá. | 9/9 | Đạt |
 | `test_farm.gd` | Ruộng thảo dược (2026-12-20, docs/CAN_CU.md): xây trong Trại; F gieo 1 Thảo dược, sau 180 giây giờ game F thu 4 Thảo dược; cờ farm_planted_at; lưu/tải giữ ti... | 15/15 | Đạt |
 | `test_first_night.gd` | Màn đêm đầu: tập phím trên cọc gỗ lúc chạng vạng, Enter vào đêm, bầy sói, nhặt răng nanh, trời sáng. Đòn đánh được gọi theo đúng thứ tự như trong game (take_... | 51/51 | Đạt |
 | `test_gacha_target.gd` | (2026-12-19) docs/GACHA.md: nhân vật mục tiêu (50%, trượt thì lần sau chắc chắn), lịch sử 50 lượt, Tinh Hồn dư đổi Tinh Vẫn, đổi vàng lấy Tinh Vẫn có giới hạ... | 23/23 | Đạt |

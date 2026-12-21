@@ -44,6 +44,12 @@ Chủ dự án yêu cầu thêm quái cho đa dạng. Tên kiểu mô tả, khô
 
 Ảnh: `docs/screenshots/tinh_anh_dam_dat.png`.
 
+### Đòn thứ hai (2026-12-21, giả định của Claude, chưa thử tay)
+
+- **Slime rêu tinh anh – vòng bào tử** (khóa `ring`): người chơi ở tầm trung (70–140, ngoài tầm dậm) thì đứng gồng 0,8 giây, quanh thân hiện 8 tia xanh dài dần; hết gồng phun 8 viên bào tử đều ra mọi phía (×0,6 sát thương, trúng thì chậm 2 giây như Nấm phun), rồi khựng lại. Hồi 9 giây; vào trận 3 giây đầu chưa dùng. Chết khi đang gồng thì không phun.
+- **Slime đá tinh anh – mảnh đá văng** (khóa `shards_after_slam`): mỗi lần dậm đất xong văng 6 mảnh đá ra xung quanh (×0,5 sát thương, tốc độ 140, không làm chậm). Lùi ra ngoài vòng đỏ chưa chắc an toàn; đứng giữa hai mảnh hoặc lướt né thì tránh được.
+- Hai loại đạn dùng chung `spore_projectile.gd` (biến `kind`: "spore" hoặc "shard"). Test `tests/test_elite_moves.gd`.
+
 ## Hồi sinh
 
 (2026-12-19) Quái đặt sẵn trên bản đồ chết thì hồi lại tại chỗ cũ, đầy máu, sau `respawn_seconds` = 300 giây giờ game (đồng hồ chỉ chạy khi chơi), và chỉ khi người chơi cách chỗ đó từ 320 trở lên. Quái sinh lúc chạy (đêm đầu, đột kích) không hồi. Giờ chết (`dead_at`) lưu cùng save; save cũ không có thì tính từ lúc nạp. Thủ Lĩnh Slime dùng script riêng, chưa hồi.
