@@ -2,7 +2,8 @@ extends CanvasLayer
 
 # (2026-12-21) Thư viện chiến thuật, mở bằng phím H (chủ dự án; Triệu hồi chuyển sang T).
 # Sổ tra cứu những gì người chơi đã gặp: hướng dẫn giải đố, các loại nền (tileset) đã đi qua, vật phẩm
-# (cả vật phẩm nhiệm vụ) đã cầm, quái đã gặp kèm đòn đánh, nhân vật đã có (kỹ năng E/R), các kiểu vũ khí.
+# (cả vật phẩm nhiệm vụ) đã cầm, quái đã gặp kèm đòn đánh, nhân vật đã có (kỹ năng E/R), các kiểu vũ khí,
+# công trình (giá xây, chỉ số từng cấp, giá nâng; hiện sẵn hết vì bảng Xây dựng cũng cho xem hết).
 # Mục chưa gặp hiện "???". Ghi nhận khi gặp: cờ mảng WorldState (GROUNDS_FLAG, MONSTERS_FLAG, ITEMS_FLAG),
 # câu đố dùng cờ `puzzles_seen` sẵn có. Không đổi cấu trúc save.
 # Câu chữ mô tả lấy theo những gì source đang có (slime.gd, world_terrain.gd, các câu đố); tên tab, bố cục là
@@ -18,7 +19,7 @@ const ITEMS_FLAG: StringName = &"library_items"
 const MEET_RADIUS: float = 160.0
 const SCAN_SECONDS: float = 0.5
 
-const TABS := [["Câu đố", &"puzzles"], ["Địa hình", &"grounds"], ["Quái vật", &"monsters"], ["Vật phẩm", &"items"], ["Nhân vật", &"characters"], ["Vũ khí", &"weapons"]]
+const TABS := [["Câu đố", &"puzzles"], ["Địa hình", &"grounds"], ["Quái vật", &"monsters"], ["Vật phẩm", &"items"], ["Nhân vật", &"characters"], ["Vũ khí", &"weapons"], ["Công trình", &"buildings"]]
 
 # Số theo enum Ground (world_terrain.gd).
 const GROUNDS := [
@@ -57,6 +58,7 @@ const WEAPONS := [
 	[&"sword", "Kiếm"], [&"hammer", "Búa"], [&"spear", "Thương"], [&"bow", "Cung"], [&"magic", "Pháp khí"],
 ]
 const CHARACTER_UI := preload("res://scripts/character_ui.gd")
+const BUILDING_PANEL := preload("res://scripts/building_panel.gd")
 
 var _tab: StringName = &"puzzles"
 var _tab_buttons: Dictionary = {}
@@ -300,18 +302,57 @@ func show_tab(tab: StringName) -> void:
 				total += 1
 				known += 1
 				_add_entry(weapon[1], CHARACTER_UI.WEAPON_STYLE_TEXT.get(weapon[0], ""))
+		&"buildings":
+			var base := get_node("/root/BaseManager")
+			for type_id in base.BUILDING_DEFINITIONS:
+				total += 1
+				known += 1
+				_add_entry(base.get_definition(type_id).display_name, _building_text(base, type_id), BUILDING_PANEL.get_art(type_id))
 	_count_label.text = "Đã biết %d/%d   " % [known, total]
 
-func _add_entry(title: String, body: String) -> void:
+# Mô tả, giá xây, chỉ số cấp 1 / 2 / 3 và giá nâng của một công trình.
+func _building_text(base: Node, type_id: StringName) -> String:
+	var definition: BuildingDefinition = base.get_definition(type_id)
+	var lines: Array[String] = [definition.description, "Giá xây: %s." % base._format_costs(definition.costs)]
+	var levels := BaseBuilding.MAX_LEVEL if BUILDING_PANEL.is_upgradable(type_id) else 1
+	var stats: Array[String] = []
+	var first: Array = BUILDING_PANEL.get_stats(base, type_id, 1)
+	for i in first.size():
+		var values: Array[String] = []
+		for level in range(1, levels + 1):
+			values.append(BUILDING_PANEL.get_stats(base, type_id, level)[i][1])
+		stats.append("%s %s" % [first[i][0], " / ".join(PackedStringArray(values))])
+	lines.append(("Cấp 1 / 2 / 3: " if levels > 1 else "") + ", ".join(PackedStringArray(stats)) + ".")
+	for level in range(2, levels + 1):
+		var cost: Dictionary = BUILDING_PANEL.get_cost(base, type_id, level)
+		lines.append("Lên cấp %d: %s." % [level, base.format_upgrade_cost(cost) if int(cost["gold"]) > 0 else base._format_costs(cost["items"])])
+	if levels == 1:
+		lines.append("Không nâng cấp.")
+	return "\n".join(PackedStringArray(lines))
+
+func _add_entry(title: String, body: String, art: Texture2D = null) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 1)
 	box.add_child(_label(title, 9, GOLD_COLOR))
 	if not body.is_empty():
 		var text := _label(body, 8, NORMAL_COLOR)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.custom_minimum_size = Vector2(460, 0)
+		text.custom_minimum_size = Vector2(460 if art == null else 390, 0)
 		box.add_child(text)
-	_entries.add_child(box)
+	if art == null:
+		_entries.add_child(box)
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var picture := TextureRect.new()
+	picture.texture = art
+	picture.custom_minimum_size = Vector2(60, 60)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	row.add_child(picture)
+	row.add_child(box)
+	_entries.add_child(row)
 
 func _add_locked() -> void:
 	var box := VBoxContainer.new()

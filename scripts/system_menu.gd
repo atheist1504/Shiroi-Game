@@ -137,9 +137,20 @@ func _build() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.position = Vector2(1, 1)
-	art.size = portrait.size - Vector2(2, 30)
-	portrait.add_child(art)
+	# (2026-12-22) Ảnh lấp kín chiều cao khung, phần thừa hai bên bị cắt; trước cắt đều nên nhân vật trông lệch
+	# phải, nay dời ảnh sang trái 8 px.
+	var art_h := portrait.size.y - 30.0
+	var art_w := art_h * CHARACTER_ART.get_width() / CHARACTER_ART.get_height()
+	# Khung cắt riêng nằm trong viền để ảnh lệch ra không đè lên viền khung.
+	var art_clip := Control.new()
+	art_clip.clip_contents = true
+	art_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_clip.position = Vector2(1, 1)
+	art_clip.size = Vector2(portrait.size.x - 2, art_h)
+	portrait.add_child(art_clip)
+	art.position = Vector2((art_clip.size.x - art_w) / 2.0 - 8.0, 0)
+	art.size = Vector2(art_w, art_h)
+	art_clip.add_child(art)
 	var name_band := ColorRect.new()
 	name_band.color = Color(0.17, 0.1, 0.08, 0.92)
 	name_band.position = Vector2(1, portrait.size.y - 30)

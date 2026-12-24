@@ -164,6 +164,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var base_manager := get_node_or_null("/root/BaseManager")
 	if base_manager and base_manager.get("is_storage_interaction_open") == true:
 		return
+	# (2026-12-22) Chế độ xây (G): phím R dùng để xoay công trình, không thi triển kỹ năng.
+	if base_manager and base_manager.get("is_build_mode") == true:
+		return
 
 	# Không thi triển kỹ năng khi đang mở giao diện modal.
 	var root := get_tree().current_scene

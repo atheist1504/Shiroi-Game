@@ -15,7 +15,8 @@ Chủ dự án chốt: nâng được Kho chứa, tháp canh, rào, 5 trạm kha
 - Kho chứa: 30 / 40 / 50 ô. Bảng Kho ghi "Kho chứa cấp N", cột kho cuộn được (khung cao 5 hàng), nút "Nâng cấp (+10 ô)" ở chân bảng.
 - Tháp canh: sát thương 12 / 16 / 20, tầm 160 / 176 / 192.
 - Trạm khai thác: kho trạm 30 / 45 / 60; tự sinh 1 / 2 / 3 đơn vị mỗi 30 giây (NPC thuê, nhân vật gacha cộng thêm như cũ).
-- Cách nâng: Kho chứa bằng nút trong bảng Kho (F); trạm và tháp bằng dòng "Nâng cấp" trong bảng giao việc (F); rào đứng cạnh bấm F (chữ nhắc hiện giá).
+- **Bảng công trình** (2026-12-22, `scripts/building_panel.gd`): nhấp chuột trái vào công trình (hoặc F cạnh Nhà ở, rào) để mở; hiện tình trạng, chỉ số cấp này → cấp sau, giá (có/cần), nút Nâng cấp, nút dùng (việc của F) và nút Sửa khi hỏng. Nâng được từ xa, dùng và sửa phải đứng gần. Có quái trong 200 px quanh người chơi thì nhấp là chém, không mở bảng. Mọi chữ nổi trên công trình đã bỏ; các chỗ dưới đây ghi "chữ nhắc", "chữ trên tháp" nay xem trong bảng này.
+- Nâng ở bảng Kho và bảng giao việc (F) vẫn dùng được như cũ.
 - Thiếu vàng hoặc nguyên liệu thì không trừ gì. Code: `base_manager.gd` `upgrade_building`, `get_upgrade_cost`; chỉ số theo cấp ở `base_building.gd`.
 - Save: dùng trường `level` có sẵn; Kho đã nâng lưu `max_slots` bằng số ô của cấp (save cũ 30 ô vẫn đọc được).
 - Chưa làm: hình công trình không đổi theo cấp (trừ Nhà ở).
@@ -79,11 +80,11 @@ Công trình có hình (Kho, nhà, trạm, tháp, Cửa hàng) từ cấp 2 có 
 ## Sửa công trình (đã làm 2026-12-20, chưa thử tay)
 
 Giả định của Claude (chủ dự án giao tự làm): sửa bằng nguyên liệu thô trong túi, một lần là đầy máu.
-- Đứng cạnh công trình bị hỏng (trong tầm như nâng cấp): chữ nhắc màu cam "[F] Sửa (máu a/b): x Gỗ, y Đá"; thiếu nguyên liệu thì "Hỏng a/b máu • sửa cần ...".
+- Đứng cạnh công trình bị hỏng (trong tầm như nâng cấp): thanh máu đỏ hiện trên công trình; giá sửa và nút Sửa ở bảng công trình (2026-12-22 bỏ chữ nhắc màu cam).
 - Giá theo máu đã mất: mỗi 50 máu 1 gỗ, mỗi 100 máu 1 đá (làm tròn lên); hàng rào chỉ cần gỗ.
 - Bấm F: đủ nguyên liệu thì sửa trước (ưu tiên hơn mở kho, giao việc, nâng cấp); thiếu thì F làm việc cũ. Đồ nhặt, điểm tài nguyên, bàn chế tạo ở gần vẫn được ưu tiên như trước.
 - Đẩy lùi đột kích vẫn tự sửa đầy mọi công trình như cũ.
-- Code: `base_manager.gd` (`get_repair_cost`, `repair_building`, `_update_repair_prompt`), `base_building.gd` (`set_repair_prompt`). Test `tests/test_building_repair.gd`.
+- Code: `base_manager.gd` (`get_repair_cost`, `repair_building`). Test `tests/test_building_repair.gd`.
 
 ## Bão hư hại nhẹ công trình (đã làm 2026-12-20, chưa thử tay)
 Giả định của Claude. Code `weather.gd` (`damage_buildings`, `_storm_tick`, hằng `STORM_DAMAGE_*`), test `tests/test_storm_damage.gd`.

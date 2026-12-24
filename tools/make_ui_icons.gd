@@ -18,7 +18,23 @@ const ICONS := {
 	"icon_build": "icon_build_src.png",
 	"icon_party": "icon_party_src.png",
 	"icon_map": "icon_map_src.webp",
+	# (2026-12-22) 6 icon cắt từ ảnh mẫu bảng Hệ thống chủ dự án gửi (source/system_menu_src.webp), đã xóa
+	# nền tối bằng cách loang từ mép ô cắt (cắt một lần bằng Python, lưu sẵn trong source/).
+	"icon_character": "icon_character_src.png",
+	"icon_library": "icon_library_src.png",
+	"icon_shop": "icon_shop_src.png",
+	"icon_save": "icon_save_src.png",
+	"icon_load": "icon_load_src.png",
+	"icon_settings": "icon_settings_src.png",
 }
+
+# (2026-12-22) 6 icon cắt từ ảnh mẫu có tông trắng xanh, viền navy; chủ dự án chọn đổi sang tông ngà, viền nâu
+# đen như 5 icon cũ. Đổi theo độ sáng: mỗi điểm lấy màu trên dải màu đo từ icon cũ; đồng vàng (Cửa hàng) giữ.
+const RECOLOR := ["icon_character", "icon_library", "icon_shop", "icon_save", "icon_load", "icon_settings"]
+const IVORY_RAMP := [
+	[0.0, Color8(22, 20, 34)], [0.25, Color8(50, 48, 64)], [0.5, Color8(140, 136, 138)],
+	[0.75, Color8(222, 210, 196)], [0.9, Color8(242, 238, 222)], [1.0, Color8(250, 250, 244)],
+]
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
@@ -32,12 +48,34 @@ func _make_icon(key: String, file: String) -> void:
 	img.convert(Image.FORMAT_RGBA8)
 	if img.get_pixel(1, 1).a > 0.5:
 		_clear_fake_checker(img)
+	if key in RECOLOR:
+		_to_ivory(img)
 	var rect := _opaque_rect(img)
 	var cut := img.get_region(rect)
 	var k := float(ICON_MAX) / maxf(rect.size.x, rect.size.y)
 	cut.resize(maxi(1, roundi(rect.size.x * k)), maxi(1, roundi(rect.size.y * k)), Image.INTERPOLATE_LANCZOS)
 	cut.save_png(ProjectSettings.globalize_path(OUT_DIR + key + ".png"))
 	print("%s: %s -> %s" % [key, rect.size, cut.get_size()])
+
+func _to_ivory(img: Image) -> void:
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			# Đồng vàng: màu ấm, đậm (đỏ > lục > lam, độ bão hòa cao) thì giữ nguyên.
+			if c.s > 0.45 and c.r > c.b and c.g > c.b and c.h < 0.17:
+				continue
+			var l := clampf(c.get_luminance(), 0.0, 1.0)
+			var out: Color = IVORY_RAMP[0][1]
+			for i in range(1, IVORY_RAMP.size()):
+				if l <= IVORY_RAMP[i][0]:
+					var lo: Array = IVORY_RAMP[i - 1]
+					var hi: Array = IVORY_RAMP[i]
+					out = (lo[1] as Color).lerp(hi[1], (l - float(lo[0])) / (float(hi[0]) - float(lo[0])))
+					break
+			out.a = c.a
+			img.set_pixel(x, y, out)
 
 # Nền ô caro trắng/xám (và vệt mờ) nối với mép ảnh thành trong suốt.
 func _clear_fake_checker(img: Image) -> void:

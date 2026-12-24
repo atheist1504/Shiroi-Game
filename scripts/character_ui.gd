@@ -167,8 +167,10 @@ func _build() -> void:
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_art.position = Vector2(236, 18)
-	_art.size = Vector2(300, 342)
+	# (2026-12-22) Nhỏ lại chút (300×342 → 270×308) và dời phải cho nằm giữa khoảng trống giữa bảng chỉ số
+	# (mép phải ~240) và ảnh đại diện góc phải (~590).
+	_art.position = Vector2(280, 34)
+	_art.size = Vector2(270, 308)
 	_layer.add_child(_art)
 	_overlay = Control.new()
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE

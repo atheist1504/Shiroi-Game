@@ -92,8 +92,17 @@ var _shop_panel: CanvasLayer = null
 var is_build_mode: bool = false
 const STAFF_PANEL := preload("res://scripts/staff_panel.gd")
 var _staff_panel: CanvasLayer = null
+const BUILDING_PANEL := preload("res://scripts/building_panel.gd")
+var _building_panel: CanvasLayer = null
+# Có quái còn sống trong khoảng này quanh người chơi thì nhấp chuột là đánh, không mở bảng công trình.
+const BUILDING_CLICK_ENEMY_RANGE: float = 200.0
 var _selected_type: StringName = &""
 var _preview: Node2D = null
+# (2026-12-22) Xoay và dời công trình trong chế độ G: R đổi hướng công trình đang cầm (BaseBuilding.turned);
+# chưa chọn công trình mà bấm chuột trái vào công trình đã xây thì nhấc nó lên (ẩn, tắt va chạm), đặt lại chỗ
+# mới không tốn nguyên liệu, giữ nguyên cấp, máu, thợ, kho; chuột phải / Esc / G trả về chỗ cũ.
+var _turned: bool = false
+var _moving: BaseBuilding = null
 var _build_ui: CanvasLayer = null
 var _build_panel: PanelContainer = null
 var _status_label: Label = null
@@ -184,6 +193,9 @@ func _ready() -> void:
 	_shop_panel = SHOP_PANEL.new()
 	_shop_panel.name = "ShopPanel"
 	add_child(_shop_panel)
+	_building_panel = BUILDING_PANEL.new()
+	_building_panel.name = "BuildingPanel"
+	add_child(_building_panel)
 	var inventory := get_node_or_null("/root/InventoryManager")
 	if inventory and inventory.has_signal("inventory_changed"):
 		inventory.inventory_changed.connect(_on_storage_inventory_changed)
@@ -194,14 +206,9 @@ func _process(_delta: float) -> void:
 		var active_storage := _find_building_by_id(_active_storage_building_id)
 		if not active_storage or StringName(str(active_storage.get("building_type_id"))) != &"storage":
 			close_storage_interaction()
-		_hide_storage_prompts()
 		return
 	if not is_build_mode:
-		_update_storage_prompt()
-		_update_house_prompt()
-		_update_repair_prompt()
 		return
-	_hide_storage_prompts()
 	if not is_instance_valid(_preview):
 		return
 	if _other_modal_is_open():
@@ -211,13 +218,14 @@ func _process(_delta: float) -> void:
 	_preview.global_position = Vector2(grid_pos) * GRID_SIZE
 	var placement_reason := "Chưa chọn công trình."
 	if _selected_type != StringName():
-		placement_reason = _get_placement_block_reason(_selected_type, grid_pos)
-		if placement_reason.is_empty():
+		placement_reason = _get_placement_block_reason(_selected_type, grid_pos, _turned, _moving)
+		if placement_reason.is_empty() and not is_instance_valid(_moving):
 			placement_reason = _get_cost_block_reason(get_definition(_selected_type))
 	_preview.call("set_preview_valid", _selected_type != StringName() and placement_reason.is_empty())
 	if _status_label:
 		var validity_text := "Vị trí hợp lệ — Chuột trái để đặt." if placement_reason.is_empty() else placement_reason
-		_status_label.text = "%s\nChuột trái: Đặt • Chuột phải: Hủy\nG/Esc: Thoát\nVị trí: %d, %d" % [validity_text, grid_pos.x, grid_pos.y]
+		var action := "Dời" if is_instance_valid(_moving) else "Đặt"
+		_status_label.text = "%s\nChuột trái: %s • R: Xoay • Chuột phải: Hủy\nG/Esc: Thoát\nVị trí: %d, %d" % [validity_text, action, grid_pos.x, grid_pos.y]
 
 func _is_typing() -> bool:
 	var focus := get_viewport().gui_get_focus_owner()
@@ -265,14 +273,20 @@ func _input(event: InputEvent) -> void:
 				_enter_build_mode()
 			get_viewport().set_input_as_handled()
 			return
-		if _is_interact_pressed(event) and (_try_repair_nearby() or _try_open_nearby_storage() or _try_upgrade_nearby_house()):
+		if _is_interact_pressed(event) and (_try_repair_nearby() or _try_open_nearby_storage() or _try_use_nearby_building()):
 			get_viewport().set_input_as_handled()
 			return
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _try_click_building((event as InputEventMouseButton).position):
+			get_viewport().set_input_as_handled()
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_ESCAPE or event.physical_keycode == KEY_G:
 			_exit_build_mode()
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode == KEY_R or event.is_action_pressed("skill_r"):
+			rotate_placement()
 			get_viewport().set_input_as_handled()
 			return
 
@@ -295,9 +309,16 @@ func _input(event: InputEvent) -> void:
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT and _selected_type != StringName():
 				_notify("Không đặt được: chuột đang nằm trên giao diện '%s'. Hãy nhấp vào bản đồ." % hovered_control.name, true)
 			return
-	if mouse_event.button_index == MOUSE_BUTTON_LEFT and _selected_type != StringName():
-		place_building(_selected_type, _world_to_grid(_screen_to_world(mouse_event.position)))
+	if mouse_event.button_index == MOUSE_BUTTON_LEFT and is_instance_valid(_moving):
+		finish_move(_world_to_grid(_screen_to_world(mouse_event.position)))
 		get_viewport().set_input_as_handled()
+	elif mouse_event.button_index == MOUSE_BUTTON_LEFT and _selected_type != StringName():
+		place_building(_selected_type, _world_to_grid(_screen_to_world(mouse_event.position)), _turned)
+		get_viewport().set_input_as_handled()
+	elif mouse_event.button_index == MOUSE_BUTTON_LEFT:
+		var picked := building_at(_screen_to_world(mouse_event.position))
+		if picked and start_move(picked):
+			get_viewport().set_input_as_handled()
 
 func _enter_build_mode() -> void:
 	var player := _get_player()
@@ -324,6 +345,7 @@ func _enter_build_mode() -> void:
 func _exit_build_mode() -> void:
 	if not is_build_mode:
 		return
+	_cancel_move()
 	is_build_mode = false
 	_selected_type = &""
 	_build_panel.visible = false
@@ -332,9 +354,77 @@ func _exit_build_mode() -> void:
 	build_mode_changed.emit(false)
 
 func _cancel_placement() -> void:
+	_cancel_move()
 	_selected_type = &""
 	_clear_preview()
 	_update_build_ui()
+
+# R: đổi hướng công trình đang cầm (xây mới hoặc đang dời).
+func rotate_placement() -> void:
+	if not is_instance_valid(_preview):
+		return
+	_turned = not _turned
+	_preview.call("set_turned", _turned)
+
+# Công trình đã xây có ô nền chứa điểm này (để nhấc lên dời chỗ).
+func building_at(world_position: Vector2) -> BaseBuilding:
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if not building or building.is_preview or building.is_queued_for_deletion() or not building.visible:
+			continue
+		var footprint := building.get_footprint()
+		if Rect2(building.global_position - footprint * 0.5, footprint).has_point(world_position):
+			return building
+	return null
+
+func start_move(building: BaseBuilding) -> bool:
+	if not is_build_mode or not is_instance_valid(building) or is_instance_valid(_moving):
+		return false
+	if not select_building(building.building_type_id):
+		return false
+	_moving = building
+	building.visible = false
+	var col := building.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col:
+		col.set_deferred("disabled", true)
+	_turned = building.turned
+	_preview.call("set_turned", _turned)
+	_update_build_ui()
+	return true
+
+func finish_move(grid_pos: Vector2i) -> bool:
+	if not is_instance_valid(_moving):
+		return false
+	var reason := _get_placement_block_reason(_moving.building_type_id, grid_pos, _turned, _moving)
+	if not reason.is_empty():
+		_notify(reason, true)
+		return false
+	var building := _moving
+	_moving = null
+	building.grid_position = grid_pos
+	building.position = Vector2(grid_pos) * GRID_SIZE
+	building.set_turned(_turned)
+	_restore_moved(building)
+	_clear_resources_under(building, get_definition(building.building_type_id))
+	_selected_type = &""
+	_clear_preview()
+	_update_build_ui()
+	_notify("Đã dời %s." % get_definition(building.building_type_id).display_name)
+	return true
+
+func _cancel_move() -> void:
+	if not is_instance_valid(_moving):
+		_moving = null
+		return
+	_restore_moved(_moving)
+	_moving = null
+
+func _restore_moved(building: BaseBuilding) -> void:
+	building.visible = true
+	var col := building.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col:
+		col.set_deferred("disabled", false)
+	building.queue_redraw()
 
 func select_building(building_type_id: StringName) -> bool:
 	if not is_build_mode or not BUILDING_DEFINITIONS.has(building_type_id):
@@ -346,7 +436,7 @@ func select_building(building_type_id: StringName) -> bool:
 	if not _preview:
 		_selected_type = &""
 		return false
-	_preview.call("configure", def, &"preview", BASE_ID, Vector2i.ZERO, true)
+	_preview.call("configure", def, &"preview", BASE_ID, Vector2i.ZERO, true, _turned)
 	var current_scene := get_tree().current_scene
 	if not current_scene:
 		_preview.free()
@@ -462,17 +552,18 @@ func get_building_count(base_id: StringName = BASE_ID) -> int:
 			count += 1
 	return count
 
-func can_place_at(building_type_id: StringName, grid_pos: Vector2i) -> bool:
-	return _get_placement_block_reason(building_type_id, grid_pos).is_empty()
+func can_place_at(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false) -> bool:
+	return _get_placement_block_reason(building_type_id, grid_pos, turned).is_empty()
 
-func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2i) -> String:
+# ignore: công trình đang được dời (không tự chặn chính nó).
+func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false, ignore: Node = null) -> String:
 	var def := get_definition(building_type_id)
 	if not def:
 		return "Không tìm thấy dữ liệu công trình."
 	if not is_base_unlocked(BASE_ID):
 		return "Căn cứ chưa được mở khóa."
 	var center := Vector2(grid_pos) * GRID_SIZE
-	var footprint := Vector2(def.footprint_cells) * GRID_SIZE
+	var footprint := Vector2(BaseBuilding.footprint_cells_for(building_type_id, def.footprint_cells, turned)) * GRID_SIZE
 	var bounds := Rect2(center - footprint * 0.5, footprint)
 	if STATION_REGIONS.has(building_type_id):
 		var region_reason := _station_region_block_reason(building_type_id, bounds)
@@ -481,12 +572,12 @@ func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2
 	elif not _camp_encloses(bounds):
 		return "Công trình nằm ngoài vòng Trại. Xây hoặc nâng cấp Nhà ở để Trại rộng ra."
 	for existing in get_tree().get_nodes_in_group("placed_buildings"):
-		if not is_instance_valid(existing):
+		if not is_instance_valid(existing) or existing == ignore:
 			continue
 		var other_definition := get_definition(StringName(str(existing.get("building_type_id"))))
 		if other_definition:
 			var other_center := Vector2(existing.get("grid_position")) * GRID_SIZE
-			var other_size := Vector2(other_definition.footprint_cells) * GRID_SIZE
+			var other_size: Vector2 = existing.call("get_footprint")
 			var other_bounds := Rect2(other_center - other_size * 0.5, other_size)
 			if bounds.intersects(other_bounds):
 				return "Vị trí bị công trình '%s' chiếm." % other_definition.display_name
@@ -562,18 +653,18 @@ func _get_cost_block_reason(definition: BuildingDefinition) -> String:
 		return ""
 	return "Thiếu nguyên liệu: %s." % ", ".join(PackedStringArray(missing))
 
-func place_building(building_type_id: StringName, grid_pos: Vector2i) -> bool:
+func place_building(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false) -> bool:
 	if not is_build_mode or _placement_in_progress:
 		return false
 	_placement_in_progress = true
-	var result := _place_building_transaction(building_type_id, grid_pos)
+	var result := _place_building_transaction(building_type_id, grid_pos, turned)
 	_placement_in_progress = false
 	return result
 
-func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2i) -> bool:
+func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false) -> bool:
 	if not is_build_mode:
 		return false
-	var placement_reason := _get_placement_block_reason(building_type_id, grid_pos)
+	var placement_reason := _get_placement_block_reason(building_type_id, grid_pos, turned)
 	if not placement_reason.is_empty():
 		_notify(placement_reason, true)
 		return false
@@ -599,7 +690,7 @@ func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2
 		return false
 	var instance_id := StringName("hope_valley_building_%06d" % _next_instance_number)
 	_next_instance_number += 1
-	building.call("configure", definition, instance_id, BASE_ID, grid_pos, false)
+	building.call("configure", definition, instance_id, BASE_ID, grid_pos, false, turned)
 	current_scene.add_child(building)
 	if not is_instance_valid(building) or not building.is_inside_tree():
 		_notify("Không thể tạo công trình.", true)
@@ -622,7 +713,7 @@ func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2
 
 # Dọn đất: tài nguyên đã khai thác nằm dưới công trình mới thì mất hẳn, không mọc lại.
 func _clear_resources_under(building: Node2D, definition: BuildingDefinition) -> void:
-	var footprint := Vector2(definition.footprint_cells) * GRID_SIZE
+	var footprint: Vector2 = building.call("get_footprint") if building.has_method("get_footprint") else Vector2(definition.footprint_cells) * GRID_SIZE
 	var bounds := Rect2(building.global_position - footprint * 0.5, footprint)
 	for node in get_tree().get_nodes_in_group("resource_nodes"):
 		var resource_node := node as Node2D
@@ -715,7 +806,7 @@ func load_from_dict(data: Dictionary) -> bool:
 			for item in staged:
 				item.free()
 			return false
-		building.call("configure", definition, instance_id, StringName(str(entry["base_id"])), Vector2i(int(entry["grid_x"]), int(entry["grid_y"])), false)
+		building.call("configure", definition, instance_id, StringName(str(entry["base_id"])), Vector2i(int(entry["grid_x"]), int(entry["grid_y"])), false, bool(entry.get("turned", false)))
 		building.rotation = float(entry.get("rotation", 0.0))
 		building.call("set_level", int(entry.get("level", 1)))
 		building.call("restore_health", float(entry.get("health", -1.0)))
@@ -767,7 +858,6 @@ func open_storage_interaction(building_id: StringName) -> bool:
 	is_storage_interaction_open = true
 	_storage_ui.visible = true
 	_update_storage_panel()
-	_hide_storage_prompts()
 	return true
 
 func close_storage_interaction() -> void:
@@ -921,14 +1011,6 @@ func staff_summary(building: BaseBuilding) -> String:
 	var item_name := str(item_def.name) if item_def else str(building.get_station_item())
 	return "%s cấp %d • Kho %d/%d • NPC %d/%d • %s %d" % [item_name, building.level, building.get_stock_total(), building.get_station_capacity(), building.hired, BaseBuilding.STATION_MAX_HIRED, job_name, _gacha_staff_count(building)]
 
-func _station_status_text(station: BaseBuilding, near: bool) -> String:
-	var text := staff_summary(station)
-	if not station.station_status.is_empty():
-		text += "\n" + station.station_status
-	if near:
-		text += "\n[F] Giao việc"
-	return text
-
 func open_staff_panel(building: BaseBuilding) -> bool:
 	if not building or not building.is_staffable() or not _staff_panel:
 		return false
@@ -1061,12 +1143,12 @@ func _format_costs(costs: Dictionary) -> String:
 		parts.append("%d %s" % [int(costs[item_id]), item_name])
 	return ", ".join(PackedStringArray(parts))
 
-func _get_nearest_house(player: Node2D) -> BaseBuilding:
+func _get_nearest_usable(player: Node2D) -> BaseBuilding:
 	var nearest: BaseBuilding = null
 	var nearest_distance := HOUSE_INTERACTION_RANGE
 	for node in get_tree().get_nodes_in_group("placed_buildings"):
 		var building := node as BaseBuilding
-		if not building or building.is_preview or not _has_building_prompt(building):
+		if not building or building.is_preview or not _is_usable(building):
 			continue
 		var distance := _storage_distance_to_building(player.global_position, building)
 		if distance <= nearest_distance:
@@ -1074,66 +1156,114 @@ func _get_nearest_house(player: Node2D) -> BaseBuilding:
 			nearest_distance = distance
 	return nearest
 
-func _try_upgrade_nearby_house() -> bool:
+func _try_use_nearby_building() -> bool:
 	if _world_interaction_is_blocked():
 		return false
 	var player := _get_player()
 	if not player or bool(player.get("is_dead")) or _has_existing_interaction_target():
 		return false
-	var house := _get_nearest_house(player)
-	if not house:
+	var building := _get_nearest_usable(player)
+	if not building:
 		return false
-	if house.is_staffable():
-		open_staff_panel(house)
-	elif house.building_type_id == &"shop":
-		open_shop_panel()
-	elif house.building_type_id == &"well":
-		use_well(house)
-	elif house.building_type_id == &"farm":
-		use_farm(house)
-	elif house.building_type_id == &"kitchen":
-		cook_meal()
-	else:
-		upgrade_building(house)
+	use_building(building)
 	return true
 
-func _update_house_prompt() -> void:
+# Việc của phím F ở từng công trình; Nhà ở và Hàng rào mở bảng công trình để nâng cấp.
+func use_building(building: BaseBuilding) -> void:
+	if building.is_staffable():
+		open_staff_panel(building)
+		return
+	match building.building_type_id:
+		&"storage":
+			open_storage_interaction(building.instance_id)
+		&"shop":
+			open_shop_panel()
+		&"well":
+			use_well(building)
+		&"farm":
+			use_farm(building)
+		&"kitchen":
+			cook_meal()
+		_:
+			open_building_panel(building)
+
+# Công trình bấm F được (Kho chứa xử lý riêng ở _try_open_nearby_storage).
+func _is_usable(building: BaseBuilding) -> bool:
+	return building.building_type_id in [&"house", &"shop", &"fence", &"well", &"farm", &"kitchen"] or building.is_staffable()
+
+func open_building_panel(building: BaseBuilding) -> bool:
+	if not building or building.is_preview or not _building_panel:
+		return false
+	_building_panel.call("open_for", building)
+	return true
+
+# (2026-12-22) Nhấp chuột trái lên công trình: mở bảng công trình (scripts/building_panel.gd).
+func _try_click_building(screen_position: Vector2) -> bool:
+	if _world_interaction_is_blocked():
+		return false
 	var player := _get_player()
-	var target: BaseBuilding = null
-	if player and not _world_interaction_is_blocked() and not bool(player.get("is_dead")) and not _has_existing_interaction_target() and not _get_nearest_storage(player):
-		target = _get_nearest_house(player)
+	if not player or bool(player.get("is_dead")):
+		return false
+	var hovered := get_viewport().gui_get_hovered_control()
+	if hovered and not _is_world_environment_control(hovered):
+		return false
+	var building := get_building_at(_screen_to_world(screen_position))
+	if not building:
+		return false
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Node2D
+		if enemy and enemy.visible and not enemy.is_in_group("training_targets") and enemy.get("is_dead") != true and enemy.global_position.distance_to(player.global_position) <= BUILDING_CLICK_ENEMY_RANGE:
+			return false
+	return open_building_panel(building)
+
+# Công trình dưới một điểm; hình chồng nhau thì lấy cái đứng trước (y lớn hơn).
+func get_building_at(world_point: Vector2) -> BaseBuilding:
+	var best: BaseBuilding = null
 	for node in get_tree().get_nodes_in_group("placed_buildings"):
 		var building := node as BaseBuilding
-		if not building or not _has_building_prompt(building):
-			continue
-		var text := ""
-		if building.is_staffable():
-			# Trạm và tháp canh luôn hiện tình trạng; đứng gần thì thêm lời nhắc giao việc.
-			text = _station_status_text(building, building == target)
-		elif building.building_type_id == &"shop":
-			text = ("[F] Mở cửa hàng" + ("" if building.level <= 1 else " (cấp %d)" % building.level)) if building == target else ""
-		elif building.building_type_id == &"well":
-			if building == target:
-				var wait := well_cooldown_left(building)
-				text = "[F] Uống nước giếng (hồi %d%% máu cả đội)" % int(WELL_HEAL_RATIO * 100) if wait <= 0.0 else "Giếng đang đầy lại: %d giây" % int(ceil(wait))
-		elif building.building_type_id == &"farm":
-			text = farm_prompt_text(building) if building == target else ""
-		elif building.building_type_id == &"kitchen":
-			text = kitchen_prompt_text() if building == target else ""
-		elif building.building_type_id == &"fence":
-			if building == target:
-				text = "Hàng rào cấp %d (tối đa)" % building.level if building.level >= BaseBuilding.MAX_LEVEL else "[F] Nâng rào lên cấp %d: %s" % [building.level + 1, format_upgrade_cost(get_upgrade_cost(building))]
-		elif building == target:
-			if building.level >= BaseBuilding.HOUSE_MAX_LEVEL:
-				text = "Nhà ở cấp %d (tối đa)" % building.level
-			else:
-				text = "[F] Nâng cấp nhà lên cấp %d: %s" % [building.level + 1, _format_costs(HOUSE_UPGRADE_COSTS[building.level + 1])]
-			text += "\n" + _beds_text()
-		building.set_upgrade_prompt(text)
+		if building and not building.is_preview and not building.is_queued_for_deletion() and building.contains_point(world_point):
+			if not best or building.global_position.y > best.global_position.y:
+				best = building
+	return best
 
-# Công trình có chữ nhắc và bấm F được: Nhà ở, rào, trạm, tháp canh, Cửa hàng, Giếng nước, Ruộng, Bếp.
-func _has_building_prompt(building: BaseBuilding) -> bool:
-	return building.building_type_id in [&"house", &"shop", &"fence", &"well", &"farm", &"kitchen"] or building.is_staffable()
+func is_player_near_building(building: BaseBuilding) -> bool:
+	var player := _get_player()
+	var reach := STORAGE_INTERACTION_RANGE if building.building_type_id == &"storage" else HOUSE_INTERACTION_RANGE
+	return player != null and _storage_distance_to_building(player.global_position, building) <= reach
+
+# Tên nút dùng trong bảng công trình; rỗng nếu công trình không có việc riêng.
+func building_action_name(building: BaseBuilding) -> String:
+	if building.is_staffable():
+		return "Giao việc"
+	match building.building_type_id:
+		&"storage":
+			return "Mở kho"
+		&"shop":
+			return "Mở cửa hàng"
+		&"well":
+			return "Uống nước"
+		&"farm":
+			return "Thu hoạch" if is_farm_planted(building) else "Gieo Thảo dược"
+		&"kitchen":
+			return "Nấu bữa"
+	return ""
+
+# Tình trạng hiện trong bảng công trình (trước 2026-12-22 là chữ nổi trên công trình).
+func building_status_text(building: BaseBuilding) -> String:
+	if building.is_staffable():
+		var text := staff_summary(building)
+		return text if building.station_status.is_empty() else text + "\n" + building.station_status
+	match building.building_type_id:
+		&"house":
+			return _beds_text()
+		&"well":
+			var wait := well_cooldown_left(building)
+			return "Uống nước hồi %d%% máu cả đội." % int(WELL_HEAL_RATIO * 100) if wait <= 0.0 else "Giếng đang đầy lại: %d giây" % int(ceil(wait))
+		&"farm":
+			return farm_status_text(building)
+		&"kitchen":
+			return kitchen_status_text()
+	return ""
 
 # (2026-12-20) Giếng nước (giả định của Claude, xem docs/CAN_CU.md): F uống nước hồi WELL_HEAL_RATIO máu
 # cả đội; mỗi giếng chờ WELL_COOLDOWN giây giờ game. Lần uống lưu ở cờ WorldState WELL_FLAG
@@ -1218,13 +1348,13 @@ func _set_farm_planted(building: BaseBuilding, planted: bool) -> void:
 	world_state.set_flag(FARM_FLAG, copy)
 	building.queue_redraw()
 
-func farm_prompt_text(building: BaseBuilding) -> String:
+func farm_status_text(building: BaseBuilding) -> String:
 	if not is_farm_planted(building):
-		return "[F] Gieo %d Thảo dược (thu %d sau %d giây)" % [FARM_SEED_COST, FARM_YIELD, int(FARM_GROW_SECONDS)]
+		return "Gieo %d Thảo dược (thu %d sau %d giây)" % [FARM_SEED_COST, FARM_YIELD, int(FARM_GROW_SECONDS)]
 	var wait := farm_time_left(building)
 	if wait > 0.0:
 		return "Thảo dược đang lớn: %d giây" % int(ceil(wait))
-	return "[F] Thu hoạch %d Thảo dược" % FARM_YIELD
+	return "Chín rồi: thu hoạch %d Thảo dược" % FARM_YIELD
 
 # F ở ruộng: gieo khi trống, thu khi chín. Trả true nếu gieo hoặc thu được.
 func use_farm(building: BaseBuilding) -> bool:
@@ -1309,13 +1439,13 @@ func get_worker_meal_bonus() -> float:
 		return MEAL_WORK_BONUS
 	return HUNGER_WORK_PENALTY if are_workers_hungry() else 1.0
 
-func kitchen_prompt_text() -> String:
+func kitchen_status_text() -> String:
 	var left := meal_time_left()
 	if left > 0.0:
 		return "Thợ đang no: làm nhanh +%d%% còn %d giây" % [int(round((MEAL_WORK_BONUS - 1.0) * 100)), int(ceil(left))]
 	if are_workers_hungry():
-		return "Thợ đói (làm chậm -%d%%). [F] Nấu bữa: %s" % [int(round((1.0 - HUNGER_WORK_PENALTY) * 100)), _format_costs(MEAL_COSTS)]
-	return "[F] Nấu bữa cho thợ: %s" % _format_costs(MEAL_COSTS)
+		return "Thợ đói (làm chậm -%d%%). Nấu bữa: %s" % [int(round((1.0 - HUNGER_WORK_PENALTY) * 100)), _format_costs(MEAL_COSTS)]
+	return "Nấu bữa cho thợ: %s" % _format_costs(MEAL_COSTS)
 
 # Nấu bữa: trừ nguyên liệu, đặt giờ hết no. Trả false khi thợ còn no hoặc thiếu nguyên liệu.
 func cook_meal() -> bool:
@@ -1393,7 +1523,7 @@ func _storage_distance_to_building(world_position: Vector2, building: BaseBuildi
 	var definition := get_definition(building.building_type_id)
 	if not definition:
 		return INF
-	var footprint := Vector2(definition.footprint_cells) * GRID_SIZE
+	var footprint := building.get_footprint()
 	var bounds := Rect2(building.global_position - footprint * 0.5, footprint)
 	var closest := Vector2(clampf(world_position.x, bounds.position.x, bounds.end.x), clampf(world_position.y, bounds.position.y, bounds.end.y))
 	return world_position.distance_to(closest)
@@ -1405,28 +1535,8 @@ func _find_building_by_id(building_id: StringName) -> BaseBuilding:
 			return building
 	return null
 
-func _update_storage_prompt() -> void:
-	var player := _get_player()
-	var target: BaseBuilding = null
-	if player and not _world_interaction_is_blocked() and not bool(player.get("is_dead")) and not _has_existing_interaction_target():
-		target = _get_nearest_storage(player)
-	for node in get_tree().get_nodes_in_group("placed_buildings"):
-		var building := node as BaseBuilding
-		if building and building.building_type_id == &"storage":
-			building.set_storage_prompt_visible(building == target)
-
-func _hide_storage_prompts() -> void:
-	for node in get_tree().get_nodes_in_group("placed_buildings"):
-		var building := node as BaseBuilding
-		if building and building.building_type_id == &"storage":
-			building.set_storage_prompt_visible(false)
-		if building and _has_building_prompt(building):
-			building.set_upgrade_prompt("")
-		if building:
-			building.set_repair_prompt("")
-
 # (2026-12-20) Sửa công trình bị hỏng bằng nguyên liệu trong túi: đứng cạnh, bấm F (ưu tiên trước
-# mở kho/nâng cấp khi đủ nguyên liệu; thiếu thì F làm việc cũ, chữ nhắc báo thiếu gì).
+# mở kho/nâng cấp khi đủ nguyên liệu; thiếu thì F làm việc cũ). Giá sửa xem trong bảng công trình.
 # Giá theo máu đã mất: mỗi 50 máu 1 gỗ, mỗi 100 máu 1 đá (rào chỉ cần gỗ). Sửa một lần là đầy máu.
 const REPAIR_HP_PER_WOOD: float = 50.0
 const REPAIR_HP_PER_STONE: float = 100.0
@@ -1493,19 +1603,6 @@ func _try_repair_nearby() -> bool:
 	if not target or not can_afford_repair(target):
 		return false
 	return repair_building(target)
-
-func _update_repair_prompt() -> void:
-	var target := _repair_target()
-	for node in get_tree().get_nodes_in_group("placed_buildings"):
-		var building := node as BaseBuilding
-		if not building or building.is_preview:
-			continue
-		var text := ""
-		if building == target:
-			var cost := _format_costs(get_repair_cost(building))
-			var hp := "%d/%d máu" % [roundi(building.current_health), roundi(building.max_health)]
-			text = ("[F] Sửa (%s): %s" % [hp, cost]) if can_afford_repair(building) else ("Hỏng %s • sửa cần %s" % [hp, cost])
-		building.set_repair_prompt(text)
 
 func _update_storage_panel() -> void:
 	if not _storage_status_label or not _storage_inventory_status:

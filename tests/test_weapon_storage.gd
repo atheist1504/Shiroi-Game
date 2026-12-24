@@ -64,6 +64,19 @@ func _run() -> void:
 	_check(is_equal_approx(hp - float(slime.get("current_health")), 0.0), "Quái ngoài tầm 56 không trúng")
 	_check(is_equal_approx(float(style["scale"]), 1.2) and is_equal_approx(float(style["cooldown"]), 0.5), "Thương x1,2 sát thương, hồi 0,5 giây")
 
+	# (2026-12-22) Kiếm chém trúng quái thì có lóe nhỏ ở chỗ trúng (hit_flash.gd).
+	var old_weapon: StringName = player.get("weapon_type")
+	player.set("weapon_type", &"sword")
+	var sword_dir: Vector2 = (player.get_global_mouse_position() - player.global_position).normalized()
+	if sword_dir == Vector2.ZERO:
+		sword_dir = player.get("last_move_direction")
+	slime.global_position = player.global_position + sword_dir * 20.0
+	hp = float(slime.get("current_health"))
+	player.call("_perform_attack")
+	var flashes := current_scene.get_children().filter(func(n: Node) -> bool: return n.get_script() == preload("res://scripts/hit_flash.gd"))
+	_check(float(slime.get("current_health")) < hp and flashes.size() == 1, "Kiếm chém trúng: có 1 lóe ở chỗ trúng")
+	player.set("weapon_type", old_weapon)
+
 	# Save cũ Lính canh cầm kiếm: kiếm trả về túi.
 	var snapshot: Dictionary = party.to_dict()
 	snapshot["weapons"] = {str(GUARD): "weapon_sword_2"}

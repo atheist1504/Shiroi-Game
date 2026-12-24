@@ -16,6 +16,10 @@ const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall", &"gate"]
 const GATE_COLLISION_LAYER: int = 16
 const GATE_OPEN_RADIUS: float = 26.0
 var _gate_open: bool = false
+# (2026-12-22) Hướng (phím R khi đặt/dời trong chế độ G): rào, tường, cổng xoay dọc (ô nền đổi 2×1 thành 1×2,
+# hình riêng *_v); công trình khác lật trái - phải (chỉ hình, ô nền giữ nguyên). Lưu trong save khóa "turned".
+var turned: bool = false
+var _cells: Vector2i = Vector2i(2, 2)
 var _farm_redraw_left: float = 0.0
 
 var max_health: float = DEFAULT_MAX_HEALTH
@@ -23,9 +27,6 @@ var current_health: float = DEFAULT_MAX_HEALTH
 var _footprint: Vector2 = Vector2(32, 32)
 var _building_color: Color = Color(0.55, 0.38, 0.22, 1)
 var _placement_valid: bool = false
-var _storage_prompt: Label = null
-var _upgrade_prompt: Label = null
-var _repair_prompt: Label = null
 # Cấp nhà ở: mỗi cấp làm vòng Trại rộng thêm (BaseManager.get_camp_radius).
 var level: int = 1
 const HOUSE_MAX_LEVEL: int = 3
@@ -80,17 +81,15 @@ func _ready() -> void:
 	collision_layer = _solid_layer()
 	collision_mask = 0
 	_configure_collision()
-	if not is_preview and building_type_id == &"storage":
-		_create_storage_prompt()
-	if not is_preview and (building_type_id in [&"house", &"shop", &"fence", &"well", &"farm", &"kitchen"] or is_staffable()):
-		_upgrade_prompt = _make_prompt("UpgradePrompt", "")
 
-func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false) -> void:
+func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false, p_turned: bool = false) -> void:
 	building_type_id = definition.building_type_id
+	turned = p_turned
 	instance_id = p_instance_id
 	base_id = p_base_id
 	grid_position = p_grid_position
-	_footprint = Vector2(definition.footprint_cells) * 16.0
+	_cells = definition.footprint_cells
+	_footprint = Vector2(footprint_cells_for(building_type_id, _cells, turned)) * 16.0
 	_building_color = definition.color
 	is_preview = preview
 	max_health = _max_health_for_level(level)
@@ -127,7 +126,17 @@ func _update_gate() -> void:
 func get_footprint() -> Vector2:
 	return _footprint
 
-# Pháº§n cháº·n Ä‘Æ°á»ng: rá»™ng báº±ng hÃ¬nh (NhÃ  á»Ÿ cáº¥p tháº¥p háº¹p hÆ¡n Ã´ ná»n), khÃ´ng thÃ¬ khÃ´ng cÃ³ tÆ°á»ng vÃ´ hÃ¬nh hai bÃªn.
+static func footprint_cells_for(type_id: StringName, cells: Vector2i, is_turned: bool) -> Vector2i:
+	return Vector2i(cells.y, cells.x) if is_turned and type_id in BARRIER_TYPES else cells
+
+func set_turned(value: bool) -> void:
+	turned = value
+	_footprint = Vector2(footprint_cells_for(building_type_id, _cells, turned)) * 16.0
+	if is_inside_tree():
+		_configure_collision()
+	queue_redraw()
+
+# Phần chặn đường: rộng bằng hình (Nhà ở cấp thấp hẹp hơn ô nền), không thì không có tường vô hình hai bên.
 func get_solid_size() -> Vector2:
 	var art := _art()
 	if art:
@@ -157,54 +166,13 @@ func set_preview_valid(valid: bool) -> void:
 	_placement_valid = valid
 	queue_redraw()
 
-func set_storage_prompt_visible(is_visible: bool) -> void:
-	if is_instance_valid(_storage_prompt):
-		_storage_prompt.visible = is_visible and not is_preview and building_type_id == &"storage"
-
-func is_storage_prompt_visible() -> bool:
-	return is_instance_valid(_storage_prompt) and _storage_prompt.visible
-
-func _create_storage_prompt() -> void:
-	if is_instance_valid(_storage_prompt):
-		return
-	_storage_prompt = _make_prompt("StoragePrompt", "Nhấn F để mở kho")
-
-func _make_prompt(node_name: String, text: String) -> Label:
-	var prompt := Label.new()
-	prompt.name = node_name
-	prompt.position = Vector2(-90, -_footprint.y * 0.5 - 22.0)
-	prompt.size = Vector2(180, 18)
-	prompt.z_index = 10
-	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	prompt.text = text
-	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prompt.add_theme_color_override("font_color", Color(1.0, 0.9, 0.4, 1.0))
-	prompt.add_theme_font_size_override("font_size", 7)
-	prompt.visible = false
-	add_child(prompt)
-	return prompt
-
-func set_upgrade_prompt(text: String) -> void:
-	if is_instance_valid(_upgrade_prompt):
-		_upgrade_prompt.text = text
-		_upgrade_prompt.visible = not text.is_empty()
-
-# Chữ nhắc sửa (BaseManager._update_repair_prompt), nằm trên các chữ nhắc khác.
-func set_repair_prompt(text: String) -> void:
-	if text.is_empty() and not is_instance_valid(_repair_prompt):
-		return
-	if not is_instance_valid(_repair_prompt):
-		_repair_prompt = _make_prompt("RepairPrompt", "")
-		_repair_prompt.position.y -= 12.0
-		_repair_prompt.add_theme_color_override("font_color", Color(1.0, 0.75, 0.55))
-	_repair_prompt.text = text
-	_repair_prompt.visible = not text.is_empty()
-
-func get_repair_prompt_text() -> String:
-	return _repair_prompt.text if is_instance_valid(_repair_prompt) and _repair_prompt.visible else ""
-
-func is_upgrade_prompt_visible() -> bool:
-	return is_instance_valid(_upgrade_prompt) and _upgrade_prompt.visible
+# Điểm có nằm trên hình công trình không (nhấp chuột mở bảng công trình): ô nền cộng phần mái nhô lên.
+func contains_point(world_point: Vector2) -> bool:
+	var size := _footprint
+	var art := _art()
+	if art:
+		size = Vector2(maxf(size.x, art.get_width()), maxf(size.y, art.get_height()))
+	return Rect2(global_position + Vector2(-size.x * 0.5, _footprint.y * 0.5 - size.y), size).has_point(world_point)
 
 func set_level(new_level: int) -> void:
 	level = clampi(new_level, 1, MAX_LEVEL)
@@ -572,12 +540,27 @@ const ART_BY_TYPE: Dictionary = {
 	&"watchtower": preload("res://assets/art_ai/watchtower.png"),
 	&"storage": ART_SHED,
 	&"lumber_camp": ART_SHED,
-	&"fence": preload("res://assets/art_ai/fence.png"),
+	# (2026-12-22) Rào cọc gỗ vẽ lại (fence.png cũ chỉ là khúc gỗ nằm), tools/make_building_art.gd.
+	&"fence": preload("res://assets/art_ai/fence_h.png"),
 	&"stone_quarry": preload("res://assets/art_ai/mine_stone.png"),
 	&"iron_mine": preload("res://assets/art_ai/mine_iron.png"),
 	&"gold_mine": preload("res://assets/art_ai/mine_gold.png"),
 	&"herb_garden": preload("res://assets/art_ai/herb_garden.png"),
-	&"shop": preload("res://assets/art_ai/house_2.png"),
+	# (2026-12-22) Hình vẽ bằng tools/make_building_art.gd cho đồng bộ kiểu các công trình khác: Cửa hàng là sạp
+	# hàng (thay nhà gỗ house_2 và biển treo vẽ code); Giếng, Bếp, Ruộng, Tường đá, Cổng trước vẽ phẳng bằng code.
+	&"shop": preload("res://assets/art_ai/shop_stall.png"),
+	&"well": preload("res://assets/art_ai/well.png"),
+	&"kitchen": preload("res://assets/art_ai/kitchen.png"),
+	&"farm": preload("res://assets/art_ai/farm.png"),
+	&"stone_wall": preload("res://assets/art_ai/stone_wall.png"),
+}
+const ART_GATE_CLOSED := preload("res://assets/art_ai/gate_closed.png")
+const ART_GATE_OPEN := preload("res://assets/art_ai/gate_open.png")
+const ART_GATE_CLOSED_V := preload("res://assets/art_ai/gate_closed_v.png")
+const ART_GATE_OPEN_V := preload("res://assets/art_ai/gate_open_v.png")
+const ART_TURNED: Dictionary = {
+	&"fence": preload("res://assets/art_ai/fence_v.png"),
+	&"stone_wall": preload("res://assets/art_ai/stone_wall_v.png"),
 }
 # Nhà ở cấp 1-3: lều tranh, nhà gỗ, nhà đá.
 const ART_HOUSE: Array[Texture2D] = [
@@ -590,6 +573,12 @@ const ART_LOG := preload("res://assets/art_ai/log.png")
 func _art() -> Texture2D:
 	if building_type_id == &"house":
 		return ART_HOUSE[clampi(level, 1, 3) - 1]
+	if building_type_id == &"gate":
+		if turned:
+			return ART_GATE_OPEN_V if _gate_open else ART_GATE_CLOSED_V
+		return ART_GATE_OPEN if _gate_open else ART_GATE_CLOSED
+	if turned and ART_TURNED.has(building_type_id):
+		return ART_TURNED[building_type_id]
 	return ART_BY_TYPE.get(building_type_id, null)
 
 func _draw() -> void:
@@ -601,11 +590,19 @@ func _draw() -> void:
 		var size := art.get_size()
 		var mod := Color(1, 1, 1, 0.55 if is_preview else 1.0)
 		top = _footprint.y * 0.5 - size.y
+		# Lật trái - phải (công trình không phải rào/tường/cổng, đã xoay): chỉ lật hình, chữ và thanh vẫn xuôi.
+		var flip := turned and not building_type_id in BARRIER_TYPES
+		if flip:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
 		draw_texture(art, Vector2(-size.x * 0.5, top).round(), mod)
 		if building_type_id == &"lumber_camp":
 			draw_texture(ART_LOG, Vector2(-_footprint.x * 0.5, _footprint.y * 0.5 - ART_LOG.get_height()), mod)
-		if building_type_id == &"shop":
-			_draw_shop_sign(mod)
+		if flip:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if building_type_id == &"farm":
+			_draw_farm_crops(rect)
+		if building_type_id == &"kitchen":
+			_draw_kitchen_fire(rect)
 		if is_staffable() and not is_preview:
 			_draw_station_status()
 		if not is_preview and level > 1:
@@ -727,93 +724,11 @@ func _draw_station_status() -> void:
 	draw_rect(stock_bar, Color(0.1, 0.1, 0.12, 0.9), true)
 	draw_rect(Rect2(stock_bar.position, Vector2(stock_bar.size.x * fill_ratio, 3)), Color(0.95, 0.8, 0.3, 1), true)
 
-# Cửa hàng dùng chung hình nhà gỗ, thêm biển treo đồng vàng trước cửa để phân biệt.
-func _draw_shop_sign(mod: Color) -> void:
-	var sign_rect := Rect2(_footprint.x * 0.5 - 14, _footprint.y * 0.5 - 22, 12, 10)
-	draw_line(sign_rect.position + Vector2(6, -4), sign_rect.position + Vector2(6, 0), Color(0.25, 0.17, 0.1, mod.a), 1.0)
-	draw_rect(sign_rect, Color(0.42, 0.27, 0.14, mod.a), true)
-	draw_rect(sign_rect, Color(0.2, 0.13, 0.07, mod.a), false, 1.0)
-	draw_circle(sign_rect.get_center(), 3.0, Color(0.98, 0.8, 0.25, mod.a))
-
-# (2026-12-20) Giếng nước vẽ bằng code: thành đá tròn, mặt nước, hai cột gỗ và mái nhỏ.
-func _draw_well(rect: Rect2) -> void:
-	var alpha := 0.55 if is_preview else 1.0
-	var c := rect.get_center() + Vector2(0, 3)
-	draw_circle(c, 12.0, Color(0.42, 0.42, 0.46, alpha))
-	draw_circle(c, 12.0, Color(0.2, 0.2, 0.24, alpha), false, 1.0)
-	for i in 8:
-		var a := TAU * i / 8.0
-		draw_line(c + Vector2(cos(a), sin(a)) * 8.5, c + Vector2(cos(a), sin(a)) * 12.0, Color(0.3, 0.3, 0.34, alpha), 1.0)
-	draw_circle(c, 8.0, Color(0.18, 0.38, 0.6, alpha))
-	draw_circle(c + Vector2(-2, -2), 2.0, Color(0.5, 0.75, 0.95, alpha))
-	draw_rect(Rect2(c.x - 12, c.y - 22, 2, 16), Color(0.45, 0.3, 0.16, alpha))
-	draw_rect(Rect2(c.x + 10, c.y - 22, 2, 16), Color(0.45, 0.3, 0.16, alpha))
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -21), c + Vector2(0, -29), c + Vector2(15, -21)]), Color(0.6, 0.32, 0.2, alpha))
-	draw_line(c + Vector2(0, -21), c + Vector2(0, -10), Color(0.25, 0.18, 0.1, alpha), 1.0)
-	draw_rect(Rect2(c.x - 2, c.y - 10, 4, 3), Color(0.5, 0.36, 0.2, alpha))
-
-# (2026-12-20) Tường đá vẽ bằng code: các viên đá xám xếp so le, mặt trên sáng hơn.
-func _draw_stone_wall(rect: Rect2) -> void:
-	var alpha := 0.55 if is_preview else 1.0
-	var wall := Rect2(rect.position + Vector2(0, -8), rect.size + Vector2(0, 8))
-	draw_rect(wall, Color(0.46, 0.46, 0.5, alpha))
-	draw_rect(Rect2(wall.position, Vector2(wall.size.x, 3)), Color(0.66, 0.66, 0.7, alpha))
-	var row_height := 6.0
-	var rows := int(ceil((wall.size.y - 3.0) / row_height))
-	for row in rows:
-		var y := wall.position.y + 3.0 + row * row_height
-		draw_line(Vector2(wall.position.x, y), Vector2(wall.end.x, y), Color(0.3, 0.3, 0.34, alpha), 1.0)
-		var x := wall.position.x + (5.0 if row % 2 == 0 else 0.0)
-		while x < wall.end.x:
-			if x > wall.position.x:
-				draw_line(Vector2(x, y), Vector2(x, minf(y + row_height, wall.end.y)), Color(0.3, 0.3, 0.34, alpha), 1.0)
-			x += 10.0
-	draw_rect(wall, Color(0.18, 0.18, 0.2, alpha), false, 1.0)
-
-# (2026-12-20) Cổng vẽ bằng code: 2 cột đá hai đầu, 2 cánh gỗ; mở thì cánh gập sát cột, lộ lối đi.
-func _draw_gate(rect: Rect2) -> void:
-	var alpha := 0.55 if is_preview else 1.0
-	var post_color := Color(0.5, 0.5, 0.54, alpha)
-	var wood := Color(0.62, 0.42, 0.22, alpha)
-	var wood_dark := Color(0.32, 0.2, 0.1, alpha)
-	var top := rect.position.y - 10.0
-	var height := rect.size.y + 10.0
-	var post_w := 5.0
-	for x in [rect.position.x, rect.end.x - post_w]:
-		draw_rect(Rect2(x, top - 2.0, post_w, height + 2.0), post_color)
-		draw_rect(Rect2(x, top - 2.0, post_w, height + 2.0), Color(0.2, 0.2, 0.22, alpha), false, 1.0)
-	var inner_left := rect.position.x + post_w
-	var inner_w := rect.size.x - post_w * 2.0
-	if _gate_open:
-		# Cánh gập: dải hẹp sát mỗi cột, giữa trống.
-		for x in [inner_left, inner_left + inner_w - 4.0]:
-			draw_rect(Rect2(x, top + 2.0, 4.0, height - 2.0), wood)
-			draw_rect(Rect2(x, top + 2.0, 4.0, height - 2.0), wood_dark, false, 1.0)
-		return
-	var leaf_w := inner_w * 0.5
-	for i in 2:
-		var leaf := Rect2(inner_left + leaf_w * i, top + 2.0, leaf_w, height - 2.0)
-		draw_rect(leaf, wood)
-		var x := leaf.position.x + 3.0
-		while x < leaf.end.x - 1.0:
-			draw_line(Vector2(x, leaf.position.y), Vector2(x, leaf.end.y), wood_dark, 1.0)
-			x += 4.0
-		draw_line(Vector2(leaf.position.x, leaf.position.y + 3.0), Vector2(leaf.end.x, leaf.end.y - 3.0), wood_dark, 1.0)
-		draw_rect(leaf, wood_dark, false, 1.0)
-
-# (2026-12-20) Ruộng vẽ bằng code: đất nâu 3 luống, viền cọc gỗ; đã gieo thì mầm lớn dần theo
-# BaseManager.farm_progress, chín thì lá xanh đậm có hoa đỏ.
-func _draw_farm(rect: Rect2) -> void:
-	var alpha := 0.55 if is_preview else 1.0
-	draw_rect(rect, Color(0.36, 0.24, 0.14, alpha))
+# (2026-12-20) Mầm cây trên ruộng (nền đất là hình farm.png, luống ở y 7/18/28 trong ô): đã gieo thì mầm lớn
+# dần theo BaseManager.farm_progress, chín thì lá xanh đậm có hoa đỏ.
+func _draw_farm_crops(rect: Rect2) -> void:
 	var rows := 3
 	var row_h := rect.size.y / rows
-	for r in rows:
-		var y := rect.position.y + row_h * (r + 0.5)
-		draw_line(Vector2(rect.position.x + 3, y + 2), Vector2(rect.end.x - 3, y + 2), Color(0.25, 0.16, 0.09, alpha), 2.0)
-	draw_rect(rect, Color(0.55, 0.4, 0.22, alpha), false, 2.0)
-	for corner in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
-		draw_rect(Rect2(corner - Vector2(1.5, 3), Vector2(3, 5)), Color(0.45, 0.3, 0.15, alpha))
 	if is_preview or not is_inside_tree():
 		return
 	var manager := get_node_or_null("/root/BaseManager")
@@ -835,27 +750,16 @@ func _draw_farm(rect: Rect2) -> void:
 				draw_circle(Vector2(x, y - height), 1.3, Color(0.9, 0.25, 0.25))
 			x += 6.0
 
-# (2026-12-20) Bếp vẽ bằng code: mái gỗ che bếp đá, nồi đen; đang có bữa (thợ no) thì lửa và khói.
-func _draw_kitchen(rect: Rect2) -> void:
-	var alpha := 0.55 if is_preview else 1.0
-	var floor_rect := Rect2(rect.position + Vector2(1, 6), rect.size - Vector2(2, 6))
-	draw_rect(floor_rect, Color(0.42, 0.3, 0.2, alpha))
-	for x in [rect.position.x + 2, rect.end.x - 5]:
-		draw_rect(Rect2(x, rect.position.y - 2, 3, rect.size.y + 2), Color(0.38, 0.25, 0.13, alpha))
-	draw_rect(Rect2(rect.position.x - 2, rect.position.y - 8, rect.size.x + 4, 7), Color(0.55, 0.32, 0.18, alpha))
-	draw_line(Vector2(rect.position.x - 2, rect.position.y - 1), Vector2(rect.end.x + 2, rect.position.y - 1), Color(0.3, 0.18, 0.1, alpha), 1.0)
+# (2026-12-20) Bếp (hình kitchen.png): đang có bữa (thợ no) thì lửa dưới nồi và khói bốc lên.
+func _draw_kitchen_fire(rect: Rect2) -> void:
 	var c := rect.get_center() + Vector2(0, 5)
-	draw_rect(Rect2(c.x - 9, c.y - 2, 18, 8), Color(0.5, 0.5, 0.52, alpha))
-	draw_rect(Rect2(c.x - 9, c.y - 2, 18, 8), Color(0.25, 0.25, 0.28, alpha), false, 1.0)
 	var cooking := false
 	if not is_preview and is_inside_tree():
 		var manager := get_node_or_null("/root/BaseManager")
 		cooking = manager != null and float(manager.call("meal_time_left")) > 0.0
 	if cooking:
-		draw_rect(Rect2(c.x - 5, c.y + 1, 10, 3), Color(1.0, 0.55, 0.15))
-	draw_circle(c + Vector2(0, -4), 5.0, Color(0.12, 0.12, 0.14, alpha))
-	draw_rect(Rect2(c.x - 6, c.y - 6, 12, 2), Color(0.25, 0.25, 0.28, alpha))
-	if cooking:
+		draw_rect(Rect2(c.x - 4, c.y + 1, 8, 2), Color(1.0, 0.55, 0.15))
+		draw_rect(Rect2(c.x - 2, c.y, 4, 1), Color(1.0, 0.85, 0.35))
 		var t := float(Time.get_ticks_msec() % 3000) / 3000.0
 		for i in 3:
 			var k := fmod(t + i / 3.0, 1.0)
@@ -863,21 +767,6 @@ func _draw_kitchen(rect: Rect2) -> void:
 
 # Khối màu cũ, dùng khi loại công trình chưa có hình.
 func _draw_block(rect: Rect2) -> void:
-	if building_type_id == &"well":
-		_draw_well(rect)
-		return
-	if building_type_id == &"stone_wall":
-		_draw_stone_wall(rect)
-		return
-	if building_type_id == &"gate":
-		_draw_gate(rect)
-		return
-	if building_type_id == &"farm":
-		_draw_farm(rect)
-		return
-	if building_type_id == &"kitchen":
-		_draw_kitchen(rect)
-		return
 	var fill := _building_color
 	if is_preview:
 		fill.a = 0.45
@@ -909,6 +798,7 @@ func to_save_dict() -> Dictionary:
 		"grid_x": grid_position.x,
 		"grid_y": grid_position.y,
 		"rotation": rotation,
+		"turned": turned,
 		"health": current_health,
 		"level": level,
 		"stock": _stock_for_save(),

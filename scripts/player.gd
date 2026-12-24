@@ -84,6 +84,7 @@ var _damage_flash_tween: Tween = null
 
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var slash_effect: Node2D = get_node_or_null("SlashEffect")
+const HIT_FLASH := preload("res://scripts/hit_flash.gd")
 @onready var anim_ctrl: Node = get_node_or_null("AnimationController")
 @onready var skill_comp: Node = get_node_or_null("SkillComponent")
 
@@ -329,9 +330,18 @@ func _perform_attack() -> void:
 				damaged_targets.append(enemy)
 				if enemy.has_method("take_damage"):
 					enemy.take_damage(attack_damage, attack_dir)
+					_spawn_hit_flash(enemy.global_position - to_enemy * 4.0, attack_dir)
 					# Nạp +5 năng lượng nguyên tố khi chém trúng quái
 					if skill_comp and skill_comp.has_method("on_sword_hit"):
 						skill_comp.on_sword_hit(enemy)
+
+# (2026-12-22) Lóe nhỏ ở chỗ kiếm chém trúng (hit_flash.gd), hơi lệch về phía người chém.
+func _spawn_hit_flash(at: Vector2, attack_dir: Vector2) -> void:
+	var flash: Node2D = HIT_FLASH.new()
+	flash.set("direction", attack_dir)
+	var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
+	parent.add_child(flash)
+	flash.global_position = at
 
 # Búa: đập vòng tròn trước mặt, trúng mọi quái trong vòng, đẩy lùi, rung màn hình nhẹ.
 func _hammer_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -> void:

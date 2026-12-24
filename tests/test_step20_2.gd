@@ -41,14 +41,13 @@ func _run() -> void:
 	player.global_position = Vector2(1008, 668)
 	await physics_frame
 	base.call("_process", 0.0)
-	_check(building_a.is_storage_prompt_visible() and not building_b.is_storage_prompt_visible(), "In-range nearest Storage shows the Vietnamese prompt")
+	_check(base.call("_get_nearest_storage", player) == building_a, "In-range nearest Storage is the F target")
 	var f_key := _key_event(KEY_F)
 	base.call("_input", f_key)
 	_check(bool(base.get("is_storage_interaction_open")) and base.call("get_active_storage_building_id") == storage_a, "F opens the nearest Storage using its unique building ID")
 	_check(bool(base.get("_storage_ui").get("visible")), "Storage interaction panel is visible")
 	_check(str(base.get("_storage_panel").get_node("VBoxContainer/Title").get("text")) == "Kho chứa cấp 1", "Storage panel title is localized")
 	_check(str(base.get("_storage_status_label").get("text")) == "0/30 ô", "Storage panel shows used slots and capacity")
-	_check(not building_a.is_storage_prompt_visible() and not building_b.is_storage_prompt_visible(), "Storage prompt hides while the panel is open")
 	_check(bool(player.call("_is_ui_modal_open")), "Storage panel is treated as a gameplay modal")
 
 	Input.action_press("move_right")
@@ -89,7 +88,7 @@ func _run() -> void:
 	player.global_position = Vector2(1040, 668)
 	await physics_frame
 	base.call("_process", 0.0)
-	_check(building_a.is_storage_prompt_visible(), "Equal-distance Storage selection uses stable building ID order")
+	_check(base.call("_get_nearest_storage", player) == building_a, "Equal-distance Storage selection uses stable building ID order")
 	base.call("_input", f_key)
 	_check(base.call("get_active_storage_building_id") == storage_a, "Equal-distance F target opens the deterministic Storage")
 	var escape := _key_event(KEY_ESCAPE)
@@ -114,7 +113,7 @@ func _run() -> void:
 	player.global_position = Vector2(944, 760)
 	await physics_frame
 	base.call("_process", 0.0)
-	_check(not building_a.is_storage_prompt_visible() and not building_b.is_storage_prompt_visible(), "Storage prompt disappears outside interaction range")
+	_check(base.call("_get_nearest_storage", player) == null, "No Storage target outside interaction range")
 	base.call("_input", f_key)
 	_check(not bool(base.get("is_storage_interaction_open")), "F outside Storage range does not open a panel")
 

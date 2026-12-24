@@ -29,10 +29,29 @@ func _draw() -> void:
 	var half := float(spec.get("width", 40.0)) / 2.0
 	var ratio := clampf(float(skill.get("charge_elapsed")) / float(spec.get("charge_time", 3.0)), 0.0, 1.0)
 	var full := ratio >= 1.0
-	draw_rect(Rect2(0, -half, length, half * 2.0), Color(color.r, color.g, color.b, 0.12))
-	draw_rect(Rect2(0, -half, length * ratio, half * 2.0), Color(1.0, 0.85 - 0.45 * ratio, 0.3, 0.25 + 0.2 * ratio))
 	var edge := Color(1, 1, 1, 0.5 + 0.5 * absf(sin(_t * 12.0))) if full else Color(color.r, color.g, color.b, 0.8)
-	draw_rect(Rect2(0, -half, length, half * 2.0), edge, false, 1.5)
+	# (2026-12-22) Vùng trúng = dải thẳng nối liền vòng quanh người ("circle_radius") thành một hình, không chồng
+	# lên nhau. Vòng sáng ngay từ đầu, phần sáng trên dải dài dần theo mức gồng (khớp vạch chia 1s/2s).
+	var circle_radius := float(spec.get("circle_radius", 0.0))
+	var shape := _rect_poly(0.0, length, half)
+	if circle_radius > 0.0:
+		var circle := PackedVector2Array()
+		# 128 điểm để viền tròn trơn, không thấy cạnh (48 điểm trông góc cạnh khi phóng to).
+		for i in 128:
+			circle.append(Vector2.from_angle(TAU * i / 128.0) * circle_radius)
+		var merged := Geometry2D.merge_polygons(circle, shape)
+		if merged.size() == 1:
+			shape = merged[0]
+	draw_colored_polygon(shape, Color(color.r, color.g, color.b, 0.12))
+	var lit := Geometry2D.intersect_polygons(shape, _rect_poly(-circle_radius - 1.0, maxf(length * ratio, circle_radius), circle_radius + half))
+	for part in lit:
+		draw_colored_polygon(part, Color(1.0, 0.85 - 0.45 * ratio, 0.3, 0.25 + 0.2 * ratio))
+	var outline := shape.duplicate()
+	outline.append(shape[0])
+	draw_polyline(outline, edge, 1.5)
+	# Viền tròn vẽ đủ vòng (cả đoạn nằm trong dải) cho vòng quanh người không bị đứt nét; phần tô vẫn không chồng.
+	if circle_radius > 0.0:
+		draw_arc(Vector2.ZERO, circle_radius, 0.0, TAU, 128, edge, 1.5)
 	# Vạch chia 1s / 2s / 3s.
 	for i in range(1, 3):
 		draw_line(Vector2(length * i / 3.0, -half), Vector2(length * i / 3.0, half), Color(1, 1, 1, 0.3), 1.0)
@@ -57,3 +76,6 @@ func _draw() -> void:
 		if full:
 			draw_circle(head, 9.0, Color(1, 0.95, 0.7, 0.25 + 0.2 * absf(sin(_t * 12.0))))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _rect_poly(x0: float, x1: float, half: float) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(x0, -half), Vector2(x1, -half), Vector2(x1, half), Vector2(x0, half)])

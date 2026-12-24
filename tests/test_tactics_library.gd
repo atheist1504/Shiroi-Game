@@ -101,7 +101,15 @@ func _run() -> void:
 	for tab in library.TABS:
 		library.show_tab(tab[1])
 	await process_frame
-	_check(library.get_tab() == &"weapons" and library.get_entry_count() == 5, "Mở được mọi tab, tab Vũ khí có 5 kiểu")
+	library.show_tab(&"weapons")
+	_check(library.get_entry_count() == 5, "Mở được mọi tab, tab Vũ khí có 5 kiểu")
+	library.show_tab(&"buildings")
+	await process_frame
+	var has_tower := false
+	for label in library.find_children("*", "Label", true, false):
+		var text := (label as Label).text
+		has_tower = has_tower or (text.contains("Sát thương 12 / 16 / 20") and text.contains("Lên cấp 2: 100 vàng, 6 Ván gỗ, 3 Đá chế biến"))
+	_check(library.get_entry_count() == root.get_node("BaseManager").BUILDING_DEFINITIONS.size() and has_tower, "Tab Công trình đủ mọi loại, có chỉ số và giá từng cấp")
 	library.set_open(false)
 	_finish()
 

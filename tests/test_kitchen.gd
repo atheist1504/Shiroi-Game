@@ -55,7 +55,7 @@ func _run() -> void:
 	world_state.set_flag(scene.get_node("DayNight").CYCLE_FLAG, float(clock.get_time()) - 0.1 * scene.get_node("DayNight").DAY_LENGTH)
 	_check(not garden.is_resting(), "Ban ngày người làm đang làm")
 	var base_rate := garden.get_production_rate()
-	_check(base_manager.kitchen_prompt_text().begins_with("[F] Nấu bữa"), "Chữ nhắc: nấu bữa")
+	_check(base_manager.kitchen_status_text().begins_with("Nấu bữa"), "Tình trạng: nấu bữa")
 
 	_check(not base_manager.cook_meal() and base_manager.meal_time_left() == 0.0, "Thiếu nguyên liệu thì không nấu được")
 	inventory.add_item(&"herb", 2)
@@ -66,7 +66,7 @@ func _run() -> void:
 	# (2026-12-20) Hệ số chỗ ngủ (base_manager.get_worker_sleep_factor) nhân vào phần người làm.
 	var expected: float = (float(garden.level) + 2.0 * 1.25 * base_manager.get_worker_sleep_factor()) / garden.STATION_SECONDS_PER_UNIT
 	_check(absf(fed_rate - expected) < 0.0001 and fed_rate > base_rate, "Thợ no: phần người làm x1,25 (%.4f so với %.4f)" % [fed_rate, base_rate])
-	_check(base_manager.kitchen_prompt_text().begins_with("Thợ đang no"), "Chữ nhắc: thợ đang no")
+	_check(base_manager.kitchen_status_text().begins_with("Thợ đang no"), "Tình trạng: thợ đang no")
 	inventory.add_item(&"herb", 2)
 	inventory.add_item(&"wood", 2)
 	_check(not base_manager.cook_meal() and inventory.get_item_count(&"herb") == 2, "Còn no thì không nấu tiếp, không mất nguyên liệu")

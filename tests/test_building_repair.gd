@@ -56,7 +56,7 @@ func _run() -> void:
 	fence.global_position += Vector2(400, 0) # đưa rào ra xa để Kho là công trình hỏng gần nhất
 	await process_frame
 	await process_frame
-	_check(storage.get_repair_prompt_text().begins_with("Hỏng"), "Thiếu nguyên liệu thì chữ nhắc báo hỏng và giá sửa")
+	_check(not base_manager.can_afford_repair(storage), "Thiếu nguyên liệu thì không đủ để sửa")
 	_check(not base_manager._try_repair_nearby(), "Thiếu nguyên liệu thì F không sửa")
 	_check(storage.current_health < storage.max_health, "Kho vẫn còn hỏng")
 
@@ -64,7 +64,7 @@ func _run() -> void:
 	inventory.add_item(&"stone", 5)
 	await process_frame
 	await process_frame
-	_check(storage.get_repair_prompt_text().begins_with("[F] Sửa"), "Đủ nguyên liệu thì chữ nhắc [F] Sửa")
+	_check(base_manager.can_afford_repair(storage), "Đủ nguyên liệu để sửa")
 	var wood_before := int(inventory.get_item_count(&"wood"))
 	var event := InputEventKey.new()
 	event.physical_keycode = KEY_F
@@ -75,7 +75,7 @@ func _run() -> void:
 	_check(not base_manager.is_storage_interaction_open, "Lần bấm F để sửa không mở kho")
 	await process_frame
 	await process_frame
-	_check(storage.get_repair_prompt_text() == "", "Sửa xong thì hết chữ nhắc sửa")
+	_check(base_manager.get_repair_cost(storage).is_empty(), "Sửa xong thì không còn giá sửa")
 
 	# Rào hỏng ở gần thì sửa được bằng gỗ.
 	player.global_position = fence.global_position + Vector2(0, 20)

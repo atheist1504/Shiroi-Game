@@ -11,7 +11,7 @@ const SHOW_SECONDS: float = 9.0
 const CHECK_SECONDS: float = 0.5
 const SYSTEM_COLOR := Color(0.45, 0.95, 0.85)
 const TIPS: Dictionary = {
-	"camp": "Trại đã mở. Bấm G để vào chế độ xây: Nhà ở làm Trại rộng ra, Kho chứa giữ đồ, tháp canh và rào chống quái.",
+	"camp": "Trại đã mở. Bấm G để vào chế độ xây: Nhà ở làm Trại rộng ra, Kho chứa giữ đồ, tháp canh và rào chống quái. Nhấp chuột trái vào công trình để xem và nâng cấp.",
 	"build_mode": "Chuột trái đặt công trình, chuột phải hủy, G hoặc Esc thoát. Công trình tốn nguyên liệu trong túi (B).",
 	"storage": "Đứng cạnh Kho chứa bấm F để cất/lấy đồ. Trạm khai thác chở hàng về đây.",
 	"station": "Trạm khai thác tự sinh tài nguyên. Bấm F cạnh trạm để thuê NPC hoặc giao nhân vật đúng nghề; kho trạm đầy thì người chở hàng mang về Kho chứa.",

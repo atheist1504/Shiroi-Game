@@ -53,7 +53,7 @@ func _run() -> void:
 	# Đứng cạnh: chữ nhắc uống nước.
 	player.global_position = well.global_position + Vector2(0, well.get_footprint().y * 0.5 + 10)
 	await _frames(3)
-	_check(well.is_upgrade_prompt_visible(), "Đứng cạnh giếng hiện chữ nhắc")
+	_check(base_manager.is_player_near_building(well) and base_manager.building_status_text(well).begins_with("Uống nước"), "Đứng cạnh giếng: tình trạng dùng được")
 
 	# Mất máu rồi bấm F: hồi 30% máu tối đa.
 	var max_health := float(player.get("max_health"))
@@ -67,7 +67,7 @@ func _run() -> void:
 	player.set("current_health", max_health * 0.4)
 	_check(not base_manager.use_well(well) and is_equal_approx(float(player.get("current_health")), max_health * 0.4), "Đang chờ thì không hồi")
 	await _frames(3)
-	_check(str(well.get("_upgrade_prompt").text).begins_with("Giếng đang đầy lại"), "Chữ nhắc báo giếng đang đầy lại")
+	_check(base_manager.building_status_text(well).begins_with("Giếng đang đầy lại"), "Tình trạng báo giếng đang đầy lại")
 
 	# Lưu/tải giữ thời gian chờ.
 	var saved: Dictionary = world_state.to_dict()

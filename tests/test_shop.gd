@@ -46,7 +46,7 @@ func _run() -> void:
 	# Đứng cạnh: hiện chữ nhắc, F mở bảng.
 	player.global_position = shop.global_position + Vector2(0, shop.get_footprint().y * 0.5 + 10)
 	await _frames(3)
-	_check(shop.is_upgrade_prompt_visible(), "Đứng cạnh Cửa hàng hiện chữ [F] Mở cửa hàng")
+	_check(base_manager.is_player_near_building(shop) and shop.find_children("*", "Label", true, false).is_empty(), "Đứng cạnh Cửa hàng: trong tầm F, không có chữ nổi")
 	var panel: CanvasLayer = base_manager.get("_shop_panel")
 	_press_f()
 	await _frames(3)

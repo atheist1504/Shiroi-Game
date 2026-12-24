@@ -47,13 +47,13 @@ func _run() -> void:
 		if node.building_type_id == &"farm":
 			farm = node
 	_check(farm != null and not base_manager.is_farm_planted(farm), "Ruộng mới xây còn trống")
-	_check(base_manager.farm_prompt_text(farm).begins_with("[F] Gieo"), "Chữ nhắc: gieo")
+	_check(base_manager.farm_status_text(farm).begins_with("Gieo"), "Tình trạng: gieo")
 
 	# Gieo: cần thảo dược.
 	_check(not base_manager.use_farm(farm) and not base_manager.is_farm_planted(farm), "Không có Thảo dược thì không gieo được")
 	inventory.add_item(&"herb", 1)
 	_check(base_manager.use_farm(farm) and base_manager.is_farm_planted(farm) and inventory.get_item_count(&"herb") == 0, "Gieo tốn 1 Thảo dược")
-	_check(base_manager.farm_prompt_text(farm).begins_with("Thảo dược đang lớn"), "Chữ nhắc: đang lớn")
+	_check(base_manager.farm_status_text(farm).begins_with("Thảo dược đang lớn"), "Tình trạng: đang lớn")
 
 	# Chưa chín thì không thu.
 	clock.advance(90.0)
@@ -69,7 +69,7 @@ func _run() -> void:
 
 	# Chín: túi đầy thì không thu, có chỗ thì thu 4.
 	clock.advance(91.0)
-	_check(base_manager.farm_progress(farm) >= 1.0 and base_manager.farm_prompt_text(farm).begins_with("[F] Thu hoạch"), "Sau 180 giây chín, chữ nhắc thu hoạch")
+	_check(base_manager.farm_progress(farm) >= 1.0 and base_manager.farm_status_text(farm).begins_with("Chín rồi"), "Sau 180 giây chín, báo thu hoạch")
 	var inventory_backup: Dictionary = inventory.to_dict()
 	var filler := 0
 	while inventory.can_add_item(&"stone", 99) and filler < 60:

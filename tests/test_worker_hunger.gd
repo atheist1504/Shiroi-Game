@@ -70,7 +70,7 @@ func _run() -> void:
 	_check(base_manager.are_workers_hungry(), "Quá 360 giây không ăn: thợ đói")
 	var hungry_expected: float = (float(garden.level) + 2.0 * 0.75 * sleep) / garden.STATION_SECONDS_PER_UNIT
 	_check(absf(garden.get_production_rate() - hungry_expected) < 0.0001, "Thợ đói: phần người làm x0,75 (%.4f)" % garden.get_production_rate())
-	_check(base_manager.kitchen_prompt_text().begins_with("Thợ đói"), "Chữ nhắc Bếp: thợ đói")
+	_check(base_manager.kitchen_status_text().begins_with("Thợ đói"), "Tình trạng Bếp: thợ đói")
 	garden._update_station(0.01)
 	_check(garden.station_status.begins_with("Thợ đói"), "Trạm báo thợ đói")
 	garden.hired = 0

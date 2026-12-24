@@ -72,7 +72,7 @@ Mẹo cho nhanh: F3 mở bảng debug (+100 Tinh Vẫn, +200 vàng, mở 5 nhân
 - [ ] **[22/12]** T triệu hồi (không còn là H): vòng tròn sáng khi quay, thẻ nhân vật có viền màu nghề; mục tiêu 50/50, lịch sử, đổi vàng → Tinh Vẫn (tối đa 1000 vàng/ngày).
 - [ ] P tổ đội, C nhân vật: cây kỹ năng mua bằng Tinh Vẫn; độ thân thiết tăng khi cùng đi. **Mới:** nền hai bảng đục, không lộ thông báo phía sau.
 - [ ] **[22/12]** Quay xong kết quả là các ô úp (viền vàng là nhân vật): bấm từng ô để lật, "Mở hết" lật tất cả. Lật ra nhân vật thì màn tối, cột sáng màu hệ, ảnh nhân vật (chưa có ảnh thì bóng đen), 5 sao, tên; bấm hoặc Esc để tiếp.
-- [ ] **[22/12]** H mở Thư viện chiến thuật: 6 mục (Câu đố, Địa hình, Quái vật, Vật phẩm, Nhân vật, Vũ khí); cái chưa gặp hiện "???", đi gặp rồi mở lại thì có nội dung. Duyệt lời mô tả. Bảng Hệ thống có ô Thư viện; Esc đóng thư viện không bật Tạm dừng.
+- [ ] **[22/12]** H mở Thư viện chiến thuật: 7 mục (Câu đố, Địa hình, Quái vật, Vật phẩm, Nhân vật, Vũ khí, Công trình); cái chưa gặp hiện "???", đi gặp rồi mở lại thì có nội dung. Duyệt lời mô tả. Bảng Hệ thống có ô Thư viện; Esc đóng thư viện không bật Tạm dừng.
 - [ ] Việc vặt hằng ngày (4 việc) trong J.
 
 ## 6. Hệ thống (5 phút)
