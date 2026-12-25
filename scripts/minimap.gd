@@ -24,8 +24,13 @@ const REVEAL_FLAG: StringName = &"map_revealed"
 const REVEAL_INTERVAL: float = 0.25
 const UNREVEALED_COLOR := Color(0.05, 0.05, 0.09)
 # Đường mòn, cầu trên bản đồ (hàng tile ROW_TRAIL, ROW_BRIDGE của lớp Blend).
-const BLEND_ROW_TRAIL: int = 14
-const BLEND_ROW_BRIDGE: int = 27
+const BLEND_ROW_TRAIL: int = 9
+const BLEND_ROW_BRIDGE: int = 4
+# (2026-12-25) Cỏ cao, đồng hoa (lớp Blend) lấy màu của ô; ô đồng hoa có bông (lớp Decoration) thì điểm màu hoa.
+const BLEND_ROW_TALL: int = 10
+const BLEND_ROW_MEADOW: int = 11
+const DECO_ROW: int = 23
+const FLOWER_COLORS: Array[Color] = [Color(0.86, 0.93, 1.0), Color(0.90, 0.30, 0.30), Color(1.0, 0.85, 0.30), Color(0.68, 0.48, 0.90)]
 const TRAIL_COLOR := Color(0.72, 0.5, 0.28)
 const BRIDGE_COLOR := Color(0.55, 0.36, 0.2)
 # Dịch chuyển nhanh chỉ có ở Trại (đống lửa).
@@ -60,7 +65,7 @@ var _reveal_timer: float = 0.0
 var _minimap_fog: TextureRect
 var _minimap_fog_source: Variant = null
 var _minimap_fog_count: int = -1
-var _minimap_fog_open: bool = false
+var _minimap_fog_open: int = 0
 
 func _ready() -> void:
 	layer = 15
@@ -87,6 +92,10 @@ func rebuild_map_texture() -> void:
 # Đang mở thế giới bằng nút F3 (chỉ để kiểm thử): bản đồ hiện hết, không che.
 func _world_open() -> bool:
 	return _terrain != null and bool(_terrain.get("world_open"))
+
+# (2026-12-25) Núi băng phía bắc đã mở: hết mây, nhưng vẫn phải đi tới mới hiện như vùng chơi cũ.
+func _north_open() -> bool:
+	return _terrain != null and bool(_terrain.get("north_open"))
 
 const FOG_COLOR := Color(0.02, 0.02, 0.04)
 
@@ -117,7 +126,7 @@ func build_world_image(map_image: Image) -> Image:
 				if tile_px.a > 0.5:
 					image.set_pixelv(p, tile_px)
 					continue
-			if _world_open():
+			if _world_open() or _north_open():
 				continue
 			# Khoảng cách (điểm ảnh lục địa) ra ngoài mép vùng chơi.
 			var world_pos: Vector2 = (Vector2(p) / scale - Vector2(_terrain.REGION_OFFSET)) * _terrain.TILE_SIZE
@@ -145,18 +154,28 @@ func build_map_image() -> Image:
 			image.set_pixelv(pixel, _tile_color(tile_layer, cell))
 	# (2026-12-08) Đường mòn và cầu (lớp Blend, hàng tile theo tools/gen_world_art.gd) vẽ đè màu riêng.
 	var blend := _terrain.get_node_or_null("Blend") as TileMapLayer
+	var deco := _terrain.get_node_or_null("Decoration") as TileMapLayer
 	if blend:
 		for cell in blend.get_used_cells():
 			var row := blend.get_cell_atlas_coords(cell).y
-			if row != BLEND_ROW_TRAIL and row != BLEND_ROW_BRIDGE:
-				continue
+			var color := Color()
+			match row:
+				BLEND_ROW_TRAIL: color = TRAIL_COLOR
+				BLEND_ROW_BRIDGE: color = BRIDGE_COLOR
+				BLEND_ROW_TALL: color = _tile_color(blend, cell)
+				BLEND_ROW_MEADOW:
+					color = _tile_color(blend, cell)
+					var flower := deco.get_cell_atlas_coords(cell) if deco else Vector2i(-1, -1)
+					if flower.y == DECO_ROW and flower.x < FLOWER_COLORS.size():
+						color = color.lerp(FLOWER_COLORS[flower.x], 0.6)
+				_: continue
 			var pixel: Vector2i = cell - _terrain.MAP_ORIGIN
 			if pixel.x >= 0 and pixel.y >= 0 and pixel.x < cells.x and pixel.y < cells.y:
-				image.set_pixelv(pixel, TRAIL_COLOR if row == BLEND_ROW_TRAIL else BRIDGE_COLOR)
+				image.set_pixelv(pixel, color)
 	# (2026-11-24) Ô chưa mở (lớp Locked) để trong suốt: bản đồ M hiện ảnh lục địa dưới mây
 	# như trước, không lộ địa hình chi tiết của vùng chưa mở.
 	var locked := _terrain.get_node_or_null("Locked") as TileMapLayer
-	if locked and not _world_open():
+	if locked and not _world_open() and not _north_open():
 		for cell in locked.get_used_cells():
 			var pixel: Vector2i = cell - _terrain.MAP_ORIGIN
 			if pixel.x >= 0 and pixel.y >= 0 and pixel.x < cells.x and pixel.y < cells.y:
@@ -209,6 +228,59 @@ func _process(delta: float) -> void:
 	# Mặt nạ tròn đi theo khung, không theo ảnh đang trượt.
 	(_map_rect.material as ShaderMaterial).set_shader_parameter("circle_center", DISPLAY_SIZE * 0.5 - _map_rect.position)
 	_update_minimap_fog()
+	_quest_marks.queue_redraw()
+
+# (2026-12-25) Chỗ cần tới của nhiệm vụ đang theo dõi: chấm (đúng điểm) hoặc vòng tròn (vùng cần tìm).
+# Ở ngoài tầm bản đồ nhỏ thì mũi tên ở mép chỉ hướng tới chỗ gần nhất.
+const QUEST_MARK_COLOR := Color(1.0, 0.42, 0.3)
+var _quest_marks: Control
+
+func _draw_quest_marks() -> void:
+	var center := DISPLAY_SIZE * 0.5
+	var reach := DISPLAY_SIZE.x * 0.5 - 2.0
+	var nearest := Vector2.ZERO
+	var nearest_gap := INF
+	for place in get_node("/root/QuestManager").get_tracked_places():
+		var offset: Vector2 = world_to_minimap(place["position"]) - center
+		var radius: float = place["radius"] / float(_terrain.TILE_SIZE) * MINIMAP_PIXELS_PER_CELL
+		var gap := offset.length() - radius - reach
+		if gap < nearest_gap:
+			nearest_gap = gap
+			nearest = offset
+		if gap > 0.0:
+			continue
+		if radius <= 0.0:
+			_quest_marks.draw_circle(center + offset, 4.0, Color(0, 0, 0, 0.9))
+			_quest_marks.draw_circle(center + offset, 3.0, QUEST_MARK_COLOR)
+			continue
+		var ring := PackedVector2Array()
+		for i in 49:
+			ring.append(center + (offset + Vector2.from_angle(TAU * i / 48.0) * radius).limit_length(reach))
+		_quest_marks.draw_polyline(ring, QUEST_MARK_COLOR, 1.5)
+	if nearest_gap > 0.0 and nearest_gap < INF:
+		var way := nearest.normalized()
+		var side := way.orthogonal() * 5.0
+		var tip := center + way * (reach + 3.0)
+		_quest_marks.draw_colored_polygon(PackedVector2Array([tip + way * 2.0, tip - way * 10.0 + side * 1.4, tip - way * 10.0 - side * 1.4]), Color(0, 0, 0, 0.9))
+		_quest_marks.draw_colored_polygon(PackedVector2Array([tip, tip - way * 8.0 + side, tip - way * 8.0 - side]), QUEST_MARK_COLOR)
+
+func _add_quest_markers() -> void:
+	for place in get_node("/root/QuestManager").get_tracked_places():
+		var radius: float = maxf(5.0, place["radius"] / float(_terrain.TILE_SIZE) / _terrain.WORLD_CELLS.x * WORLD_MAP_SIZE.x)
+		var marker := Control.new()
+		marker.name = "QuestMark"
+		marker.size = Vector2.ONE * radius * 2.0
+		marker.position = world_to_world_map(place["position"]) - marker.size * 0.5
+		marker.tooltip_text = place["text"]
+		marker.mouse_filter = Control.MOUSE_FILTER_PASS
+		var is_area: bool = place["radius"] > 0.0
+		marker.draw.connect(func() -> void:
+			marker.draw_circle(marker.size * 0.5, radius, Color(QUEST_MARK_COLOR, 0.2 if is_area else 1.0))
+			marker.draw_arc(marker.size * 0.5, radius, 0.0, TAU, 48, QUEST_MARK_COLOR if is_area else Color(0, 0, 0, 0.9), 1.5))
+		_world_labels.add_child(marker, true)
+
+func _open_state() -> int:
+	return int(_world_open()) + 2 * int(_north_open())
 
 func _update_minimap_fog() -> void:
 	if not _minimap_fog:
@@ -216,14 +288,14 @@ func _update_minimap_fog() -> void:
 	_sync_revealed()
 	var world_state := get_node_or_null("/root/WorldState")
 	var source: Variant = world_state.get_flag(REVEAL_FLAG, null) if world_state else null
-	if not is_same(source, _minimap_fog_source) or _revealed.size() != _minimap_fog_count or _world_open() != _minimap_fog_open:
+	if not is_same(source, _minimap_fog_source) or _revealed.size() != _minimap_fog_count or _open_state() != _minimap_fog_open:
 		_minimap_fog_source = source
 		_minimap_fog_count = _revealed.size()
-		_minimap_fog_open = _world_open()
+		_minimap_fog_open = _open_state()
 		_minimap_fog.texture = ImageTexture.create_from_image(build_fog_image())
-	var origin: Vector2 = Vector2(_terrain.PLAY_FRAME_ORIGIN * _terrain.TILE_SIZE)
+	var origin: Vector2 = Vector2((_terrain.PLAY_FRAME_ORIGIN + Vector2i(0, _chunk_top() * REVEAL_CHUNK)) * _terrain.TILE_SIZE)
 	_minimap_fog.position = world_to_minimap(origin)
-	_minimap_fog.size = Vector2(_chunk_columns(), _chunk_rows()) * REVEAL_CHUNK * MINIMAP_PIXELS_PER_CELL
+	_minimap_fog.size = Vector2(_chunk_columns(), _chunk_rows() - _chunk_top()) * REVEAL_CHUNK * MINIMAP_PIXELS_PER_CELL
 	var mask := _minimap_fog.material as ShaderMaterial
 	mask.set_shader_parameter("rect_size", _minimap_fog.size)
 	mask.set_shader_parameter("circle_center", DISPLAY_SIZE * 0.5 - _minimap_fog.position)
@@ -306,6 +378,13 @@ func _build_ui() -> void:
 	_player_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(_player_dot)
 	frame.add_child(ring)
+	_quest_marks = Control.new()
+	_quest_marks.name = "QuestMarks"
+	_quest_marks.position = holder.position
+	_quest_marks.size = DISPLAY_SIZE
+	_quest_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quest_marks.draw.connect(_draw_quest_marks)
+	frame.add_child(_quest_marks)
 	mask.set_shader_parameter("rect_size", _map_rect.size)
 
 # --- Bản đồ thế giới (phím M) ---
@@ -324,6 +403,9 @@ func _input(event: InputEvent) -> void:
 	# Khi đang mở thì bản đồ nhận M/Esc trước menu tạm dừng.
 	if not is_world_map_open():
 		return
+	var click := event as InputEventMouseButton
+	if click and click.pressed and is_instance_valid(_teleport_button) and not _teleport_button.get_global_rect().has_point(click.position):
+		_hide_teleport_button()
 	if _is_key(event, KEY_M) or _is_key(event, KEY_ESCAPE):
 		set_world_map_open(false)
 		get_viewport().set_input_as_handled()
@@ -406,6 +488,7 @@ func _refresh_world_map() -> void:
 		var center: Vector2 = world_to_world_map(zone.position + zone.zone_size * 0.5)
 		label.position = center - label.size * 0.5
 		_world_labels.add_child(label)
+	_add_quest_markers()
 	_add_camp_marker()
 	_add_waypoint_markers()
 	_add_chest_markers()
@@ -417,6 +500,10 @@ func _refresh_world_map() -> void:
 # khung bản đồ cả lục địa, để chỉ số trong save cũ vẫn đúng chỗ.
 func _chunk_columns() -> int:
 	return ceili(float(_terrain.PLAY_FRAME_CELLS.x) / REVEAL_CHUNK)
+
+# (2026-12-25) Núi băng mở thì lưới kéo thêm lên tới mép trên bản đồ: hàng âm, nên chỉ số cũ trong save không đổi.
+func _chunk_top() -> int:
+	return -ceili(float(_terrain.PLAY_FRAME_ORIGIN.y - _terrain.MAP_ORIGIN.y) / REVEAL_CHUNK) if _north_open() else 0
 
 func _chunk_rows() -> int:
 	return ceili(float(_terrain.PLAY_FRAME_CELLS.y) / REVEAL_CHUNK)
@@ -448,7 +535,7 @@ func reveal_around(world_position: Vector2) -> void:
 	var added := false
 	for y in range(center.y - reach, center.y + reach + 1):
 		for x in range(center.x - reach, center.x + reach + 1):
-			if x < 0 or y < 0 or x >= columns or y >= _chunk_rows():
+			if x < 0 or y < _chunk_top() or x >= columns or y >= _chunk_rows():
 				continue
 			var index := y * columns + x
 			if _revealed.has(index) or _chunk_center(Vector2i(x, y)).distance_to(world_position) > REVEAL_RADIUS:
@@ -472,14 +559,15 @@ func build_fog_image() -> Image:
 	_sync_revealed()
 	var columns := _chunk_columns()
 	var rows := _chunk_rows()
-	var fog := Image.create(columns, rows, false, Image.FORMAT_RGBA8)
-	for y in rows:
+	var top := _chunk_top()
+	var fog := Image.create(columns, rows - top, false, Image.FORMAT_RGBA8)
+	for y in range(top, rows):
 		for x in columns:
 			# Ngoài vùng chơi (phía bắc đường ranh, mép khung) ảnh lục địa đã có mây: không che thêm,
 			# nếu không sẽ tối hai lần và lộ đường cắt ở mép khung.
-			var outside: bool = _terrain.play_distance(_chunk_center(Vector2i(x, y))) < -REVEAL_CHUNK * _terrain.TILE_SIZE
+			var outside: bool = not _north_open() and _terrain.play_distance(_chunk_center(Vector2i(x, y))) < -REVEAL_CHUNK * _terrain.TILE_SIZE
 			var open := outside or _world_open() or _revealed.has(y * columns + x)
-			fog.set_pixel(x, y, Color(UNREVEALED_COLOR, 0.0 if open else 0.9))
+			fog.set_pixel(x, y - top, Color(UNREVEALED_COLOR, 0.0 if open else 0.9))
 	return fog
 
 func _add_reveal_fog() -> void:
@@ -493,8 +581,8 @@ func _add_reveal_fog() -> void:
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var origin: Vector2 = Vector2(_terrain.PLAY_FRAME_ORIGIN * _terrain.TILE_SIZE)
-	var end: Vector2 = origin + Vector2(columns, rows) * REVEAL_CHUNK * _terrain.TILE_SIZE
+	var origin: Vector2 = Vector2((_terrain.PLAY_FRAME_ORIGIN + Vector2i(0, _chunk_top() * REVEAL_CHUNK)) * _terrain.TILE_SIZE)
+	var end: Vector2 = origin + Vector2(columns, rows - _chunk_top()) * REVEAL_CHUNK * _terrain.TILE_SIZE
 	rect.position = world_to_world_map(origin)
 	rect.size = world_to_world_map(end) - rect.position
 	_world_labels.add_child(rect)
@@ -511,8 +599,8 @@ func _add_camp_marker() -> void:
 	marker.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.6))
 	marker.size = Vector2(14, 14)
 	marker.position = world_to_world_map(CAMP_TELEPORT_POSITION) - marker.size * 0.5
-	marker.tooltip_text = "Trại: bấm để dịch chuyển về"
-	marker.pressed.connect(teleport_to_camp)
+	marker.tooltip_text = "Trại"
+	marker.pressed.connect(_ask_teleport.bind(marker, "Trại", CAMP_TELEPORT_POSITION))
 	_world_labels.add_child(marker)
 
 func _spawn_waypoint_stones() -> void:
@@ -572,9 +660,9 @@ func _add_waypoint_markers() -> void:
 		marker.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.6))
 		marker.size = Vector2(14, 14)
 		marker.position = world_to_world_map(waypoint["position"]) - marker.size * 0.5
-		marker.tooltip_text = "%s: bấm để dịch chuyển tới" % waypoint["name"]
+		marker.tooltip_text = waypoint["name"]
 		var target: Vector2 = waypoint["position"] + WAYPOINT_ARRIVE_OFFSET
-		marker.pressed.connect(func() -> void: teleport_to(target))
+		marker.pressed.connect(_ask_teleport.bind(marker, waypoint["name"], target))
 		_world_labels.add_child(marker)
 
 # (2026-12-20) Rương ẩn trên bản đồ M (giả định của Claude): chỉ đánh dấu rương đã thấy, để không lộ
@@ -646,6 +734,27 @@ func _add_puzzle_markers() -> void:
 		_puzzle_count_label.visible = true
 		_puzzle_count_label.text = "Câu đố: %d/%d" % [solved_count, puzzles.size()]
 
+# (2026-12-25) Bấm ◆ chỉ hiện nút "Dịch chuyển tới ..." cạnh nó, bấm nút mới đi; bấm chỗ khác thì nút ẩn (_input).
+var _teleport_button: Button = null
+
+func _ask_teleport(marker: Button, place_name: String, target: Vector2) -> void:
+	_hide_teleport_button()
+	_teleport_button = Button.new()
+	_teleport_button.name = "TeleportConfirm"
+	_teleport_button.text = "Dịch chuyển tới " + place_name
+	_teleport_button.focus_mode = Control.FOCUS_NONE
+	_teleport_button.add_theme_font_size_override("font_size", 9)
+	_teleport_button.pressed.connect(teleport_to.bind(target))
+	_world_labels.add_child(_teleport_button)
+	_teleport_button.size = _teleport_button.get_combined_minimum_size()
+	var at := marker.position + Vector2((marker.size.x - _teleport_button.size.x) * 0.5, marker.size.y + 2.0)
+	_teleport_button.position = at.clamp(Vector2(2, 2), WORLD_MAP_SIZE - _teleport_button.size - Vector2(2, 2))
+
+func _hide_teleport_button() -> void:
+	if is_instance_valid(_teleport_button):
+		_teleport_button.queue_free()
+	_teleport_button = null
+
 func teleport_to_camp() -> bool:
 	return teleport_to(CAMP_TELEPORT_POSITION)
 
@@ -683,14 +792,14 @@ func _build_world_map() -> void:
 	title.add_theme_font_size_override("font_size", 12)
 	title.add_theme_color_override("font_color", Color(0.45, 0.95, 0.85))
 	_world_layer.add_child(title)
-	var hint := Label.new()
-	hint.text = "M / Esc: đóng"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.size = Vector2(160, 16)
-	hint.position = Vector2(WORLD_MAP_POSITION.x + WORLD_MAP_SIZE.x - hint.size.x, 9)
-	hint.add_theme_font_size_override("font_size", 10)
-	hint.add_theme_color_override("font_color", Color(0.8, 0.82, 0.9))
-	_world_layer.add_child(hint)
+	var close_button := Button.new()
+	close_button.text = "✕"
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.add_theme_font_size_override("font_size", 8)
+	close_button.size = Vector2(20, 18)
+	close_button.position = Vector2(WORLD_MAP_POSITION.x + WORLD_MAP_SIZE.x + 3, 5) # ngoài khung bản đồ
+	close_button.pressed.connect(set_world_map_open.bind(false))
+	_world_layer.add_child(close_button)
 	_chest_count_label = Label.new()
 	_chest_count_label.name = "ChestCount"
 	_chest_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

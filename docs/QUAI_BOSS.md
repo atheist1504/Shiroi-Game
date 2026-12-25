@@ -14,7 +14,7 @@ Trạng thái: phần dưới là những gì source có. Hình quái: pixel art
 | `slime_rock` (Slime đá) | Phía đông (`east_lands`), 5 con | 140 | 16 | Quặng sắt 50% | 20 |
 | `slime_rock_elite` (Slime đá tinh anh) | Phía đông, 1 con | 520 | 26 | Vàng khối (chắc chắn) | 100 |
 
-| `spore_shroom` (Nấm phun) | Khu Rừng, 3 con (`ForestShroom1..3`) | 70 | 8 | Thảo dược 50% | 15 |
+| `spore_shroom` (Nấm phun) | Đồng hoa, 8 con (`ForestShroom1..8`) | 70 | 8 | Thảo dược 50% | 15 |
 | `night_bat` (Dơi đêm) | Rừng quanh Trại, 4 con (`NightBat1..4`), chỉ ban đêm | 40 | 9 | Nấm phát sáng 25% | 12 |
 | `rock_hog` (Nhím đá) | Mỏ Đá 2 con, Mỏ Vàng 1 con (`MineHog1..3`) | 170 | 22 | 2 Đá 70% | 25 |
 | `hog_lord` (Nhím Đá Chúa, boss) | Mỏ Vàng, 1 con (`MineBossHogLord`) | 900 | 30 | 2 Vàng khối (chắc chắn) | 200 |
@@ -75,8 +75,22 @@ Giả định của Claude (số liệu, tuyến đường tự đặt, không d
 - Không lưu quái di cư vào save (nhóm `no_save`); cờ `migration_day` ghi ngày đã xét để không lặp lại. Lưu giữa lúc có đàn thì tải lại không còn đàn.
 - Chưa kiểm đàn đi hết tuyến trong game thật (test chỉ kiểm có di chuyển); chưa có bão.
 
+## Sói (đã làm 2026-12-25, chưa thử tay)
+
+| Loài | Chỗ | Máu | Sát thương | Rơi | KN |
+|---|---|---|---|---|---|
+| `wolf` (Sói) | 5 con thay 5 slime (`Wolf1`–`Wolf5`): 2 quanh Trại, 1 Khu Rừng, 2 phía nam; thêm 3 bầy 2026-12-26 (`PackSouth` 4, `PackWest` 3, `PackEast` 4) | 80 | 12 | Nanh sói 60% | 15 |
+| `wolf_snow` (Sói tuyết) | 15 con rải trên núi băng | 190 | 24 | 2 Nanh sói 80% | 35 |
+| `wolf_snow_alpha` (Sói Tuyết Đầu Đàn, boss) | Đỉnh tuyết giữa (1032, -776), không đi quá 320 | 1300 | 34 | 3 Tinh ngân chắc chắn | 300 |
+
+Boss lao thẳng 2 lần, phun 10 mảnh băng làm chậm, tới gần thì dậm đất; hồi sinh sau 20 phút.
+
 ## Chưa làm
 
 - Đòn đặc trưng thứ hai cho tinh anh (đã có phun làm chậm ở Nấm phun).
 - Nhiệm vụ cho vùng tây/đông (cần chủ dự án định hình).
 - Tên vùng tây/đông trên bản đồ (dính lore, chờ chủ dự án).
+
+## Chỗ ở theo loại cỏ (đã làm 2026-12-26, đã xem ảnh chụp, chưa thử tay)
+
+Slime thường ở cỏ nhạt (trừ 2 con ở Tàn Tích), sói ở cỏ đậm (rừng), nấm phun ở đồng hoa. Quái khác giữ chỗ cũ. Không quái nào đặt sẵn trong bán kính Trại nâng hết cỡ (352): đồng hoa đông nam sát Trại không có nấm. Thêm 5 bụi Mật hoa (`FieldNectar01..05`). Save cũ giữ vị trí quái lúc lưu, hạ xong thì chúng hồi sinh ở chỗ mới. Test `tests/test_daily_limits.gd`. Ảnh `bay_soi.png`, `nam_dong_hoa.png`.

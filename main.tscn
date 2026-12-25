@@ -25,6 +25,9 @@
 [ext_resource type="Script" uid="uid://ddt2tkrlb6ryo" path="res://scripts/region_gate.gd" id="22_region_gate"]
 [ext_resource type="Script" uid="uid://srovr6objhsr" path="res://scripts/first_night.gd" id="23_first_night"]
 [ext_resource type="Script" path="res://scripts/minimap.gd" id="24_minimap"]
+[ext_resource type="Script" path="res://scripts/north_pass.gd" id="north_pass"]
+[ext_resource type="Script" path="res://scripts/quest_tracker.gd" id="quest_tracker"]
+[ext_resource type="Script" path="res://scripts/camp_rest.gd" id="camp_rest"]
 [ext_resource type="Script" path="res://scripts/title_menu.gd" id="25_title_menu"]
 [ext_resource type="Script" path="res://scripts/treasure_chests.gd" id="26_treasure_chests"]
 [ext_resource type="Script" path="res://scripts/day_night.gd" id="27_day_night"]
@@ -36,11 +39,13 @@
 [ext_resource type="Script" path="res://scripts/switch_puzzle.gd" id="33_switch_puzzle"]
 [ext_resource type="Script" path="res://scripts/rock_puzzle.gd" id="34_rock_puzzle"]
 [ext_resource type="Script" path="res://scripts/moon_forest.gd" id="35_moon_forest"]
+[ext_resource type="Script" path="res://scripts/decor_trees.gd" id="decor_trees"]
 [ext_resource type="Script" path="res://scripts/boss_bar.gd" id="36_boss_bar"]
 [ext_resource type="Script" path="res://scripts/low_health_warning.gd" id="37_low_hp"]
 [ext_resource type="Script" path="res://scripts/brazier_puzzle.gd" id="38_brazier"]
 [ext_resource type="Script" path="res://scripts/slab_puzzle.gd" id="39_slab_puzzle"]
 [ext_resource type="Script" path="res://scripts/tactics_library.gd" id="40_tactics_library"]
+[ext_resource type="Script" path="res://scripts/achievements.gd" id="41_achievements"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horiz_wall"]
 size = Vector2(2560, 24)
@@ -191,6 +196,15 @@ zone_title = "MỎ VÀNG"
 zone_color = Color(1, 0.82, 0.25, 1)
 region_id = &"zone_gold_mine"
 
+[node name="SnowMountainZone" type="Node2D" parent="Environment/Zones"]
+position = Vector2(640, -860)
+script = ExtResource("17_map_zone")
+show_area = false
+zone_title = "NÚI TUYẾT"
+zone_size = Vector2(1500, 330)
+zone_color = Color(0.85, 0.93, 1, 1)
+region_id = &"zone_snow_mountain"
+
 [node name="RuinsZone" type="Node2D" parent="Environment/Zones" unique_id=217608544]
 position = Vector2(1700, 780)
 script = ExtResource("17_map_zone")
@@ -207,55 +221,58 @@ script = ExtResource("22_region_gate")
 [node name="Obstacles" type="Node2D" parent="Environment" unique_id=2032122463]
 
 [node name="Slime1" parent="." unique_id=1495991237 instance=ExtResource("3_slime")]
-position = Vector2(460, 360)
+position = Vector2(376, 472)
 persistent_id = &"forest_clearing_slime_01"
 
 [node name="Slime2" parent="." unique_id=1444434223 instance=ExtResource("3_slime")]
-position = Vector2(820, 360)
+position = Vector2(488, 504)
 persistent_id = &"forest_clearing_slime_02"
 
-[node name="Slime3" parent="." unique_id=167770340 instance=ExtResource("3_slime")]
+[node name="Wolf1" parent="." unique_id=167770340 instance=ExtResource("3_slime")]
 position = Vector2(300, 280)
-persistent_id = &"forest_clearing_slime_03"
+persistent_id = &"forest_clearing_wolf_03"
+variant = &"wolf"
 
 [node name="Slime4" parent="." unique_id=367678360 instance=ExtResource("3_slime")]
 position = Vector2(240, 480)
 persistent_id = &"forest_clearing_slime_04"
 
-[node name="Slime5" parent="." unique_id=67308441 instance=ExtResource("3_slime")]
-position = Vector2(740, 220)
-persistent_id = &"forest_clearing_slime_05"
+[node name="Wolf2" parent="." unique_id=67308441 instance=ExtResource("3_slime")]
+position = Vector2(744, 88)
+persistent_id = &"forest_clearing_wolf_05"
+variant = &"wolf"
 
 [node name="Slime6" parent="." unique_id=1262038546 instance=ExtResource("3_slime")]
-position = Vector2(540, 490)
+position = Vector2(584, 520)
 persistent_id = &"forest_clearing_slime_06"
 
 [node name="Slime7" parent="." unique_id=185803379 instance=ExtResource("3_slime")]
-position = Vector2(880, 500)
+position = Vector2(424, 712)
 persistent_id = &"forest_clearing_slime_07"
 
-[node name="MineSlime1" parent="." unique_id=142428964 instance=ExtResource("3_slime")]
+[node name="Wolf3" parent="." unique_id=142428964 instance=ExtResource("3_slime")]
 position = Vector2(1600, 200)
 region_id = &"mine_fields"
-persistent_id = &"mine_fields_slime_01"
+persistent_id = &"mine_fields_wolf_01"
+variant = &"wolf"
 
 [node name="MineSlime2" parent="." unique_id=1634658817 instance=ExtResource("3_slime")]
-position = Vector2(2260, 230)
+position = Vector2(2264, 392)
 region_id = &"mine_fields"
 persistent_id = &"mine_fields_slime_02"
 
 [node name="MineSlime3" parent="." unique_id=2126389582 instance=ExtResource("3_slime")]
-position = Vector2(1620, 540)
+position = Vector2(1800, 408)
 region_id = &"mine_fields"
 persistent_id = &"mine_fields_slime_03"
 
 [node name="MineSlime4" parent="." unique_id=1564797881 instance=ExtResource("3_slime")]
-position = Vector2(2230, 560)
+position = Vector2(2040, 376)
 region_id = &"mine_fields"
 persistent_id = &"mine_fields_slime_04"
 
 [node name="MineSlime5" parent="." unique_id=272611616 instance=ExtResource("3_slime")]
-position = Vector2(2380, 580)
+position = Vector2(2344, 408)
 region_id = &"mine_fields"
 persistent_id = &"mine_fields_slime_05"
 
@@ -264,25 +281,27 @@ position = Vector2(2220, 1180)
 region_id = &"ancient_archive"
 prompt_text = "[F] Khám phá di tích"
 
-[node name="FarSlime1" parent="." unique_id=2093754626 instance=ExtResource("3_slime")]
+[node name="Wolf4" parent="." unique_id=2093754626 instance=ExtResource("3_slime")]
 position = Vector2(300, 1200)
 region_id = &"south_lands"
-persistent_id = &"south_lands_slime_01"
+persistent_id = &"south_lands_wolf_01"
+variant = &"wolf"
 
 [node name="FarSlime2" parent="." unique_id=225123894 instance=ExtResource("3_slime")]
-position = Vector2(700, 1050)
+position = Vector2(840, 1240)
 region_id = &"south_lands"
 persistent_id = &"south_lands_slime_02"
 
 [node name="FarSlime3" parent="." unique_id=651877145 instance=ExtResource("3_slime")]
-position = Vector2(1100, 1000)
+position = Vector2(904, 1192)
 region_id = &"south_lands"
 persistent_id = &"south_lands_slime_03"
 
-[node name="FarSlime4" parent="." unique_id=1550089032 instance=ExtResource("3_slime")]
+[node name="Wolf5" parent="." unique_id=1550089032 instance=ExtResource("3_slime")]
 position = Vector2(1450, 1250)
 region_id = &"south_lands"
-persistent_id = &"south_lands_slime_04"
+persistent_id = &"south_lands_wolf_04"
+variant = &"wolf"
 
 [node name="FarSlime5" parent="." unique_id=870315391 instance=ExtResource("3_slime")]
 position = Vector2(2000, 1000)
@@ -361,22 +380,118 @@ persistent_id = &"east_lands_slime_06"
 variant = &"rock_elite"
 
 [node name="ForestShroom1" parent="." unique_id=227347643 instance=ExtResource("3_slime")]
-position = Vector2(1448, 168)
+position = Vector2(488, 264)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_01"
 variant = &"spore_shroom"
 
 [node name="ForestShroom2" parent="." unique_id=999569424 instance=ExtResource("3_slime")]
-position = Vector2(1784, 264)
+position = Vector2(616, 328)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_02"
 variant = &"spore_shroom"
 
 [node name="ForestShroom3" parent="." unique_id=1864918141 instance=ExtResource("3_slime")]
-position = Vector2(1048, 776)
+position = Vector2(440, 184)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_03"
 variant = &"spore_shroom"
+
+[node name="ForestShroom4" parent="." instance=ExtResource("3_slime")]
+position = Vector2(520, 360)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_04"
+variant = &"spore_shroom"
+
+[node name="ForestShroom5" parent="." instance=ExtResource("3_slime")]
+position = Vector2(440, 376)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_05"
+variant = &"spore_shroom"
+
+[node name="ForestShroom6" parent="." instance=ExtResource("3_slime")]
+position = Vector2(520, 1192)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_06"
+variant = &"spore_shroom"
+
+[node name="ForestShroom7" parent="." instance=ExtResource("3_slime")]
+position = Vector2(-360, 1368)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_07"
+variant = &"spore_shroom"
+
+[node name="ForestShroom8" parent="." instance=ExtResource("3_slime")]
+position = Vector2(2472, 440)
+region_id = &"zone_forest"
+persistent_id = &"forest_shroom_08"
+variant = &"spore_shroom"
+
+[node name="PackSouth1" parent="." instance=ExtResource("3_slime")]
+position = Vector2(696, 1224)
+region_id = &"south_lands"
+persistent_id = &"pack_south_01"
+variant = &"wolf"
+
+[node name="PackSouth2" parent="." instance=ExtResource("3_slime")]
+position = Vector2(696, 1176)
+region_id = &"south_lands"
+persistent_id = &"pack_south_02"
+variant = &"wolf"
+
+[node name="PackSouth3" parent="." instance=ExtResource("3_slime")]
+position = Vector2(664, 1256)
+region_id = &"south_lands"
+persistent_id = &"pack_south_03"
+variant = &"wolf"
+
+[node name="PackSouth4" parent="." instance=ExtResource("3_slime")]
+position = Vector2(648, 1192)
+region_id = &"south_lands"
+persistent_id = &"pack_south_04"
+variant = &"wolf"
+
+[node name="PackWest1" parent="." instance=ExtResource("3_slime")]
+position = Vector2(-24, 1112)
+region_id = &"west_lands"
+persistent_id = &"pack_west_01"
+variant = &"wolf"
+
+[node name="PackWest2" parent="." instance=ExtResource("3_slime")]
+position = Vector2(24, 1128)
+region_id = &"west_lands"
+persistent_id = &"pack_west_02"
+variant = &"wolf"
+
+[node name="PackWest3" parent="." instance=ExtResource("3_slime")]
+position = Vector2(8, 1080)
+region_id = &"west_lands"
+persistent_id = &"pack_west_03"
+variant = &"wolf"
+
+[node name="PackEast1" parent="." instance=ExtResource("3_slime")]
+position = Vector2(3000, 888)
+region_id = &"east_lands"
+persistent_id = &"pack_east_01"
+variant = &"wolf"
+
+[node name="PackEast2" parent="." instance=ExtResource("3_slime")]
+position = Vector2(3048, 888)
+region_id = &"east_lands"
+persistent_id = &"pack_east_02"
+variant = &"wolf"
+
+[node name="PackEast3" parent="." instance=ExtResource("3_slime")]
+position = Vector2(2968, 856)
+region_id = &"east_lands"
+persistent_id = &"pack_east_03"
+variant = &"wolf"
+
+[node name="PackEast4" parent="." instance=ExtResource("3_slime")]
+position = Vector2(3096, 904)
+region_id = &"east_lands"
+persistent_id = &"pack_east_04"
+variant = &"wolf"
 
 [node name="NightBat1" parent="." unique_id=680961520 instance=ExtResource("3_slime")]
 position = Vector2(1304, 904)
@@ -426,6 +541,103 @@ region_id = &"zone_gold_mine"
 persistent_id = &"mine_boss_hog_lord"
 variant = &"hog_lord"
 
+[node name="SnowWolf1" parent="." instance=ExtResource("3_slime")]
+position = Vector2(40, -648)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_01"
+variant = &"wolf_snow"
+
+[node name="SnowWolf2" parent="." instance=ExtResource("3_slime")]
+position = Vector2(-616, -744)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_02"
+variant = &"wolf_snow"
+
+[node name="SnowWolf3" parent="." instance=ExtResource("3_slime")]
+position = Vector2(296, -552)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_03"
+variant = &"wolf_snow"
+
+[node name="SnowWolf4" parent="." instance=ExtResource("3_slime")]
+position = Vector2(552, -744)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_04"
+variant = &"wolf_snow"
+
+[node name="SnowWolf5" parent="." instance=ExtResource("3_slime")]
+position = Vector2(744, -744)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_05"
+variant = &"wolf_snow"
+
+[node name="SnowWolf6" parent="." instance=ExtResource("3_slime")]
+position = Vector2(1496, -776)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_06"
+variant = &"wolf_snow"
+
+[node name="SnowWolf7" parent="." instance=ExtResource("3_slime")]
+position = Vector2(1800, -696)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_07"
+variant = &"wolf_snow"
+
+[node name="SnowWolf8" parent="." instance=ExtResource("3_slime")]
+position = Vector2(952, -456)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_08"
+variant = &"wolf_snow"
+
+[node name="SnowWolf9" parent="." instance=ExtResource("3_slime")]
+position = Vector2(2056, -632)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_09"
+variant = &"wolf_snow"
+
+[node name="SnowWolf10" parent="." instance=ExtResource("3_slime")]
+position = Vector2(3096, -640)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_10"
+variant = &"wolf_snow"
+
+[node name="SnowWolf11" parent="." instance=ExtResource("3_slime")]
+position = Vector2(3208, -712)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_11"
+variant = &"wolf_snow"
+
+[node name="SnowWolf12" parent="." instance=ExtResource("3_slime")]
+position = Vector2(2968, -344)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_12"
+variant = &"wolf_snow"
+
+[node name="SnowWolf13" parent="." instance=ExtResource("3_slime")]
+position = Vector2(392, -408)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_13"
+variant = &"wolf_snow"
+
+[node name="SnowWolf14" parent="." instance=ExtResource("3_slime")]
+position = Vector2(1720, -392)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_14"
+variant = &"wolf_snow"
+
+[node name="SnowWolf15" parent="." instance=ExtResource("3_slime")]
+position = Vector2(2696, -568)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_wolf_15"
+variant = &"wolf_snow"
+
+[node name="SnowWolfAlpha" parent="." instance=ExtResource("3_slime")]
+position = Vector2(1032, -776)
+region_id = &"north_mountains"
+persistent_id = &"north_snow_alpha"
+variant = &"wolf_snow_alpha"
+leash_radius = 320.0
+
 [node name="Player" parent="." unique_id=823446148 instance=ExtResource("1_player")]
 position = Vector2(640, 360)
 
@@ -453,6 +665,9 @@ script = ExtResource("27_day_night")
 [node name="TutorialTips" type="Node" parent="." unique_id=262012203]
 script = ExtResource("28_tutorial_tips")
 
+[node name="Achievements" type="Node" parent="."]
+script = ExtResource("41_achievements")
+
 [node name="WanderingMerchant" type="Node2D" parent="." unique_id=262012204]
 script = ExtResource("29_merchant")
 
@@ -461,6 +676,9 @@ script = ExtResource("30_migration")
 
 [node name="NightMushrooms" type="Node2D" parent="." unique_id=262012206]
 script = ExtResource("31_mushrooms")
+
+[node name="DecorTrees" type="Node" parent="."]
+script = ExtResource("decor_trees")
 
 [node name="MoonForest" type="Node2D" parent="." unique_id=262012299]
 script = ExtResource("35_moon_forest")
@@ -554,6 +772,90 @@ node_id = &"hv_tree_01"
 [node name="BaseTree02" parent="ResourceNodes" unique_id=1020137847 instance=ExtResource("10_res_node")]
 position = Vector2(1120, 548)
 node_id = &"hv_tree_02"
+
+[node name="NorthSilver01" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(888, -774)
+node_id = &"north_silver_01"
+node_type = "silver"
+resource_id = &"tinh_ngan"
+yield_amount = 1
+
+[node name="NorthSilver02" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(1176, -774)
+node_id = &"north_silver_02"
+node_type = "silver"
+resource_id = &"tinh_ngan"
+yield_amount = 1
+
+[node name="NorthSilver03" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(3064, -710)
+node_id = &"north_silver_03"
+node_type = "silver"
+resource_id = &"tinh_ngan"
+yield_amount = 1
+
+[node name="NorthSilver04" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(168, -710)
+node_id = &"north_silver_04"
+node_type = "silver"
+resource_id = &"tinh_ngan"
+yield_amount = 1
+
+[node name="FieldNectar01" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(1192, 696)
+node_id = &"field_nectar_01"
+node_type = "nectar"
+resource_id = &"mat_hoa"
+yield_amount = 1
+
+[node name="FieldNectar02" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(2440, 408)
+node_id = &"field_nectar_02"
+node_type = "nectar"
+resource_id = &"mat_hoa"
+yield_amount = 1
+
+[node name="FieldNectar03" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(2520, 440)
+node_id = &"field_nectar_03"
+node_type = "nectar"
+resource_id = &"mat_hoa"
+yield_amount = 1
+
+[node name="FieldNectar04" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(2504, 504)
+node_id = &"field_nectar_04"
+node_type = "nectar"
+resource_id = &"mat_hoa"
+yield_amount = 1
+
+[node name="FieldNectar05" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(760, 376)
+node_id = &"field_nectar_05"
+node_type = "nectar"
+resource_id = &"mat_hoa"
+yield_amount = 1
+
+[node name="NorthHerb01" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(840, -726)
+node_id = &"north_herb_01"
+node_type = "snow_herb"
+resource_id = &"truong_sinh_thao"
+yield_amount = 1
+
+[node name="NorthHerb02" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(3192, -662)
+node_id = &"north_herb_02"
+node_type = "snow_herb"
+resource_id = &"truong_sinh_thao"
+yield_amount = 1
+
+[node name="NorthHerb03" parent="ResourceNodes" instance=ExtResource("10_res_node")]
+position = Vector2(1560, -758)
+node_id = &"north_herb_03"
+node_type = "snow_herb"
+resource_id = &"truong_sinh_thao"
+yield_amount = 1
 
 [node name="BaseHerb01" parent="ResourceNodes" unique_id=1562931415 instance=ExtResource("10_res_node")]
 position = Vector2(720, 640)
@@ -775,6 +1077,12 @@ script = ExtResource("23_first_night")
 [node name="Minimap" type="CanvasLayer" parent="."]
 script = ExtResource("24_minimap")
 
+[node name="CampRest" type="Node2D" parent="."]
+script = ExtResource("camp_rest")
+
+[node name="QuestTracker" type="CanvasLayer" parent="."]
+script = ExtResource("quest_tracker")
+
 [node name="NarrativeUI" type="CanvasLayer" parent="." unique_id=798396798]
 script = ExtResource("20_narrative_ui")
 
@@ -985,6 +1293,9 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 12
 text = "Thử lại"
+
+[node name="NorthPass" type="Node" parent="."]
+script = ExtResource("north_pass")
 
 [node name="TitleMenu" type="CanvasLayer" parent="."]
 script = ExtResource("25_title_menu")

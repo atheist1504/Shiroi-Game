@@ -21,6 +21,127 @@ Bảng nhiệm vụ (J) hiện ba ô theo đúng ba loại này (đã làm 2026-
 
 6 nhiệm vụ Hệ thống, chưa phân loại và chưa đối chiếu với các nhiệm vụ dưới đây.
 
+## Đề xuất: 6 nhiệm vụ hướng dẫn (2026-12-25, CHỜ DUYỆT, chưa làm trong game)
+
+**Chủ dự án 25/12:** phần xây căn cứ chuyển sang mục Thành tựu riêng, tức nhiệm vụ 2, 5, 6 không làm dạng nhiệm vụ. Còn 1, 3, 4 chờ duyệt.
+
+Lý do: giảng viên góp ý nên giới thiệu từng hệ thống qua nhiệm vụ. Các hệ thống dưới đây mới chỉ có gợi ý chữ.
+
+Cách chạy chung: nằm ở ô **Phụ**, tự nhận khi mở, trả bằng J như nhiệm vụ khác, **không chặn cốt truyện chính**. Việc đã làm từ trước được tính luôn. Mỗi nhiệm vụ thưởng thêm 20 KN.
+
+| # | Tên | Mở khi | Mục tiêu | Lời nhiệm vụ | Thưởng |
+|---|---|---|---|---|---|
+| 1 | Mạnh Hơn Hôm Qua | xong Dựng Nơi Trú Ngụ | Dùng 1 Bình kinh nghiệm (C); mở 1 ô Cây kỹ năng | "Sức mạnh không tự đến. Nhấn C." | 10 Tinh Vẫn |
+| 2 | Mái Nhà Rộng Hơn | xong Dựng Căn Cứ | Nâng Nhà ở lên cấp 2 | "Trại còn hẹp. Đứng cạnh Nhà ở, nhấn F." | 20 Tinh Vẫn, 50 vàng |
+| 3 | Người Đồng Hành | có nhân vật triệu hồi đầu tiên | Xếp 1 nhân vật vào đội (P); đổi người ra sân 1 lần (1/2/3) | "Ngươi không còn một mình. Nhấn P." | 20 Tinh Vẫn, 1 Bình kinh nghiệm |
+| 4 | Lưỡi Kiếm Đầu Tiên | xong Khảo Sát Vùng Đất | Rèn 1 vũ khí ở bàn chế tạo; trang bị vũ khí (C) | "Mỏ Sắt đã lộ. Hãy rèn." | 15 Tinh Vẫn, 1 Bình hồi phục nhỏ |
+| 5 | Trại Không Ngủ | xong Khảo Sát Vùng Đất | Xây Trại gỗ trong Khu Rừng; thuê 1 người làm (F) | "Có những việc không cần tự tay làm." | 20 Tinh Vẫn, 1 Bình kinh nghiệm |
+| 6 | Chuyến Hàng Đầu | xong Trại Không Ngủ | Xây Cửa hàng; bán 1 món; mua 1 món | "Thứ thừa ở đây là thứ thiếu ở nơi khác." | 15 Tinh Vẫn, 60 vàng |
+
+Chi phí người chơi phải bỏ ra, lấy từ mã hiện tại:
+
+- 1: ô kỹ năng đầu 5 Tinh Vẫn; bình đã có sẵn từ các nhiệm vụ trước.
+- 2: 10 Ván gỗ, 4 Đá chế biến. 50 vàng thưởng vừa đủ thuê người ở nhiệm vụ 5.
+- 4: kiếm bậc 1 cần 5 quặng sắt, 3 gỗ. Nhân vật chính chỉ dùng được kiếm.
+- 5: 4 Ván gỗ, 2 Đá chế biến, 50 vàng.
+- 6: 6 Ván gỗ, 4 Đá chế biến.
+
+Ảnh hưởng cân bằng: thêm 100 Tinh Vẫn (10 lượt quay) và 110 vàng. Các nhiệm vụ làm một lần hiện cho tổng 940 Tinh Vẫn, nên tăng khoảng 11%.
+
+Vì sao nhiệm vụ 3 mở theo nhân vật: khi tới nhiệm vụ Triệu Hồi, người chơi mới nhận 140 Tinh Vẫn từ nhiệm vụ, đủ 14 lượt; với tỉ lệ 2% thì khoảng 75% người chơi chưa có nhân vật nào. Mở ngay sau Triệu Hồi thì nhiều người bị kẹt.
+
+Khi làm cần thêm loại mục tiêu mới trong `quest_manager.gd` (dùng bình, mở ô kỹ năng, nâng công trình, xếp đội, đổi người, rèn, trang bị, thuê, bán, mua) và cho save cũ nhận được nhiệm vụ mới. Số nhiệm vụ tăng từ 20 lên 26, phải sửa trong báo cáo.
+
+## Mục Thành tựu: chức năng (duyệt và đã làm vào game 2026-12-25: `scripts/achievements.gd`, bảng J)
+
+Chủ dự án yêu cầu mục riêng gồm khám phá bản đồ, xây căn cứ, săn quái lần đầu, nhặt thảo dược, khai thác quặng. Gợi ý chức năng của Claude:
+
+- Chỗ đặt: ô "Thành tựu" trong bảng Nhiệm vụ (J). Bảng Hệ thống đã kín 12 ô.
+- Thanh tiến độ và ba mốc (Đồng, Bạc, Vàng) cho loại đếm số; loại "lần đầu" chỉ một mốc.
+- Thông báo khi đạt; bấm nhận thưởng trong bảng, có nút nhận tất cả.
+- Thành tựu ẩn "???" cho boss và cốt truyện.
+- Lưu bằng cờ WorldState, không đổi cấu trúc save. Save cũ: tính lại được khu đã tới, rương, câu đố, công trình đang có; số quái, thảo dược, quặng đếm từ đầu.
+- Đào quặng vàng hiện đổi thẳng ra vàng và không báo `item_collected`, nên cần thêm tín hiệu để đếm.
+
+## Danh sách thành tựu chi tiết (2026-12-25, đã duyệt, đã làm; dữ liệu ở `data/achievements/achievements.json`)
+
+Tên và lời do Claude đề xuất. Mốc tách bằng dấu "/" theo thứ tự Đồng, Bạc, Vàng. "Ẩn" nghĩa là tên hiện "???" tới khi đạt, còn cách làm và thưởng vẫn hiện. "Save cũ" nghĩa là file lưu cũ được tính lại; không có dấu thì đếm từ khi có chức năng.
+
+### Khám phá (4)
+
+| Tên | Việc cần làm | Mốc | Thưởng | Ẩn | Save cũ |
+|---|---|---|---|---|---|
+| Người Vẽ Bản Đồ | Tới các khu có tên (Trại, Khu Rừng, Mỏ Đá, Mỏ Sắt, Mỏ Vàng, Tàn Tích) | 2 / 4 / 6 khu | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Thợ Săn Rương | Mở rương rải trên bản đồ | 1 / 8 / 20 rương | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Kẻ Giải Đố | Giải câu đố ngoài trời | 1 / 4 / 7 câu đố | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Tiếng Vọng Tàn Tích | Tìm ra bản ghi cổ | 1 lần | 10 Tinh Vẫn | ✓ | ✓ |
+
+### Xây căn cứ (8)
+
+| Tên | Việc cần làm | Mốc | Thưởng | Ẩn | Save cũ |
+|---|---|---|---|---|---|
+| Mái Nhà Đầu Tiên | Xây Nhà ở | 1 căn | 5 Tinh Vẫn |  | ✓ |
+| Trại Lớn Dần | Nâng Nhà ở | cấp 2 / cấp 3 | 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Guồng Quay | Có các loại trạm khai thác khác nhau (Trại gỗ, Mỏ đá, Mỏ sắt, Mỏ vàng, Dược viên) | 1 / 3 / 5 loại | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Người Làm Đầu Tiên | Thuê một người ở trạm hoặc tháp | 1 người | 5 Tinh Vẫn |  | ✓ |
+| Chuyến Hàng Đầu | Bán 1 món và mua 1 món ở Cửa hàng | 1 lần mỗi việc | 5 Tinh Vẫn |  |  |
+| Kiến Trúc Sư | Xây các loại công trình khác nhau | 5 / 10 / 15 loại | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Vững Như Đá | Nâng một công trình (trừ Nhà ở) lên cấp 3 | 1 công trình | 10 Tinh Vẫn |  | ✓ |
+| Người Giữ Trại | Đẩy lùi đợt quái đột kích | 1 / 5 / 15 đợt | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+
+### Săn quái (12)
+
+| Tên | Việc cần làm | Mốc | Thưởng | Ẩn | Save cũ |
+|---|---|---|---|---|---|
+| Lần Đầu: Slime | Hạ Slime lần đầu | 1 con | 5 Tinh Vẫn |  |  |
+| Lần Đầu: Slime rêu | Hạ Slime rêu lần đầu | 1 con | 5 Tinh Vẫn |  |  |
+| Lần Đầu: Slime đá | Hạ Slime đá lần đầu | 1 con | 5 Tinh Vẫn |  |  |
+| Lần Đầu: Nấm phun | Hạ Nấm phun lần đầu | 1 con | 5 Tinh Vẫn |  |  |
+| Lần Đầu: Dơi đêm | Hạ Dơi đêm lần đầu | 1 con | 5 Tinh Vẫn |  |  |
+| Lần Đầu: Nhím đá | Hạ Nhím đá lần đầu | 1 con | 5 Tinh Vẫn |  |  |
+| Lần Đầu: Slime Rêu Tinh Anh | Hạ Slime Rêu Tinh Anh lần đầu | 1 con | 7 Tinh Vẫn |  |  |
+| Lần Đầu: Slime Đá Tinh Anh | Hạ Slime Đá Tinh Anh lần đầu | 1 con | 7 Tinh Vẫn |  |  |
+| Phế Truất | Hạ Thủ Lĩnh Slime | 1 con | 10 Tinh Vẫn | ✓ | ✓ |
+| Đá Cũng Vỡ | Hạ Nhím Đá Chúa | 1 con | 10 Tinh Vẫn | ✓ |  |
+| Kẻ Không Rời Đi | Hạ Kẻ Canh Đài Đá | 1 con | 10 Tinh Vẫn | ✓ | ✓ |
+| Thợ Săn | Hạ quái bất kỳ | 50 / 200 / 500 con | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  |  |
+
+### Thảo dược (3)
+
+| Tên | Việc cần làm | Mốc | Thưởng | Ẩn | Save cũ |
+|---|---|---|---|---|---|
+| Tay Hái Thuốc | Tự tay nhặt Thảo dược hoặc thu ở Ruộng | 10 / 50 / 150 | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  |  |
+| Ánh Sáng Dưới Chân | Hái Nấm phát sáng ban đêm | 2 / 20 | 5 Tinh Vẫn / 7 Tinh Vẫn |  |  |
+| Mùa Đầu Tiên | Thu hoạch một Ruộng | 1 lần | 5 Tinh Vẫn |  |  |
+
+### Khai thác (4)
+
+| Tên | Việc cần làm | Mốc | Thưởng | Ẩn | Save cũ |
+|---|---|---|---|---|---|
+| Nhát Cuốc Đầu Tiên | Đào quặng sắt hoặc quặng vàng | 1 lần | 5 Tinh Vẫn |  |  |
+| Phá Đá | Tự tay đập Đá | 30 / 100 / 250 | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  |  |
+| Mạch Sắt | Tự tay đào Quặng sắt | 20 / 60 / 150 | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  |  |
+| Mạch Vàng | Tự tay đào Quặng vàng | 10 / 30 / 80 | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  |  |
+
+### Nhân vật (6)
+
+| Tên | Việc cần làm | Mốc | Thưởng | Ẩn | Save cũ |
+|---|---|---|---|---|---|
+| Không Còn Một Mình | Sở hữu nhân vật triệu hồi | 1 / 3 / 5 người | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Trưởng Thành | Một nhân vật đạt cấp | 5 / 10 / 20 | 5 Tinh Vẫn / 7 Tinh Vẫn / 10 Tinh Vẫn |  | ✓ |
+| Tiếng Búa Đầu Tiên | Rèn một vũ khí | 1 món | 5 Tinh Vẫn |  |  |
+| Lửa Tinh Luyện | Rèn một vũ khí bậc 3 | 1 món | 10 Tinh Vẫn |  |  |
+| Hai Nguyên Tố | Kích hoạt một phản ứng phối hợp khi đổi người | 1 lần | 5 Tinh Vẫn |  |  |
+| Cùng Một Nhịp | Chọn số phận của các bóng ở Rừng Nguyệt Ảnh | 1 lần, chọn bên nào cũng được | 10 Tinh Vẫn | ✓ | ✓ |
+
+### Cân bằng và lưu ý
+
+- Tổng: 37 thành tựu, 65 mốc, 5 thành tựu ẩn. Thưởng 464 Tinh Vẫn (46 lượt quay, bằng khoảng 49% tổng nhiệm vụ một lần hiện có).
+- Chủ dự án 25/12 đổi thưởng từ vàng sang 5–10 Tinh Vẫn theo độ khó: Đồng và việc làm một lần 5, Bạc 7, Vàng và boss 10. Triệu hồi vì vậy dễ hơn bản đầu (210 Tinh Vẫn).
+- Mốc khai thác tính theo số điểm trên bản đồ: một vòng đào hết được 18 quặng sắt, 10 quặng vàng, 18 đá. Hàng do trạm sinh ra không tính.
+- Sói và Sói đầu đàn không có thành tựu, vì chỉ xuất hiện trong đêm đầu.
+- Kẻ Canh Đài Đá trong save cũ tính theo nhiệm vụ Đài Đá Đón Trăng đã xong; Thủ Lĩnh Slime tính theo danh sách boss đã hạ.
+
 ## Rừng Nguyệt Ảnh
 
 ### Chính tuyến (bản nháp, chờ duyệt)
@@ -50,9 +171,9 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 Điều người chơi có sau chuỗi này: bóng người là dấu vết của cùng một khoảnh khắc, và Kuro là một đêm mà rừng tối hẳn. Chưa ai nói hai điều đó liên quan với nhau.
 
 **Đã làm 2026-12-21** (`scripts/moon_forest.gd`, nút `MoonForest` trong `main.tscn`, nhiệm vụ `moon_01_light`…`moon_05_moment` trong `data/quests/quests.json`, test `tests/test_moon_forest.gd`). Giả định của Claude:
-- Chuỗi mở khi xong "Dựng Căn Cứ" (`sys_02_build`), từng nhiệm vụ tự nhận, xong là tự trả (không cần J) rồi hiện màn chữ. Thưởng 30–60 KN và 30–60 Tinh Vẫn mỗi nhiệm vụ.
+- Chuỗi mở khi có Trại (`sys_01_arrival`, đổi 2026-12-25), từng nhiệm vụ tự nhận, xong là tự trả (không cần J) rồi hiện màn chữ. Thưởng 30–60 KN và 30–60 Tinh Vẫn mỗi nhiệm vụ.
 - Bóng người vẽ bằng code, xanh trăng, có quầng sáng, chỉ hiện ban đêm, lặp động tác rồi khựng: người quét sân (gần Trại, phía nam), người bán hàng (đông), đứa trẻ (tây nam), người học phép (nam). F để quan sát.
-- Người giữ đèn đứng ven rừng phía tây Trại (cột đèn lồng), lúc nào cũng có; trước nhiệm vụ 2 chỉ nói câu đầu, sau chuỗi nói câu về đêm Kuro.
+- Người giữ đèn đứng ven rừng phía tây Trại (cột đèn lồng), lúc nào cũng có. (2026-12-26) Chưa tới lượt thì người giữ đèn, bóng người và đài đá **không bấm F được**, chỉ ghi "Cần làm nhiệm vụ: …" (`QuestManager.get_lock_text`, `moon_forest.gd`). Sau chuỗi, người giữ đèn nói câu về đêm Kuro.
 - Ba cái bóng: xem mỗi bóng một lần (cờ `moon_ghosts_seen`), xem lại không tính thêm.
 - Đài đá đón trăng giữa rừng phía bắc; vòng khắc sáng lên ban đêm. Quái canh giữ (`altar_guardian`, slime to màu trăng, 320 máu, hình `assets/enemies/altar_guardian.png`) chỉ có lúc làm nhiệm vụ 4, không rời đài quá 120 px (người chơi ra xa thì nó quay về), không lưu vào save (tải lại thì tạo lại). Hạ nó: bóng người chữa thương hiện trên đài, nhận Lưu Ảnh.
 - Nhiệm vụ 5: ban đêm đứng trên đài, bấm Q.
@@ -64,31 +185,46 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 
 ### Phụ
 
+- (2026-12-25, chữ do Claude viết, chờ chủ dự án xem) Bốn nhiệm vụ phụ:
+  - **Quặng Đỏ** (sau khi tới Trại): có 6 Quặng sắt → 80 vàng, 30 KN, không Tinh Vẫn (bỏ 2026-12-26).
+  - **Kẻ Giữ Mỏ Vàng** (sau khi tới Trại): hạ Nhím Đá Chúa → 150 vàng, 60 KN, 1 Bình kinh nghiệm; một nửa điều kiện mở núi băng.
+  - **Mây Tan Phía Bắc** (sau Kẻ Giữ Mỏ Vàng): tới Núi Tuyết → 60 KN, 100 vàng.
+  - **Tiếng Hú Trên Đỉnh Núi** (sau Mây Tan): hạ Sói Tuyết Đầu Đàn → 300 vàng, 120 KN, 2 Bình kinh nghiệm, 1 điểm kỹ năng.
 - (2026-12-21, không dính lore) **Lửa Rèn Tinh Luyện**: hạ Slime Rêu Tinh Anh và Slime Đá Tinh Anh để mở khóa rèn vũ khí bậc 3. Chi tiết `docs/KINH_TE.md`.
 
 ### Vặt
 
-(2026-12-19, Claude đặt, không dính cốt truyện) 4 việc vặt hằng ngày, mở sau "Dựng Căn Cứ" (`requires: sys_02_build`), nhận/trả ở bảng J:
+(2026-12-19, đổi 2026-12-26 theo chủ dự án duyệt) **10 việc vặt, mỗi ngày bốc 4** (nhiều nhất 1 việc đánh quái), mở khi có Trại (`requires: sys_01_arrival`), nhận thưởng ở bảng J. Mỗi việc thêm 10 KN, không cho Tinh Vẫn; mỗi ngày tổng khoảng 160–230 vàng:
 
-| Mã | Việc | Thưởng |
+| Mã | Việc | Vàng |
 |---|---|---|
-| `chore_daily_slime` | Hạ 5 slime | 40 vàng, 10 KN |
-| `chore_daily_moss` | Hạ 4 Slime rêu (bờ biển tây nam) | 70 vàng, 10 KN |
-| `chore_daily_rock` | Hạ 4 Slime đá (phía đông) | 90 vàng, 10 KN |
-| `chore_daily_wood` | Nộp 15 Gỗ (trừ khỏi túi khi trả) | 50 vàng, 10 KN |
+| `chore_daily_herb` | Hái 5 Thảo dược | 40 |
+| `chore_daily_nectar` | Lấy 4 Mật hoa | 50 |
+| `chore_daily_seashell` | Nhặt 6 Vỏ sò | 40 |
+| `chore_daily_stone` | Lấy 10 Đá | 40 |
+| `chore_daily_iron` | Đào 5 Quặng sắt | 50 |
+| `chore_daily_gold` | Đào 3 Quặng vàng | 60 |
+| `chore_daily_wolf` | Hạ 4 Sói | 70 |
+| `chore_daily_shroom` | Hạ 4 Nấm phun | 60 |
+| `chore_daily_slime` | Hạ 5 slime | 40 |
+| `chore_daily_wood` | Nộp 15 Gỗ (chỉ trừ khi bấm nút Nộp) | 50 |
 
-- `"repeat": "daily"`: sang ngày mới (lịch máy, cùng cách tính với cửa hàng) thì việc đã trả mở lại với tiến độ 0; việc đang làm dở giữ tiến độ. Ngày lưu trong save (`daily_day`); save cũ không có thì tính là hôm nay.
-- Thưởng mới `gold` (vàng). Mục tiêu `collect_item` có `"consume": true` là nộp đồ: lúc nhận tính luôn đồ đang có, lúc trả phải có đủ trong túi và bị trừ.
+- `"repeat": "daily"`: bốc theo ngày lịch máy (`QuestManager._roll_daily`, `DAILY_COUNT`, `DAILY_FIGHTS`), cùng ngày luôn ra như nhau. Việc không được bốc thì khóa và ẩn. Việc đang làm dở giữ tiến độ sang hôm sau và chiếm 1 chỗ (việc nộp đồ thì không). Đồ có sẵn trong túi không tính. Save cũ bốc lại ngay khi tải, việc đã xong trong ngày giữ nguyên. Đã bỏ `chore_daily_moss`, `chore_daily_rock`.
+- **Nhiệm vụ phụ không cho Tinh Vẫn** (2026-12-26): Dấu Vết Trong Rừng thay bằng 50 vàng; Quặng Đỏ bỏ; Kẻ Giữ Mỏ Vàng 1 Bình kinh nghiệm; Mây Tan Phía Bắc 100 vàng; Tiếng Hú Trên Đỉnh Núi 2 Bình kinh nghiệm.
+- Thưởng mới `gold` (vàng). Mục tiêu `collect_item` có `"consume": true` là nộp đồ (đổi 2026-12-26): tiến độ là số đang có trong túi, dùng bớt thì giảm; nút trong Nhật ký ghi "Nộp 15 Gỗ", chưa đủ thì mờ; bấm một lần là trừ đồ và nhận thưởng.
 - Save cũ đã qua nhiệm vụ đứng trước (vd. đã xây Kho) mà chưa biết nhiệm vụ mới thì nhiệm vụ mới mở luôn.
 - Ảnh: `docs/screenshots/viec_vat_hang_ngay.png`.
 
-## Sổ Sự Thật (đã làm 2026-12-21, đã xem ảnh chụp, chưa thử tay)
+## Sổ Sự Thật (đã làm 2026-12-21, đổi sang ô manh mối 2026-12-26, chưa thử tay)
 
-Tính năng đề xuất trong `docs/COT_TRUYEN.md`. Nút "SỔ SỰ THẬT (n mảnh)" cuối cột trái bảng nhiệm vụ (J); bấm thì cột phải liệt kê các mảnh đã có và "Câu hỏi còn bỏ ngỏ". Chọn lại một nhiệm vụ thì về chi tiết nhiệm vụ.
-- Dữ liệu `data/story/truth_book.json`: mỗi mục `after_quest` (mở khi nhiệm vụ đó xong), `fact`, `question` (để trống nếu không có). Không đổi save.
-- 7 mục hiện có: thị trấn cũ (đêm đầu), tên Shiroi Arika (Bản Ghi Trong Tàn Tích), và 5 mục theo chuỗi Rừng Nguyệt Ảnh. **Câu chữ do Claude viết** chỉ từ phần đã chốt/đã duyệt, không thêm lore; chủ dự án sửa thẳng trong file.
-- Xong nhiệm vụ có mục thì báo "Sổ Sự Thật: thêm một mảnh (J)."
-- Code `scripts/quest_journal.gd` (`show_truth_book`, `get_unlocked_truths`). Test `tests/test_truth_book.gd`. Ảnh `docs/screenshots/so_su_that.png`.
+Ô Sổ Sự Thật trong Nhật ký: mỗi bí ẩn một hàng ô manh mối, bấm ô thì đọc nội dung và câu hỏi bỏ ngỏ ở bên phải. Kiểu này chủ dự án chọn để sau thêm bí ẩn dễ.
+- Ô chưa có ghi "???", bấm chỉ hiện chỗ tìm. Manh mối chưa đọc có chấm. Đủ manh mối thì hàng sáng vàng; không có lời giải, chờ chủ dự án định hình.
+- Bí ẩn chưa có manh mối nào thì ẩn cả hàng. Một manh mối nằm được ở nhiều bí ẩn.
+- **Thêm bí ẩn, manh mối** (`data/story/truth_book.json`, không sửa code): thêm dòng vào `mysteries` (`id`, `title`); thêm mục vào `entries` với `id`, `title` (tên ô), `mysteries`, `after_quest` (mở ngay khi làm xong nhiệm vụ đó, chưa cần nhận thưởng), `hint` (chỗ tìm), `fact`, `question` (để trống nếu không có). Mục có `flag` (như tiễn các bóng) chỉ hiện ô khi đã mở.
+- Manh mối mở từ rương, bia đá, dân làng: **mới dự kiến**, chưa làm.
+- Hiện có 3 bí ẩn, 8 manh mối. **Câu chữ do Claude viết** từ phần đã chốt/đã duyệt, không thêm lore.
+- Manh mối tính theo nhiệm vụ đã xong nên save cũ dùng tiếp; chỉ thêm cờ `truths_read` nhớ ô đã đọc.
+- Code `scripts/quest_journal.gd` (`show_truth_book`, `get_unlocked_truths`). Test `tests/test_truth_book.gd`. Ảnh `docs/screenshots/so_su_that_manh_moi.png`.
 
 ## Sửa nhiệm vụ (dữ liệu riêng, 2026-11-17)
 
@@ -101,9 +237,8 @@ Mỗi nhiệm vụ là một mục trong `"quests"`, theo thứ tự hiện tron
 | `id` | Mã nhiệm vụ, không trùng, không dấu (vd. `sys_02_build`). Save lưu theo mã này, nên đổi mã thì save cũ mất tiến độ nhiệm vụ đó |
 | `title`, `description` | Tên và mô tả hiện trong bảng nhiệm vụ |
 | `quest_type` | `main` (Chính), `side` (Phụ), `system` (Hệ thống, xếp vào Chính); loại khác vào Vặt |
-| `auto_available` | `true`: có sẵn từ đầu game |
+| `auto_available` | `true`: có sẵn từ đầu game. Mọi nhiệm vụ mở ra là làm được ngay, không cần bấm nhận (2026-12-25); xong thì bấm Nhận thưởng, nhận xong rời khỏi bảng. Nhiệm vụ còn khóa thì ẩn. Xong Người Đến Sau thì mở cùng lúc: Dựng Nơi Trú Ngụ, Dựng Căn Cứ, Triệu Hồi, Khảo Sát, Giữ Vững Căn Cứ, Ánh Sáng Không Có Nguồn, Lửa Rèn Tinh Luyện, 4 việc vặt; Bản Ghi Trong Tàn Tích vẫn chờ Giữ Vững Căn Cứ (mở cổng) |
 | `requires` | Mã nhiệm vụ phải xong trước thì nhiệm vụ này mới mở |
-| `auto_activate` | `true`: mở là tự nhận, không cần bấm nhận |
 | `objectives` | Danh sách mục tiêu (bảng dưới) |
 | `repeat` | `"daily"`: việc lặp lại mỗi ngày (xem mục Vặt) |
 | `rewards` | `gold` (vàng), `tinh_van` (Tinh Vẫn), `xp` (kinh nghiệm, `docs/KY_NANG.md`), `flags` (cờ thế giới, vd. `{"base_unlocked_hope_valley_base": true}` mở Trại), `unlock_regions` (mở khu), `ledger` (dòng ghi sổ thưởng) |
@@ -118,5 +253,17 @@ Mục tiêu:
 | `target_id`, `region_id` | Mã đối tượng; `region_id` chỉ dùng cho `defeat_enemy` |
 | `required_amount` | Số lần cần |
 | `stage_tinh_van` | Thưởng Tinh Vẫn theo mốc, vd. `{"1": 10, "2": 10}` |
+| `places` | Chỗ cần tới để theo dõi trên bản đồ: `[[x, y, bán kính], ...]`; bán kính 0 là đúng điểm, lớn hơn là vòng tròn vùng cần tìm |
+
+`hint` (cấp nhiệm vụ): chữ hiện khi bấm Gợi ý.
+
+## Hướng dẫn nhiệm vụ (đã làm 2026-12-25, chưa thử tay)
+
+- Nhật ký có nút **Theo dõi** và **Gợi ý** (bấm mới hiện). Theo dõi một nhiệm vụ mỗi lúc, lưu theo save (cờ `tracked_quest`), nhận thưởng xong thì tự tắt.
+- Bản đồ M hiện chấm cam hoặc vòng tròn vùng; bản đồ nhỏ cũng vậy, ở xa thì có mũi tên ở mép chỉ tới chỗ gần nhất.
+- Dòng nhắc dưới bản đồ nhỏ: tên, tiến độ, việc kế tiếp (`scripts/quest_tracker.gd`); ẩn trong đêm đầu vì có khung hướng dẫn riêng.
+- Nguyệt Ảnh và Bản Ghi chỉ khoanh vùng, tâm vòng cố ý lệch khỏi chỗ thật. Triệu Hồi và Sống Sót không có chỗ cần tới nên chỉ có dòng nhắc.
+- Test `tests/test_quest_guide.gd` kiểm mỗi dấu trùng với quái, khu, nhân vật thật.
+- Ảnh `docs/screenshots/nhat_ky_goi_y.png`, `theo_doi_nhiem_vu.png`.
 
 Kiểm tra khi đọc: nhiệm vụ thiếu `id`/`objectives` hoặc có mục tiêu sai `type` thì bị bỏ qua và báo lỗi trong log, các nhiệm vụ khác vẫn chạy; `requires` trỏ tới mã không có thì báo lỗi. Sửa xong nên chạy `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Filter quest` để kiểm tra. File được đóng gói khi xuất bản (`export_presets.cfg` `include_filter="data/*.json"`).

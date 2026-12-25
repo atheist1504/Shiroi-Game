@@ -47,6 +47,13 @@ func _draw() -> void:
 		draw_colored_polygon(pts, Color(0.62, 0.58, 0.52, fade))
 		draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.2, 0.17, 0.14, fade), 1.0)
 		return
+	if kind == "ice":
+		# (2026-12-25) Mảnh băng của Sói Tuyết Đầu Đàn: gai nhọn xanh nhạt chĩa theo hướng bay.
+		var side := direction.orthogonal()
+		var spike := PackedVector2Array([direction * 6.0, side * 2.2, -direction * 4.0, -side * 2.2])
+		draw_colored_polygon(spike, Color(0.72, 0.92, 1.0, fade))
+		draw_polyline(spike + PackedVector2Array([spike[0]]), Color(0.2, 0.42, 0.65, fade), 1.0)
+		return
 	draw_circle(Vector2.ZERO, 5.0, Color(0.55, 0.85, 0.35, 0.25 * fade))
 	draw_circle(Vector2.ZERO, 3.0, Color(0.75, 0.95, 0.45, 0.85 * fade))
 	for i in 3:

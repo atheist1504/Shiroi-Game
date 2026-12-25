@@ -114,7 +114,6 @@ func _run() -> void:
 		skill_c.set("current_energy", 50.0)
 
 	world_state.call("set_flag", &"test_flag_step16", true)
-	quest_mgr.call("activate_quest", &"main_clear_slimes")
 
 	save_mgr.set("is_busy", false)
 	save_mgr.set("_last_op_tick", 0)

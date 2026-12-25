@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2uxgr71387sy"
-path="res://.godot/imported/mine_gold.png-e8dfc85b0c5293a4c771b7edc16fa991.ctex"
+uid="uid://ciffalrajyvuv"
+path="res://.godot/imported/station_iron.png-3ddd79a7e5550a46deb1fd877ad55cbf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art_ai/mine_gold.png"
-dest_files=["res://.godot/imported/mine_gold.png-e8dfc85b0c5293a4c771b7edc16fa991.ctex"]
+source_file="res://assets/art_ai/station_iron.png"
+dest_files=["res://.godot/imported/station_iron.png-3ddd79a7e5550a46deb1fd877ad55cbf.ctex"]
 
 [params]
 

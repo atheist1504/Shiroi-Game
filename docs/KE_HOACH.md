@@ -64,6 +64,39 @@ Mới dự kiến, trừ màn hướng dẫn đêm đầu (đã làm 2026-11-10,
 | Sổ Sự Thật trong bảng nhiệm vụ — đã làm 2026-12-21, xem `docs/NHIEM_VU.md` | 1 | 11 |
 | Chốt nhân vật gacha có thân xác, có thể "chết" không | 2 | 3 |
 
+## Thêm việc để làm ở rìa bản đồ và núi băng (chủ dự án yêu cầu 2026-12-25; A, B, C đã làm; mục C4 làm 2026-12-26)
+
+Lý do: rìa bản đồ và ba mỏ ít lý do để tới; phía bắc (núi băng) chưa có rương, quái, nhiệm vụ. Phân bố hiện tại: `docs/screenshots/phan_bo_noi_dung.png`. Phần thưởng, số lượng, tên là Claude đề xuất, chờ duyệt.
+
+**A. Nhiệm vụ phụ ở mỏ** (mở sau `sys_01_arrival`, không cần chờ nhau)
+
+| Nhiệm vụ | Mục tiêu | Thưởng đề xuất |
+|---|---|---|
+| Quặng Đỏ (Mỏ Sắt) | Thu 6 Quặng sắt | 80 vàng, 30 KN, 20 Tinh Vẫn |
+| Kẻ Giữ Mỏ Vàng | Hạ Nhím Đá Chúa | 150 vàng, 60 KN, 50 Tinh Vẫn |
+
+**B. Rương ven biển** (6 rương; đã dò: đi bộ tới được, trên cát, không vướng cây hay điểm thu thập)
+
+| Chỗ | Vị trí |
+|---|---|
+| Bờ tây | (-56, 792) |
+| Bờ nam, phía tây | (648, 1528) |
+| Bờ nam, giữa | (1144, 1464) |
+| Bờ nam, dưới Tàn Tích | (2056, 1496) |
+| Bờ đông | (3336, 1000) |
+| Mũi đông nam | (3192, 1480) |
+
+Thưởng đề xuất: 100–150 vàng, 5–10 Tinh Vẫn và vỏ sò hoặc bình thuốc; càng xa Trại càng nhiều. Thêm vào `CHESTS` trong `treasure_chests.gd`; thành tựu và số đếm rương phải tính lại theo tổng mới.
+
+**C. Núi băng phía bắc.** Trước khi làm, vùng này khóa bằng mây; người chơi bản phát hành không vào được (chỉ nút "Mở thế giới" ở F3 mở được, mà F3 đã tắt). Địa hình, vách, tài nguyên đã có sẵn: 40 cây, 40 thông, 6 sắt, 4 vàng, 3 đá, 2 Trường sinh thảo, 1 Tinh ngân.
+1. Cách mở vùng trong game, lưu vào save. Đề xuất: mở khi hạ cả Nhím Đá Chúa lẫn xong Bản Ghi Trong Tàn Tích.
+2. 5 rương: (168, -296), (56, -648), (1080, -776) đỉnh tuyết giữa, (3128, -712) đỉnh tuyết đông, (2936, -296).
+3. Quái (chủ dự án chốt): sói tuyết rải rác (15 con), 1 boss sói trên đỉnh núi. Đã vẽ hình bằng code.
+4. Thêm 4 điểm Tinh ngân, 3 điểm Trường sinh thảo (tổng 5 và 5). **Đã làm 2026-12-26.**
+5. 2 nhiệm vụ: khám phá núi băng; hạ boss tuyết. Nội dung cốt truyện của vùng cần chủ dự án định hình.
+
+Thứ tự đề xuất: A và B trước (nhỏ, dùng đồ có sẵn), C sau (việc lớn, sửa cách khóa vùng).
+
 ## Việc cụ thể theo lớp (dự kiến, thêm 2026-12-19)
 
 Danh sách việc để chọn dần, **chưa làm** trừ khi ghi rõ. Số trong ngoặc là mảng chính. ★ là việc sát với đề tài đồ án (gacha, khám phá, căn cứ sinh tồn), nên làm trước. Con số, tên gọi do Claude đề xuất khi bắt đầu làm; phần dính lore phải hỏi chủ dự án trước.

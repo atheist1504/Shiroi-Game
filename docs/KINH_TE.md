@@ -122,7 +122,7 @@ Tính từ hằng số trong code (không chơi thử); "giờ" là giờ chơi 
 | Trạm Mỏ vàng cấp 1, 3 NPC | ~1240/giờ | trừ thời gian trạm dừng khi chở (giả định 60 s/chuyến) còn ~92% |
 | Tự đào quặng vàng (5 điểm × 2) | tối đa ~1200/giờ | khai thác liên tục thì độ cạn cân bằng ở 1 lần/300 s mỗi điểm; chưa trừ đường đi |
 | Việc vặt hằng ngày | 250/ngày thật | 40 + 70 + 90 + 50, làm mới theo lịch máy |
-| Rương ẩn | 650 một lần | 6 rương, cộng nguyên liệu và 35 Tinh Vẫn |
+| Rương ẩn | 2.730 một lần | 20 rương, cộng nguyên liệu và 158 Tinh Vẫn |
 | Bán đồ ở Cửa hàng | 50% giá gốc | ví dụ gỗ 2, ván 10, quặng sắt 6 |
 
 **Chi phí**
@@ -138,5 +138,18 @@ Tính từ hằng số trong code (không chơi thử); "giờ" là giờ chơi 
 
 **Nhận xét (chưa sửa, chờ chơi thử)**
 - (Trước 2026-12-21) Mỏ vàng là nguồn vàng áp đảo: ~2040 vàng/giờ với 1 NPC, thuê hoàn vốn ~3,6 phút. **Đã chỉnh 2026-12-21:** Mỏ vàng sinh chậm gấp 3 (`BaseBuilding.STATION_SLOWDOWN`), còn ~680 vàng/giờ, thuê hoàn vốn ~10,7 phút; cần khoảng 1 giờ chơi cho mỗi bậc nâng cấp lớn. Chưa chơi thử để xác nhận.
-- Đổi vàng → Tinh Vẫn bị giới hạn 1000 vàng/ngày thật, nên vàng thừa không làm gacha mất cân bằng.
+- Đổi vàng → Tinh Vẫn bị giới hạn 400 vàng/ngày thật, nên vàng thừa không làm gacha mất cân bằng.
 - Việc vặt và rương là phần nhỏ so với trạm; hợp lý cho giai đoạn đầu khi chưa có Mỏ vàng.
+
+## Giới hạn mỗi ngày (đã làm 2026-12-26, chưa thử tay)
+
+Chủ dự án duyệt, chống lạm phát ở các nguồn làm lại được mãi. Ngày theo lịch máy; đếm trong cờ `daily_limits`, số ở `BaseManager.DAILY_LIMITS`.
+
+| Nguồn | Mỗi ngày |
+|---|---|
+| Bán đồ ở Cửa hàng | 300 vàng |
+| Mua Bình kinh nghiệm (Cửa hàng và thương nhân tính chung) | 3 bình |
+| Thắng đột kích có Tinh Vẫn | 3 trận (45) |
+| Đổi vàng lấy Tinh Vẫn (`gacha_manager.gd`) | 20 |
+
+- Chưa giới hạn: Mỏ vàng (680–1240 vàng/giờ) và tự đào quặng vàng (tối đa khoảng 1200 vàng/giờ); chờ chơi thử.

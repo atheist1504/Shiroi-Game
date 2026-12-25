@@ -38,9 +38,11 @@ const GROUNDS := [
 	["Tuyết", "Nền tuyết."],
 ]
 
+const TREE_GUIDE := "Không nhấn thu thập được, nhưng chém bằng kiếm, búa hoặc thương 3 nhát thì đổ. Cho ít gỗ: đổ 2 cây mới được 1 gỗ. Muốn nhiều gỗ thì tìm cây, gốc cây có chữ [F]. Cây đổ rồi sẽ mọc lại."
+
 const MONSTERS := [
 	{"id": &"slime", "name": "Slime", "stats": "Máu 60, sát thương 10", "skills": "Gồng (đổi màu cam) rồi lao vào. Rơi Gel, đôi khi Tinh thể Phong."},
-	{"id": &"wolf", "name": "Sói", "stats": "", "skills": "Theo bầy trong đêm đầu tiên. Rơi Nanh sói."},
+	{"id": &"wolf", "name": "Sói", "stats": "Máu 80, sát thương 12", "skills": "Chạy nhanh, gồng rồi lao vào cắn. Theo bầy trong đêm đầu tiên; sau đó có vài con đi lẻ quanh rừng và phía nam. Rơi Nanh sói."},
 	{"id": &"wolf_alpha", "name": "Sói đầu đàn", "stats": "", "skills": "Đi cùng bầy sói đêm đầu."},
 	{"id": &"slime_boss", "name": "Thủ Lĩnh Slime", "stats": "", "skills": "Boss: nhún rồi đập đất."},
 	{"id": &"slime_moss", "name": "Slime rêu", "stats": "Máu 90, sát thương 12", "skills": "Gồng rồi lao vào. Bờ biển tây nam. Rơi Thảo dược."},
@@ -52,6 +54,8 @@ const MONSTERS := [
 	{"id": &"night_bat", "name": "Dơi đêm", "stats": "Máu 40, sát thương 9", "skills": "Chỉ ra ban đêm. Lượn chữ chi khi bay tới rồi cắn."},
 	{"id": &"rock_hog", "name": "Nhím đá", "stats": "Máu 170, sát thương 22", "skills": "Gồng có vạch báo hướng rồi lăn thẳng; đâm tường thì choáng lâu. Đứng trước tường rồi né để nó đâm."},
 	{"id": &"hog_lord", "name": "Nhím Đá Chúa (boss)", "stats": "Máu 900, sát thương 30", "skills": "Lăn liên tiếp 3 lần, mỗi lần ngắm lại; tới gần thì dậm đất. Rơi 2 Vàng khối."},
+	{"id": &"wolf_snow", "name": "Sói tuyết", "stats": "Máu 190, sát thương 24", "skills": "Rải rác trên núi băng phía bắc. Chạy rất nhanh, gồng rồi lao vào cắn. Rơi Nanh sói."},
+	{"id": &"wolf_snow_alpha", "name": "Sói Tuyết Đầu Đàn (boss)", "stats": "Máu 1300, sát thương 34", "skills": "Giữ đỉnh núi tuyết. Lao thẳng 2 lần, gồng rồi phun 10 mảnh băng (trúng thì chậm); tới gần thì dậm đất. Rơi 3 Tinh ngân."},
 ]
 
 const WEAPONS := [
@@ -244,6 +248,7 @@ func show_tab(tab: StringName) -> void:
 				else:
 					_add_locked()
 		&"grounds":
+			_add_entry("Cây không có chữ [F]", TREE_GUIDE) # hiện sẵn, không tính vào số nền đã gặp
 			for i in GROUNDS.size():
 				total += 1
 				if is_ground_known(i):

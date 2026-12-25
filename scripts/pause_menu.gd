@@ -330,7 +330,7 @@ func _build_settings() -> void:
 
 	var back := Button.new()
 	back.name = "BackButton"
-	back.text = "Quay lại (Esc)"
+	back.text = "Quay lại"
 	back.focus_mode = Control.FOCUS_NONE
 	back.custom_minimum_size = Vector2(0, 22)
 	back.add_theme_font_size_override("font_size", 10)

@@ -41,7 +41,7 @@ func _run() -> void:
 	var all_on_sand := true
 	for shell in shells.get_children():
 		var cell := ground.local_to_map(ground.to_local((shell as Node2D).global_position))
-		all_on_sand = all_on_sand and ground.get_cell_atlas_coords(cell).y == 7 and shell.get("resource_id") == &"seashell"
+		all_on_sand = all_on_sand and ground.get_cell_atlas_coords(cell).y == 3 and shell.get("resource_id") == &"seashell"
 	_check(all_on_sand, "Vỏ sò nằm trên cát, cho vật phẩm Vỏ sò")
 	var shell_node: Node = shells.get_child(0)
 	var before := int(inventory.get_item_count(&"seashell"))
@@ -67,20 +67,20 @@ func _run() -> void:
 	var bank_rows := 0
 	for cell in obstacles.get_used_cells():
 		var row := obstacles.get_cell_atlas_coords(cell).y
-		if row == 11:
+		if row == 5:
 			sea_rows += 1
-		elif row == 28:
+		elif row == 6:
 			bank_rows += 1
 	_check(sea_rows > 0 and bank_rows > 0, "Có cả nước biển và nước ngọt")
 	# (2026-11-21) Nước ngoài đất liền là biển, kể cả trong khung Rừng Nguyệt Ảnh cũ;
 	# hồ tây nam và sông giữa rừng là nước ngọt.
 	var row_at := func(c: Vector2i) -> int: return obstacles.get_cell_atlas_coords(c).y
-	_check(row_at.call(Vector2i(23, 67)) == 28 and row_at.call(Vector2i(81, 26)) == 28, "Hồ tây nam và sông giữa rừng là nước ngọt (bờ cỏ rậm)")
-	_check(row_at.call(Vector2i(100, 100)) == 11 and row_at.call(Vector2i(-70, 70)) == 11 and row_at.call(Vector2i(20, 92)) == 11, "Biển phía nam, phía tây và chỗ giáp khung cũ đều là biển")
+	_check(row_at.call(Vector2i(23, 67)) == 6 and row_at.call(Vector2i(81, 26)) == 6, "Hồ tây nam và sông giữa rừng là nước ngọt (bờ cỏ rậm)")
+	_check(row_at.call(Vector2i(100, 100)) == 5 and row_at.call(Vector2i(-70, 70)) == 5 and row_at.call(Vector2i(20, 92)) == 5, "Biển phía nam, phía tây và chỗ giáp khung cũ đều là biển")
 
 	# Cột mốc cuối 2 đường mòn vào rừng.
 	var deco := terrain.get_node("Decoration") as TileMapLayer
-	_check(deco.get_cell_atlas_coords(Vector2i(40, 70)) == Vector2i(4, 25) and deco.get_cell_atlas_coords(Vector2i(85, 80)) == Vector2i(4, 25), "Cuối đường mòn vào rừng có cột mốc")
+	_check(deco.get_cell_atlas_coords(Vector2i(40, 70)) == Vector2i(2, 24) and deco.get_cell_atlas_coords(Vector2i(85, 80)) == Vector2i(2, 24), "Cuối đường mòn vào rừng có cột mốc")
 
 	print("Mana checks: %d/%d passed" % [_passed, _total])
 	quit(0 if _passed == _total else 1)

@@ -81,13 +81,42 @@ const CONTINENT_PIXELS_PER_CELL: int = 2
 # va chạm lớp Locked và ẩn mây. Không lưu vào save; tải lại scene là khóa lại.
 var world_open: bool = false
 
+# (2026-12-25) Vùng phía bắc đã mở trong game (north_pass.gd): mây chỉ còn viền quanh khung bản đồ.
+var north_open: bool = false
+const EDGE_WALL_INSET: float = 32.0
+var _edge_walls: StaticBody2D = null
+
 func set_world_open(open: bool) -> void:
 	world_open = open
+	_apply_open()
+
+func set_north_open(open: bool) -> void:
+	north_open = open
+	_apply_open()
+
+func _apply_open() -> void:
 	if locked_layer:
-		locked_layer.collision_enabled = not open
-	var fog := get_node_or_null("FogBorder") as CanvasItem
+		locked_layer.collision_enabled = not (world_open or north_open)
+	var fog := get_node_or_null("FogBorder")
 	if fog:
-		fog.visible = not open
+		fog.visible = not world_open
+		fog.set_north_open(north_open)
+	# Lớp khóa hết chặn thì mép khung bản đồ cần tường riêng, không thì đi ra ngoài được.
+	if north_open and not _edge_walls:
+		_edge_walls = StaticBody2D.new()
+		_edge_walls.name = "EdgeWalls"
+		var rect := map_rect().grow(-EDGE_WALL_INSET)
+		for side in [[Vector2.DOWN, rect.position], [Vector2.RIGHT, rect.position], [Vector2.UP, rect.end], [Vector2.LEFT, rect.end]]:
+			var shape := CollisionShape2D.new()
+			var line := WorldBoundaryShape2D.new()
+			line.normal = side[0]
+			line.distance = (side[0] as Vector2).dot(side[1])
+			shape.shape = line
+			_edge_walls.add_child(shape)
+		add_child(_edge_walls)
+	elif not north_open and _edge_walls:
+		_edge_walls.queue_free()
+		_edge_walls = null
 
 static func is_cell_in_map(cell: Vector2i) -> bool:
 	return Rect2i(MAP_ORIGIN, MAP_CELLS).has_point(cell)
@@ -118,7 +147,7 @@ func get_terrain_at(world_position: Vector2) -> int:
 	return -1
 
 func is_locked_at(world_position: Vector2) -> bool:
-	return locked_layer != null and locked_layer.get_cell_source_id(Vector2i((world_position / float(TILE_SIZE)).floor())) != -1
+	return locked_layer != null and not (world_open or north_open) and locked_layer.get_cell_source_id(Vector2i((world_position / float(TILE_SIZE)).floor())) != -1
 
 # Loại nền tại một điểm; lớp khóa đè lớp vật cản, vật cản đè lớp nền. Ngoài bản đồ trả -1.
 func get_ground_at(world_position: Vector2) -> int:
@@ -126,7 +155,7 @@ func get_ground_at(world_position: Vector2) -> int:
 	if not is_cell_in_map(cell):
 		return -1
 	for layer in [locked_layer, obstacle_layer, ground_layer]:
-		if not layer:
+		if not layer or (layer == locked_layer and (world_open or north_open)):
 			continue
 		var data := (layer as TileMapLayer).get_cell_tile_data(cell)
 		if data:

@@ -107,18 +107,16 @@ c.d.line((ax, ay + 10, ax - 45, ay + 90), fill="black", width=3)
 c.d.line((ax, ay + 10, ax + 45, ay + 90), fill="black", width=3)
 c.text_c((ax, ay + 130), "Người chơi", f(30, bold=True))
 cases = [
-    "Điều khiển, chiến đấu", "Dùng kỹ năng, đổi người", "Khám phá bản đồ, câu đố",
-    "Nhận, trả nhiệm vụ", "Mua bán, chế tạo, rèn", "Lưu, tải game, cài đặt",
-    "Xây, xoay, dời công trình", "Nâng cấp, sửa công trình", "Giao việc cho dân làng",
-    "Phòng thủ đột kích", "Triệu hồi nhân vật", "Xếp đội, lên cấp, cây kỹ năng",
+    "1. Điều khiển, chiến đấu", "2. Khám phá bản đồ", "3. Đánh quái và boss", "4. Xây dựng căn cứ", "5. Giao việc ở trạm",
+    "6. Phòng thủ đột kích", "7. Mua bán, chế tạo, rèn", "8. Triệu hồi, xếp đội", "9. Làm nhiệm vụ", "10. Lưu, tải, cài đặt",
 ]
 for i, t in enumerate(cases):
-    col = i // 6
-    row = i % 6
+    col = i // 5
+    row = i % 5
     cx = 330 if col == 0 else 1470
-    cy = 200 + row * 175
-    c.ellipse(cx, cy, 520, 110, t)
-    tx = cx + 260 if col == 0 else cx - 260
+    cy = 210 + row * 210
+    c.ellipse(cx, cy, 540, 130, t, f(32))
+    tx = cx + 270 if col == 0 else cx - 270
     sx = ax - 60 if col == 0 else ax + 60
     c.d.line((sx, ay - 50, tx, cy), fill="black", width=2)
 c.save("use_case.png")
@@ -151,10 +149,10 @@ def klass(cx, cy, w, name, attrs, ops):
 bm = klass(450, 300, 640, "BaseManager «autoload»", ["is_build_mode: bool", "_selected_type, _turned", "_moving: BaseBuilding"],
            ["place_building(type, grid, turned)", "start_move() / finish_move()", "rotate_placement()", "to_dict() / load_from_dict()"])
 bb = klass(1330, 300, 640, "BaseBuilding «StaticBody2D»", ["building_type_id, grid_position", "level, current_health", "turned: bool"],
-           ["configure(def, id, base, grid, ...)", "set_turned() / set_level()", "take_damage() / repair()", "to_save_dict()"])
+           ["configure(def, id, base, grid, ...)", "set_turned() / set_level()", "take_damage() / repair()", "_start_porter()", "to_save_dict()"])
 bd = klass(1330, 860, 640, "BuildingDefinition «Resource»", ["display_name", "footprint_cells: Vector2i", "cost: Dictionary"], ["(dữ liệu .tres)"])
 wm = klass(450, 860, 640, "WorkerManager", ["trạm khai thác, người chở hàng"], ["assign_worker()", "_tick_station()"])
-link(c, bm, bb, "tạo, quản lý  1..*")
+link(c, bm, bb, "tạo, quản lý  0..*")
 link(c, bb, bd, "dùng")
 link(c, wm, bb, "đọc trạm", label_off=(0, -26))
 link(c, bm, wm, "báo xây/phá", label_off=(-80, 0))
@@ -220,7 +218,7 @@ for a, b, t, y in msgs:
 c.save("tuan_tu_xay.png")
 
 # 7. Lưu đồ một lượt triệu hồi
-c = Canvas(1500, 1350)
+c = Canvas(1500, 1960)
 
 
 def diamond(cx, cy, w, h, text):
@@ -229,24 +227,32 @@ def diamond(cx, cy, w, h, text):
     return (cx, cy, w * 0.5, h * 0.5)
 
 
-g0 = c.box(560, 80, 420, 90, "Quay 1 lượt (10 Tinh Vẫn)", f(28))
-g1 = c.box(560, 240, 520, 90, "Tăng đếm bảo hiểm; rút số theo seed", f(28))
-g2 = diamond(560, 430, 560, 190, "đếm = 40\nhoặc số < 2%?")
-g3 = c.box(1200, 430, 360, 90, "Vàng / nguyên liệu", f(28))
-g4 = diamond(560, 680, 560, 190, "có mục tiêu?")
-g5 = diamond(560, 940, 560, 190, "chắc chắn hoặc\ntrúng 50%?")
-g6 = c.box(1200, 940, 360, 110, "Nhân vật khác;\nlần sau chắc chắn", f(28))
-g7 = c.box(560, 1200, 520, 100, "Nhận nhân vật (trùng → Tinh Hồn);\nđặt đếm bảo hiểm về 0", f(28))
-link(c, g0, g1)
-link(c, g1, g2)
-c.arrow((840, 430), (1020, 430), "không")
-c.arrow((560, 525), (560, 585), "có", label_off=(30, 0))
-c.arrow((840, 680), (1440, 680), "không: nhân vật ngẫu nhiên", label_off=(0, -22), head=False)
-c.arrow((1440, 680), (1440, 1200), head=False)
-c.arrow((1440, 1200), (820, 1200))
-c.arrow((560, 775), (560, 845), "có", label_off=(30, 0))
-c.arrow((840, 940), (1020, 940), "không")
-c.arrow((560, 1035), (560, 1150), "có", label_off=(30, 0))
+F = f(29)
+c.box(560, 70, 460, 90, "Chọn quay 1 lượt", F)
+diamond(560, 260, 560, 180, "đủ 10 Tinh Vẫn?")
+c.box(1200, 260, 400, 100, "Báo thiếu, không quay", F)
+c.box(560, 450, 640, 100, "Trừ 10 Tinh Vẫn; tăng đếm bảo hiểm;\nrút số theo hạt giống", F)
+diamond(560, 650, 560, 190, "đếm = 40\nhoặc số < 2%?")
+c.box(1200, 650, 400, 100, "Vàng / nguyên liệu", F)
+c.box(560, 840, 640, 90, "Đặt đếm bảo hiểm về 0", F)
+diamond(560, 1030, 560, 180, "có mục tiêu?")
+c.box(1200, 1030, 400, 100, "Nhân vật ngẫu nhiên", F)
+diamond(560, 1270, 560, 190, "đang chắc chắn\nhoặc trúng 50%?")
+c.box(1200, 1270, 400, 130, "Nhân vật khác;\nđánh dấu lần sau\nchắc chắn", F)
+c.box(560, 1460, 640, 90, "Nhân vật mục tiêu; bỏ dấu chắc chắn", F)
+diamond(560, 1660, 560, 180, "đã có nhân vật?")
+c.box(1200, 1660, 400, 100, "Thêm vào danh sách", F)
+c.box(560, 1860, 760, 100, "Nhận 1 Tinh Hồn\n(đã đủ 5 bậc: đổi thành 25 Tinh Vẫn)", F)
+for y0, y1, t in [(115, 170, None), (350, 400, "có"), (500, 555, None), (745, 795, "có"), (885, 940, None), (1120, 1175, "có"),
+                  (1365, 1415, "có"), (1505, 1570, None), (1750, 1810, "có")]:
+    c.arrow((560, y0), (560, y1), t, label_off=(36, 0))
+for y in (260, 650, 1030, 1270, 1660):
+    c.arrow((840, y), (1000, y), "không")
+# Hai nhánh nhân vật ngẫu nhiên / nhân vật khác cùng nhập vào bước kiểm tra trùng.
+c.arrow((1400, 1030), (1450, 1030), head=False)
+c.arrow((1400, 1270), (1450, 1270), head=False)
+c.arrow((1450, 1030), (1450, 1537), head=False)
+c.arrow((1450, 1537), (563, 1537))
 c.save("luu_do_gacha.png")
 print("ok")
 

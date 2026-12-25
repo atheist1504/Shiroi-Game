@@ -124,8 +124,14 @@ func _finish_raid(now: float) -> void:
 	_world().set_flag(FLAG_NEXT_AT, now + get_raid_interval())
 	for building in get_tree().get_nodes_in_group("placed_buildings"):
 		building.call("repair_full")
-	get_node("/root/WalletManager").add_tinh_van(WIN_REWARD_TINH_VAN)
-	_notifications().show_success("Đã đẩy lùi đợt %d! +%d Tinh Vẫn, công trình được sửa." % [get_wave(), WIN_REWARD_TINH_VAN])
+	# (2026-12-26) Chỉ vài trận đầu trong ngày có Tinh Vẫn (BaseManager.DAILY_LIMITS).
+	var base := get_node("/root/BaseManager")
+	if int(base.get_daily_left("raid_reward")) > 0:
+		base.use_daily("raid_reward", 1)
+		get_node("/root/WalletManager").add_tinh_van(WIN_REWARD_TINH_VAN)
+		_notifications().show_success("Đã đẩy lùi đợt %d! +%d Tinh Vẫn, công trình được sửa. Hôm nay còn %d trận có thưởng." % [get_wave(), WIN_REWARD_TINH_VAN, int(base.get_daily_left("raid_reward"))])
+	else:
+		_notifications().show_success("Đã đẩy lùi đợt %d! Công trình được sửa. Hôm nay đã nhận đủ Tinh Vẫn." % get_wave())
 	get_node("/root/EventBus").raid_repelled.emit(get_wave())
 
 func _now() -> float:

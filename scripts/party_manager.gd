@@ -42,7 +42,8 @@ const LEVEL_STAT_BONUS: float = 0.08 # mỗi cấp trên 1 cộng 8% máu và s�
 const BENCH_XP_SHARE: float = 0.5
 const ENEMY_XP: Dictionary = {&"slime": 10, &"wolf": 15, &"wolf_alpha": 60, &"slime_boss": 100,
 	&"slime_moss": 15, &"slime_rock": 20, &"slime_moss_elite": 80, &"slime_rock_elite": 100, &"altar_guardian": 120,
-	&"spore_shroom": 15, &"night_bat": 12, &"rock_hog": 25, &"hog_lord": 200}
+	&"spore_shroom": 15, &"night_bat": 12, &"rock_hog": 25, &"hog_lord": 200,
+	&"wolf_snow": 35, &"wolf_snow_alpha": 300}
 const DEFAULT_ENEMY_XP: int = 10
 const HARVEST_XP: int = 2
 const BUILD_XP: int = 15
@@ -113,6 +114,8 @@ const SKILL_KITS: Dictionary = {
 const TREE_COSTS: Array[int] = [5, 10, 15, 20, 30]
 const TREE_LEVELS: Array[int] = [1, 4, 8, 12, 16]
 const TREE_RESET_GOLD: int = 100
+# (2026-12-26) Mỗi nút tốn thêm 1 điểm kỹ năng: 6 điểm theo cấp, 4 điểm từ nhiệm vụ có "skill_points" trong quests.json.
+const TREE_POINT_LEVELS: Array[int] = [1, 4, 8, 12, 16, 20]
 const SKILL_TREE: Array[Dictionary] = [
 	{"id": "blade", "name": "Kiếm", "nodes": [
 		{"id": "blade_1", "name": "Lưỡi Bén", "desc": "+10% sát thương.", "effects": {"attack": 0.10}},
@@ -465,6 +468,7 @@ func _add_xp(character_id: StringName, amount: int) -> void:
 	var level := get_level(character_id)
 	if amount <= 0 or level >= MAX_LEVEL:
 		return
+	var old_level := level
 	var xp := get_xp(character_id) + amount
 	var gained := false
 	while level < MAX_LEVEL and xp >= xp_to_next(level):
@@ -492,7 +496,10 @@ func _add_xp(character_id: StringName, amount: int) -> void:
 	party_changed.emit()
 	var notifier := get_node_or_null("/root/NotificationManager")
 	if notifier:
-		notifier.show_success("%s lên cấp %d!" % [get_profile(character_id)["name"], level])
+		var points := 0
+		if character_id == PROTAGONIST_ID:
+			points = TREE_POINT_LEVELS.filter(func(needed: int): return needed > old_level and needed <= level).size()
+		notifier.show_success("%s lên cấp %d!" % [get_profile(character_id)["name"], level] + (" +%d điểm kỹ năng (C)." % points if points > 0 else ""))
 
 func get_player_name() -> String:
 	var player_name := str(_world_state().get_flag(FLAG_PLAYER_NAME, ""))
@@ -542,6 +549,54 @@ func tree_bonus(key: String) -> float:
 			total += float(found["node"]["effects"].get(key, 0.0))
 	return total
 
+# Điểm tính lại từ cấp và nhiệm vụ đã xong nên không cần lưu vào save.
+func get_tree_points_total() -> int:
+	var level := get_level(PROTAGONIST_ID)
+	var total := TREE_POINT_LEVELS.filter(func(needed: int): return level >= needed).size()
+	var quests := get_node("/root/QuestManager")
+	for quest_id in quests.get_all_quest_ids():
+		if quests.get_quest_status(quest_id) == quests.QuestStatus.COMPLETED:
+			total += _quest_skill_points(quest_id)
+	return total
+
+func get_tree_points_left() -> int:
+	return maxi(get_tree_points_total() - _tree_nodes.size(), 0)
+
+func _quest_skill_points(quest_id: StringName) -> int:
+	return int(get_node("/root/QuestManager").get_quest_definition(quest_id).get("rewards", {}).get("skill_points", 0))
+
+# Chỗ kiếm điểm tiếp theo. Nhiệm vụ còn khóa thì không nêu tên.
+func get_tree_point_hint() -> String:
+	var ways: Array[String] = []
+	for needed in TREE_POINT_LEVELS:
+		if get_level(PROTAGONIST_ID) < needed:
+			ways.append("lên cấp %d" % needed)
+			break
+	var quests := get_node("/root/QuestManager")
+	var open_title := ""
+	var quests_left := false
+	for quest_id in quests.get_all_quest_ids():
+		var status: int = quests.get_quest_status(quest_id)
+		if _quest_skill_points(quest_id) == 0 or status == quests.QuestStatus.COMPLETED:
+			continue
+		quests_left = true
+		if status != quests.QuestStatus.LOCKED and open_title.is_empty():
+			open_title = str(quests.get_quest_definition(quest_id)["title"]).get_slice("] ", 1)
+	if quests_left:
+		ways.append("xong nhiệm vụ " + open_title if not open_title.is_empty() else "làm tiếp các chuỗi nhiệm vụ")
+	return "Đã có đủ điểm kỹ năng." if ways.is_empty() else "Thêm điểm: %s." % " hoặc ".join(ways)
+
+# Save trước khi có giới hạn mở quá số điểm: tẩy miễn phí, trả đủ Tinh Vẫn.
+func _refund_extra_nodes() -> void:
+	if _tree_nodes.size() <= get_tree_points_total():
+		return
+	get_node("/root/WalletManager").call("add_tinh_van", get_tree_spent())
+	_tree_nodes.clear()
+	_on_tree_changed()
+	var notifier := get_node_or_null("/root/NotificationManager")
+	if notifier:
+		notifier.show_info("Cây kỹ năng nay có giới hạn điểm: đã tẩy miễn phí, trả đủ Tinh Vẫn. Bấm C để chọn lại.")
+
 # Lý do chưa mở được nút; rỗng nếu mở được (chưa tính Tinh Vẫn).
 func tree_unlock_block_reason(node_id: String) -> String:
 	var found := _find_tree_node(node_id)
@@ -554,6 +609,8 @@ func tree_unlock_block_reason(node_id: String) -> String:
 		return "Cần mở %s trước." % found["branch"]["nodes"][tier - 1]["name"]
 	if get_level(PROTAGONIST_ID) < TREE_LEVELS[tier]:
 		return "Cần nhân vật chính cấp %d." % TREE_LEVELS[tier]
+	if get_tree_points_left() <= 0:
+		return "Hết điểm kỹ năng."
 	return ""
 
 # Mở một nút, trừ Tinh Vẫn. Trả về lý do thất bại, rỗng nếu thành công.
@@ -910,6 +967,7 @@ func load_from_dict(data: Dictionary) -> bool:
 	_tree_nodes.clear()
 	for node_id in data.get("skill_tree", []):
 		_tree_nodes[str(node_id)] = true
+	_refund_extra_nodes.call_deferred() # nhiệm vụ và ví nạp sau
 	# Nạp vũ khí trước máu vì cũng đổi chỉ số. Save cũ không có vũ khí thì mọi người tay không;
 	# vũ khí sai loại với nhân vật (vd. Lính canh đổi kiếm sang thương 2026-12-01) được trả về túi
 	# sau khi túi đồ nạp xong (túi nạp sau tổ đội nên phải chờ tới khung hình sau).

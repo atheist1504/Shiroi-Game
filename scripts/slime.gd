@@ -100,6 +100,17 @@ const VARIANTS: Dictionary = {
 		"drop": &"gold_bar", "chance": 1.0, "amount": 2, "behavior": "charger", "windup": 1.0, "cooldown": 5.0,
 		"charges": 3, "rewindup": 0.45, "respawn": 1200.0, "boss": true,
 		"slam": {"radius": 70.0, "damage_mult": 1.3, "windup": 1.0, "cooldown": 8.0, "range": 60.0}},
+	# (2026-12-25) Sói: "body" là cỡ khung va chạm khi hình to hơn thân nhiều.
+	# Sói thường ở bản đồ quen (cùng hình bầy sói đêm đầu), sói tuyết rải trên núi băng, đầu đàn giữ đỉnh núi.
+	&"wolf": {"enemy_id": &"wolf", "color": Color(0.48, 0.48, 0.54), "size": 1.85, "body": 1.2, "hp": 80.0, "damage": 12.0, "speed": 72.0,
+		"drop": &"wolf_fang", "chance": 0.6, "amount": 1},
+	&"wolf_snow": {"enemy_id": &"wolf_snow", "color": Color(0.85, 0.92, 1.0), "size": 1.85, "body": 1.2, "hp": 190.0, "damage": 24.0, "speed": 80.0,
+		"drop": &"wolf_fang", "chance": 0.8, "amount": 2},
+	&"wolf_snow_alpha": {"title": "Sói Tuyết Đầu Đàn", "enemy_id": &"wolf_snow_alpha", "color": Color(0.75, 0.87, 1.0), "size": 2.77, "body": 1.8, "hp": 1300.0, "damage": 34.0, "speed": 62.0,
+		"drop": &"tinh_ngan", "chance": 1.0, "amount": 3, "behavior": "charger", "windup": 0.8, "cooldown": 4.5,
+		"charges": 2, "rewindup": 0.5, "respawn": 1200.0, "boss": true,
+		"slam": {"radius": 64.0, "damage_mult": 1.2, "windup": 0.9, "cooldown": 8.0, "range": 56.0},
+		"ring": {"kind": "ice", "count": 10, "cooldown": 9.0, "range": 150.0, "windup": 0.8, "damage_mult": 0.5}},
 }
 
 const SPORE_SCRIPT := preload("res://scripts/spore_projectile.gd")
@@ -207,11 +218,12 @@ func _apply_variant() -> void:
 	_slam_timer = SLAM_FIRST_DELAY
 	COLOR_NORMAL = info["color"]
 	var size: float = info["size"]
-	_body_size = size
+	var body: float = info.get("body", size)
+	_body_size = body
 	SCALE_NORMAL = SCALE_NORMAL * size
 	var col := get_node_or_null("CollisionShape2D") as Node2D
 	if col:
-		col.scale = Vector2(size, size)
+		col.scale = Vector2(body, body)
 	if health_bar:
 		health_bar.position.y -= 6.0 * (size - 1.0)
 
@@ -638,8 +650,8 @@ func _draw() -> void:
 		var progress := 1.0 - clampf(_ring_windup / float(_ring["windup"]), 0.0, 1.0)
 		for i in int(_ring["count"]):
 			var dir := Vector2.from_angle(TAU * i / float(_ring["count"]))
-			draw_line(dir * 10.0, dir * (10.0 + 22.0 * progress), Color(0.6, 0.9, 0.35, 0.7), 2.0)
-	if _behavior == "charger" and current_state == State.WINDUP and not is_dead:
+			draw_line(dir * 10.0, dir * (10.0 + 22.0 * progress), Color(0.6, 0.85, 1.0, 0.8) if str(_ring["kind"]) == "ice" else Color(0.6, 0.9, 0.35, 0.7), 2.0)
+	if _behavior == "charger" and current_state == State.WINDUP and _ring_windup <= 0.0 and not is_dead:
 		# Vạch báo hướng lăn: dài dần theo thời gian gồng.
 		var full := _rewindup if _charges_left < _charges_per_attack and _charges_left > 0 else windup_time
 		var progress := 1.0 - clampf(state_timer / full, 0.0, 1.0)

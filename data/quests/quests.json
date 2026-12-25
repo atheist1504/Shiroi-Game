@@ -5,6 +5,7 @@
 			"id": "main_clear_slimes",
 			"title": "Thanh Trừng Slime",
 			"description": "Tiêu diệt 3 Slime ở bãi trống quanh Trại để dọn đường tiến vào rừng sâu.",
+			"hint": "Slime quanh Trại lảng vảng ở bãi cỏ phía tây và ngay trong Trại. Nó đổi màu cam là sắp lao vào: lùi ra, đợi nó hụt rồi đánh.",
 			"quest_type": "main",
 			"auto_available": true,
 			"objectives": [
@@ -14,6 +15,7 @@
 					"type": "defeat_enemy",
 					"target_id": "slime",
 					"region_id": "forest_clearing",
+					"places": [[560, 430, 340]],
 					"required_amount": 3,
 					"stage_tinh_van": {
 						"1": 10,
@@ -30,11 +32,13 @@
 				},
 				"tinh_van": 100,
 				"xp": 50,
+				"skill_points": 1,
 				"ledger": [
 					"Mở đường vào rừng sâu",
 					"50 KN",
 					"2 Bình kinh nghiệm",
-					"100 Tinh Vẫn"
+					"100 Tinh Vẫn",
+					"1 điểm kỹ năng"
 				],
 				"items": {
 					"exp_potion": 2
@@ -45,6 +49,7 @@
 			"id": "side_forest_traces",
 			"title": "Dấu Vết Trong Rừng",
 			"description": "Khám phá Di Tích Cổ bí ẩn ở góc rừng phía Bắc đấu trường.",
+			"hint": "Từ Trại đi về phía tây bắc, qua hết đồng hoa. Tới sát di tích thì có chữ mời khám phá.",
 			"quest_type": "side",
 			"auto_available": true,
 			"objectives": [
@@ -54,6 +59,7 @@
 					"type": "discover_region",
 					"target_id": "forest_traces",
 					"region_id": "",
+					"places": [[640, 110, 0]],
 					"required_amount": 1
 				}
 			],
@@ -62,12 +68,12 @@
 				"flags": {
 					"forest_traces_found": true
 				},
-				"tinh_van": 50,
+				"gold": 50,
 				"xp": 30,
 				"ledger": [
 					"30 KN",
 					"1 Bình kinh nghiệm",
-					"50 Tinh Vẫn"
+					"50 vàng"
 				],
 				"items": {
 					"exp_potion": 1
@@ -78,8 +84,9 @@
 			"id": "side_refined_forge",
 			"title": "Lửa Rèn Tinh Luyện",
 			"description": "Vũ khí Tinh Luyện cần thứ lửa chịu được sức quái tinh anh. Hạ một Slime Rêu Tinh Anh (tây nam) và một Slime Đá Tinh Anh (phía đông), rồi về bàn chế tạo.",
+			"hint": "Hai con ở hai đầu bản đồ, nên mở điểm dịch chuyển ở mỗi bên trước. Thấy vòng đỏ dưới đất thì chạy ra ngoài vòng; con đá còn văng mảnh nên lùi xa thêm.",
 			"quest_type": "side",
-			"requires": "sys_02_build",
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "moss_elite",
@@ -87,6 +94,7 @@
 					"type": "defeat_enemy",
 					"target_id": "slime_moss_elite",
 					"region_id": "",
+					"places": [[-752, 1428, 0]],
 					"required_amount": 1
 				},
 				{
@@ -95,6 +103,7 @@
 					"type": "defeat_enemy",
 					"target_id": "slime_rock_elite",
 					"region_id": "",
+					"places": [[3260, 916, 0]],
 					"required_amount": 1
 				}
 			],
@@ -112,12 +121,133 @@
 			}
 		},
 		{
+			"id": "side_iron_vein",
+			"title": "Quặng Đỏ",
+			"description": "Mỏ Sắt nằm bên kia cầu phía đông Trại. Đào quặng ở đó, đủ 6 Quặng sắt thì về nhận thưởng.",
+			"hint": "Qua cầu phía đông Trại là bãi đất đỏ. Đứng sát tảng quặng rồi thu thập. Đào hết thì đợi quặng mọc lại, hoặc xây trạm khai thác sắt.",
+			"quest_type": "side",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "iron",
+					"description": "Có Quặng sắt",
+					"type": "collect_item",
+					"target_id": "iron_ore",
+					"places": [[1640, 550, 240]],
+					"required_amount": 6,
+					"region_id": ""
+				}
+			],
+			"rewards": {
+				"gold": 80,
+				"xp": 30,
+				"ledger": [
+					"80 vàng",
+					"30 KN"
+				]
+			}
+		},
+		{
+			"id": "side_gold_lord",
+			"title": "Kẻ Giữ Mỏ Vàng",
+			"description": "Một con Nhím Đá to bất thường giữ Mỏ Vàng. Nó lăn liền ba lượt, né xong lượt cuối rồi hãy đánh.",
+			"hint": "Vạch cam báo hướng lăn: bước sang ngang, đừng chạy thẳng. Nó lăn đủ 3 lượt mới nghỉ, đó là lúc đánh. Để nó đâm vào tường thì nó choáng lâu hơn. Mang theo vài bình máu.",
+			"quest_type": "side",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "hog_lord",
+					"description": "Hạ Nhím Đá Chúa ở Mỏ Vàng",
+					"type": "defeat_enemy",
+					"target_id": "hog_lord",
+					"places": [[2296, 600, 0]],
+					"required_amount": 1,
+					"region_id": ""
+				}
+			],
+			"rewards": {
+				"flags": {
+					"gold_lord_defeated": true
+				},
+				"gold": 150,
+				"xp": 60,
+				"items": {
+					"exp_potion": 1
+				},
+				"ledger": [
+					"150 vàng",
+					"60 KN",
+					"1 Bình kinh nghiệm"
+				]
+			}
+		},
+		{
+			"id": "side_snow_path",
+			"title": "Mây Tan Phía Bắc",
+			"description": "Mây đen phủ vùng núi phía bắc. Nhím Đá Chúa đã ngã; xong thêm Bản Ghi Trong Tàn Tích thì mây tan, khi đó hãy tìm đường lên núi tuyết.",
+			"hint": "Cần xong Bản Ghi Trong Tàn Tích và nhận thưởng thì mây mới tan. Sau đó đi về phía bắc, tìm chỗ hở giữa các vách đá để lên núi.",
+			"quest_type": "side",
+			"requires": "side_gold_lord",
+			"objectives": [
+				{
+					"id": "reach_snow",
+					"description": "Đặt chân tới Núi Tuyết",
+					"type": "discover_region",
+					"target_id": "zone_snow_mountain",
+					"places": [[1250, -690, 380]],
+					"required_amount": 1,
+					"region_id": ""
+				}
+			],
+			"rewards": {
+				"xp": 60,
+				"gold": 100,
+				"ledger": [
+					"60 KN",
+					"100 vàng"
+				]
+			}
+		},
+		{
+			"id": "side_snow_alpha",
+			"title": "Tiếng Hú Trên Đỉnh Núi",
+			"description": "Sói tuyết rải khắp núi, con đầu đàn giữ đỉnh núi tuyết. Mang theo bình máu rồi hãy lên.",
+			"hint": "Đầu đàn lao thẳng 2 lần, có vạch báo hướng. Khi nó gồng tỏa tia xanh thì lùi ra xa rồi lách giữa các mảnh băng. Nó không rời đỉnh núi, nên yếu máu thì chạy xuống dốc.",
+			"quest_type": "side",
+			"requires": "side_snow_path",
+			"objectives": [
+				{
+					"id": "snow_alpha",
+					"description": "Hạ Sói Tuyết Đầu Đàn",
+					"type": "defeat_enemy",
+					"target_id": "wolf_snow_alpha",
+					"places": [[1032, -776, 0]],
+					"required_amount": 1,
+					"region_id": ""
+				}
+			],
+			"rewards": {
+				"gold": 300,
+				"xp": 120,
+				"items": {
+					"exp_potion": 2
+				},
+				"skill_points": 1,
+				"ledger": [
+					"300 vàng",
+					"120 KN",
+					"2 Bình kinh nghiệm",
+					"1 điểm kỹ năng"
+				]
+			}
+		},
+		{
 			"id": "sys_00_first_night",
 			"title": "[Hệ Thống] Sống Sót Đến Sáng",
 			"description": "Sống sót đến sáng.",
+			"hint": "Đi cùng khung hướng dẫn: tập đánh cọc cho quen, rồi hạ bầy sói. Sói đổi màu cam là sắp cắn, lướt né đúng lúc đó.",
 			"quest_type": "system",
 			"auto_available": true,
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "survive",
@@ -145,9 +275,9 @@
 			"id": "sys_01_arrival",
 			"title": "[Hệ Thống] Người Đến Sau",
 			"description": "Tìm chỗ dựng Trại.",
+			"hint": "Trại là khoảng đất trống có đống lửa, ở giữa rừng.",
 			"quest_type": "system",
 			"requires": "sys_00_first_night",
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "reach_base",
@@ -155,6 +285,7 @@
 					"type": "discover_region",
 					"target_id": "hope_valley_area",
 					"region_id": "",
+					"places": [[944, 640, 0]],
 					"required_amount": 1
 				}
 			],
@@ -179,9 +310,9 @@
 			"id": "sys_01b_shelter",
 			"title": "[Hệ Thống] Dựng Nơi Trú Ngụ",
 			"description": "Dựng nơi trú ngụ. Cần: gỗ.",
+			"hint": "Lấy gỗ ở những cây có chữ thu thập, xẻ gỗ thành ván ở bảng chế tạo (3 gỗ được 2 ván). Nhà cần 6 ván, đặt trong vòng Trại, chỗ ô xanh.",
 			"quest_type": "system",
 			"requires": "sys_01_arrival",
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "gather_wood",
@@ -189,6 +320,7 @@
 					"type": "collect_item",
 					"target_id": "wood",
 					"region_id": "",
+					"places": [[940, 548, 220]],
 					"required_amount": 9
 				},
 				{
@@ -197,6 +329,7 @@
 					"type": "build_building",
 					"target_id": "house",
 					"region_id": "",
+					"places": [[944, 640, 0]],
 					"required_amount": 1
 				}
 			],
@@ -217,9 +350,9 @@
 			"id": "sys_02_build",
 			"title": "[Hệ Thống] Dựng Căn Cứ",
 			"description": "Xây một kho chứa để dự trữ tài nguyên. Nhấn G để xây.",
+			"hint": "Mở bảng xây dựng, chọn Kho chứa rồi đặt vào chỗ ô xanh trong Trại. Thiếu nguyên liệu thì bảng ghi rõ còn thiếu gì.",
 			"quest_type": "system",
-			"requires": "sys_01b_shelter",
-			"auto_activate": true,
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "build_storage",
@@ -227,6 +360,7 @@
 					"type": "build_building",
 					"target_id": "storage",
 					"region_id": "",
+					"places": [[944, 640, 0]],
 					"required_amount": 1
 				}
 			],
@@ -246,10 +380,10 @@
 		{
 			"id": "sys_03_summon",
 			"title": "[Hệ Thống] Triệu Hồi",
-			"description": "Dùng Tinh Vẫn. Nhấn H để triệu hồi.",
+			"description": "Dùng Tinh Vẫn. Nhấn T để triệu hồi.",
+			"hint": "Một lượt tốn 10 Tinh Vẫn. Thiếu thì nhận thưởng các nhiệm vụ và thành tựu đã xong trong Nhật ký.",
 			"quest_type": "system",
-			"requires": "sys_02_build",
-			"auto_activate": true,
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "first_pull",
@@ -277,9 +411,9 @@
 			"id": "sys_04_survey",
 			"title": "[Hệ Thống] Khảo Sát Vùng Đất",
 			"description": "Đi về phía đông căn cứ và khám phá các khu tài nguyên.",
+			"hint": "Cả bốn khu đều ở phía đông con sông. Đi theo đường mòn qua cầu; chỉ cần bước vào khu là tính.",
 			"quest_type": "system",
-			"requires": "sys_03_summon",
-			"auto_activate": true,
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "find_forest",
@@ -287,6 +421,7 @@
 					"type": "discover_region",
 					"target_id": "zone_forest",
 					"region_id": "",
+					"places": [[1610, 200, 0]],
 					"required_amount": 1,
 					"stage_tinh_van": {
 						"1": 10
@@ -298,6 +433,7 @@
 					"type": "discover_region",
 					"target_id": "zone_stone_mine",
 					"region_id": "",
+					"places": [[2240, 200, 0]],
 					"required_amount": 1,
 					"stage_tinh_van": {
 						"1": 10
@@ -309,6 +445,7 @@
 					"type": "discover_region",
 					"target_id": "zone_iron_mine",
 					"region_id": "",
+					"places": [[1610, 540, 0]],
 					"required_amount": 1,
 					"stage_tinh_van": {
 						"1": 10
@@ -320,6 +457,7 @@
 					"type": "discover_region",
 					"target_id": "zone_gold_mine",
 					"region_id": "",
+					"places": [[2240, 540, 0]],
 					"required_amount": 1,
 					"stage_tinh_van": {
 						"1": 10
@@ -343,9 +481,9 @@
 			"id": "sys_05_defend",
 			"title": "[Hệ Thống] Giữ Vững Căn Cứ",
 			"description": "Đẩy lùi một đợt quái vật tấn công căn cứ.",
+			"hint": "Có công trình đầu tiên khoảng 5 phút thì quái kéo tới, trước đó 30 giây có báo. Về Trại chờ, hồi đầy máu, hạ hết cả đợt.",
 			"quest_type": "system",
-			"requires": "sys_04_survey",
-			"auto_activate": true,
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "repel_raid",
@@ -353,6 +491,7 @@
 					"type": "repel_raid",
 					"target_id": "",
 					"region_id": "",
+					"places": [[944, 640, 0]],
 					"required_amount": 1
 				}
 			],
@@ -377,9 +516,9 @@
 			"id": "sys_06_archive",
 			"title": "[Hệ Thống] Bản Ghi Trong Tàn Tích",
 			"description": "Cổng Tàn Tích ở phía nam Mỏ Vàng đã mở. Phát hiện tín hiệu bên trong. Hãy tìm nó.",
+			"hint": "Vào Tàn Tích qua cổng phía nam Mỏ Vàng. Bản ghi nằm sâu bên trong, về phía nam.",
 			"quest_type": "system",
 			"requires": "sys_05_defend",
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "find_archive",
@@ -387,6 +526,7 @@
 					"type": "discover_region",
 					"target_id": "ancient_archive",
 					"region_id": "",
+					"places": [[2180, 1120, 220]],
 					"required_amount": 1
 				}
 			],
@@ -396,10 +536,12 @@
 				"flags": {
 					"demo_completed": true
 				},
+				"skill_points": 1,
 				"ledger": [
 					"20 KN",
 					"1 Bình kinh nghiệm",
-					"150 Tinh Vẫn"
+					"150 Tinh Vẫn",
+					"1 điểm kỹ năng"
 				],
 				"items": {
 					"exp_potion": 1
@@ -409,10 +551,11 @@
 		{
 			"id": "chore_daily_slime",
 			"title": "[Vặt] Dọn slime quanh rừng",
-			"description": "Slime lại bò ra quanh Rừng Nguyệt Ảnh. Hạ 5 con. Việc này làm mới mỗi ngày.",
+			"description": "Slime lại bò ra quanh Rừng Nguyệt Ảnh. Hạ 5 con. Đổi việc mỗi ngày.",
+			"hint": "Slime thường màu xanh lá, ở vùng cỏ nhạt, nhiều nhất phía tây Trại. Hạ xong khoảng 5 phút thì chúng quay lại.",
 			"quest_type": "chore",
 			"repeat": "daily",
-			"requires": "sys_02_build",
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "defeat_slime",
@@ -420,6 +563,7 @@
 					"type": "defeat_enemy",
 					"target_id": "slime",
 					"region_id": "",
+					"places": [[560, 430, 340]],
 					"required_amount": 5
 				}
 			],
@@ -433,19 +577,189 @@
 			}
 		},
 		{
-			"id": "chore_daily_moss",
-			"title": "[Vặt] Slime rêu tây nam",
-			"description": "Slime rêu bò khắp bờ biển tây nam. Hạ 4 con. Làm mới mỗi ngày.",
+			"id": "chore_daily_herb",
+			"title": "[Vặt] Hái thảo dược",
+			"description": "Tủ thuốc của Trại vơi rồi. Hái 5 Thảo dược. Đổi việc mỗi ngày.",
+			"hint": "Bụi thảo dược mọc nhiều ở bãi cỏ phía tây Trại và phía nam. Lại gần bấm F.",
 			"quest_type": "chore",
 			"repeat": "daily",
-			"requires": "sys_02_build",
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
-					"id": "defeat_moss",
-					"description": "Hạ Slime rêu",
-					"type": "defeat_enemy",
-					"target_id": "slime_moss",
+					"id": "gather_herb",
+					"description": "Hái Thảo dược",
+					"type": "collect_item",
+					"target_id": "herb",
 					"region_id": "",
+					"places": [[430, 910, 220], [1690, 250, 190]],
+					"required_amount": 5
+				}
+			],
+			"rewards": {
+				"gold": 40,
+				"xp": 10,
+				"ledger": [
+					"40 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_nectar",
+			"title": "[Vặt] Mật hoa đồng xa",
+			"description": "Gom 4 Mật hoa ở các đồng hoa. Coi chừng nấm phun. Đổi việc mỗi ngày.",
+			"hint": "Bụi mật hoa ở đồng hoa phía tây bắc Trại nhiều nhất. Nấm phun hay đứng quanh đó, né đạn bào tử rồi áp sát.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "gather_nectar",
+					"description": "Lấy Mật hoa",
+					"type": "collect_item",
+					"target_id": "mat_hoa",
+					"region_id": "",
+					"places": [[590, 340, 200], [2490, 450, 90]],
+					"required_amount": 4
+				}
+			],
+			"rewards": {
+				"gold": 50,
+				"xp": 10,
+				"ledger": [
+					"50 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_seashell",
+			"title": "[Vặt] Vỏ sò trên bãi",
+			"description": "Nhặt 6 Vỏ sò ở bãi cát ven biển. Đổi việc mỗi ngày.",
+			"hint": "Vỏ sò nằm trên bãi cát sát biển, nhiều ở bờ nam và bờ tây. Lại gần bấm F.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "gather_seashell",
+					"description": "Nhặt Vỏ sò",
+					"type": "collect_item",
+					"target_id": "seashell",
+					"region_id": "",
+					"places": [[190, 1200, 110], [580, 1500, 130]],
+					"required_amount": 6
+				}
+			],
+			"rewards": {
+				"gold": 40,
+				"xp": 10,
+				"ledger": [
+					"40 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_stone",
+			"title": "[Vặt] Đá lát đường",
+			"description": "Lấy 10 Đá. Đổi việc mỗi ngày.",
+			"hint": "Tảng đá ở mỏ đá phía đông bắc cho nhiều hơn hòn đá nhỏ nhặt dọc đường.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "gather_stone",
+					"description": "Lấy Đá",
+					"type": "collect_item",
+					"target_id": "stone",
+					"region_id": "",
+					"places": [[2180, 240, 190]],
+					"required_amount": 10
+				}
+			],
+			"rewards": {
+				"gold": 40,
+				"xp": 10,
+				"ledger": [
+					"40 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_iron",
+			"title": "[Vặt] Quặng sắt cho lò",
+			"description": "Đào 5 Quặng sắt. Đổi việc mỗi ngày.",
+			"hint": "Qua cầu phía đông rồi đi tiếp là mỏ sắt, quặng màu gỉ đỏ.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "mine_iron",
+					"description": "Đào Quặng sắt",
+					"type": "collect_item",
+					"target_id": "iron_ore",
+					"region_id": "",
+					"places": [[1640, 550, 240]],
+					"required_amount": 5
+				}
+			],
+			"rewards": {
+				"gold": 50,
+				"xp": 10,
+				"ledger": [
+					"50 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_gold",
+			"title": "[Vặt] Ánh vàng trong đá",
+			"description": "Đào 3 Quặng vàng. Đổi việc mỗi ngày.",
+			"hint": "Mỏ vàng ở phía đông, xa hơn mỏ sắt. Nhím đá lăn quanh đó, có cả Nhím Đá Chúa.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "mine_gold",
+					"description": "Đào Quặng vàng",
+					"type": "collect_item",
+					"target_id": "gold_ore",
+					"region_id": "",
+					"places": [[2240, 560, 210]],
+					"required_amount": 3
+				}
+			],
+			"rewards": {
+				"gold": 60,
+				"xp": 10,
+				"ledger": [
+					"60 vàng",
+					"10 KN"
+				]
+			}
+		},
+		{
+			"id": "chore_daily_wolf",
+			"title": "[Vặt] Bầy sói tụ tập",
+			"description": "Sói lại tụ thành bầy trong rừng. Hạ 4 con Sói. Đổi việc mỗi ngày.",
+			"hint": "Bầy sói ở vùng cỏ đậm phía nam, phía tây nam và phía đông. Dụ từng con ra rồi đánh, đừng lao vào giữa bầy.",
+			"quest_type": "chore",
+			"repeat": "daily",
+			"requires": "sys_01_arrival",
+			"objectives": [
+				{
+					"id": "defeat_wolf",
+					"description": "Hạ Sói",
+					"type": "defeat_enemy",
+					"target_id": "wolf",
+					"region_id": "",
+					"places": [[676, 1212, 70], [0, 1107, 60], [3028, 884, 90]],
 					"required_amount": 4
 				}
 			],
@@ -459,27 +773,29 @@
 			}
 		},
 		{
-			"id": "chore_daily_rock",
-			"title": "[Vặt] Slime đá phía đông",
-			"description": "Slime đá phía đông chặn đường lấy quặng. Hạ 4 con. Làm mới mỗi ngày.",
+			"id": "chore_daily_shroom",
+			"title": "[Vặt] Nấm giữa đồng hoa",
+			"description": "Nấm phun mọc tràn các đồng hoa. Hạ 4 con. Đổi việc mỗi ngày.",
+			"hint": "Nấm phun đứng ở đồng hoa, phun bào tử bay chậm. Né sang bên rồi áp sát đánh.",
 			"quest_type": "chore",
 			"repeat": "daily",
-			"requires": "sys_02_build",
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
-					"id": "defeat_rock",
-					"description": "Hạ Slime đá",
+					"id": "defeat_shroom",
+					"description": "Hạ Nấm phun",
 					"type": "defeat_enemy",
-					"target_id": "slime_rock",
+					"target_id": "spore_shroom",
 					"region_id": "",
+					"places": [[510, 280, 160], [520, 1192, 40]],
 					"required_amount": 4
 				}
 			],
 			"rewards": {
-				"gold": 90,
+				"gold": 60,
 				"xp": 10,
 				"ledger": [
-					"90 vàng",
+					"60 vàng",
 					"10 KN"
 				]
 			}
@@ -487,17 +803,19 @@
 		{
 			"id": "chore_daily_wood",
 			"title": "[Vặt] Củi cho Trại",
-			"description": "Trại cần củi đốt. Nộp 15 Gỗ (bị trừ khỏi túi khi trả). Làm mới mỗi ngày.",
+			"description": "Trại cần củi đốt. Gỗ vẫn là của bạn, chỉ bị trừ khi bấm nút Nộp. Đổi việc mỗi ngày.",
+			"hint": "Mỗi cây có chữ thu thập cho nhiều gỗ hơn chặt cây trang trí. Có trại gỗ thì thợ lấy giúp.",
 			"quest_type": "chore",
 			"repeat": "daily",
-			"requires": "sys_02_build",
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "deliver_wood",
-					"description": "Nộp Gỗ",
+					"description": "Gỗ trong túi để nộp",
 					"type": "collect_item",
 					"target_id": "wood",
 					"region_id": "",
+					"places": [[1010, 1050, 260]],
 					"required_amount": 15,
 					"consume": true
 				}
@@ -515,9 +833,9 @@
 			"id": "moon_01_light",
 			"title": "[Nguyệt Ảnh] Ánh Sáng Không Có Nguồn",
 			"description": "Tìm nơi ánh sáng không có nguồn.",
+			"hint": "Bóng người chỉ hiện ban đêm, trong rừng phía nam Trại, bên kia cầu. Đêm Kuro thì không có bóng nào. Nghỉ ở đống lửa Trại để chờ trời tối.",
 			"quest_type": "main",
-			"requires": "sys_02_build",
-			"auto_activate": true,
+			"requires": "sys_01_arrival",
 			"objectives": [
 				{
 					"id": "find_sweeper",
@@ -525,6 +843,7 @@
 					"type": "story_event",
 					"target_id": "ghost_sweeper",
 					"region_id": "",
+					"places": [[1100, 1060, 240]],
 					"required_amount": 1
 				}
 			],
@@ -541,9 +860,9 @@
 			"id": "moon_02_keeper",
 			"title": "[Nguyệt Ảnh] Người Giữ Đèn",
 			"description": "Hỏi người còn sống.",
+			"hint": "Có một người còn sống, đứng cầm đèn ở ven rừng phía tây Trại. Ban ngày cũng gặp được.",
 			"quest_type": "main",
 			"requires": "moon_01_light",
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "ask_keeper",
@@ -551,6 +870,7 @@
 					"type": "story_event",
 					"target_id": "lamp_keeper",
 					"region_id": "",
+					"places": [[620, 610, 180]],
 					"required_amount": 1
 				}
 			],
@@ -567,9 +887,9 @@
 			"id": "moon_03_shadows",
 			"title": "[Nguyệt Ảnh] Ba Cái Bóng",
 			"description": "Quan sát. Số lượng: 3.",
+			"hint": "Ba bóng ở ba chỗ khác nhau: gần cổng Tàn Tích, bên hồ phía tây nam, và rừng phía nam. Chỉ hiện ban đêm. Nghỉ ở đống lửa Trại để chờ trời tối.",
 			"quest_type": "main",
 			"requires": "moon_02_keeper",
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "watch_three",
@@ -577,6 +897,7 @@
 					"type": "story_event",
 					"target_id": "ghost_watch",
 					"region_id": "",
+					"places": [[1660, 770, 190], [600, 1040, 190], [1360, 1200, 190]],
 					"required_amount": 3
 				}
 			],
@@ -593,9 +914,9 @@
 			"id": "moon_04_altar",
 			"title": "[Nguyệt Ảnh] Đài Đá Đón Trăng",
 			"description": "Đến nơi nó không rời đi.",
+			"hint": "Đài đá nằm trong Khu Rừng, bên kia sông. Con canh giữ không đi xa đài: thấy vòng đỏ thì lùi ra, yếu máu thì rời khỏi đó để hồi.",
 			"quest_type": "main",
 			"requires": "moon_03_shadows",
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "defeat_guardian",
@@ -603,6 +924,7 @@
 					"type": "defeat_enemy",
 					"target_id": "altar_guardian",
 					"region_id": "",
+					"places": [[1430, 250, 180]],
 					"required_amount": 1
 				}
 			],
@@ -623,9 +945,9 @@
 			"id": "moon_05_moment",
 			"title": "[Nguyệt Ảnh] Cùng Một Khoảnh Khắc",
 			"description": "Đối chiếu.",
+			"hint": "Đợi trời tối, đứng hẳn lên đài đá rồi dùng Lưu Ảnh. Đêm Kuro không được. Nghỉ ở đống lửa Trại để chờ trời tối.",
 			"quest_type": "main",
 			"requires": "moon_04_altar",
-			"auto_activate": true,
 			"objectives": [
 				{
 					"id": "compare",
@@ -633,15 +955,18 @@
 					"type": "story_event",
 					"target_id": "altar_compare",
 					"region_id": "",
+					"places": [[1380, 300, 0]],
 					"required_amount": 1
 				}
 			],
 			"rewards": {
 				"xp": 60,
 				"tinh_van": 60,
+				"skill_points": 1,
 				"ledger": [
 					"60 KN",
-					"60 Tinh Vẫn"
+					"60 Tinh Vẫn",
+					"1 điểm kỹ năng"
 				]
 			}
 		}

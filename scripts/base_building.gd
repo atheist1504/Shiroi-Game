@@ -535,16 +535,16 @@ func _configure_collision() -> void:
 	col.disabled = is_preview
 
 # Hình công trình do công cụ AI vẽ (cắt bằng tools/ai_art.gd, xem docs/CAN_CU.md).
-const ART_SHED := preload("res://assets/art_ai/shed.png")
 const ART_BY_TYPE: Dictionary = {
 	&"watchtower": preload("res://assets/art_ai/watchtower.png"),
-	&"storage": ART_SHED,
-	&"lumber_camp": ART_SHED,
+	&"storage": preload("res://assets/art_ai/shed.png"),
 	# (2026-12-22) Rào cọc gỗ vẽ lại (fence.png cũ chỉ là khúc gỗ nằm), tools/make_building_art.gd.
 	&"fence": preload("res://assets/art_ai/fence_h.png"),
-	&"stone_quarry": preload("res://assets/art_ai/mine_stone.png"),
-	&"iron_mine": preload("res://assets/art_ai/mine_iron.png"),
-	&"gold_mine": preload("res://assets/art_ai/mine_gold.png"),
+	# (2026-12-25) Trại gỗ và ba mỏ có hình riêng (trước dùng chung lán với Kho chứa, ba mỏ gần như một hình).
+	&"lumber_camp": preload("res://assets/art_ai/lumber_camp.png"),
+	&"stone_quarry": preload("res://assets/art_ai/station_stone.png"),
+	&"iron_mine": preload("res://assets/art_ai/station_iron.png"),
+	&"gold_mine": preload("res://assets/art_ai/station_gold.png"),
 	&"herb_garden": preload("res://assets/art_ai/herb_garden.png"),
 	# (2026-12-22) Hình vẽ bằng tools/make_building_art.gd cho đồng bộ kiểu các công trình khác: Cửa hàng là sạp
 	# hàng (thay nhà gỗ house_2 và biển treo vẽ code); Giếng, Bếp, Ruộng, Tường đá, Cổng trước vẽ phẳng bằng code.
@@ -568,7 +568,6 @@ const ART_HOUSE: Array[Texture2D] = [
 	preload("res://assets/art_ai/house_2.png"),
 	preload("res://assets/art_ai/house_3.png"),
 ]
-const ART_LOG := preload("res://assets/art_ai/log.png")
 
 func _art() -> Texture2D:
 	if building_type_id == &"house":
@@ -595,14 +594,12 @@ func _draw() -> void:
 		if flip:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
 		draw_texture(art, Vector2(-size.x * 0.5, top).round(), mod)
-		if building_type_id == &"lumber_camp":
-			draw_texture(ART_LOG, Vector2(-_footprint.x * 0.5, _footprint.y * 0.5 - ART_LOG.get_height()), mod)
+		if building_type_id == &"farm":
+			_draw_farm_crops(Vector2(-size.x * 0.5, top))
+		if building_type_id == &"kitchen":
+			_draw_kitchen_fire(Vector2(-size.x * 0.5, top))
 		if flip:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if building_type_id == &"farm":
-			_draw_farm_crops(rect)
-		if building_type_id == &"kitchen":
-			_draw_kitchen_fire(rect)
 		if is_staffable() and not is_preview:
 			_draw_station_status()
 		if not is_preview and level > 1:
@@ -724,11 +721,9 @@ func _draw_station_status() -> void:
 	draw_rect(stock_bar, Color(0.1, 0.1, 0.12, 0.9), true)
 	draw_rect(Rect2(stock_bar.position, Vector2(stock_bar.size.x * fill_ratio, 3)), Color(0.95, 0.8, 0.3, 1), true)
 
-# (2026-12-20) Mầm cây trên ruộng (nền đất là hình farm.png, luống ở y 7/18/28 trong ô): đã gieo thì mầm lớn
+# (2026-12-20) Mầm cây trên ruộng (hình farm.png, ba luống chéo; art_pos = góc trên trái hình): đã gieo thì mầm lớn
 # dần theo BaseManager.farm_progress, chín thì lá xanh đậm có hoa đỏ.
-func _draw_farm_crops(rect: Rect2) -> void:
-	var rows := 3
-	var row_h := rect.size.y / rows
+func _draw_farm_crops(art_pos: Vector2) -> void:
 	if is_preview or not is_inside_tree():
 		return
 	var manager := get_node_or_null("/root/BaseManager")
@@ -738,21 +733,24 @@ func _draw_farm_crops(rect: Rect2) -> void:
 	var ripe := progress >= 1.0
 	var leaf := Color(0.2, 0.55, 0.22) if ripe else Color(0.45, 0.75, 0.35)
 	var height := 2.0 + 5.0 * progress
-	for r in rows:
-		var y := rect.position.y + row_h * (r + 0.5) + 1.0
-		var x := rect.position.x + 5.0
-		while x < rect.end.x - 3.0:
+	# Từ luống sau ra luống trước để cây trước che cây sau.
+	for r in [2, 1, 0]:
+		var t: float = (r + 0.62) / 3.0
+		for i in 5:
+			var u := 0.14 + i * 0.18
+			var at := (art_pos + Vector2(1 + 21 * (u + t), 13 + 12 * (u - t))).round()
+			var x := at.x
+			var y := at.y
 			draw_line(Vector2(x, y), Vector2(x, y - height), leaf, 1.5)
 			if progress > 0.4:
 				draw_line(Vector2(x, y - height * 0.6), Vector2(x - 2, y - height * 0.8), leaf, 1.0)
 				draw_line(Vector2(x, y - height * 0.6), Vector2(x + 2, y - height * 0.8), leaf, 1.0)
 			if ripe:
 				draw_circle(Vector2(x, y - height), 1.3, Color(0.9, 0.25, 0.25))
-			x += 6.0
 
 # (2026-12-20) Bếp (hình kitchen.png): đang có bữa (thợ no) thì lửa dưới nồi và khói bốc lên.
-func _draw_kitchen_fire(rect: Rect2) -> void:
-	var c := rect.get_center() + Vector2(0, 5)
+func _draw_kitchen_fire(art_pos: Vector2) -> void:
+	var c := art_pos + Vector2(12.5, 34) # dưới đáy nồi
 	var cooking := false
 	if not is_preview and is_inside_tree():
 		var manager := get_node_or_null("/root/BaseManager")

@@ -258,6 +258,32 @@ func ore_tint(src: Image, light: Color, mid: Color, seed: int) -> Image:
 				out.set_pixel(x, y, mid)
 	return out
 
+# Đá ngả xám xanh lạnh, giữ độ sáng tối.
+func cold_rock(src: Image) -> Image:
+	var out := src.duplicate() as Image
+	for y in out.get_height():
+		for x in out.get_width():
+			var c := out.get_pixel(x, y)
+			if c.a > 0.0:
+				var l := c.get_luminance()
+				out.set_pixel(x, y, Color(l * 0.92, l * 0.99, l * 1.12, c.a))
+	return out
+
+# Tuyết phủ mặt trên cụm đá: chừa viền tối ở mép, dưới viền 2-3 điểm tuyết, điểm cuối ngả xanh làm bóng.
+func snow_cap(src: Image) -> Image:
+	var out := src.duplicate() as Image
+	for x in out.get_width():
+		var top := 0
+		while top < out.get_height() and src.get_pixel(x, top).a == 0.0:
+			top += 1
+		if top > out.get_height() * 5 / 8:
+			continue
+		var depth := 2 + (x * 7 + x / 3) % 2
+		out.set_pixel(x, top, Color(0.30, 0.36, 0.46))
+		for i in depth:
+			out.set_pixel(x, top + 1 + i, Color(0.72, 0.83, 0.94) if i == depth - 1 else Color(0.95, 0.98, 1.0))
+	return out
+
 # Xóa khung (ô) trên ảnh tile rồi dán hình vào, căn giữa ngang, sát đáy.
 func _paste(dst: Image, col: int, row: int, cells: Vector2i, art: Image) -> void:
 	var box := Rect2i(col * T, row * T, cells.x * T, cells.y * T)
@@ -274,28 +300,19 @@ func _put(dst: Image, col: int, row: int, cells: Vector2i, sheet: String, r: Rec
 
 # ------------------------------------------------------------------ ảnh tile
 
-# Vị trí cột/hàng theo bố cục ở đầu gen_world_art.gd.
+# Vị trí cột/hàng trên bản nháp 41 hàng của gen_world_art.gd (LAYOUT ở đó xếp sang ảnh tile).
 func apply_tiles(img: Image) -> void:
-	# Cây to 3x3 ô (hàng 21): 0 sồi, 3 sồi sẫm, 6 cây thu, 9 cây hoa hồng, 12 cây trăng.
-	# Rừng Nguyệt Ảnh dùng ba biến thể cây tán xanh bạc ở cột 0, 3, 12.
+	# Cây to 3x3 ô (hàng 21): hai biến thể cây tán xanh bạc ở cột 0, 3.
 	_put(img, 0, 21, Vector2i(3, 3), "ai_trees", Rect2i(196, 16, 141, 152))
 	_put(img, 3, 21, Vector2i(3, 3), "ai_trees", Rect2i(354, 17, 139, 152))
-	_put(img, 6, 21, Vector2i(3, 3), "ai_trees", Rect2i(884, 30, 106, 135))
-	_put(img, 9, 21, Vector2i(3, 3), "ai_trees", Rect2i(26, 172, 146, 158))
-	_put(img, 12, 21, Vector2i(3, 3), "ai_trees", Rect2i(24, 7, 159, 162))
-	# Cây 2x2 ô (hàng 16): 0 sồi, 2 thông, 4 cây trăng, 6 cây khô.
-	_put(img, 0, 16, Vector2i(2, 2), "ai_trees", Rect2i(656, 185, 121, 150))
+	# Cây 2x2 ô (hàng 16): 2 thông, 6 cây khô.
 	_put(img, 2, 16, Vector2i(2, 2), "ai_trees", Rect2i(784, 180, 105, 175))
-	_put(img, 4, 16, Vector2i(2, 2), "ai_trees", Rect2i(502, 13, 167, 156))
 	_put(img, 6, 16, Vector2i(2, 2), "ai_trees", Rect2i(692, 53, 83, 113))
 	# Vật thể (hàng 24-25).
-	_put(img, 2, 24, Vector2i(2, 2), "ai_trees", Rect2i(434, 485, 60, 48), {}, Vector2i(28, 24))
 	_put(img, 4, 24, Vector2i(1, 1), "ai_trees", Rect2i(108, 350, 54, 47))
 	_put(img, 5, 24, Vector2i(2, 1), "ai_trees", Rect2i(291, 344, 119, 44))
-	_put(img, 7, 24, Vector2i(1, 1), "ai_trees", Rect2i(363, 416, 57, 46))
-	# Cụm đá xám giữ nguyên hình AI (chủ dự án thấy hợp), dùng cả cho tảng đá (cột 0) và đá trang trí nền (hàng 15 cột 5).
+	# Cụm đá xám giữ nguyên hình AI (chủ dự án thấy hợp), dùng cả cho đá trang trí nền (hàng 15 cột 5).
 	_put(img, 10, 24, Vector2i(2, 2), "ai_resources", Rect2i(532, 43, 121, 90), {"keep": true})
-	_put(img, 0, 24, Vector2i(2, 2), "ai_resources", Rect2i(532, 43, 121, 90), {"keep": true}, Vector2i(26, 20))
 	_put(img, 5, 15, Vector2i(1, 1), "ai_resources", Rect2i(532, 43, 121, 90), {"keep": true}, Vector2i(14, 11))
 	# (2026-11-17) Hòn đá nhỏ nhặt được (hàng 24 cột 8, ART_PEBBLE): đống đá chủ dự án gửi, căn giữa ô.
 	var pebble := fit(cut("ai_pebble", Rect2i(378, 404, 573, 505)), 14, 13)
@@ -306,9 +323,10 @@ func apply_tiles(img: Image) -> void:
 	var rock := fit(cut("ai_resources", Rect2i(532, 43, 121, 90)), 32, 32)
 	_paste(img, 12, 24, Vector2i(2, 2), ore_tint(rock, Color(0.80, 0.46, 0.26), Color(0.55, 0.31, 0.21), 11))
 	_paste(img, 14, 24, Vector2i(2, 2), ore_tint(rock, Color(1.0, 0.86, 0.34), Color(0.80, 0.60, 0.18), 23))
-	# Trang trí nhỏ (hàng 15): cột 8 cột đá đổ, 9 tinh thể.
+	# (2026-12-25) Tinh ngân: cùng cụm đá, đá ngả xanh lạnh, vân bạc xanh, tuyết phủ đỉnh (chỉ có ở núi tuyết).
+	_paste(img, 2, 31, Vector2i(2, 2), snow_cap(ore_tint(cold_rock(rock), Color(0.90, 0.98, 1.0), Color(0.52, 0.76, 0.92), 5)))
+	# Trang trí nhỏ (hàng 15): cột 8 cột đá đổ.
 	_put(img, 8, 15, Vector2i(1, 1), "ai_resources", Rect2i(537, 309, 66, 75))
-	_put(img, 9, 15, Vector2i(1, 1), "ai_resources", Rect2i(665, 144, 137, 144))
 	# Cầu gỗ (hàng 27): một khúc giữa cầu, lặp theo chiều dài.
 	_paste(img, 0, 27, Vector2i(1, 1), flatten(fit(cut("ai_cliff_bridge", Rect2i(235, 365, 100, 103), {"holes": true}), T, T, true), 4, false))
 	_paste(img, 1, 27, Vector2i(1, 1), flatten(fit(cut("ai_cliff_bridge", Rect2i(766, 330, 89, 89), {"holes": true}), T, T, true), 4, false))
@@ -321,16 +339,14 @@ const SPRITES := {
 	"house_3": ["ai_buildings", Rect2i(623, 29, 189, 190), {}, Vector2i(64, 66)],
 	"watchtower": ["ai_buildings", Rect2i(871, 16, 88, 199), {"holes": true}, Vector2i(32, 72)],
 	"shed": ["ai_buildings", Rect2i(866, 242, 105, 119), {}, Vector2i(48, 56)],
-	"mine_gold": ["ai_buildings", Rect2i(512, 212, 174, 141), {}, Vector2i(48, 44)],
+	# Hang đá làm nền cho hình ba mỏ (tools/make_building_art.gd vẽ thêm).
 	"mine_stone": ["ai_buildings", Rect2i(512, 212, 174, 141), {"recolor": "stone"}, Vector2i(48, 44)],
-	"mine_iron": ["ai_buildings", Rect2i(512, 212, 174, 141), {"recolor": "iron"}, Vector2i(48, 44)],
 	"herb_garden": ["ai_buildings", Rect2i(719, 256, 110, 100), {}, Vector2i(48, 44)],
 	"fence": ["ai_buildings", Rect2i(664, 387, 139, 48), {"holes": true}, Vector2i(32, 16)],
 	"anvil": ["ai_buildings", Rect2i(551, 378, 84, 72), {"holes": true}, Vector2i(28, 24)],
 	"campfire": ["ai_buildings", Rect2i(553, 470, 71, 67), {}, Vector2i(24, 24)],
 	# (2026-11-17) Bụi quả đỏ do chủ dự án gửi: thảo dược nhặt được.
 	"herb_bush": ["ai_herb_bush", Rect2i(278, 234, 838, 732), {}, Vector2i(24, 21)],
-	"log": ["ai_trees", Rect2i(291, 344, 119, 44), {}, Vector2i(24, 10)],
 }
 
 func make_sprites() -> void:

@@ -37,13 +37,42 @@ func _run() -> void:
 	_check(is_equal_approx(float(player.get("attack_damage")), 22.0), "Lưỡi Bén: sát thương nhân vật chính 20 -> 22")
 	_check(party.unlock_tree_node("blade_2").contains("cấp 4"), "Bậc 2 cần nhân vật chính cấp 4")
 
-	# Lên cấp 20 rồi mở hết.
+	# (2026-12-26) Điểm kỹ năng: 6 điểm theo cấp, 4 điểm từ nhiệm vụ, mỗi nút 1 điểm.
+	var quests: Node = root.get_node("QuestManager")
+	var statuses: Dictionary = quests.get("_quest_status")
+	var by_level: Array = []
+	for level in [1, 3, 4, 8, 12, 16, 20]:
+		party.get("_levels")[HERO] = {"level": level, "xp": 0}
+		by_level.append(party.get_tree_points_total())
+	_check(by_level == [1, 1, 2, 3, 4, 5, 6], "Điểm theo cấp 1/3/4/8/12/16/20: %s" % str(by_level))
+	party.get("_levels")[HERO] = {"level": 1, "xp": 0}
+	_check(party.get_tree_points_left() == 0 and party.unlock_tree_node("wind_1").contains("Hết điểm") and int(wallet.get_tinh_van()) == 295, "Hết điểm thì không mở được, không mất Tinh Vẫn")
+	_check(party.get_tree_point_hint().contains("cấp 4") and party.get_tree_point_hint().contains("Thanh Trừng Slime"), "Chỉ chỗ kiếm điểm: " + party.get_tree_point_hint())
+	statuses[&"chore_daily_slime"] = 4
+	_check(party.get_tree_points_total() == 1, "Việc vặt không cho điểm")
+	var granted: Array = []
+	for quest_id in [&"main_clear_slimes", &"sys_06_archive", &"moon_05_moment", &"side_snow_alpha"]:
+		statuses[quest_id] = 4
+		granted.append(party.get_tree_points_total())
+		if not quests.get_quest_definition(quest_id)["rewards"]["ledger"].has("1 điểm kỹ năng"):
+			granted.append(quest_id)
+	_check(granted == [2, 3, 4, 5], "Bốn nhiệm vụ, mỗi cái thêm 1 điểm và ghi ở phần thưởng %s" % str(granted))
+
+	# Lên cấp 20: đủ 10 điểm, mở được 10 nút rồi dừng.
 	party.get("_levels")[HERO] = {"level": 20, "xp": 0}
+	_check(party.get_tree_points_total() == 10 and party.get_tree_point_hint().contains("đủ điểm"), "Tối đa 10 điểm")
 	for branch in party.SKILL_TREE:
 		for node in branch["nodes"]:
-			if not party.is_tree_node_unlocked(node["id"]):
-				party.unlock_tree_node(node["id"])
-	_check(party.get_tree_spent() == 240 and int(wallet.get_tinh_van()) == 60, "Mở hết 15 nút tốn 240 Tinh Vẫn")
+			party.unlock_tree_node(node["id"])
+	_check(party.get("_tree_nodes").size() == 10 and party.get_tree_points_left() == 0 and party.unlock_tree_node("guard_1").contains("Hết điểm"), "10 điểm mở trọn 2 nhánh, nhánh thứ ba còn khóa")
+	var capped: Dictionary = party.to_dict()
+
+	# Bật hết 15 nút (như save trước khi có giới hạn) để kiểm hiệu ứng.
+	for node in party.SKILL_TREE[2]["nodes"]:
+		wallet.spend_tinh_van(party.get_tree_node_cost(node["id"]))
+		party.get("_tree_nodes")[node["id"]] = true
+	party.call("_on_tree_changed")
+	_check(party.get_tree_spent() == 240 and int(wallet.get_tinh_van()) == 60, "15 nút tốn 240 Tinh Vẫn")
 	var level_mult: float = party.level_multiplier(HERO)
 	var profile: Dictionary = party.get_profile(HERO)
 	_check(is_equal_approx(float(profile["attack_damage"]), 20.0 * level_mult * 1.25), "Sát thương +25%% (Lưỡi Bén I + II)")
@@ -112,10 +141,31 @@ func _run() -> void:
 	await process_frame
 	_check(party.is_tree_node_unlocked("wind_1") and int(wallet.get_tinh_van()) == 295, "Bấm Mở khóa trong bảng mở Gió Lành")
 	_check(ui.find_child("StatusBar", true, false) != null, "Nút đã mở hiện dòng Đã mở")
+	# (2026-12-26) Tên ô canh giữa dưới ô ở mọi bậc.
+	await process_frame
+	var crooked: Array = []
+	for branch in party.SKILL_TREE:
+		for node in branch["nodes"]:
+			var cell: Control = ui.find_child("Tree_" + node["id"], true, false)
+			var name_label: Control = ui.find_child("TreeName_" + node["id"], true, false)
+			if not cell or not name_label or absf(cell.get_global_rect().get_center().x - name_label.get_global_rect().get_center().x) > 1.0:
+				crooked.append(node["id"])
+	_check(crooked.is_empty(), "Tên 15 ô canh giữa dưới ô %s" % str(crooked))
 	ui.select_character(SMITH)
 	await process_frame
 	_check(ui.find_child("Tree_blade_1", true, false) == null, "Nhân vật triệu hồi không có cây kỹ năng")
 	ui.close()
+
+	# Save cũ mở quá số điểm: tẩy miễn phí, trả đủ Tinh Vẫn; save trong giới hạn giữ nguyên.
+	var gold_before := int(wallet.get_gold())
+	party.load_from_dict(capped)
+	await process_frame
+	_check(party.get("_tree_nodes").size() == 10, "Save mở đúng 10 nút giữ nguyên")
+	var van_before := int(wallet.get_tinh_van())
+	party.load_from_dict(snapshot)
+	await process_frame
+	_check(party.get("_tree_nodes").is_empty() and int(wallet.get_tinh_van()) == van_before + 240 and int(wallet.get_gold()) == gold_before, "Save cũ 15 nút: tẩy miễn phí, trả 240 Tinh Vẫn, không mất vàng")
+	_check(party.get_tree_points_left() == 10, "Tẩy xong còn đủ 10 điểm để chọn lại")
 
 	print("Skill tree checks: %d/%d passed" % [_passed, _total])
 	quit(0 if _passed == _total else 1)

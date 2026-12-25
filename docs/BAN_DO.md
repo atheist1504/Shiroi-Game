@@ -64,12 +64,35 @@ Chủ dự án yêu cầu, làm ở bước `-- paint`:
 - Bỏ **bụi xanh nhỏ** (cột 12 hàng 15), **tinh thể xanh** (cột 9 hàng 15) và **tảng đá trang trí trên nền mỏ** (đá, sắt, vàng).
 - **Gốc cây** (cột 4 hàng 24) bớt một nửa; gốc còn lại là điểm tài nguyên `node_type = "stump"`, 1 Gỗ, hồi sau 60 giây, dưới node `WoodPickups` (`node_id = stump_<x>_<y>`). Hiện 25 gốc; 33 bụi thảo dược, 42 hòn đá.
 - (sau nữa) **Cây tán trơn sẫm** (cột 0 hàng 21) bớt còn khoảng 1/4 số cây rừng, cây nào cũng chặt được 3 Gỗ (node `TreeNodes`, `node_type = "tree"`); trong Trại hay sát mây thì dùng cây cột 3 trang trí. **Tảng đá 2x2** bớt một nửa, đập được 3 Đá (node `RockNodes`, `node_type = "rock"`). Hiện 47 cây, 26 tảng.
+- (2026-12-25) **Cây trang trí chém được** (`scripts/decor_trees.gd`, lớp `Canopy`, cây không có chữ [F]): đòn đánh kiếm, búa, thương 3 nhát thì đổ, đổ 2 cây được 1 Gỗ (cây lẻ nhớ ở cờ `trees_felled_odd`), mọc lại sau 60 giây giờ game; tải lại thì cây đứng đủ. Cây có [F] giữ nguyên 3 Gỗ. Mô tả ở bảng H, tab Địa hình.
 - **Không che nhau:** cây cách cây 3 ô (tán 3x3), cách mọi vật nhặt được và vật thể 2 ô; mọi vật thể tránh điểm đặt sẵn 2 ô. Test kiểm tán cây không chồng nhau.
 - (sau nữa) **Sông thẳng ở chỗ cầu:** 3 ô trước và sau mỗi cầu, sông là dải thẳng đúng bề rộng cầu, vuông góc với cầu; nước lệch hai bên thành đất; nhánh sông đổ vào từ bên hông (cầu ở khúc rẽ) nối thẳng vào dải. Cầu thành hình chữ nhật. (`_straighten_bridges`)
 - **Đường mòn tới cầu** nở rộng bằng cầu (3 ô) trong 4 ô cuối. (`_widen_trail_at_bridges`) Góc ô đường mòn lấp khi hai cạnh kề đều nối (`_trail_inside`), nên chỗ đường rộng không còn lộ chấm cỏ ở góc ô (ảnh `docs/screenshots/duong_mon_rong.png`).
 - **Hồ tây nam thông ra biển** bằng kênh rộng 2 ô ở chỗ hồ gần biển nhất. (`_connect_lake_to_sea`)
 - **Không còn ô lẻ:** mảng nền cỏ/rừng/cát/đất/bùn dưới 30 ô đổi theo nền bao quanh (trừ đất Trại, cầu); mảng cỏ cao/đất trống/đồng hoa dưới 24 ô bỏ. (`_merge_small_ground_patches`, `_patches`)
 - (sau nữa) **Hình hòn đá nhặt được** (ô `MOSSROCK`, cột 8 hàng 24, `ART_PEBBLE`) thay bằng đống đá chủ dự án gửi (`assets/tiles/source/ai_pebble.png`, nền trong suốt), thu về 14×12 và căn giữa ô; dán ở bước `-- images`. `ai_art.gd` đọc được ảnh gốc `.png` khi không có `.webp`. Đá trang trí nền (cột 5 hàng 15) giữ cụm đá xám cũ. Ảnh: `docs/screenshots/hon_da_moi.png`.
+
+## Bố cục tileset (2026-12-25)
+
+Bỏ 98 ô bản đồ không dùng (và 16 ô trống ở hàng 35), xếp lại theo nhóm: `assets/tiles/terrain_tiles.png` còn 16 cột × 25 hàng (trước 41). Bản đồ giữ nguyên hình, va chạm, loại nền. **Số hàng/cột ở các mục khác trong file này là của bố cục cũ 41 hàng.** Ảnh: `docs/screenshots/tileset_moi.png`, so trước và sau: `docs/screenshots/ban_do_truoc_sau_tileset.png`.
+
+| Hàng | Nội dung |
+|---|---|
+| 0–4 | Nền, mỗi loại 8 ô: cỏ, rừng / đất, đá / gỉ sắt, vàng / cát, phế tích / tuyết. Hàng 4 cột 8, 9 cầu; 10 ô khóa (trong suốt); 11 bóng vách |
+| 5, 6 | Biển bờ cát; sông hồ bờ cỏ |
+| 7, 8 | Viền cỏ; viền rừng |
+| 9, 10, 11 | Đường mòn; cỏ cao; đồng hoa |
+| 12 | Vách đá |
+| 13–17 | Sườn đồi; sườn núi đá (ô ngoài, ô trong); sườn tuyết (ô ngoài, ô trong) |
+| 18–20 | Cây: cột 0 cây thu thập [F], 3 cây trang trí, 6 dừa, 8 thông, 10 cây khô |
+| 21–22 | Thu thập: cột 0 đá, 2 sắt, 4 vàng, 6 Tinh ngân, 8 bụi Mật hoa; hàng 22: 10 hòn đá, 11 vỏ sò, 12 gốc cây, 13 Trường sinh thảo |
+| 23 | Trang trí nhỏ (hoa, sỏi, nấm, lá súng...); cột 7, 9, 12 để trống (đã bỏ lau sậy, tinh thể xanh, bụi xanh nhỏ) |
+| 24 | Cột 0 khúc gỗ, 2 cột mốc, 3 sỏi, 4 nấm |
+
+- **Quặng Tinh ngân** vẽ lại cùng cụm đá với quặng đá/sắt/vàng: đá ngả xanh lạnh, vân bạc xanh, tuyết phủ đỉnh (`cold_rock`, `snow_cap` trong `tools/ai_art.gd`). Ảnh `docs/screenshots/quang_tinh_ngan.png`.
+- **Bản đồ nhỏ và bản đồ M** hiện thêm đồng hoa (ô có bông thì điểm màu hoa) và cỏ cao (`minimap.gd`); không vẽ cây. Ảnh `docs/screenshots/ban_do_nho_dong_hoa.png`.
+
+`tools/gen_world_art.gd` vẽ trên bản nháp 41 hàng (hằng `ROW_*`, `*_TILE`) rồi chép sang ảnh tile theo bảng `LAYOUT`. Đổi chỗ ô thì sửa `LAYOUT`, chạy lại các bước sinh hình, và sửa vị trí trong `resource_node.gd`, `inventory_manager.gd`, `minimap.gd`.
 
 ## Sửa bản đồ
 
@@ -248,6 +271,19 @@ Còn 11 đầu đường cụt xa cầu chưa xem (có thể là đường dẫn
 ## Bản đồ nhỏ che chỗ chưa đi (2026-12-19)
 
 Bản đồ nhỏ góc trên phải nay che chỗ chưa đi giống bản đồ M, dùng chung lưới mảng 4×4 ô (cờ `map_revealed`, `build_fog_image` trong `scripts/minimap.gd`). Lớp che (`MinimapFog`) trượt theo người chơi cùng ảnh bản đồ, cắt tròn bằng cùng shader. Bật "Mở thế giới" (F3) thì bỏ che. Ảnh: `docs/screenshots/ban_do_nho_che.png`.
+
+## Xác nhận dịch chuyển (đã làm 2026-12-25)
+
+Bấm ◆ trên bản đồ M chỉ hiện nút "Dịch chuyển tới ..." ngay dưới nó; bấm nút mới đi, bấm chỗ khác thì nút ẩn. Ảnh `docs/screenshots/dich_chuyen_xac_nhan.png`.
+
+## Núi băng phía bắc (đã làm 2026-12-25, chưa thử tay)
+
+- Mây khóa tan khi có cả hai cờ: `gold_lord_defeated` (nhận thưởng Kẻ Giữ Mỏ Vàng) và `demo_completed` (Bản Ghi Trong Tàn Tích). `scripts/north_pass.gd` mở vùng `north_mountains` trong WorldState, nên đi theo save; tải save chưa mở thì khóa lại.
+- Còn khóa mà lại gần mây (72 px, chỉ tính mây trên đất liền) thì ô [HỆ THỐNG] hiện "Mây đen giăng lối, hãy hoàn thành nhiệm vụ: ..." với các nhiệm vụ còn thiếu. Ảnh `docs/screenshots/nhac_may_den.png`.
+- Khi mở: lớp Locked hết chặn, mây chỉ còn viền quanh khung bản đồ, thêm tường mép khung. Bản đồ vẽ địa hình thật nhưng vẫn che chỗ chưa đi tới (lưới che kéo thêm hàng âm lên mép trên, `_chunk_top` trong `minimap.gd`; chỉ số cũ trong save không đổi). Nút F3 "Mở thế giới" vẫn như cũ.
+- Còn khóa thì sói tuyết đứng yên (lớp khóa có va chạm sẽ đẩy lệch chúng).
+- 11 rương mới (tổng 20): 6 ven biển, 5 trên núi băng (`"north": true`, không dời theo lưới đường dân làng). Test `tests/test_north.gd` dò đi bộ từ Trại tới đủ 20 rương và mọi con sói.
+- Ảnh `docs/screenshots/boss_soi_tuyet.png`, `soi_tuyet_dinh_dong.png`.
 
 ## Rương ẩn (đã làm 2026-12-20, chưa thử tay, chưa xem bằng mắt)
 

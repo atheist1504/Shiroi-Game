@@ -145,10 +145,10 @@ func refresh() -> void:
 	_mode_buy.button_pressed = not _selling
 	_mode_sell.button_pressed = _selling
 	if _selling:
-		_hint.text = "Bán lại được %d%% giá gốc (trừ đồ nhiệm vụ). F hoặc Esc để đóng." % int(base.SHOP_SELL_PERCENT)
+		_hint.text = "Bán được %d%% giá gốc. Hôm nay còn bán được %d vàng." % [int(base.SHOP_SELL_PERCENT), int(base.get_daily_left("sell_gold"))]
 	else:
 		var day := str(base.call("get_shop_day")).split("-")
-		_hint.text = "Hàng ngày %s/%s, sang ngày mới (theo lịch máy) sẽ đổi. F hoặc Esc để đóng." % [day[2], day[1]]
+		_hint.text = "Hàng ngày %s/%s, sang ngày mới (theo lịch máy) sẽ đổi." % [day[2], day[1]]
 	var stock: Dictionary = {} if _selling else base.call("get_shop_stock")
 	var categories := _categories()
 	if not categories.has(_category):
@@ -247,7 +247,12 @@ func refresh() -> void:
 	var item_def = inventory.call("get_item_def", _selected)
 	var unit := _unit_price(_selected)
 	var owned := int(inventory.call("get_item_count", _selected))
-	_amount_spin.max_value = maxi(owned, 1) if _selling else 99
+	var limit := 99
+	if _selling:
+		limit = mini(owned, int(base.get_daily_left("sell_gold")) / unit)
+	elif _selected == &"exp_potion":
+		limit = int(base.get_daily_left("exp_potion"))
+	_amount_spin.max_value = maxi(limit, 1)
 	var quantity := int(_amount_spin.value)
 	_detail_icon.texture = item_def.icon
 	_detail_name.text = item_def.name
@@ -258,8 +263,10 @@ func refresh() -> void:
 		price_text = "Giá %d vàng (gốc %d, giảm %d%%)" % [unit, int(base.SHOP_PRICES[_selected]), int(stock[_selected])]
 	_detail_info.text = "%s • %s • Đang có %d" % [item_def.get_category_name(), price_text, owned]
 	_detail_desc.text = item_def.description
+	if _selected == &"exp_potion" and not _selling:
+		_detail_desc.text += "\nHôm nay còn mua được %d bình." % limit
 	_total_label.text = ("Nhận: %d vàng" if _selling else "Tổng: %d vàng") % (unit * quantity)
-	var ok := owned >= quantity if _selling else gold >= unit * quantity
+	var ok := limit >= quantity and (_selling or gold >= unit * quantity)
 	_total_label.add_theme_color_override("font_color", ACCENT if ok else SHORT_COLOR)
 	_buy_button.text = "Bán" if _selling else "Mua"
 	_buy_button.disabled = not ok

@@ -26,9 +26,11 @@ func _run() -> void:
 	var inventory := root.get_node("InventoryManager")
 	var world_state := root.get_node("WorldState")
 	var npc_manager: Node = scene.get_node("NPCManager")
-	_check(chests.CHESTS.size() == 9, "Có 9 rương ẩn")
+	_check(chests.CHESTS.size() == 20, "Có 20 rương ẩn")
 	var all_walkable := true
 	for data in chests.CHESTS:
+		if data.has("north"):
+			continue # rương núi băng xét ở test_north.gd
 		var chest: Node2D = chests.get_chest(data["id"])
 		if not chest:
 			all_walkable = false
@@ -42,6 +44,8 @@ func _run() -> void:
 	query.collision_mask = 1
 	var cramped: Array = []
 	for data in chests.CHESTS:
+		if data.has("north"):
+			continue
 		var chest: Node2D = chests.get_chest(data["id"])
 		for offset in [Vector2(12, 0), Vector2(-12, 0), Vector2(0, 12), Vector2(0, -12)]:
 			query.position = chest.global_position + offset
@@ -83,7 +87,7 @@ func _run() -> void:
 	_check(not chests.is_opened("ruins_altar"), "Xóa cờ thì rương đóng lại (giả lập game mới)")
 	world_state.load_from_dict(saved)
 	_check(chests.is_opened("ruins_altar") and not chests.is_opened("west_shore"), "Tải lại giữ đúng rương đã mở")
-	_check(chests.opened_count() == 1, "Đếm 1/6 rương đã mở")
+	_check(chests.opened_count() == 1, "Đếm 1/20 rương đã mở")
 	_finish()
 
 func _check(ok: bool, description: String) -> void:

@@ -3,7 +3,7 @@ extends CanvasLayer
 # Giao diện Túi đồ (Inventory UI) - Bước 17
 @onready var panel_container: PanelContainer = $PanelContainer
 @onready var grid_container: GridContainer = $PanelContainer/Margin/HBox/LeftCol/GridContainer
-@onready var close_btn: Button = $PanelContainer/Margin/HBox/LeftCol/Header/CloseBtn
+@onready var close_btn: Button = $PanelContainer/Margin/HBox/RightCol/Header/CloseBtn
 
 # Các phần tử hiển thị chi tiết vật phẩm bên phải
 @onready var detail_icon: TextureRect = $PanelContainer/Margin/HBox/RightCol/DetailBox/Margin/VBox/HeaderHBox/IconRect
@@ -32,6 +32,7 @@ func _ready() -> void:
 
 	_build_slot_grid()
 	_build_drop_row()
+	get_node("/root/NotificationManager").attach_notice(self, close_btn)
 
 	# Lắng nghe thay đổi từ InventoryManager
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
@@ -95,7 +96,7 @@ func _build_slot_grid() -> void:
 
 	for i in range(24):
 		var slot_p := PanelContainer.new()
-		slot_p.custom_minimum_size = Vector2(42, 42)
+		slot_p.custom_minimum_size = Vector2(58, 58) # (2026-12-25) bảng phủ kín màn
 
 		var style := StyleBoxFlat.new()
 		# Ô gỗ nâu góc vuông như khung HUD (fantasy_frame.gd).
@@ -111,7 +112,7 @@ func _build_slot_grid() -> void:
 		icon_rect.name = "Icon"
 		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon_rect.custom_minimum_size = Vector2(34, 34)
+		icon_rect.custom_minimum_size = Vector2(48, 48)
 		icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_p.add_child(icon_rect)
@@ -197,7 +198,7 @@ func _show_item_details(idx: int) -> void:
 		_selected_slot_idx = -1
 		if detail_name: detail_name.text = "Túi Đồ"
 		if detail_category: detail_category.text = "Chọn hoặc rê chuột vào ô vật phẩm"
-		if detail_desc: detail_desc.text = "Sức chứa: 24 ô.\nNhấn B hoặc Esc để đóng."
+		if detail_desc: detail_desc.text = "Sức chứa: 24 ô."
 		if detail_stack: detail_stack.text = ""
 		if detail_icon: detail_icon.texture = null
 		if use_btn: use_btn.visible = false
@@ -318,6 +319,7 @@ func drop_selected(quantity: int) -> bool:
 	var pickup := PICKUP_SCENE.instantiate() as Node2D
 	pickup.set("item_id", item_id)
 	pickup.set("amount", quantity)
+	pickup.set_meta("dropped", true)
 	pickup.global_position = player.global_position + Vector2(randf_range(-10.0, 10.0), randf_range(10.0, 16.0))
 	scene_root.add_child(pickup)
 	var notifications := get_node_or_null("/root/NotificationManager")

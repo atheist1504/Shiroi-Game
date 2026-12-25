@@ -111,7 +111,7 @@ func _build() -> void:
 	close.position = Vector2(600, 10)
 	close.custom_minimum_size = Vector2(20, 20)
 	close.size = Vector2(20, 20)
-	close.tooltip_text = "Đóng (Esc)"
+	close.tooltip_text = "Đóng"
 	for state in ["normal", "hover", "pressed"]:
 		close.add_theme_stylebox_override(state, _box(Color(0, 0, 0, 0) if state == "normal" else Color(ACCENT, 0.2), Color(0, 0, 0, 0), 10))
 	var close_icon: Control = UI_ICON.new()

@@ -24,14 +24,14 @@ func _run() -> void:
 	world_state.set_flag(chests.CHEST_FLAG, [])
 	world_state.set_flag(chests.SEEN_FLAG, [])
 
-	# Chưa thấy rương nào: bản đồ không có dấu, đếm 0/9.
+	# Chưa thấy rương nào: bản đồ không có dấu, đếm 0/20.
 	player.global_position = Vector2(1000, 800)
 	await process_frame
 	await process_frame
 	minimap.set_world_map_open(true)
 	_check(_marks(minimap).is_empty(), "Chưa thấy rương thì bản đồ M không đánh dấu")
 	var count: Label = minimap.get("_chest_count_label")
-	_check(count != null and count.visible and count.text == "Rương ẩn: 0/9", "Có dòng đếm Rương ẩn: 0/9")
+	_check(count != null and count.visible and count.text == "Rương ẩn: 0/20", "Có dòng đếm Rương ẩn: 0/20")
 	minimap.set_world_map_open(false)
 
 	# Tới gần một rương: ghi đã thấy, bản đồ có dấu vàng (chưa mở).
@@ -47,13 +47,13 @@ func _run() -> void:
 	_check(marks.size() == 1 and (marks[0].position + marks[0].size * 0.5).distance_to(expected) < 0.5, "Dấu nằm đúng chỗ rương")
 	minimap.set_world_map_open(false)
 
-	# Mở rương khác (chưa tới gần trước): tính đã thấy, dấu xám; đếm 1/9.
+	# Mở rương khác (chưa tới gần trước): tính đã thấy, dấu xám; đếm 1/20.
 	chests.open_chest("iron_hollow")
 	minimap.set_world_map_open(true)
 	marks = _marks(minimap)
 	var opened_marks := marks.filter(func(m: Control) -> bool: return bool(m.get_meta("opened")))
 	_check(marks.size() == 2 and opened_marks.size() == 1 and opened_marks[0].name == "Chest_iron_hollow", "Rương đã mở có dấu xám riêng")
-	_check(count.text == "Rương ẩn: 1/9", "Đếm 1/9 sau khi mở")
+	_check(count.text == "Rương ẩn: 1/20", "Đếm 1/20 sau khi mở")
 	minimap.set_world_map_open(false)
 
 	# Lưu/tải: giữ dấu đã thấy.

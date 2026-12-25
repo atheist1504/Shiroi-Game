@@ -114,7 +114,7 @@ func _run() -> void:
 
 	# Thưởng nhiệm vụ: theo giai đoạn và khi hoàn thành, chỉ một lần.
 	var quest_wallet_before := int(wallet.get_tinh_van())
-	_check(bool(quests.activate_quest(&"main_clear_slimes")), "Nhận nhiệm vụ Thanh Trừng Slime")
+	_check(int(quests.get_quest_status(&"main_clear_slimes")) == 2, "Thanh Trừng Slime làm được ngay, không cần nhận")
 	event_bus.enemy_defeated.emit(&"slime", &"forest_clearing")
 	_check(int(wallet.get_tinh_van()) == quest_wallet_before + 10, "Giết slime 1 thưởng 10 Tinh Vẫn theo giai đoạn")
 	event_bus.enemy_defeated.emit(&"slime", &"forest_clearing")

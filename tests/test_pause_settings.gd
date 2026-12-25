@@ -31,7 +31,7 @@ func _run() -> void:
 	for child in vbox.get_children():
 		if child is Button:
 			names.append(str(child.text))
-	_check(names == ["Tiếp tục", "Lưu game (F5)", "Tải game (F9)", "Cài đặt", "Về màn hình chính"], "Menu có 5 nút: %s" % str(names))
+	_check(names == ["Tiếp tục", "Lưu game", "Tải game", "Cài đặt", "Về màn hình chính"], "Menu có 5 nút: %s" % str(names))
 	_check(vbox.get_node_or_null("ControlsLabel") == null, "Bảng phím tắt đã chuyển khỏi menu")
 
 	# Cài đặt.

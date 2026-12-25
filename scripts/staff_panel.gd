@@ -153,7 +153,7 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	box.add_child(_list)
-	box.add_child(_label("Người được giao sẽ tới công trình rồi vào trong làm việc. F hoặc Esc để đóng.", 8, MUTED))
+	box.add_child(_label("Người được giao sẽ tới công trình rồi vào trong làm việc.", 8, MUTED))
 
 func _row() -> HBoxContainer:
 	var row := HBoxContainer.new()

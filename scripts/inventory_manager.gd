@@ -106,7 +106,7 @@ func _init_catalog() -> void:
 	# (2026-11-19) Vỏ sò nhặt trên bãi cát giáp biển; icon cắt từ ô vỏ sò trong ảnh tile bản đồ.
 	var shell_icon := AtlasTexture.new()
 	shell_icon.atlas = load("res://assets/tiles/terrain_tiles.png") as Texture2D
-	shell_icon.region = Rect2(5 * 16, 25 * 16, 16, 16)
+	shell_icon.region = Rect2(11 * 16, 22 * 16, 16, 16)
 	_catalog[&"seashell"] = ItemDefinition.new(
 		&"seashell", "Vỏ sò",
 		"Vỏ sò nhặt trên bãi cát ven biển, nguyên liệu pha bình mana.",
@@ -118,17 +118,17 @@ func _init_catalog() -> void:
 	_catalog[&"mat_hoa"] = ItemDefinition.new(
 		&"mat_hoa", "Mật hoa",
 		"Mật ngọt hái từ bụi hoa ở cánh đồng hoa.",
-		_tile_icon(Rect2(5 * 16, 31 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
+		_tile_icon(Rect2(8 * 16, 21 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
 	)
 	_catalog[&"tinh_ngan"] = ItemDefinition.new(
 		&"tinh_ngan", "Tinh ngân",
 		"Quặng hiếm ánh bạc xanh, chỉ gặp trên núi tuyết.",
-		_tile_icon(Rect2(2 * 16, 31 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
+		_tile_icon(Rect2(6 * 16, 21 * 16, 32, 32)), ItemDefinition.Category.MATERIAL, 99
 	)
 	_catalog[&"truong_sinh_thao"] = ItemDefinition.new(
 		&"truong_sinh_thao", "Trường sinh thảo",
 		"Thảo dược hiếm mọc giữa tuyết trên núi cao.",
-		_tile_icon(Rect2(4 * 16, 31 * 16, 16, 16)), ItemDefinition.Category.MATERIAL, 99
+		_tile_icon(Rect2(13 * 16, 22 * 16, 16, 16)), ItemDefinition.Category.MATERIAL, 99
 	)
 	# (2026-12-20) Nấm phát sáng: chỉ hái được ban đêm (night_mushrooms.gd). Tên, giá do Claude đặt.
 	_catalog[&"glow_mushroom"] = ItemDefinition.new(
@@ -161,7 +161,7 @@ func _init_catalog() -> void:
 	# (2026-12-01) Bình kinh nghiệm: thưởng nhiệm vụ, dùng ở bảng Nhân vật (C) để nâng cấp.
 	_catalog[&"exp_potion"] = ItemDefinition.new(
 		&"exp_potion", "Bình kinh nghiệm",
-		"Nhận khi hoàn thành nhiệm vụ. Dùng ở bảng Nhân vật (C), mỗi bình +%d KN cho một nhân vật." % EXP_POTION_XP,
+		"Nhận khi hoàn thành nhiệm vụ. Dùng ở bảng Nhân vật, mỗi bình +%d KN cho một nhân vật." % EXP_POTION_XP,
 		_tinted_icon(potion_tex, Color(1.25, 1.05, 0.45)), ItemDefinition.Category.MATERIAL, 99
 	)
 	_catalog[&"small_health_potion"] = ItemDefinition.new(
@@ -197,7 +197,7 @@ func _init_catalog() -> void:
 			var weapon_id := weapon_item_id(weapon_type, tier)
 			_catalog[weapon_id] = ItemDefinition.new(
 				weapon_id, "%s %s" % [WEAPON_TYPE_NAMES[weapon_type], WEAPON_TIER_NAMES[tier - 1]],
-				"Vũ khí loại %s, +%d sát thương. Trang bị trong bảng Tổ đội (P) cho nhân vật dùng %s." % [
+				"Vũ khí loại %s, +%d sát thương. Trang bị trong bảng Tổ đội cho nhân vật dùng %s." % [
 					WEAPON_TYPE_NAMES[weapon_type].to_lower(), int(WEAPON_TIER_BONUS[tier - 1]), WEAPON_TYPE_NAMES[weapon_type].to_lower()],
 				_weapon_icon(weapon_type, tier), ItemDefinition.Category.EQUIPMENT, 1
 			)

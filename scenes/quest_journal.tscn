@@ -43,16 +43,22 @@ process_mode = 3
 layer = 90
 script = ExtResource("1_journal_script")
 
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.102, 0.063, 0.055, 1)
+
 [node name="PanelContainer" type="PanelContainer" parent="."]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -230.0
-offset_top = -140.0
-offset_right = 230.0
-offset_bottom = 140.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_journal_bg")
@@ -76,7 +82,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
 theme_override_font_sizes/font_size = 11
-text = "NHẬT KÝ NHIỆM VỤ (Nhấn J để đóng/mở)"
+text = "NHẬT KÝ NHIỆM VỤ"
 
 [node name="CloseBtn" type="Button" parent="PanelContainer/Margin/VBox/Header"]
 custom_minimum_size = Vector2(24, 20)
@@ -129,18 +135,18 @@ text = "Chọn nhiệm vụ..."
 [node name="TypeLabel" type="Label" parent="PanelContainer/Margin/VBox/Content/RightCol/MarginRight/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 0.748, 0.587, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 9
 text = "Loại: -"
 
 [node name="StatusLabel" type="Label" parent="PanelContainer/Margin/VBox/Content/RightCol/MarginRight/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 9
 text = "Trạng thái: -"
 
 [node name="DescLabel" type="Label" parent="PanelContainer/Margin/VBox/Content/RightCol/MarginRight/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.85, 0.9, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 9
 autowrap_mode = 2
 
 [node name="HSeparator1" type="HSeparator" parent="PanelContainer/Margin/VBox/Content/RightCol/MarginRight/VBox"]
@@ -177,7 +183,7 @@ size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Nhận nhiệm vụ"
+text = "Nhận thưởng"
 
 [node name="StatusInfoLabel" type="Label" parent="PanelContainer/Margin/VBox/Content/RightCol/MarginRight/VBox"]
 visible = false

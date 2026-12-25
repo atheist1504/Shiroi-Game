@@ -23,7 +23,7 @@ const EXCESS_SOUL_TINH_VAN: int = 25
 # Đổi vàng lấy Tinh Vẫn: EXCHANGE_GOLD_PER vàng mỗi Tinh Vẫn, đổi theo gói EXCHANGE_STEP, tối đa EXCHANGE_DAILY_MAX mỗi ngày.
 const EXCHANGE_GOLD_PER: int = 20
 const EXCHANGE_STEP: int = 10
-const EXCHANGE_DAILY_MAX: int = 50
+const EXCHANGE_DAILY_MAX: int = 20
 
 # Dữ liệu tạm: tên, nghề và màu sẽ được thay khi có thiết kế chính thức.
 const CHARACTERS: Array = [

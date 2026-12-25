@@ -138,7 +138,12 @@ func _ready() -> void:
 	if inv_mgr and inv_mgr.has_signal("inventory_changed"):
 		inv_mgr.inventory_changed.connect(_update_display)
 
+# (2026-12-25) Bản phát hành (.exe xuất release) không mở được bảng Debug; chạy từ Godot thì vẫn dùng F3.
+var hotkey_enabled: bool = OS.is_debug_build()
+
 func _unhandled_input(event: InputEvent) -> void:
+	if not hotkey_enabled:
+		return
 	# Bật/tắt bảng Debug bằng phím F3
 	if event.is_action_pressed("toggle_debug") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3):
 		toggle_visibility(not visible)
@@ -380,7 +385,7 @@ func _update_display() -> void:
 			if st == 2: active_cnt += 1
 			elif st == 3: ready_cnt += 1
 			elif st == 4: done_cnt += 1
-		quests_label.text = "Đang làm: %d | Chờ trả: %d | Đã xong: %d" % [active_cnt, ready_cnt, done_cnt]
+		quests_label.text = "Đang làm: %d | Chờ nhận thưởng: %d | Đã xong: %d" % [active_cnt, ready_cnt, done_cnt]
 
 	# 3. Cập nhật Log EventBus
 	var event_bus = get_node_or_null("/root/EventBus")

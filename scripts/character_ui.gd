@@ -228,7 +228,7 @@ func _build() -> void:
 	var close_button := Button.new()
 	close_button.name = "CloseButton"
 	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.tooltip_text = "Đóng (Esc)"
+	close_button.tooltip_text = "Đóng"
 	close_button.position = Vector2(604, 10)
 	close_button.size = Vector2(20, 20)
 	for state in ["normal", "hover", "pressed"]:
@@ -730,8 +730,8 @@ func _build_tree() -> void:
 				var link := ColorRect.new()
 				link.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				link.color = ACCENT if unlocked else LINE
-				link.position = Vector2(x - 1, center.y - TREE_ROW + 15)
-				link.size = Vector2(2, TREE_ROW - 30)
+				link.position = Vector2(x - 1, center.y - TREE_ROW + 26) # dưới tên ô trên, không gạch qua chữ
+				link.size = Vector2(2, TREE_ROW - 41)
 				_overlay.add_child(link)
 			var available: bool = not unlocked and party.tree_unlock_block_reason(node_id).is_empty()
 			var ring := GOLD if node_id == _tree_node else (ACCENT if unlocked or available else LINE)
@@ -751,9 +751,11 @@ func _build_tree() -> void:
 			_overlay.add_child(button)
 			var name_label := _label(str(node["name"]), 7, TEXT if unlocked else MUTED)
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			name_label.position = Vector2(x - 42, center.y + 15)
-			name_label.size = Vector2(84, 10)
+			name_label.name = "TreeName_" + node_id
 			_overlay.add_child(name_label)
+			# Đặt cỡ sau khi vào cây: trước đó nhãn đo theo cỡ chữ mặc định nên tên dài bị nới ra, lệch khỏi ô.
+			name_label.reset_size()
+			name_label.position = Vector2(x - name_label.size.x * 0.5, center.y + 15)
 
 	# Cột trái: chi tiết nút đang chọn.
 	var found: Dictionary = party._find_tree_node(_tree_node)
@@ -778,12 +780,12 @@ func _build_tree() -> void:
 	desc.size = Vector2(186, 60)
 	_left.add_child(desc)
 	var wallet := get_node("/root/WalletManager")
-	var cost_text := "Giá: %d Tinh Vẫn · cần cấp %d\nĐang có: %d Tinh Vẫn" % [party.get_tree_node_cost(_tree_node), party.get_tree_node_level(_tree_node), int(wallet.get_tinh_van())]
+	var cost_text := "Giá: 1 điểm, %d Tinh Vẫn · cần cấp %d\nCòn: %d điểm, %d Tinh Vẫn" % [party.get_tree_node_cost(_tree_node), party.get_tree_node_level(_tree_node), party.get_tree_points_left(), int(wallet.get_tinh_van())]
 	var cost := _label(cost_text, 9, ACCENT)
 	cost.name = "TreeNodeCost"
 	cost.position = Vector2(0, 120)
 	_left.add_child(cost)
-	var spent := _label("Đã dùng %d Tinh Vẫn cho cây kỹ năng." % party.get_tree_spent(), 8, MUTED)
+	var spent := _label("Đã dùng %d/%d điểm, %d Tinh Vẫn." % [party._tree_nodes.size(), party.get_tree_points_total(), party.get_tree_spent()], 8, MUTED)
 	spent.position = Vector2(0, 158)
 	_left.add_child(spent)
 	var reset := _pill("Tẩy điểm (%d vàng)" % party.TREE_RESET_GOLD, Vector2(0, 176), Vector2(186, 22))
@@ -792,11 +794,17 @@ func _build_tree() -> void:
 	reset.disabled = party.get_tree_spent() == 0
 	reset.pressed.connect(reset_skill_tree)
 	_left.add_child(reset)
-	var reset_note := _label("Tẩy điểm hoàn lại toàn bộ Tinh Vẫn đã dùng.", 8, MUTED)
+	var reset_note := _label("Tẩy điểm trả lại hết điểm và Tinh Vẫn đã dùng.", 8, MUTED)
 	reset_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reset_note.position = Vector2(0, 202)
 	reset_note.size = Vector2(186, 24)
 	_left.add_child(reset_note)
+	var point_hint := _label(party.get_tree_point_hint(), 8, ACCENT)
+	point_hint.name = "TreePointHint"
+	point_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	point_hint.position = Vector2(0, 228)
+	point_hint.size = Vector2(186, 24)
+	_left.add_child(point_hint)
 
 	var reason: String = party.tree_unlock_block_reason(_tree_node)
 	if party.is_tree_node_unlocked(_tree_node):

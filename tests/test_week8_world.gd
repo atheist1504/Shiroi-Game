@@ -60,7 +60,7 @@ func _run() -> void:
 			counts[node.get("resource_id")] = int(counts.get(node.get("resource_id"), 0)) + 1
 	_check(counts.get(&"wood") == 6 and counts.get(&"herb") == 3 and counts.get(&"stone") == 6, "Khu rừng và mỏ đá đủ điểm tài nguyên")
 	_check(counts.get(&"iron_ore") == 6 and counts.get(&"gold_ore") == 5, "Mỏ sắt và mỏ vàng đủ điểm tài nguyên")
-	_check(scene.get_node("Environment/Zones").get_child_count() == 6, "Có đủ các khu trên bản đồ (4 khu khai thác, Tàn Tích, Trại)")
+	_check(scene.get_node("Environment/Zones").get_child_count() == 7, "Có đủ các khu trên bản đồ (4 khu khai thác, Tàn Tích, Trại, Núi Tuyết)")
 	_check(inventory.get_item_def(&"iron_ore") != null and inventory.get_item_def(&"gold_ore") != null, "Có vật phẩm quặng sắt và quặng vàng")
 	var far_path: PackedVector2Array = npc_manager.call("get_world_path", Vector2(704, 600), Vector2(2240, 500))
 	_check(not far_path.is_empty() and far_path[far_path.size() - 1].distance_to(Vector2(2240, 500)) < 24.0, "Có đường từ căn cứ tới mỏ vàng")
@@ -285,6 +285,8 @@ func _run() -> void:
 	target.call("take_damage", 9999.0, Vector2.ZERO)
 	workers.set_process(false)
 	storage.set("current_health", 200.0)
+	# Quái đột kích cũng là slime: tắt nhiệm vụ Thanh Trừng Slime để chỉ đo thưởng đợt.
+	root.get_node("QuestManager").get("_quest_status")[&"main_clear_slimes"] = 4
 	var tinh_van_before := int(wallet.get_tinh_van())
 	# Tween chết của quái chỉ chạy khi node không bị tắt xử lý.
 	target.process_mode = Node.PROCESS_MODE_INHERIT

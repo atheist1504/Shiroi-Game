@@ -308,6 +308,8 @@ func _perform_attack() -> void:
 
 	# Kiểm tra hình học hitbox: góc quét 90 độ, phạm vi 34px
 	var half_arc_rad: float = deg_to_rad(attack_arc_deg / 2.0)
+	_chop_trees(attack_dir, func(offset: Vector2) -> bool:
+		return offset.length() <= attack_range + 10.0 and absf(attack_dir.angle_to(offset)) <= half_arc_rad)
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("enemies")
 
 	# Danh sách bảo đảm mỗi mục tiêu chỉ nhận sát thương đúng 1 lần trong mỗi đòn
@@ -335,6 +337,13 @@ func _perform_attack() -> void:
 					if skill_comp and skill_comp.has_method("on_sword_hit"):
 						skill_comp.on_sword_hit(enemy)
 
+# (2026-12-25) Đòn cận chiến trúng cây trang trí thì chặt cây (decor_trees.gd). in_reach nhận vị trí gốc cây so với người chém.
+func _chop_trees(attack_dir: Vector2, in_reach: Callable) -> void:
+	var decor_trees := get_tree().get_first_node_in_group("decor_trees")
+	if decor_trees:
+		for at: Vector2 in decor_trees.chop_near(global_position, attack_dir, in_reach):
+			_spawn_hit_flash(at - (at - global_position).normalized() * 4.0, attack_dir)
+
 # (2026-12-22) Lóe nhỏ ở chỗ kiếm chém trúng (hit_flash.gd), hơi lệch về phía người chém.
 func _spawn_hit_flash(at: Vector2, attack_dir: Vector2) -> void:
 	var flash: Node2D = HIT_FLASH.new()
@@ -347,6 +356,8 @@ func _spawn_hit_flash(at: Vector2, attack_dir: Vector2) -> void:
 func _hammer_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -> void:
 	var center := global_position + attack_dir * float(style["reach"])
 	var radius := float(style["radius"])
+	_chop_trees(attack_dir, func(offset: Vector2) -> bool:
+		return (global_position + offset).distance_to(center) <= radius + 10.0)
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(node) or not (node is Node2D) or node.get("is_dead"):
 			continue
@@ -383,6 +394,9 @@ func _spear_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) ->
 	if not wall.is_empty():
 		length = global_position.distance_to(wall["position"])
 	var half_width := float(style["width"]) / 2.0 + 8.0 # cộng thêm thân quái
+	_chop_trees(attack_dir, func(offset: Vector2) -> bool:
+		var along := offset.dot(attack_dir)
+		return along >= 0.0 and along <= length + 8.0 and absf(offset.cross(attack_dir)) <= half_width)
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(node) or not (node is Node2D) or node.get("is_dead"):
 			continue

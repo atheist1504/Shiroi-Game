@@ -14,7 +14,8 @@ const ANTI_SPAM_WINDOW_MS: int = 800
 const REGION_NAMES: Dictionary = {
 	&"hope_valley_area": "Trại", &"zone_forest": "Khu Rừng", &"zone_stone_mine": "Mỏ Đá",
 	&"zone_iron_mine": "Mỏ Sắt", &"zone_gold_mine": "Mỏ Vàng", &"zone_swamp": "Đầm Lầy", &"zone_dunes": "Đồi Cát",
-	&"zone_ruins": "Tàn Tích", &"ruins": "Tàn Tích", &"ancient_archive": "Bản ghi cổ", &"forest_traces": "Di Tích Cổ"
+	&"zone_ruins": "Tàn Tích", &"ruins": "Tàn Tích", &"ancient_archive": "Bản ghi cổ", &"forest_traces": "Di Tích Cổ",
+	&"north_mountains": "Núi tuyết phía bắc", &"zone_snow_mountain": "Núi Tuyết"
 }
 
 var _canvas_layer: CanvasLayer = null
@@ -30,6 +31,9 @@ var _toast_tweens: Dictionary = {}
 
 # Lịch sử chống spam: {"hash": last_tick_ms}
 var _recent_messages: Dictionary = {}
+
+signal notified(text: String)
+var _column: VBoxContainer = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -54,6 +58,8 @@ func _create_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 5)
 	_canvas_layer.add_child(column)
+	_column = column
+	_follow_build_mode.call_deferred()
 
 	_vbox = VBoxContainer.new()
 	_vbox.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -65,6 +71,13 @@ func _create_ui() -> void:
 	_pickup_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pickup_vbox.add_theme_constant_override("separation", 1)
 	column.add_child(_pickup_vbox)
+
+# (2026-12-25) Bảng xây dựng (G) nằm bên trái, nên khi mở thì cột thông báo dời sang phải bảng.
+func _follow_build_mode() -> void:
+	var base := get_node_or_null("/root/BaseManager")
+	if base:
+		base.build_mode_changed.connect(func(active: bool) -> void:
+			_column.position.x = 192.0 if active else 8.0)
 
 func _connect_game_signals() -> void:
 	# Lắng nghe các sự kiện từ EventBus
@@ -201,6 +214,26 @@ func show_warning(text: String) -> void:
 func show_error(text: String) -> void:
 	show_notification(text, Type.ERROR)
 
+# (2026-12-25) Bảng phủ kín màn che mất cột thông báo, nên hiện dòng mới nhất cạnh nút đóng của bảng.
+func attach_notice(panel: CanvasLayer, close_button: Button) -> void:
+	var label := Label.new()
+	label.name = "NoticeLabel"
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color(0.85, 1.0, 0.9))
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	close_button.add_sibling(label)
+	close_button.get_parent().move_child(label, close_button.get_index())
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.wait_time = TOAST_DURATION
+	timer.timeout.connect(func() -> void: label.text = "")
+	panel.add_child(timer)
+	notified.connect(func(text: String) -> void:
+		if panel.visible:
+			label.text = text
+			timer.start())
+	panel.visibility_changed.connect(func() -> void: label.text = "")
+
 # Hiển thị thông báo toàn cục với hàng đợi và chống spam
 func show_notification(text: String, type: Type = Type.INFO) -> void:
 	if text.strip_edges().is_empty():
@@ -212,6 +245,7 @@ func show_notification(text: String, type: Type = Type.INFO) -> void:
 		if now - int(_recent_messages[text]) < ANTI_SPAM_WINDOW_MS:
 			return
 	_recent_messages[text] = now
+	notified.emit(text)
 
 	# Dọn các toast cũ cùng tween của chúng trước khi vượt giới hạn.
 	# Chỉ đếm toast còn sống: queue_free chưa gỡ node khỏi cây ngay trong khung hình này,

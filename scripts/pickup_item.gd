@@ -216,6 +216,8 @@ func _try_pickup(notify: bool = true) -> bool:
 	var event_bus = get_node_or_null("/root/EventBus")
 	if event_bus:
 		event_bus.item_collected.emit(item_id, amount)
+		if not has_meta("dropped"): # đồ người chơi tự vứt ra không tính lại
+			event_bus.player_activity.emit(StringName("gather_" + str(item_id)), amount)
 
 	var notif_mgr = get_node_or_null("/root/NotificationManager")
 	if notif_mgr and notify:

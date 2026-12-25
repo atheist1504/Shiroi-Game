@@ -53,7 +53,27 @@ func get_save_path(slot_id: int = DEFAULT_SLOT) -> String:
 	return "%s/slot_%02d.json" % [SAVE_DIR, slot_id]
 
 func has_save_file(slot_id: int = DEFAULT_SLOT) -> bool:
-	return FileAccess.file_exists(get_save_path(slot_id))
+	var main_path := get_save_path(slot_id)
+	return FileAccess.file_exists(main_path) or FileAccess.file_exists(main_path + ".replace_backup")
+
+# (2026-12-25) Lần lưu trước bị ngắt (mất điện) giữa các bước đổi tên thì còn sót .replace_backup.
+# File chính đọc được thì bỏ bản dự phòng; file chính thiếu hoặc hỏng thì đưa bản dự phòng về lại.
+func _recover_interrupted_save(main_path: String) -> bool:
+	var backup_path := main_path + ".replace_backup"
+	if not FileAccess.file_exists(backup_path):
+		return true
+	if FileAccess.file_exists(main_path):
+		if _is_readable_save(main_path) or not _is_readable_save(backup_path):
+			return DirAccess.remove_absolute(backup_path) == OK
+		if DirAccess.remove_absolute(main_path) != OK:
+			return false
+	return DirAccess.rename_absolute(backup_path, main_path) == OK
+
+func _is_readable_save(path: String) -> bool:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		return false
+	return json.data is Dictionary and json.data.has("schema_version")
 
 # Quick Save vào Slot 1
 func quick_save() -> bool:
@@ -152,6 +172,7 @@ func save_game(slot_id: int = DEFAULT_SLOT) -> bool:
 				"pickup_id": str(p.get("pickup_id")),
 				"item_id": str(p.get("item_id")),
 				"amount": int(p.get("amount")),
+				"dropped": p.has_meta("dropped"),
 				"x": p.global_position.x,
 				"y": p.global_position.y
 			})
@@ -228,15 +249,10 @@ func save_game(slot_id: int = DEFAULT_SLOT) -> bool:
 	# bảo đảm file mới đã được ghi và kiểm tra.
 	var old_path := main_path + ".replace_backup"
 	var moved_old := false
-	if FileAccess.file_exists(old_path):
-		if not FileAccess.file_exists(main_path):
-			var recover_err := DirAccess.rename_absolute(old_path, main_path)
-			if recover_err != OK:
-				_finish_save(slot_id, false, "Không thể khôi phục bản save cũ trước khi lưu.")
-				return false
-		else:
-			_finish_save(slot_id, false, "Có bản save dự phòng cần được kiểm tra; không ghi đè an toàn.")
-			return false
+	if not _recover_interrupted_save(main_path):
+		DirAccess.remove_absolute(temp_path)
+		_finish_save(slot_id, false, "Không thể khôi phục bản save cũ trước khi lưu.")
+		return false
 	if FileAccess.file_exists(main_path):
 		var backup_err := DirAccess.rename_absolute(main_path, old_path)
 		if backup_err != OK:
@@ -274,9 +290,10 @@ func load_game(slot_id: int = DEFAULT_SLOT) -> bool:
 	load_started.emit(slot_id)
 
 	var main_path := get_save_path(slot_id)
+	if not _recover_interrupted_save(main_path):
+		_finish_load(slot_id, false, "Không thể khôi phục bản save dự phòng.")
+		return false
 	var read_path := main_path
-	if not FileAccess.file_exists(read_path) and FileAccess.file_exists(main_path + ".replace_backup"):
-		read_path = main_path + ".replace_backup"
 	if not FileAccess.file_exists(read_path):
 		var err_msg := "Không tìm thấy file lưu Slot %02d!" % slot_id
 		_finish_load(slot_id, false, err_msg)
@@ -404,6 +421,8 @@ func load_game(slot_id: int = DEFAULT_SLOT) -> bool:
 						new_p.set("pickup_id", StringName(pd.get("pickup_id", "")))
 						new_p.set("item_id", StringName(pd.get("item_id", "slime_gel")))
 						new_p.set("amount", int(pd.get("amount", 1)))
+						if bool(pd.get("dropped", false)):
+							new_p.set_meta("dropped", true)
 						new_p.global_position = Vector2(float(pd.get("x", 0)), float(pd.get("y", 0)))
 						current_sc.add_child(new_p)
 

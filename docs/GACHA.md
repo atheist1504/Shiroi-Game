@@ -16,10 +16,10 @@ Chủ dự án chọn cả bốn phần; con số Claude đặt.
 - **Nhân vật mục tiêu:** bấm "Mục tiêu" ở dòng nhân vật (chọn được cả nhân vật chưa có), "Bỏ" để quay ngẫu nhiên như cũ. Khi ra nhân vật: 50% đúng mục tiêu; trượt thì lần ra nhân vật kế tiếp chắc chắn đúng. Đổi mục tiêu giữa chừng vẫn giữ "lần sau chắc chắn". Dòng dưới nút quay ghi mục tiêu và trạng thái.
 - **Lịch sử:** nút "Lịch sử" hiện 50 lượt gần nhất (mới nhất lên đầu) ở cột kết quả.
 - **Tinh Hồn dư:** nếu bậc + Tinh Hồn đang có đã đủ 5 thì lần trùng tới đổi thành 25 Tinh Vẫn thay vì cộng Tinh Hồn.
-- **Đổi vàng lấy Tinh Vẫn:** nút "Đổi 10 Tinh Vẫn (200 vàng)", tối đa 50 Tinh Vẫn mỗi ngày (5 lần). Ngày theo lịch máy, dùng chung ngày của Cửa hàng (`BaseManager.get_shop_day`).
+- **Đổi vàng lấy Tinh Vẫn:** nút "Đổi 10 Tinh Vẫn (200 vàng)", tối đa 20 Tinh Vẫn mỗi ngày (2 lần, giảm từ 50 ngày 2026-12-26). Ngày theo lịch máy, dùng chung ngày của Cửa hàng (`BaseManager.get_shop_day`).
 - Save (mục `gacha`): thêm `target`, `target_guaranteed`, `history`, `exchange_day`, `exchanged_today`. Save cũ không có thì không mục tiêu, lịch sử trống, chưa đổi hôm nay.
 - Test `tests/test_gacha_target.gd` (seed cố định).
 
 ## Nguồn Tinh Vẫn hiện có
 
-Nhiệm vụ (một lần, khoảng 900 tổng cộng), thắng đột kích 15 mỗi lần, đổi vàng tối đa 50 mỗi ngày. Chi tiêu: triệu hồi 10/lượt, cây kỹ năng nhân vật chính 240 cho cả cây (`docs/KY_NANG.md`). Chưa cân bằng.
+Nhiệm vụ chính và Hệ thống (một lần, khoảng 850), thành tựu, rương; thắng đột kích 15 mỗi trận, chỉ 3 trận đầu mỗi ngày; đổi vàng tối đa 20 mỗi ngày. Chi tiêu: triệu hồi 10/lượt, cây kỹ năng nhân vật chính 240 cho cả cây (`docs/KY_NANG.md`). Chưa cân bằng.

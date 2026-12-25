@@ -11,7 +11,7 @@
 | Căn cứ, xây dựng | `trai.png` | `xay_dung_15_o.png` | Trại và chế độ xây (G) |
 | Công trình theo cấp | `cong_trinh_theo_cap_thap_kho.png` | `cong_trinh_theo_cap.png` | Tháp canh, Kho chứa cấp 1–3 |
 | Trạm khai thác, giao việc | `bang_giao_viec.png` | `tram_nghi_dem.png` | Giao NPC/nhân vật đúng nghề cho trạm |
-| Gacha, tổ đội | `bang_go_trieu_hoi.png` | `to_doi.png` | Bảng Triệu hồi (H) và xếp đội (P) |
+| Gacha, tổ đội | `bang_go_trieu_hoi.png` | `to_doi.png` | Bảng Triệu hồi (T) và xếp đội (P) |
 | Nhân vật, kỹ năng | `nhan_vat_chi_so.png` | `ky_nang_tab.png` | Bảng Nhân vật (C), cây kỹ năng |
 | Vũ khí, chế tạo | `vu_khi_kiem_danh.png` | `che_tao_tinh_luyen_khoa.png` | Vũ khí trên tay; vũ khí bậc 3 khóa theo nhiệm vụ |
 | Chiến đấu, quái | `quai_nhim_da.png` | `quai_nam_phun.png` | Nhím đá gồng có vạch báo hướng lăn |

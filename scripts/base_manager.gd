@@ -67,6 +67,10 @@ const SHOP_PRICES: Dictionary = {
 	&"weapon_sword_3": 450, &"weapon_hammer_3": 450, &"weapon_bow_3": 450, &"weapon_magic_3": 450, &"weapon_spear_3": 450,
 }
 const SHOP_SELL_PERCENT := 50
+# (2026-12-26) Giới hạn mỗi ngày (theo lịch máy) cho các nguồn làm lại được mãi, chống lạm phát.
+# Đếm trong cờ DAILY_FLAG = {"day": ngày, khóa: đã dùng}; exp_potion chung Cửa hàng và thương nhân lang thang.
+const DAILY_FLAG: StringName = &"daily_limits"
+const DAILY_LIMITS: Dictionary = {"sell_gold": 300, "exp_potion": 3, "raid_reward": 3}
 # Món có thể lên kệ; mỗi ngày (theo lịch máy) chọn SHOP_DAILY_COUNT món, 1–2 món giảm 10–40%.
 const SHOP_POOL: Array[StringName] = [
 	&"wood", &"stone", &"herb", &"slime_gel", &"seashell", &"iron_ore", &"gold_ore", &"wolf_fang", &"wind_crystal",
@@ -105,6 +109,7 @@ var _turned: bool = false
 var _moving: BaseBuilding = null
 var _build_ui: CanvasLayer = null
 var _build_panel: PanelContainer = null
+var _build_status_panel: PanelContainer = null
 var _status_label: Label = null
 var _building_buttons: Dictionary = {}
 var _next_instance_number: int = 1
@@ -210,6 +215,7 @@ func _process(_delta: float) -> void:
 	if not is_build_mode:
 		return
 	if not is_instance_valid(_preview):
+		_status_label.text = "Chọn công trình"
 		return
 	if _other_modal_is_open():
 		_exit_build_mode()
@@ -225,7 +231,7 @@ func _process(_delta: float) -> void:
 	if _status_label:
 		var validity_text := "Vị trí hợp lệ — Chuột trái để đặt." if placement_reason.is_empty() else placement_reason
 		var action := "Dời" if is_instance_valid(_moving) else "Đặt"
-		_status_label.text = "%s\nChuột trái: %s • R: Xoay • Chuột phải: Hủy\nG/Esc: Thoát\nVị trí: %d, %d" % [validity_text, action, grid_pos.x, grid_pos.y]
+		_status_label.text = "%s\nChuột trái: %s • R: Xoay • Chuột phải: Hủy" % [validity_text, action]
 
 func _is_typing() -> bool:
 	var focus := get_viewport().gui_get_focus_owner()
@@ -555,6 +561,26 @@ func get_building_count(base_id: StringName = BASE_ID) -> int:
 func can_place_at(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false) -> bool:
 	return _get_placement_block_reason(building_type_id, grid_pos, turned).is_empty()
 
+func crafting_station_rect(station: Node2D) -> Rect2:
+	return Rect2(station.global_position - Vector2(12, 9), Vector2(24, 17))
+
+# Công trình đang cầm, cho lưới ô (build_grid.gd). Rỗng khi chưa chọn; "zone" chỉ có với trạm
+# (khung khu phải đặt, kích thước 0 là đặt đâu cũng được).
+func get_held_placement() -> Dictionary:
+	if not is_instance_valid(_preview) or _selected_type == StringName():
+		return {}
+	var footprint: Vector2 = _preview.call("get_footprint")
+	var held := {
+		"bounds": Rect2(_preview.global_position - footprint * 0.5, footprint),
+		"valid": _preview.get("_placement_valid"),
+		"barrier": _selected_type in BaseBuilding.BARRIER_TYPES,
+		"moving": _moving,
+	}
+	if STATION_REGIONS.has(_selected_type):
+		var zone := _find_zone(STATION_REGIONS[_selected_type])
+		held["zone"] = Rect2(zone.global_position, zone.get("zone_size")) if zone else Rect2()
+	return held
+
 # ignore: công trình đang được dời (không tự chặn chính nó).
 func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false, ignore: Node = null) -> String:
 	var def := get_definition(building_type_id)
@@ -629,7 +655,7 @@ func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2
 				return "Vị trí bị điểm tài nguyên '%s' chiếm." % node.name
 	# Bàn chế tạo nằm trong Trại nhưng không có va chạm, chặn trực tiếp phần bàn (~24x17).
 	for station in get_tree().get_nodes_in_group("crafting_stations"):
-		if station is Node2D and bounds.intersects(Rect2((station as Node2D).global_position - Vector2(12, 9), Vector2(24, 17))):
+		if station is Node2D and bounds.intersects(crafting_station_rect(station)):
 			return "Vị trí bị bàn chế tạo chiếm."
 	return ""
 
@@ -1030,12 +1056,27 @@ func open_shop_from_menu() -> bool:
 		var building := node as BaseBuilding
 		if building and not building.is_preview and building.building_type_id == &"shop" and not building.is_queued_for_deletion():
 			return open_shop_panel()
-	_notify("Chưa có Cửa hàng: hãy xây Cửa hàng ở Trại (G).", true)
+	_notify("Chưa có Cửa hàng: hãy xây Cửa hàng ở Trại.", true)
 	return false
 
 func get_shop_day() -> String:
 	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + bias + shop_day_offset * 86400)
+
+func get_daily_left(key: String) -> int:
+	var data: Variant = get_node("/root/WorldState").get_flag(DAILY_FLAG, {})
+	if not data is Dictionary or str(data.get("day", "")) != get_shop_day():
+		return int(DAILY_LIMITS[key])
+	return maxi(int(DAILY_LIMITS[key]) - int(data.get(key, 0)), 0)
+
+func use_daily(key: String, amount: int) -> void:
+	var world := get_node("/root/WorldState")
+	var saved: Variant = world.get_flag(DAILY_FLAG, {})
+	var data: Dictionary = {"day": get_shop_day()}
+	if saved is Dictionary and str(saved.get("day", "")) == get_shop_day():
+		data = saved.duplicate()
+	data[key] = int(data.get(key, 0)) + amount
+	world.set_flag(DAILY_FLAG, data)
 
 # Hàng hôm nay: {item_id: phần trăm giảm (0 = không giảm)}, theo thứ tự lên kệ.
 # Cùng một ngày luôn ra cùng hàng (gieo ngẫu nhiên theo ngày), nên không cần lưu.
@@ -1105,9 +1146,15 @@ func sell_shop_item(item_id: StringName, quantity: int = 1) -> bool:
 		return false
 	var item_name := str(inventory.call("get_item_def", item_id).name)
 	var price := get_shop_sell_price(item_id) * quantity
+	var left := get_daily_left("sell_gold")
+	if price > left:
+		_notify("Hôm nay đã bán đủ %d vàng." % DAILY_LIMITS["sell_gold"] if left <= 0 else "Hôm nay chỉ còn bán được %d vàng nữa." % left, true)
+		return false
 	if not bool(inventory.call("remove_item", item_id, quantity)):
 		return false
+	use_daily("sell_gold", price)
 	wallet.call("add_gold", price)
+	get_node("/root/EventBus").player_activity.emit(&"shop_sell", quantity)
 	_notify("Đã bán %d %s (+%d vàng)." % [quantity, item_name, price])
 	return true
 
@@ -1125,10 +1172,16 @@ func buy_shop_item(item_id: StringName, quantity: int = 1) -> bool:
 	if not bool(inventory.call("can_add_item", item_id, quantity)):
 		_notify("Túi đồ không đủ chỗ cho %d %s." % [quantity, item_name], true)
 		return false
+	if item_id == &"exp_potion" and quantity > get_daily_left("exp_potion"):
+		_notify("Mỗi ngày chỉ mua được %d Bình kinh nghiệm, còn %d." % [DAILY_LIMITS["exp_potion"], get_daily_left("exp_potion")], true)
+		return false
 	if not bool(wallet.call("spend_gold", price)):
 		_notify("Cần %d vàng để mua %d %s." % [price, quantity, item_name], true)
 		return false
 	inventory.call("add_item", item_id, quantity)
+	if item_id == &"exp_potion":
+		use_daily("exp_potion", quantity)
+	get_node("/root/EventBus").player_activity.emit(&"shop_buy", quantity)
 	_notify("Đã mua %d %s (-%d vàng)." % [quantity, item_name, price])
 	return true
 
@@ -1388,6 +1441,7 @@ func use_farm(building: BaseBuilding) -> bool:
 	var event_bus := get_node_or_null("/root/EventBus")
 	if event_bus and event_bus.has_signal("item_collected"):
 		event_bus.item_collected.emit(FARM_SEED_ITEM, FARM_YIELD) # tiếng nhặt + nhiệm vụ thu thập
+		event_bus.player_activity.emit(&"farm", FARM_YIELD)
 	if notifications:
 		notifications.show_success("Thu hoạch %d Thảo dược." % FARM_YIELD)
 	return true
@@ -2258,11 +2312,11 @@ func _create_build_ui() -> void:
 	add_child(_build_ui)
 	_build_panel = PanelContainer.new()
 	_build_panel.position = Vector2(8, 4) # (2026-12-20) sát mép trên để 15 ô vừa màn
-	_build_panel.custom_minimum_size = Vector2(170, 0)
+	_build_panel.custom_minimum_size = Vector2(176, 0)
 	_build_panel.add_theme_stylebox_override("panel", _panel_style())
 	_build_ui.add_child(_build_panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
+	box.add_theme_constant_override("separation", 1)
 	_build_panel.add_child(box)
 	# (2026-12-20) Nút thoát nằm cùng hàng tiêu đề để danh sách 15 ô vừa màn 640x360.
 	var title_row := HBoxContainer.new()
@@ -2273,61 +2327,76 @@ func _create_build_ui() -> void:
 	title.add_theme_color_override("font_color", Color(0.55, 0.95, 0.72))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(title)
+	# (2026-12-25) Trạng thái đặt nằm ở dải dưới, cạnh danh sách, để cột danh sách hẹp.
+	_build_status_panel = PanelContainer.new()
+	_build_status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_status_panel.add_theme_stylebox_override("panel", _panel_style())
+	_build_status_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_build_status_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_status_panel.offset_left = 192
+	_build_status_panel.offset_top = -8
+	_build_status_panel.offset_bottom = -8
+	_build_ui.add_child(_build_status_panel)
 	_status_label = Label.new()
 	_status_label.text = "Chọn công trình"
 	_status_label.add_theme_font_size_override("font_size", 8)
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_status_label)
-	# Danh sách xếp 2 cột để đủ chỗ trên màn 640x360.
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 2)
-	box.add_child(grid)
+	_build_status_panel.add_child(_status_label)
+	# Một cột, mỗi công trình một dòng: hình, tên, giá bằng icon nguyên liệu; 15 dòng vừa màn 640x360.
 	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall", &"gate", &"farm", &"kitchen"]:
 		var captured_type: StringName = type_id
 		var definition := get_definition(type_id)
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(0, 20)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(func(): select_building(captured_type))
+		box.add_child(button)
+		_building_buttons[type_id] = button
 		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 3)
-		grid.add_child(row)
-		# (2026-12-21) Ô hình công trình: có hình (base_building.gd) thì hiện hình thu nhỏ, viền màu công trình;
-		# công trình vẽ bằng code (giếng, tường, cổng, ruộng, bếp) giữ ô màu.
-		var icon := PanelContainer.new()
-		var frame_style := StyleBoxFlat.new()
-		frame_style.bg_color = Color(0.12, 0.09, 0.08)
-		frame_style.border_color = definition.color.darkened(0.1)
-		frame_style.set_border_width_all(1)
-		frame_style.set_content_margin_all(1)
-		icon.add_theme_stylebox_override("panel", frame_style)
-		icon.custom_minimum_size = Vector2(22, 24)
-		icon.tooltip_text = definition.display_name
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+		button.add_child(row)
 		var art: Texture2D = BaseBuilding.ART_HOUSE[0] if type_id == &"house" else BaseBuilding.ART_BY_TYPE.get(type_id, null)
 		if art:
-			var picture := TextureRect.new()
-			picture.texture = art
-			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon.add_child(picture)
+			row.add_child(_small_picture(art, Vector2(20, 16)))
 		else:
 			var drawn := BuildIcon.new()
 			drawn.type_id = type_id
 			drawn.base_color = definition.color
-			icon.add_child(drawn)
-		row.add_child(icon)
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(112, 24) # 15 ô (8 hàng) vẫn vừa màn 640x360
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.add_theme_font_size_override("font_size", 8)
-		button.text = "%s\n%s" % [definition.display_name, _format_cost(definition)]
-		button.pressed.connect(func(): select_building(captured_type))
-		row.add_child(button)
-		_building_buttons[type_id] = button
+			drawn.custom_minimum_size = Vector2(20, 16)
+			drawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(drawn)
+		var name_label := Label.new()
+		name_label.text = definition.display_name
+		name_label.add_theme_font_size_override("font_size", 8)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		var inventory := get_node_or_null("/root/InventoryManager")
+		for item_id in definition.costs:
+			var item_def = inventory.call("get_item_def", StringName(item_id)) if inventory else null
+			if item_def and item_def.icon:
+				row.add_child(_small_picture(item_def.icon, Vector2(12, 12)))
+			var amount_label := Label.new()
+			amount_label.text = str(int(definition.costs[item_id]))
+			amount_label.custom_minimum_size = Vector2(8, 0)
+			amount_label.add_theme_font_size_override("font_size", 8)
+			row.add_child(amount_label)
 	var exit_button := Button.new()
-	exit_button.text = "Thoát xây dựng • G / Esc"
+	exit_button.text = "✕"
+	exit_button.tooltip_text = "Thoát xây dựng"
 	exit_button.add_theme_font_size_override("font_size", 8)
 	exit_button.pressed.connect(_exit_build_mode)
 	title_row.add_child(exit_button)
+
+func _small_picture(texture: Texture2D, min_size: Vector2) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.custom_minimum_size = min_size
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
 
 # Ô nhập số lượng nhỏ, dùng ở Kho chứa.
 func _make_amount_spin() -> SpinBox:
@@ -2370,7 +2439,7 @@ func _update_build_ui() -> void:
 		var button: Button = _building_buttons[type_id]
 		var definition := get_definition(type_id)
 		button.modulate = Color(0.55, 1.0, 0.72) if type_id == _selected_type else Color.WHITE
-		button.tooltip_text = definition.description
+		button.tooltip_text = "%s\n%s" % [_format_cost(definition), definition.description]
 
 func _clear_preview() -> void:
 	if is_instance_valid(_preview):

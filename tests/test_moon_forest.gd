@@ -32,9 +32,30 @@ func _run() -> void:
 	var moon: Node2D = scene.get_node("MoonForest")
 	await _frames(5)
 
-	_check(quests.get_quest_status(&"moon_01_light") == 0, "Chưa dựng căn cứ: chuỗi Nguyệt Ảnh còn khóa")
-	quests.call("_unlock_followups", &"sys_02_build")
-	_check(quests.get_quest_status(&"moon_01_light") == 2, "Dựng căn cứ xong: nhiệm vụ 1 tự nhận")
+	_check(quests.get_quest_status(&"moon_01_light") == 0, "Chưa có Trại: chuỗi Nguyệt Ảnh còn khóa")
+	# (2026-12-26) Chưa tới nhiệm vụ thì không bấm F được, chỉ ghi việc phải làm trước.
+	var statuses: Dictionary = quests.get("_quest_status")
+	var first_night_status: int = statuses[&"sys_00_first_night"]
+	statuses[&"sys_00_first_night"] = 4
+	statuses[&"sys_01_arrival"] = 3
+	_check(moon.get_lock_text({"kind": "keeper"}) == "Cần nhận thưởng nhiệm vụ: Người Đến Sau", "Quên nhận thưởng thì nhắc nhận thưởng")
+	statuses[&"sys_01_arrival"] = 0
+	statuses[&"sys_00_first_night"] = first_night_status
+	quests.call("_unlock_followups", &"sys_01_arrival")
+	var hero: Node2D = scene.get_node("Player")
+	var stood := hero.global_position
+	hero.global_position = moon.get_keeper().global_position + Vector2(10, 0)
+	await _frames(2)
+	_check(moon.get("_prompt").text == "Người giữ đèn\nCần làm nhiệm vụ: Ánh Sáng Không Có Nguồn", "Người giữ đèn: ghi nhiệm vụ cần làm, không có [F]")
+	var press := InputEventKey.new()
+	press.physical_keycode = KEY_F
+	press.pressed = true
+	moon.call("_unhandled_input", press)
+	moon.talk_to_keeper()
+	_check(not narrative.visible, "Bấm F chưa nói chuyện được")
+	_check(moon.get_altar_hint() == "Đài đá đón trăng\nCần làm nhiệm vụ: Ánh Sáng Không Có Nguồn", "Đài đá cũng ghi nhiệm vụ cần làm")
+	hero.global_position = stood
+	_check(quests.get_quest_status(&"moon_01_light") == 2, "Có Trại: nhiệm vụ 1 tự nhận")
 
 	_set_phase(world_state, clock, day_night, 0.1)
 	await _frames(3)
@@ -44,6 +65,7 @@ func _run() -> void:
 	_set_phase(world_state, clock, day_night, 0.65)
 	await _frames(3)
 	_check(moon.get_ghost("sweeper").visible and moon.get_ghost("child").visible, "Ban đêm bóng người hiện ra")
+	_check(not moon.observe_ghost("child") and moon.get_lock_text({"kind": "ghost", "id": "child"}).begins_with("Cần làm nhiệm vụ") and moon.get_lock_text({"kind": "ghost", "id": "sweeper"}) == "", "Chỉ xem được bóng của nhiệm vụ đang làm")
 	_check(moon.observe_ghost("sweeper") and narrative.visible, "Quan sát người quét sân: hiện màn chữ")
 	await _close(narrative)
 	_check(quests.get_quest_status(&"moon_01_light") == 4 and quests.get_quest_status(&"moon_02_keeper") == 2, "Nhiệm vụ 1 tự trả, nhiệm vụ 2 mở")

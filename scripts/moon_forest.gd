@@ -317,6 +317,7 @@ func _update_guardian() -> void:
 func _update_prompt() -> void:
 	var player := _player()
 	var text := ""
+	var lock := ""
 	var at := Vector2.ZERO
 	if player and not get_tree().paused:
 		var target := _nearest_target(player)
@@ -329,14 +330,29 @@ func _update_prompt() -> void:
 					text = "[F] Quan sát bóng người"
 				"altar":
 					text = "[F] Quyết định về các bóng"
+			lock = get_lock_text(target)
+			if lock != "":
+				text = ("Người giữ đèn\n" if target["kind"] == "keeper" else "Bóng người\n") + lock
 		elif _altar and _altar.global_position.distance_to(player.global_position) <= ALTAR_RADIUS:
 			# (2026-12-21) Đứng gần đài thì luôn có chữ cho biết đài dùng làm gì theo tiến độ chuỗi.
 			text = get_altar_hint()
+			lock = _quests().call("get_lock_text", &"moon_04_altar")
 			at = _altar.global_position
 	_prompt.visible = not text.is_empty()
 	if _prompt.visible:
 		_prompt.text = text
-		_prompt.global_position = at + Vector2(-80, -40)
+		_prompt.add_theme_color_override("font_color", Color(0.78, 0.78, 0.82) if lock != "" else Color(0.75, 0.9, 1.0))
+		_prompt.reset_size()
+		_prompt.global_position = at + Vector2(-_prompt.size.x * 0.5, -28 - _prompt.size.y)
+
+# (2026-12-26, chủ dự án) Chưa tới nhiệm vụ cần nó thì không bấm F được, chỉ ghi việc phải làm trước.
+func get_lock_text(target: Dictionary) -> String:
+	match target["kind"]:
+		"keeper":
+			return _quests().call("get_lock_text", &"moon_02_keeper")
+		"ghost":
+			return _quests().call("get_lock_text", &"moon_03_shadows" if target["id"] in WATCH_GHOSTS else &"moon_01_light")
+	return ""
 
 # Chữ hiện khi đứng gần Đài đá đón trăng (câu chữ là giả định của Claude, 2026-12-21).
 func get_altar_hint() -> String:
@@ -346,7 +362,8 @@ func get_altar_hint() -> String:
 		return "Đài đá đón trăng — hạ quái canh giữ"
 	if is_quest_active(&"moon_05_moment"):
 		return "[Q] Dùng Lưu Ảnh trên đài" if is_night() else "Quay lại ban đêm, dùng Lưu Ảnh (Q) trên đài"
-	return "Đài đá đón trăng"
+	var lock: String = _quests().call("get_lock_text", &"moon_04_altar")
+	return "Đài đá đón trăng" + ("\n" + lock if lock != "" else "")
 
 func _nearest_target(player: Node2D) -> Dictionary:
 	if _keeper and _keeper.global_position.distance_to(player.global_position) <= TALK_RADIUS:
@@ -376,7 +393,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_interact:
 		return
 	var target := _nearest_target(player)
-	if target.is_empty():
+	if target.is_empty() or get_lock_text(target) != "":
 		return
 	if target["kind"] == "keeper":
 		talk_to_keeper()
@@ -390,6 +407,8 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Hành động (gọi được từ test) ---
 
 func talk_to_keeper() -> void:
+	if get_lock_text({"kind": "keeper"}) != "":
+		return
 	var pages: Array[Dictionary] = []
 	if _kuro_today() and not is_quest_active(&"moon_02_keeper"):
 		pages = [{"text": "Người giữ đèn: \"Đêm nay là đêm Kuro. Đừng vào rừng.\""}]
@@ -410,7 +429,7 @@ func talk_to_keeper() -> void:
 	_play(pages)
 
 func observe_ghost(ghost_id: String) -> bool:
-	if not is_night() or not _ghosts.has(ghost_id) or ghosts_released():
+	if not is_night() or not _ghosts.has(ghost_id) or ghosts_released() or get_lock_text({"kind": "ghost", "id": ghost_id}) != "":
 		return false
 	var text := ""
 	for data in GHOSTS:
@@ -511,7 +530,7 @@ func choose_ghost_fate(keep: bool) -> bool:
 		])
 	var notifications := get_node_or_null("/root/NotificationManager")
 	if notifications:
-		notifications.show_info("Các bóng ở lại Rừng Nguyệt Ảnh." if keep else "Các bóng đã được tiễn đi. Sổ Sự Thật: thêm một mảnh (J).")
+		notifications.show_info("Các bóng ở lại Rừng Nguyệt Ảnh." if keep else "Các bóng đã được tiễn đi. Sổ Sự Thật: thêm một manh mối.")
 	return true
 
 func _ritual() -> void:

@@ -13,6 +13,7 @@ uniform vec2 map_origin;
 uniform vec2 map_size;
 uniform float mask_range;
 uniform float inner_reach = 44.0;
+uniform bool north_open = false; // vùng phía bắc đã mở: mây chỉ viền quanh khung bản đồ
 uniform sampler2D play_mask : filter_linear, repeat_disable;
 uniform sampler2D cloud_noise : repeat_enable, filter_linear;
 
@@ -23,6 +24,10 @@ void fragment() {
 	// mép khung gần nhất cộng quãng đã ra ngoài, để mây dày dần chứ không cắt thẳng ở mép khung.
 	vec2 mc = clamp(m, vec2(0.0), vec2(1.0));
 	float signed_dist = -(texture(play_mask, mc).r * 2.0 - 1.0) * mask_range;
+	if (north_open) {
+		vec2 inside = min(mc, 1.0 - mc) * map_size;
+		signed_dist = 60.0 - min(inside.x, inside.y);
+	}
 	signed_dist += length((m - mc) * map_size);
 	float big = texture(cloud_noise, p / 640.0 + vec2(TIME * 0.006, TIME * 0.004)).r;
 	float small = texture(cloud_noise, p / 210.0 - vec2(TIME * 0.012, -TIME * 0.005)).r;
@@ -67,6 +72,9 @@ func _ready() -> void:
 	material.set_shader_parameter("cloud_noise", texture)
 	rect.material = material
 	add_child(rect)
+
+func set_north_open(open: bool) -> void:
+	((get_node("Clouds") as ColorRect).material as ShaderMaterial).set_shader_parameter("north_open", open)
 
 # Khung bản đồ; ngoài mặt nạ vùng chơi là mây.
 func get_play_rect() -> Rect2:

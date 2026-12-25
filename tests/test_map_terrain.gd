@@ -50,6 +50,8 @@ func _run() -> void:
 		# (2026-11-24) Tài nguyên núi được đặt sẵn sâu trong vùng khóa (lớp Locked chặn tới khi mở vùng).
 		if v > 1.15 and node.is_in_group("resource_nodes"):
 			locked_nodes += 1
+		elif v > 1.15 and node.get("region_id") == &"north_mountains":
+			pass # (2026-12-25) sói tuyết trên núi băng
 		elif v > 0.85:
 			outside_nodes += 1
 	_check(outside_nodes == 0, "Không tài nguyên hay quái nào nằm sát mép mây (trong hay ngoài)")
@@ -71,7 +73,7 @@ func _run() -> void:
 			for dx in range(-8, 9):
 				for dy in range(-8, 9):
 					var n: Vector2i = cell + Vector2i(dx, dy)
-					if obstacle_layer.get_cell_source_id(n) >= 0 and obstacle_layer.get_cell_atlas_coords(n).y == 11:
+					if obstacle_layer.get_cell_source_id(n) >= 0 and obstacle_layer.get_cell_atlas_coords(n).y == 5:
 						by_sea = true
 			if not by_sea:
 				inland_sand += 1
@@ -81,7 +83,7 @@ func _run() -> void:
 	var sand_trees := 0
 	for cell in canopy.get_used_cells():
 		# (2026-11-24) Cây dừa (hàng 31 cột 0) mọc trên bãi cát có chủ đích.
-		if canopy.get_cell_atlas_coords(cell) == Vector2i(0, 31):
+		if canopy.get_cell_atlas_coords(cell) == Vector2i(6, 18):
 			continue
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
@@ -379,7 +381,7 @@ func _run() -> void:
 		var holder: Node = terrain.get_node_or_null(spec[0])
 		_check(holder != null and holder.get_child_count() > 0 and holder.get_child(0).get("resource_id") == spec[1], "Có %s cho %s" % [spec[0], spec[1]])
 	var blend: TileMapLayer = terrain.get_node("Blend")
-	_check(blend.get_cell_atlas_coords(Vector2i(33, 22)).y == 20, "Cánh đồng hoa ở cuối đường mòn chỗ xuất phát")
+	_check(blend.get_cell_atlas_coords(Vector2i(33, 22)).y == 11, "Cánh đồng hoa ở cuối đường mòn chỗ xuất phát")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_slot_path()))
 	_finish()

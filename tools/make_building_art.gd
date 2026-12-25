@@ -9,7 +9,9 @@ extends SceneTree
 # Chạy: Godot --headless --path . -s tools/make_building_art.gd  → assets/art_ai/*.png
 #
 # Hình đặt sát đáy ô nền (base_building.gd), nên phần nhô lên trên ô là mái / tường. Ruộng và Bếp còn lớp vẽ
-# bằng code chồng lên (mầm cây, lửa, khói) theo tọa độ ô nền: luống ruộng ở y 7/18/28, bếp lửa ở giữa đáy.
+# bằng code chồng lên (mầm cây, lửa, khói): đổi luống hoặc chỗ đặt nồi thì sửa _draw_farm_crops, _draw_kitchen_fire.
+# (2026-12-25) Cửa hàng, Giếng, Bếp, Ruộng vẽ lại nhìn chéo góc cho cùng góc nhìn với nhà, kho, trạm. Bề ngang không
+# hẹp hơn hình cũ (hoặc ô nền) nên vùng va chạm giữ nguyên.
 
 const OUTLINE := Color8(38, 30, 28)
 const WOOD_DARK := Color8(66, 52, 45)
@@ -43,10 +45,10 @@ var W := 0
 var H := 0
 
 func _initialize() -> void:
-	_make("shop_stall", 46, 42, _shop)
-	_make("well", 32, 42, _well)
-	_make("kitchen", 34, 40, _kitchen)
-	_make("farm", 32, 32, _farm)
+	_make("shop_stall", 46, 53, _shop)
+	_make("well", 32, 46, _well)
+	_make("kitchen", 42, 46, _kitchen)
+	_make("farm", 44, 32, _farm)
 	_make("stone_wall", 32, 26, _stone_wall)
 	_make("gate_closed", 32, 30, _gate.bind(false))
 	_make("gate_open", 32, 30, _gate.bind(true))
@@ -57,6 +59,12 @@ func _initialize() -> void:
 	_make("stone_wall_v", 16, 42, _stone_wall_v)
 	_make("gate_closed_v", 16, 42, _gate_v.bind(false))
 	_make("gate_open_v", 16, 42, _gate_v.bind(true))
+	# (2026-12-25) Trại gỗ từng dùng chung hình lán với Kho chứa, ba mỏ gần như một hình (đều có biển "AU").
+	# Trại gỗ vẽ mới, nhìn chéo góc như Kho; ba mỏ dựng trên hang đá mine_stone.png (tools/ai_art.gd).
+	_make("lumber_camp", 52, 54, _lumber_camp)
+	_make("station_stone", 48, 48, _station_stone)
+	_make("station_iron", 48, 41, _station_iron)
+	_make("station_gold", 48, 41, _station_gold)
 	quit()
 
 func _make(file: String, w: int, h: int, painter: Callable) -> void:
@@ -105,35 +113,6 @@ func _post(x: int, y0: int, y1: int) -> void:
 	_speckle(x, y0, x + 1, y1 - 1, WOOD, WOOD_DARK, WOOD_LIGHT)
 	_rect(x, y0, x, y1 - 1, WOOD_LIGHT.darkened(0.1))
 
-# Mái tranh dốc về phía trước: mép sau (y_top, x a0..a1) hẹp, mép trước (y_bot, x b0..b1) rộng, rơm rủ ở mép.
-func _thatch(y_top: int, y_bot: int, a0: int, a1: int, b0: int, b1: int) -> void:
-	for y in range(y_top + 1, y_bot):
-		var t := float(y - y_top) / float(y_bot - y_top)
-		var x0 := int(round(lerpf(a0, b0, t)))
-		var x1 := int(round(lerpf(a1, b1, t)))
-		for x in range(x0, x1 + 1):
-			var n := _noise(x, y * 3)
-			var c := THATCH
-			if n < 0.22 or ((x + y * 2) % 5 == 0 and n < 0.5):
-				c = THATCH_DARK
-			elif n > 0.8:
-				c = THATCH_LIGHT
-			if t > 0.78:
-				c = c.darkened(0.12)
-			_px(x, y, c)
-		_px(x0, y, OUTLINE)
-		_px(x1, y, OUTLINE)
-	_rect(a0, y_top, a1, y_top, OUTLINE)
-	_rect(a0, y_top + 1, a1, y_top + 2, THATCH_DARK)
-	for x in range(a0 + 2, a1, 6):
-		_px(x, y_top + 1, OUTLINE)
-		_px(x, y_top + 2, OUTLINE)
-	for x in range(b0, b1 + 1):
-		var hang := 1 + int(_noise(x, 99) * 3.0)
-		for y in range(y_bot, y_bot + hang):
-			_px(x, y, THATCH_DARK if (x + y) % 2 == 0 else THATCH)
-		_px(x, y_bot + hang, OUTLINE)
-
 # Khối đá xây: mặt trên sáng, mặt trước các viên đá so le có mạch vữa.
 func _masonry(x0: int, y0: int, x1: int, y1: int, top_h: int) -> void:
 	_rect(x0, y0, x1, y1, STONE_OUT)
@@ -155,132 +134,152 @@ func _masonry(x0: int, y0: int, x1: int, y1: int, top_h: int) -> void:
 # --------------------------------------------------------------- công trình
 
 func _shop() -> void:
-	_shadow(38.5, 22.0, 3.0)
-	_post(9, 7, 24)
-	_post(35, 7, 24)
-	# Quầy.
-	_rect(2, 23, 43, 27, OUTLINE)
-	_speckle(3, 24, 42, 25, WOOD_LIGHT, WOOD, WOOD_LIGHT.lightened(0.08))
-	_speckle(3, 26, 42, 26, WOOD, WOOD_DARK, WOOD_LIGHT)
-	_rect(3, 27, 42, 39, OUTLINE)
-	for row in 3:
-		var y0 := 28 + row * 4
-		_speckle(4, y0, 41, y0 + 2, WOOD, WOOD_DARK, WOOD_LIGHT)
-		_rect(4, y0, 41, y0, WOOD_LIGHT.darkened(0.05))
-		var joint := 15 + row * 8
-		_rect(joint, y0, joint, y0 + 2, WOOD_DARK)
-	# Hàng bày: thùng gỗ, bao tải, giỏ táo, hũ gốm.
-	_rect(5, 13, 12, 24, OUTLINE)
-	_speckle(6, 14, 11, 23, WOOD, WOOD_DARK, WOOD_LIGHT)
-	_rect(6, 14, 11, 14, WOOD_LIGHT)
-	for y in [17, 21]:
-		_rect(6, y, 11, y, IRON)
-	_rect(14, 17, 21, 24, OUTLINE)
-	_speckle(15, 19, 20, 23, SACK, SACK_DARK, SACK.lightened(0.1))
-	_rect(16, 16, 19, 18, OUTLINE)
-	_rect(17, 17, 18, 17, SACK_DARK)
-	_rect(23, 20, 31, 24, OUTLINE)
-	_speckle(24, 22, 30, 23, Color8(150, 118, 76), Color8(110, 86, 56), Color8(176, 146, 98))
-	for p in [Vector2i(25, 20), Vector2i(28, 19), Vector2i(30, 20)]:
-		_rect(p.x - 1, p.y - 1, p.x + 1, p.y + 1, OUTLINE)
-		_rect(p.x - 1, p.y, p.x, p.y, APPLE)
-		_px(p.x, p.y - 1, APPLE_LIGHT)
-	for j in [Vector2i(35, 18), Vector2i(40, 20)]:
-		_rect(j.x - 2, j.y, j.x + 2, 24, OUTLINE)
-		_rect(j.x - 1, j.y + 1, j.x + 1, 23, CLAY)
-		_rect(j.x - 1, j.y + 1, j.x + 1, j.y + 1, CLAY_DARK)
-		_px(j.x - 1, j.y + 3, CLAY.lightened(0.2))
-		_rect(j.x - 1, j.y - 1, j.x + 1, j.y - 1, OUTLINE)
-	_post(3, 14, 40)
-	_post(41, 14, 40)
-	_thatch(1, 13, 8, 37, 1, 44)
+	var front := Vector2(21, 49)
+	var left := Vector2(3, 40)
+	var right := Vector2(42, 39)
+	_poly(PackedVector2Array([left + Vector2(-2, 1), front + Vector2(0, 3), right + Vector2(3, 1), Vector2(25, 28)]), func(_x, _y): return Color(0, 0, 0, 0.28))
+	_poly(PackedVector2Array([left, front, front + Vector2(0, -20), left + Vector2(0, -24)]), func(_x, _y): return CAVE_DARK)
+	# Vách ván mặt phải, treo biển hình đồng tiền.
+	_poly(PackedVector2Array([front, right, right + Vector2(0, -26), front + Vector2(0, -20)]), func(x, y):
+		return WOOD_DARK.darkened(0.25) if x % 4 == 0 else (WOOD_DARK if _noise(x, y) < 0.35 else WOOD.darkened(0.1)))
+	_line(front, right, OUTLINE)
+	_ellipse(32, 33, 4.5, 4.5, OUTLINE)
+	_ellipse(32, 33, 3.5, 3.5, GOLD)
+	_ellipse(31.5, 32.5, 2, 2, GOLD_LIGHT)
+	_rect(31, 32, 32, 33, GOLD_DARK)
+	# Quầy chạy dọc mặt trái.
+	for x in range(3, 22):
+		var y := 49 - int((21 - x) * 0.5)
+		_rect(x, y - 10, x, y, OUTLINE)
+		_rect(x, y - 9, x, y - 8, WOOD_LIGHT)
+		for k in range(y - 6, y):
+			_px(x, k, WOOD_DARK if x % 5 == 0 or _noise(x, k) < 0.2 else WOOD)
+	# Hàng bày: thùng gỗ, bao tải, giỏ táo.
+	_rect(5, 25, 9, 31, OUTLINE)
+	_rect(6, 26, 8, 30, WOOD)
+	_rect(6, 28, 8, 28, IRON)
+	_rect(10, 28, 14, 34, OUTLINE)
+	_rect(11, 29, 13, 33, SACK)
+	_px(12, 28, SACK_DARK)
+	_rect(15, 34, 20, 37, OUTLINE)
+	_rect(16, 35, 19, 36, Color8(150, 118, 76))
+	for q in [Vector2i(16, 33), Vector2i(18, 34), Vector2i(19, 33)]:
+		_px(q.x, q.y, APPLE)
+		_px(q.x, q.y - 1, APPLE_LIGHT)
+	_post(3, 18, 41)
+	_post(21, 30, 50)
+	_post(41, 16, 40)
+	_iso_thatch(Vector2(0, 14), Vector2(21, 26), Vector2(45, 13), Vector2(25, 1))
+	# Hũ gốm và bao hàng trước vách.
+	_rect(31, 42, 36, 50, OUTLINE)
+	_rect(32, 43, 35, 49, CLAY)
+	_rect(32, 43, 35, 43, CLAY_DARK)
+	_px(32, 45, CLAY.lightened(0.2))
+	_ellipse(41, 46, 4.5, 4.5, OUTLINE)
+	_ellipse(41, 46, 3.5, 3.5, SACK)
+	_px(41, 42, SACK_DARK)
 
 func _well() -> void:
-	_shadow(37.5, 14.0, 3.5)
+	_shadow(41.5, 14.0, 3.5)
+	# Hai cột sau của mái nằm sau thành giếng.
+	_post(15, 10, 28)
 	# Thành giếng đá tròn nhìn chéo: mặt trên là vành elip, thân đá phía trước.
-	_ellipse(16, 30, 13, 9, STONE_OUT)
-	_rect(3, 30, 28, 38, STONE_OUT)
-	_ellipse(16, 38, 13, 3.5, STONE_OUT)
-	for y in range(30, 39):
+	_ellipse(16, 34, 13, 8, STONE_OUT)
+	_rect(3, 34, 28, 41, STONE_OUT)
+	_ellipse(16, 41, 13, 4, STONE_OUT)
+	for y in range(34, 45):
 		for x in range(4, 28):
-			var n := _noise(x, y)
-			var c := STONE if n > 0.2 else STONE_DARK
-			if (y - 30) % 4 == 3 or (x + (y / 4) * 3) % 6 == 0:
+			var d := (x + 0.5 - 16.0) / 12.0
+			if y > 41 + 3.0 * sqrt(maxf(0.0, 1.0 - d * d)):
+				continue
+			var c := STONE if _noise(x, y) > 0.2 else STONE_DARK
+			if (y - 34) % 4 == 3 or (x + (y / 4) * 3) % 6 == 0:
 				c = STONE_DARK
-			_px(x, y, c)
-	_ellipse(16, 38, 12, 2.5, STONE)
-	_ellipse(16, 30, 12, 8, STONE_LIGHT)
+			_px(x, y, c.darkened(0.15) if x < 14 else c)
+	_ellipse(16, 34, 12, 7, STONE_LIGHT)
 	for i in 10:
 		var a := TAU * i / 10.0
-		_px(int(16 + cos(a) * 10.5), int(30 + sin(a) * 6.8), STONE_DARK)
-	_ellipse(16, 30, 9, 5.5, STONE_OUT)
-	_ellipse(16, 30.5, 8, 4.5, WATER)
-	_ellipse(16, 31.5, 7, 3, WATER_DARK)
-	_rect(12, 28, 14, 28, WATER_LIGHT)
-	_px(19, 30, WATER_LIGHT)
-	# Hai cột, trục quay, gầu treo.
-	_post(3, 12, 32)
-	_post(27, 12, 32)
-	_rect(4, 15, 28, 16, OUTLINE)
-	_rect(5, 15, 27, 15, WOOD_LIGHT)
-	_rect(15, 17, 15, 22, OUTLINE)
-	_rect(13, 22, 18, 26, OUTLINE)
-	_speckle(14, 23, 17, 25, WOOD, WOOD_DARK, WOOD_LIGHT)
-	_rect(14, 24, 17, 24, IRON)
-	_thatch(1, 11, 7, 25, 0, 31)
+		_px(int(16 + cos(a) * 10.5), int(34 + sin(a) * 5.8), STONE_DARK)
+	_ellipse(16, 34, 9, 4.8, STONE_OUT)
+	_ellipse(16, 34.5, 8, 3.8, WATER)
+	_ellipse(16, 35.2, 7, 2.6, WATER_DARK)
+	_rect(10, 33, 12, 33, WATER_LIGHT)
+	_px(20, 35, WATER_LIGHT)
+	# Trục quay chéo giữa hai cột, gầu treo.
+	_line(Vector2(4, 21), Vector2(27, 25), OUTLINE)
+	_line(Vector2(4, 22), Vector2(27, 26), WOOD_LIGHT)
+	_line(Vector2(4, 23), Vector2(27, 27), OUTLINE)
+	_rect(16, 25, 16, 28, OUTLINE)
+	_rect(14, 28, 19, 32, OUTLINE)
+	_speckle(15, 29, 18, 31, WOOD, WOOD_DARK, WOOD_LIGHT)
+	_rect(15, 30, 18, 30, IRON)
+	_post(3, 14, 35)
+	_post(27, 14, 39)
+	_iso_hip_thatch(Vector2(0, 13), Vector2(16, 20), Vector2(31, 13), Vector2(16, 0))
 
 func _kitchen() -> void:
-	_shadow(36.5, 16.0, 3.0)
-	# Nền đất nện dưới mái.
-	_ellipse(17, 31, 15, 6, SOIL_DARK)
-	_ellipse(17, 31, 14, 5, SOIL)
-	# Bếp đá chữ U, nồi gang treo trên kiềng.
-	for s in [Vector2i(9, 31), Vector2i(12, 34), Vector2i(17, 35), Vector2i(22, 34), Vector2i(25, 31)]:
-		_ellipse(s.x, s.y, 3, 2.2, STONE_OUT)
-		_ellipse(s.x, s.y - 0.3, 2.2, 1.5, STONE)
-		_px(s.x - 1, s.y - 1, STONE_HI)
-	_rect(10, 18, 10, 30, OUTLINE)
-	_rect(24, 18, 24, 30, OUTLINE)
-	_rect(10, 18, 24, 18, OUTLINE)
-	_rect(17, 18, 17, 21, OUTLINE)
-	_ellipse(17, 26, 5.5, 4.5, OUTLINE)
-	_ellipse(17, 26, 4.5, 3.5, IRON)
-	_rect(13, 22, 21, 23, OUTLINE)
-	_rect(14, 22, 20, 22, IRON_LIGHT)
-	_px(15, 25, IRON_LIGHT)
-	# Củi và hũ bên cạnh.
-	_rect(26, 33, 32, 35, OUTLINE)
-	_rect(27, 34, 31, 34, WOOD_LIGHT)
-	_rect(26, 30, 32, 32, OUTLINE)
-	_rect(27, 31, 31, 31, WOOD)
-	_rect(2, 27, 6, 34, OUTLINE)
-	_rect(3, 28, 5, 33, CLAY)
-	_px(3, 29, CLAY.lightened(0.2))
-	# Mái tranh che một nửa, 4 cột.
-	_post(2, 11, 36)
-	_post(30, 11, 36)
-	_thatch(1, 12, 6, 28, 0, 33)
+	var front := Vector2(21, 43)
+	var left := Vector2(2, 34)
+	var right := Vector2(39, 34)
+	var back := Vector2(20, 25)
+	_poly(PackedVector2Array([left + Vector2(-2, 1), front + Vector2(0, 3), right + Vector2(3, 1), back]), func(_x, _y): return Color(0, 0, 0, 0.28))
+	_poly(PackedVector2Array([left, front, right, back]), func(x, y): return SOIL_DARK if _noise(x, y) < 0.25 else SOIL)
+	_post(19, 10, 27)
+	# Bệ đá chạy dọc mặt phải, trên bày hũ và thớt.
+	for x in range(24, 40):
+		var y := 43 - int((x - 21) * 0.5)
+		_rect(x, y - 11, x, y, STONE_OUT)
+		_rect(x, y - 10, x, y - 8, STONE_LIGHT if _noise(x, y) > 0.2 else STONE)
+		for k in range(y - 6, y):
+			_px(x, k, STONE_DARK if (k - y) % 3 == 0 or (x + (k / 3) * 3) % 6 == 0 else STONE)
+	_rect(33, 22, 37, 28, OUTLINE)
+	_rect(34, 23, 36, 27, CLAY)
+	_px(34, 24, CLAY.lightened(0.2))
+	_rect(27, 28, 31, 31, OUTLINE)
+	_rect(28, 29, 30, 30, WOOD_LIGHT)
+	# Bếp củi: vòng đá, nồi gang treo trên kiềng.
+	for q in [Vector2i(7, 34), Vector2i(8, 37), Vector2i(12, 39), Vector2i(17, 38), Vector2i(18, 35)]:
+		_ellipse(q.x, q.y, 2.6, 2.0, STONE_OUT)
+		_ellipse(q.x, q.y - 0.3, 1.8, 1.2, STONE)
+	_rect(10, 36, 15, 36, WOOD_DARK)
+	_rect(6, 24, 6, 35, OUTLINE)
+	_rect(18, 26, 18, 36, OUTLINE)
+	_line(Vector2(6, 24), Vector2(18, 26), OUTLINE)
+	_ellipse(12.5, 31, 5, 4, OUTLINE)
+	_ellipse(12.5, 31, 4, 3, IRON)
+	_rect(8, 27, 16, 28, OUTLINE)
+	_rect(9, 27, 15, 27, IRON_LIGHT)
+	_px(10, 30, IRON_LIGHT)
+	_post(2, 15, 35)
+	_post(20, 22, 44)
+	_post(38, 15, 35)
+	_iso_hip_thatch(Vector2(0, 14), Vector2(21, 24), Vector2(41, 14), Vector2(21, 0))
 
 func _farm() -> void:
-	# Ô đất 32×32 khớp ô nền: bờ gỗ thấp, 3 luống (rãnh tối ở y 7, 18, 28 cho mầm cây vẽ bằng code).
-	_rect(0, 0, 31, 31, OUTLINE)
-	_speckle(1, 1, 30, 30, SOIL, SOIL_DARK, SOIL_LIGHT)
-	for y in [7, 18, 28]:
-		_rect(2, y - 3, 29, y - 2, SOIL_LIGHT)
-		_rect(2, y, 29, y + 1, SOIL_DARK)
-		for x in range(3, 29, 4):
-			_px(x, y - 3, SOIL_LIGHT.lightened(0.08))
-	# Bờ ván và cọc góc.
-	for e in [[0, 0, 31, 1], [0, 30, 31, 31]]:
-		_speckle(e[0], e[1], e[2], e[3], WOOD, WOOD_DARK, WOOD_LIGHT)
-	_rect(0, 0, 31, 0, OUTLINE)
-	_rect(0, 31, 31, 31, OUTLINE)
-	for x in [0, 30]:
-		_rect(x, 0, x + 1, 31, OUTLINE)
-		_rect(x, 1, x, 30, WOOD)
-	for c in [Vector2i(0, 0), Vector2i(29, 0), Vector2i(0, 29), Vector2i(29, 29)]:
-		_rect(c.x, c.y, c.x + 2, c.y + 2, OUTLINE)
-		_px(c.x + 1, c.y + 1, WOOD_LIGHT)
+	# Bồn đất hình thoi, bờ ván; ba luống chạy chéo từ trái xuống phải, mầm cây vẽ bằng code nằm trên luống.
+	var left := Vector2(1, 13)
+	var front := Vector2(22, 25)
+	var right := Vector2(43, 13)
+	var back := Vector2(22, 1)
+	_poly(PackedVector2Array([left + Vector2(-1, -1), front + Vector2(0, 0), right + Vector2(1, -1), right + Vector2(1, 6), front + Vector2(0, 7), left + Vector2(-1, 6)]), func(_x, _y): return OUTLINE)
+	for x in range(1, 43):
+		var y := int(13 + (x - 1) * 12.0 / 21.0) if x <= 22 else int(25 - (x - 22) * 12.0 / 21.0)
+		for k in range(y + 1, y + 5):
+			var c := WOOD_DARK if _noise(x, k) < 0.25 else WOOD
+			_px(x, k, c.darkened(0.15) if x <= 22 else c)
+		_px(x, y + 1, WOOD_LIGHT)
+	_poly(PackedVector2Array([left + Vector2(-1, 0), front, right + Vector2(1, 0), back + Vector2(0, -1)]), func(_x, _y): return OUTLINE)
+	_poly(PackedVector2Array([left + Vector2(1, 0), front + Vector2(0, -1), right + Vector2(-1, 0), back + Vector2(0, 1)]), func(_x, _y): return WOOD_LIGHT.darkened(0.1))
+	_poly(PackedVector2Array([left + Vector2(4, 0), front + Vector2(0, -2.5), right + Vector2(-4, 0), back + Vector2(0, 2.5)]), func(x, y):
+		# t: 0 ở bờ trước trái, 1 ở bờ sau phải; mỗi luống một phần ba.
+		var t: float = ((x - left.x) / 21.0 - (y - left.y) / 12.0) * 0.5
+		var k: float = fposmod(t * 3.0, 1.0)
+		if k < 0.2:
+			return SOIL_DARK
+		if k > 0.55 and k < 0.8:
+			return SOIL_LIGHT if _noise(x, y) > 0.2 else SOIL
+		return SOIL if _noise(x, y) > 0.18 else SOIL_DARK)
+	_rect(21, 25, 22, 31, OUTLINE)
 
 func _stone_wall() -> void:
 	_rect(0, 24, 31, 25, Color(0, 0, 0, 0.25))
@@ -388,3 +387,186 @@ func _gate_v(open: bool) -> void:
 	_rect(5, 20, 10, 21, OUTLINE)
 	for y in [16, 25]:
 		_rect(5, y, 10, y, IRON)
+
+# --------------------------------------------------------------- trạm khai thác (2026-12-25)
+
+const RUST := Color8(150, 82, 50)
+const RUST_LIGHT := Color8(188, 112, 68)
+const RUST_DARK := Color8(98, 54, 40)
+const GOLD := Color8(206, 158, 58)
+const GOLD_LIGHT := Color8(240, 206, 110)
+const GOLD_DARK := Color8(140, 100, 42)
+const CAVE_DARK := Color8(36, 28, 34)
+
+# Tô đa giác lồi; painter(x, y) trả màu từng điểm.
+func _poly(points: PackedVector2Array, painter: Callable) -> void:
+	for y in H:
+		for x in W:
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), points):
+				_px(x, y, painter.call(x, y))
+
+func _line(a: Vector2, b: Vector2, c: Color) -> void:
+	var steps := int(maxf(absf(b.x - a.x), absf(b.y - a.y)))
+	for i in steps + 1:
+		var p := a.lerp(b, float(i) / maxf(steps, 1))
+		_px(int(p.x), int(p.y), c)
+
+# Mái tranh một dốc, thấp dần về phía trái: a trái, b trước, c phải, d sau.
+func _iso_thatch(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
+	_poly(PackedVector2Array([a + Vector2(0, 3), b + Vector2(0, 3), c + Vector2(0, 3), c, b, a]), func(_x, _y): return OUTLINE)
+	_poly(PackedVector2Array([a, b, c, d]), _thatch_tone)
+	for edge in [[a, b], [b, c - Vector2(1, 0)], [c - Vector2(1, 0), d], [d, a]]:
+		_line(edge[0], edge[1], OUTLINE)
+	_thatch_fringe(a, b)
+
+func _thatch_tone(x: int, y: int) -> Color:
+	var n := _noise(x, y * 3)
+	if n < 0.2 or fmod(float(x) * 0.6 + float(y) * 0.8, 6.0) < 1.0:
+		return THATCH_DARK
+	return THATCH_LIGHT if n > 0.8 else THATCH
+
+func _thatch_fringe(a: Vector2, b: Vector2) -> void:
+	for x in range(int(a.x) + 1, int(b.x)):
+		var y := int(a.y + (x - a.x) * (b.y - a.y) / (b.x - a.x)) + 1
+		_px(x, y, THATCH_DARK if x % 3 else OUTLINE)
+		_px(x, y + 1, THATCH_DARK if x % 2 else OUTLINE)
+
+# Mái tranh chóp nhìn chéo: thấy mặt trái (tối) và mặt phải (sáng), chụm ở đỉnh top.
+func _iso_hip_thatch(a: Vector2, b: Vector2, c: Vector2, top: Vector2) -> void:
+	_poly(PackedVector2Array([a, b, top]), func(x, y): return _thatch_tone(x, y).darkened(0.16))
+	_poly(PackedVector2Array([b, c, top]), _thatch_tone)
+	for edge in [[a, b], [b, c], [c, top], [top, a]]:
+		_line(edge[0], edge[1], OUTLINE)
+	_line(top + Vector2(0, 1), b, THATCH_DARK.darkened(0.25))
+	_thatch_fringe(a, b)
+	_thatch_fringe(b, c)
+
+func _log_end(x: int, y: int) -> void:
+	_ellipse(x, y, 3.4, 3.4, OUTLINE)
+	_ellipse(x, y, 2.5, 2.5, SACK)
+	_ellipse(x, y, 1.2, 1.2, WOOD_LIGHT)
+
+# Lán mái tranh trống hai mặt, bên trong xếp đầy gỗ tròn; trước lán có gốc cây cắm rìu.
+func _lumber_camp() -> void:
+	var front := Vector2(24, 50)
+	var left := Vector2(4, 40)
+	var right := Vector2(47, 38)
+	_poly(PackedVector2Array([left + Vector2(-2, 1), front + Vector2(0, 3), right + Vector2(3, 1), Vector2(27, 27)]), func(_x, _y): return Color(0, 0, 0, 0.28))
+	# Khoảng tối trong lán, rồi thân gỗ nằm dọc theo mặt phải.
+	_poly(PackedVector2Array([left, front, right, right + Vector2(0, -24), left + Vector2(0, -16)]), func(_x, _y): return CAVE_DARK)
+	for row in 3:
+		for k in 6:
+			var a := front + Vector2(1, -2 - row * 6 - k)
+			var c := OUTLINE if k == 5 else (WOOD_LIGHT if k == 4 else (WOOD if k > 1 else WOOD_DARK))
+			for x in range(int(a.x), int(right.x)):
+				var y := int(a.y - (x - a.x) * 12.0 / 23.0)
+				_px(x, y, c.darkened(0.18) if _noise(x, y) < 0.2 and k < 5 else c)
+	# Đầu gỗ tròn ở mặt trái.
+	for row in 3:
+		for i in 3:
+			_log_end(21 - i * 5 - (2 if row % 2 == 1 else 0), 46 - row * 6 - int(i * 2.5) - (1 if row % 2 == 1 else 0))
+	_post(int(left.x), 22, 41)
+	_post(int(front.x), 32, 51)
+	_post(int(right.x) - 1, 14, 39)
+	_iso_thatch(Vector2(0, 22), Vector2(24, 35), Vector2(52, 14), Vector2(28, 1))
+	# Gốc cây và rìu.
+	_ellipse(41, 49, 6, 4, OUTLINE)
+	_ellipse(41, 48.5, 5, 3, WOOD_DARK)
+	_ellipse(41, 47, 5, 2.6, OUTLINE)
+	_ellipse(41, 46.8, 4, 1.8, SACK)
+	_line(Vector2(42, 45), Vector2(48, 38), OUTLINE)
+	_line(Vector2(43, 45), Vector2(49, 38), WOOD_LIGHT)
+	_rect(39, 42, 43, 46, OUTLINE)
+	_rect(40, 43, 42, 45, IRON_LIGHT)
+	_px(40, 45, STONE_HI)
+
+# Chép hang đá mine_stone.png vào hình, lệch xuống dy điểm; bỏ chữ trên biển gỗ.
+func _cave(dy: int, tint: Color) -> void:
+	var base := Image.load_from_file(ProjectSettings.globalize_path("res://assets/art_ai/mine_stone.png"))
+	for y in base.get_height():
+		for x in base.get_width():
+			var c := base.get_pixel(x, y)
+			if c.a > 0.5:
+				_px(x, y + dy, Color(c.r * tint.r, c.g * tint.g, c.b * tint.b))
+	_rect(20, 17 + dy, 30, 23 + dy, OUTLINE)
+	_speckle(21, 18 + dy, 29, 22 + dy, WOOD, WOOD_DARK, WOOD_LIGHT)
+
+func _nugget(x: int, y: int, dark: Color, mid: Color, light: Color) -> void:
+	_rect(x - 1, y - 1, x + 2, y + 2, dark)
+	_rect(x, y - 1, x + 1, y + 1, mid)
+	_rect(x - 1, y, x + 2, y, mid)
+	_px(x, y - 1, light)
+	_px(x, y, light)
+
+# Khối đá xẻ nhìn chéo: mặt trên sáng, hai mặt bên.
+func _block(x: int, y: int, w: int, h: int) -> void:
+	_rect(x, y, x + w, y + h, STONE_OUT)
+	_speckle(x + 1, y + 1, x + w - 1, y + 2, STONE_HI, STONE_LIGHT, STONE_HI.lightened(0.15))
+	_speckle(x + 1, y + 3, x + w - 1, y + h - 1, STONE_LIGHT, STONE, STONE_HI)
+
+# Mỏ đá: vách đá xẻ bậc (không có cửa hang), cần trục gỗ treo khối đá, đá xẻ xếp phía trước.
+func _station_stone() -> void:
+	_cave(9, Color(1.08, 1.08, 1.04))
+	for step in 3:
+		var x0 := 11 + step * 3
+		var y0 := 34 - step * 7
+		_rect(x0, y0, 37 - step * 2, y0 + 8, STONE_OUT)
+		_speckle(x0 + 1, y0 + 1, 36 - step * 2, y0 + 2, STONE_HI, STONE_LIGHT, STONE_HI)
+		_speckle(x0 + 1, y0 + 3, 36 - step * 2, y0 + 7, STONE, STONE_DARK, STONE_LIGHT)
+		for x in range(x0 + 4, 36 - step * 2, 5):
+			_rect(x, y0 + 3, x, y0 + 6, STONE_DARK)
+	_rect(24, 41, 37, 46, STONE_OUT)
+	_speckle(25, 42, 36, 45, STONE, STONE_DARK, STONE_LIGHT)
+	_block(3, 39, 10, 7)
+	_block(14, 40, 9, 7)
+	_block(7, 33, 9, 7)
+	# Cần trục.
+	_post(38, 6, 46)
+	_line(Vector2(39, 7), Vector2(20, 1), OUTLINE)
+	_line(Vector2(39, 8), Vector2(20, 2), WOOD_LIGHT)
+	_line(Vector2(39, 9), Vector2(20, 3), WOOD)
+	_line(Vector2(39, 10), Vector2(20, 4), OUTLINE)
+	_line(Vector2(38, 18), Vector2(29, 6), OUTLINE)
+	_rect(21, 4, 21, 12, SACK)
+	_block(17, 12, 9, 7)
+
+# Mỏ sắt: đá sẫm có vân gỉ đỏ, xe goòng chở quặng trên đường ray.
+func _station_iron() -> void:
+	_cave(0, Color(0.74, 0.72, 0.78))
+	for v in [[Vector2(10, 14), Vector2(17, 8)], [Vector2(24, 3), Vector2(30, 8)], [Vector2(36, 12), Vector2(41, 22)], [Vector2(5, 27), Vector2(10, 22)]]:
+		# Vân gãy khúc, chỗ dày chỗ mỏng.
+		for i in 10:
+			var p: Vector2 = v[0].lerp(v[1], i / 9.0) + Vector2(0, int(_noise(i, int(v[0].x)) * 3.0) - 1)
+			_px(int(p.x), int(p.y) + 1, RUST_DARK)
+			_px(int(p.x) + 1, int(p.y), RUST)
+			_px(int(p.x), int(p.y), RUST_LIGHT if _noise(i, 5) > 0.45 else RUST)
+	_line(Vector2(17, 37), Vector2(22, 28), IRON_LIGHT)
+	_line(Vector2(32, 37), Vector2(28, 28), IRON_LIGHT)
+	_rect(15, 38, 34, 38, IRON_LIGHT)
+	_rect(15, 39, 34, 39, OUTLINE)
+	for p in [Vector2i(20, 25), Vector2i(24, 24), Vector2i(28, 25), Vector2i(22, 26), Vector2i(26, 26)]:
+		_nugget(p.x, p.y, RUST_DARK, RUST, RUST_LIGHT)
+	_rect(16, 27, 33, 35, OUTLINE)
+	_speckle(17, 28, 32, 34, IRON, OUTLINE, IRON_LIGHT)
+	_rect(17, 28, 32, 28, IRON_LIGHT)
+	_rect(17, 31, 32, 31, IRON_LIGHT.darkened(0.2))
+	for x in [20, 29]:
+		_ellipse(x + 0.5, 37, 2.6, 2.6, OUTLINE)
+		_ellipse(x + 0.5, 37, 1.3, 1.3, IRON_LIGHT)
+
+# Mỏ vàng: vách lấm quặng vàng, đèn treo cửa hang, đống quặng vàng bên cửa.
+func _station_gold() -> void:
+	_cave(0, Color(1.04, 0.98, 0.9))
+	for p in [Vector2i(12, 12), Vector2i(15, 10), Vector2i(13, 15), Vector2i(29, 6), Vector2i(32, 8), Vector2i(39, 18), Vector2i(41, 21), Vector2i(8, 22)]:
+		_nugget(p.x, p.y, GOLD_DARK, GOLD, GOLD_LIGHT)
+	_nugget(25, 20, GOLD_DARK, GOLD, GOLD_LIGHT)
+	_ellipse(9, 36, 9, 4.5, OUTLINE)
+	_ellipse(9, 33, 6, 4.5, OUTLINE)
+	_ellipse(9, 36, 8, 3.5, GOLD_DARK)
+	_ellipse(9, 33, 5, 3.5, GOLD_DARK)
+	for p in [Vector2i(4, 36), Vector2i(8, 37), Vector2i(13, 36), Vector2i(6, 33), Vector2i(10, 33), Vector2i(8, 30)]:
+		_nugget(p.x, p.y, GOLD_DARK, GOLD, GOLD_LIGHT)
+	_rect(35, 25, 35, 27, OUTLINE)
+	_rect(33, 27, 37, 32, OUTLINE)
+	_rect(34, 28, 36, 31, GOLD_LIGHT)
+	_px(35, 30, Color8(255, 240, 180))

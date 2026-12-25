@@ -4,7 +4,7 @@ Cho chủ dự án thử trọn game một lượt rồi báo lỗi một lần 
 
 Mục ghi **[22/12]** là đợt sửa lỗi + chức năng mới commit `6f5c442`: thử trước nếu ít thời gian.
 
-Mẹo cho nhanh: F3 mở bảng debug (+100 Tinh Vẫn, +200 vàng, mở 5 nhân vật, gọi đợt quái ngay, mở thế giới). Thử phần đầu game thì đừng dùng debug.
+Mẹo cho nhanh (chỉ khi chạy từ Godot; bản `.exe` đã tắt F3 từ 25/12): F3 mở bảng debug (+100 Tinh Vẫn, +200 vàng, mở 5 nhân vật, gọi đợt quái ngay, mở thế giới). Thử phần đầu game thì đừng dùng debug.
 
 ## 1. Vào game (khoảng 10 phút)
 
@@ -31,9 +31,9 @@ Mẹo cho nhanh: F3 mở bảng debug (+100 Tinh Vẫn, +200 vàng, mở 5 nhân
 
 ## 3. Khám phá (15 phút)
 
-- [ ] Bản đồ nhỏ che chỗ chưa đi; M mở bản đồ lớn, có dòng "Rương ẩn: n/9", "Câu đố: n/7".
+- [ ] Bản đồ nhỏ che chỗ chưa đi; M mở bản đồ lớn, có dòng "Rương ẩn: n/20", "Câu đố: n/7".
 - [ ] **[22/12]** Chỉ chuột vào biểu tượng trên bản đồ M: khung gợi ý chữ nhỏ, nền tối viền nâu.
-- [ ] 9 rương ẩn (**[22/12]** thêm 3: tây bắc (244, 212), nam (1000, 1300), bắc rừng (1720, 76)): tới gần thì bản đồ M đánh dấu, mở được bằng F; rương ở Tàn Tích không còn nằm trong tường.
+- [ ] 20 rương ẩn (**[22/12]** thêm 3: tây bắc (244, 212), nam (1000, 1300), bắc rừng (1720, 76)): tới gần thì bản đồ M đánh dấu, mở được bằng F; rương ở Tàn Tích không còn nằm trong tường.
 - [ ] **[22/12]** Mọi câu đố: chưa giải thì không thấy rương; giải xong rương bật lên có cột sáng, đứng sát bấm F mới nhận thưởng.
 - [ ] Câu đố trụ đá (tây Mỏ Vàng): bấm trụ 1 rồi trụ 3 là giải.
 - [ ] **[22/12]** Câu đố đẩy đá dời sang bãi cỏ trống tây nam Trại (344, 700): không bấm F, cứ đi vào đá là đá trượt 1 ô; đẩy phải 2, lên 1. Chỗ đặt có hợp ý chưa.
@@ -82,6 +82,26 @@ Mẹo cho nhanh: F3 mở bảng debug (+100 Tinh Vẫn, +200 vàng, mở 5 nhân
 - [ ] **[22/12]** Màn hình chính: nhân vật đứng thấp xuống, ngang cụm nút.
 - [ ] **Nghe thử âm thanh:** 11 tiếng hiệu ứng (đánh, nhặt, giao diện, báo trước đòn quái...), nhạc Trại / ngoài, tiếng mưa. Ghi tiếng nào khó nghe.
 - [ ] Bản `.exe` xuất ra chạy được, không tự tắt.
+- [ ] **Thành tựu (J):** hạ slime, đào quặng, mở rương thấy thông báo; bấm nhận thưởng và Nhận tất cả; lưu rồi tải lại vẫn giữ mốc, không nhận lại được.
+- [ ] **Bảng mới:** J, B, Chế tạo kín màn; bấm đủ năm ô trong J; G thấy đất, đặt được công trình ở vùng trước đây bị che; nút ✕ của bản đồ (M) và Thương nhân.
+- [ ] **Nhiệm vụ tự nhận:** mở game mới, hạ slime thấy Thanh Trừng Slime tăng ngay; xong bấm Nhận thưởng thì nhiệm vụ biến khỏi bảng.
+- [ ] **Nhiệm vụ mở cùng lúc:** tới Trại, nhận thưởng Người Đến Sau thì J có xây Nhà ở, Kho chứa, triệu hồi, khảo sát, giữ căn cứ.
+- [ ] **Chém cây không có [F]:** 3 nhát thì đổ, đổ 2 cây được 1 gỗ; cây mọc lại; bảng H (Địa hình) có mô tả.
+- [ ] **Lưới ô khi xây (G):** ô đỏ/cam/xanh đúng với chỗ đặt được và không đặt được.
+- [ ] **Mây đen phía bắc:** lại gần thì ô [HỆ THỐNG] nhắc nhiệm vụ còn thiếu; đi ra thì mất.
+- [ ] **Quặng và thảo dược núi băng:** tìm và thu thập Tinh ngân, Trường sinh thảo ở sườn tây, đỉnh giữa, đỉnh đông.
+- [ ] **Sổ Sự Thật:** bấm từng ô manh mối đọc được, ô ??? chỉ hiện chỗ tìm, đọc rồi thì hết chấm.
+- [ ] **Núi băng:** hạ Nhím Đá Chúa + xong Bản Ghi Trong Tàn Tích, nhận thưởng cả hai thì mây tan; lên đỉnh gặp boss sói; đi sát mép bản đồ không lọt ra ngoài.
+- [ ] **Sói thường và sói tuyết:** độ khó vừa tay chưa; 6 rương ven biển tìm được không.
+- [ ] **Theo dõi và Gợi ý (Nhật ký):** bấm Theo dõi thì bản đồ nhỏ có dấu hoặc mũi tên, đi theo có tới đúng chỗ không; đọc gợi ý có hiểu cách làm không.
+- [ ] **Bầy sói:** 4 con một lúc có quá khó ở cấp thấp không; sói có kéo cả bầy ra ngoài không.
+- [ ] **Việc vặt random:** mỗi ngày 4 việc, sang ngày khác đổi; 4 việc có quá dài hay quá ngắn không.
+- [ ] **Giới hạn ngày:** bán đủ 300 vàng, mua 3 bình, thắng trận thứ 4 thì có báo; mức có quá chặt không.
+- [ ] **Điểm kỹ năng (C, tab Cây kỹ năng):** tải save cũ có bị mở quá điểm thì được tẩy miễn phí không; hết điểm thì có báo; lên cấp 4, 8… có thêm điểm.
+- [ ] **Nộp đồ (Củi cho Trại):** số gỗ có theo đúng túi không, chưa đủ 15 thì nút Nộp mờ, bấm Nộp mới mất gỗ.
+- [ ] **Nghỉ ở đống lửa:** F để nghỉ tới tối, tới sáng; hết 2 lượt thì có báo; bị quái đánh thức thì nghỉ tiếp được.
+- [ ] **Chưa tới lượt thì khóa F:** người giữ đèn, bóng người, đài đá ghi "Cần làm nhiệm vụ: …".
+- [ ] **Dịch chuyển (M):** bấm ◆ hiện nút "Dịch chuyển tới ...", bấm nút mới đi, bấm chỗ khác thì nút ẩn.
 
 ## Ghi chú lỗi
 

@@ -16,14 +16,14 @@ const TIPS: Dictionary = {
 	"storage": "Đứng cạnh Kho chứa bấm F để cất/lấy đồ. Trạm khai thác chở hàng về đây.",
 	"station": "Trạm khai thác tự sinh tài nguyên. Bấm F cạnh trạm để thuê NPC hoặc giao nhân vật đúng nghề; kho trạm đầy thì người chở hàng mang về Kho chứa.",
 	"gacha": "Đã có đủ Tinh Vẫn để triệu hồi. Bấm T mở bảng Triệu hồi; P để xếp đội, 1/2/3 để đổi người.",
-	"level_up": "Lên cấp! Bấm C mở bảng Nhân vật: xem chỉ số, vũ khí và Cây kỹ năng (mua bằng Tinh Vẫn).",
+	"level_up": "Lên cấp! Bấm C mở bảng Nhân vật: xem chỉ số, vũ khí và Cây kỹ năng (mở ô bằng điểm kỹ năng và Tinh Vẫn).",
 	"raid": "Quái sắp đột kích Trại. Tháp canh chỉ bắn khi có người canh (F cạnh tháp). Rào chặn đường quái.",
 	"damaged": "Có công trình bị hỏng. Đứng cạnh và bấm F để sửa bằng gỗ, đá trong túi.",
 	"night": "Trời tối: quái gây sát thương mạnh hơn. Về Trại hoặc cẩn thận khi đi xa.",
 	"map": "Bấm M mở bản đồ lớn. Cột đá dịch chuyển ◆ mở khi tới gần, bấm trên bản đồ để đi nhanh.",
 	# (2026-12-21) Gợi ý cho phần mới: kỹ năng vùng, Sổ Sự Thật, bị làm chậm.
 	"luu_anh": "Đã có kỹ năng vùng Lưu Ảnh. Bấm Q để hồi máu người đang ra sân; ô Q cạnh E/R hiện thời gian chờ.",
-	"truth_book": "Bảng nhiệm vụ (J) có Sổ Sự Thật ở cuối cột trái: ghi những gì đã thấy và các câu hỏi chưa có lời đáp.",
+	"truth_book": "Bảng nhiệm vụ (J) có mục Sổ Sự Thật: ghi những gì đã thấy và các câu hỏi chưa có lời đáp.",
 	"slowed": "Trúng bào tử nên đi chậm một lúc. Lướt né (nhấn nhanh chuột phải) để tránh viên bào tử.",
 }
 
@@ -33,6 +33,8 @@ var _show_left: float = 0.0
 var _check_left: float = 0.0
 var _panel: PanelContainer = null
 var _text: Label = null
+var _title: Label = null
+var _notice: String = "" # câu nhắc tại chỗ (mây đen, north_pass.gd): hiện tới khi bị xóa, gợi ý chờ phía sau
 
 func _ready() -> void:
 	add_to_group("tutorial_tips")
@@ -67,11 +69,11 @@ func _build_ui() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
 	_panel.add_child(box)
-	var title := Label.new()
-	title.text = "[HỆ THỐNG] Gợi ý"
-	title.add_theme_font_size_override("font_size", 8)
-	title.add_theme_color_override("font_color", SYSTEM_COLOR)
-	box.add_child(title)
+	_title = Label.new()
+	_title.text = "[HỆ THỐNG] Gợi ý"
+	_title.add_theme_font_size_override("font_size", 8)
+	_title.add_theme_color_override("font_color", SYSTEM_COLOR)
+	box.add_child(_title)
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(290, 0)
@@ -91,6 +93,16 @@ func is_seen(tip_id: String) -> bool:
 	var seen: Variant = world_state.get_flag(SEEN_FLAG, []) if world_state else []
 	return seen is Array and (seen as Array).has(tip_id)
 
+func set_notice(text: String) -> void:
+	if text == _notice:
+		return
+	_notice = text
+	_title.text = "[HỆ THỐNG] Thông báo" if text != "" else "[HỆ THỐNG] Gợi ý"
+	_text.text = text if text != "" else str(TIPS.get(_showing, ""))
+	_panel.visible = _text.text != ""
+	_panel.reset_size()
+	_place_panel.call_deferred()
+
 func get_showing() -> String:
 	return _showing
 
@@ -107,6 +119,8 @@ func request_tip(tip_id: String) -> bool:
 	return true
 
 func _process(delta: float) -> void:
+	if _notice != "":
+		return
 	if _showing != "":
 		_show_left -= delta
 		if _show_left <= 0.0:

@@ -27,7 +27,7 @@ func _run() -> void:
 		elif enemy.get("region_id") == &"east_lands":
 			east.append(enemy)
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
-	_check(west.size() == 5 and east.size() == 6, "Phía tây 5 quái, phía đông 6 quái")
+	_check(west.size() == 8 and east.size() == 10, "Phía tây 8 quái, phía đông 10 quái (mỗi phía thêm một bầy sói)")
 	var moss: Node = scene.get_node("WestSlime1")
 	var rock: Node = scene.get_node("EastSlime1")
 	var elite: Node = scene.get_node("EastSlime6")

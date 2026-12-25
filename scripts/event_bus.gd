@@ -9,6 +9,8 @@ signal building_placed(instance_id: StringName, building_type_id: StringName, ba
 
 # 2. Các tín hiệu vật phẩm & thu thập
 signal item_collected(item_id: StringName, amount: int)
+# (2026-12-25) Việc người chơi tự làm, cho Thành tựu đếm: mine_<tài nguyên>, gather_<vật phẩm>, farm, shop_buy, shop_sell, craft_<vật phẩm>.
+signal player_activity(kind: StringName, amount: int)
 
 # 3. Các tín hiệu khám phá & mở khóa thế giới
 signal region_discovered(region_id: StringName)

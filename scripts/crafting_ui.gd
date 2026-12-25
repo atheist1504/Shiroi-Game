@@ -54,6 +54,8 @@ func _ready() -> void:
 		action_bar.get_parent().add_child(order_label)
 		action_bar.get_parent().move_child(order_label, action_bar.get_index() + 1)
 
+	get_node("/root/NotificationManager").attach_notice(self, close_btn)
+
 	# Lắng nghe cập nhật từ InventoryManager & CraftingManager
 	var inv_mgr = get_node_or_null("/root/InventoryManager")
 	if inv_mgr and inv_mgr.has_signal("inventory_changed"):
@@ -134,7 +136,7 @@ func _refresh_recipe_list(reset_selection: bool = true) -> void:
 
 	for recipe in recipes:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(160, 22)
+		btn.custom_minimum_size = Vector2(230, 22)
 		# (2026-12-21) Cỡ chữ khớp phần chi tiết (trước lấy cỡ mặc định 16, chỉ thấy 5 công thức).
 		btn.add_theme_font_size_override("font_size", 10)
 		btn.add_theme_constant_override("icon_max_width", 16)
@@ -233,7 +235,7 @@ func _update_recipe_details() -> void:
 		row.add_theme_constant_override("separation", 8)
 
 		var mat_icon := TextureRect.new()
-		mat_icon.custom_minimum_size = Vector2(18, 18)
+		mat_icon.custom_minimum_size = Vector2(24, 24)
 		mat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		mat_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if mat_def and mat_def.icon:

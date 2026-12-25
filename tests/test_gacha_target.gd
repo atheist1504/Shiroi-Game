@@ -75,17 +75,17 @@ func _run() -> void:
 		old_snapshot.erase(key)
 	_check(gacha.load_from_dict(old_snapshot) and gacha.get_target() == &"" and gacha.get_history().is_empty(), "Save cũ: không mục tiêu, lịch sử trống")
 
-	# Đổi vàng: 200 vàng -> 10 Tinh Vẫn, tối đa 50 mỗi ngày.
+	# Đổi vàng: 200 vàng -> 10 Tinh Vẫn, tối đa 20 mỗi ngày.
 	_empty(wallet)
 	_check(gacha.exchange_gold().contains("vàng") and int(wallet.get_tinh_van()) == 0, "Thiếu vàng thì không đổi")
 	wallet.add_gold(2000)
 	for i in 5:
 		gacha.exchange_gold()
-	_check(int(wallet.get_tinh_van()) == 50 and int(wallet.get_gold()) == 1000 and gacha.get_exchange_left() == 0, "Đổi 5 lần: 50 Tinh Vẫn, tốn 1000 vàng")
-	_check(gacha.exchange_gold().contains("50") and int(wallet.get_tinh_van()) == 50, "Hết giới hạn ngày thì không đổi thêm")
+	_check(int(wallet.get_tinh_van()) == 20 and int(wallet.get_gold()) == 1600 and gacha.get_exchange_left() == 0, "Bấm 5 lần chỉ đổi được 2: 20 Tinh Vẫn, tốn 400 vàng")
+	_check(gacha.exchange_gold().contains("20") and int(wallet.get_tinh_van()) == 20, "Hết giới hạn ngày thì không đổi thêm")
 	var day_snapshot: Dictionary = gacha.to_dict()
 	base.shop_day_offset = 1
-	_check(gacha.get_exchange_left() == 50 and gacha.exchange_gold() == "" and int(wallet.get_tinh_van()) == 60, "Sang ngày mới đổi lại được")
+	_check(gacha.get_exchange_left() == 20 and gacha.exchange_gold() == "" and int(wallet.get_tinh_van()) == 30, "Sang ngày mới đổi lại được")
 	base.shop_day_offset = 0
 	gacha.load_from_dict(day_snapshot)
 	_check(gacha.get_exchange_left() == 0, "Tải lại giữ số đã đổi hôm nay")

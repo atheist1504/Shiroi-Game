@@ -23,7 +23,7 @@ func _run() -> void:
 	world_state.set_flag(crafting.TIER3_FLAG, false)
 
 	var def: Dictionary = quests.get_quest_definition(&"side_refined_forge")
-	_check(not def.is_empty() and def["requires"] == &"sys_02_build" and str(def["quest_type"]) == "side", "Có nhiệm vụ phụ Lửa Rèn Tinh Luyện, mở sau Dựng Căn Cứ")
+	_check(not def.is_empty() and def["requires"] == &"sys_01_arrival" and str(def["quest_type"]) == "side", "Có nhiệm vụ phụ Lửa Rèn Tinh Luyện, mở khi có Trại")
 
 	for item in [[&"iron_ore", 60], [&"wood", 20], [&"wooden_plank", 20], [&"wind_crystal", 6]]:
 		inventory.add_item(item[0], item[1])
@@ -35,8 +35,7 @@ func _run() -> void:
 	_check(crafting.get_lock_reason(&"small_health_potion").is_empty(), "Món khác không bị khóa")
 
 	var statuses: Dictionary = quests.get("_quest_status")
-	statuses[&"side_refined_forge"] = 1
-	_check(quests.activate_quest(&"side_refined_forge"), "Nhận nhiệm vụ")
+	statuses[&"side_refined_forge"] = 2
 	quests.report_objective("defeat_enemy", &"slime_moss_elite")
 	_check(quests.get_quest_status(&"side_refined_forge") == 2, "Mới hạ một con: chưa xong")
 	quests.report_objective("defeat_enemy", &"slime_rock_elite")

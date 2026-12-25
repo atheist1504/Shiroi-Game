@@ -32,7 +32,7 @@ func _run() -> void:
 		var id := str(node.get("enemy_id")) if node.get("enemy_id") != null else ""
 		if placed.has(id):
 			placed[id] += 1
-	_check(placed["spore_shroom"] == 3 and placed["night_bat"] == 4 and placed["rock_hog"] == 3, "Bản đồ có 3 Nấm phun, 4 Dơi đêm, 3 Nhím đá")
+	_check(placed["spore_shroom"] == 8 and placed["night_bat"] == 4 and placed["rock_hog"] == 3, "Bản đồ có 8 Nấm phun, 4 Dơi đêm, 3 Nhím đá")
 	for node in get_nodes_in_group("enemies"):
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 		(node as Node2D).global_position = Vector2(-2000, -2000)

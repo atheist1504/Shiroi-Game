@@ -117,6 +117,9 @@ func set_harvested(harvested: bool, notify: bool = false) -> void:
 				var gold_notice = get_node_or_null("/root/NotificationManager")
 				if gold_notice:
 					gold_notice.show_success("+%d vàng" % (yield_amount * wallet.GOLD_PER_ORE))
+			var gold_bus = get_node_or_null("/root/EventBus")
+			if gold_bus: # quặng vàng vào thẳng ví, nhưng vẫn tính cho nhiệm vụ đào quặng
+				gold_bus.item_collected.emit(resource_id, yield_amount)
 		elif notify:
 			var inv_mgr = get_node_or_null("/root/InventoryManager")
 			if inv_mgr:
@@ -129,6 +132,10 @@ func set_harvested(harvested: bool, notify: bool = false) -> void:
 			var notif_mgr = get_node_or_null("/root/NotificationManager")
 			if notif_mgr:
 				notif_mgr.show_item_pickup(resource_id, yield_amount)
+
+		var activity_bus := get_node_or_null("/root/EventBus")
+		if notify and activity_bus:
+			activity_bus.player_activity.emit(StringName("mine_" + str(resource_id)), yield_amount)
 
 		# Lưu cờ vào WorldState
 		var world_state = get_node_or_null("/root/WorldState")
@@ -294,20 +301,20 @@ func _get_prompt_text() -> String:
 # Hình lấy từ bộ tile pixel của bản đồ (tools/gen_world_art.gd) cho hợp với cây, đá trang trí.
 const ART: Texture2D = preload("res://assets/tiles/terrain_tiles.png")
 # Cây, quặng là hình AI đã dán vào terrain_tiles.png (tools/ai_art.gd).
-const ART_TREE := Rect2(0, 21 * 16, 48, 48) # cây tán xanh bạc to 3x3 ô (cột 0; cột 12 đã bỏ 2026-11-17)
-const ART_PEBBLE := Rect2(128, 24 * 16, 16, 16) # hòn đá nhỏ nhặt được
-const ART_SHELL := Rect2(80, 25 * 16, 16, 16) # vỏ sò trên bãi cát (2026-11-19)
-const ART_STUMP := Rect2(64, 24 * 16, 16, 16) # gốc cây nhặt được 1 gỗ (2026-11-17)
-const ART_ROCK := Rect2(160, 24 * 16, 32, 32) # cụm đá mỏ 2x2 ô
-const ART_IRON := Rect2(192, 24 * 16, 32, 32) # cụm quặng sắt 2x2 ô
-const ART_GOLD := Rect2(224, 24 * 16, 32, 32) # cụm quặng vàng 2x2 ô
+const ART_TREE := Rect2(0, 18 * 16, 48, 48) # cây tán xanh bạc to 3x3 ô (cột 0)
+const ART_PEBBLE := Rect2(160, 22 * 16, 16, 16) # hòn đá nhỏ nhặt được
+const ART_SHELL := Rect2(176, 22 * 16, 16, 16) # vỏ sò trên bãi cát (2026-11-19)
+const ART_STUMP := Rect2(192, 22 * 16, 16, 16) # gốc cây nhặt được 1 gỗ (2026-11-17)
+const ART_ROCK := Rect2(0, 21 * 16, 32, 32) # cụm đá mỏ 2x2 ô
+const ART_IRON := Rect2(32, 21 * 16, 32, 32) # cụm quặng sắt 2x2 ô
+const ART_GOLD := Rect2(64, 21 * 16, 32, 32) # cụm quặng vàng 2x2 ô
 const ART_HERB: Texture2D = preload("res://assets/art_ai/herb_bush.png") # bụi thảo dược quả xanh
-# (2026-11-24) Thông chặt được (cây nhỏ 2x2 hàng 16 cột 2), bụi hoa cho Mật hoa (hàng 31 cột 5),
-# cụm Tinh ngân (hàng 31 cột 2), bụi Trường sinh thảo (hàng 31 cột 4).
-const ART_PINE := Rect2(32, 16 * 16, 32, 32)
-const ART_NECTAR := Rect2(80, 31 * 16, 32, 32)
-const ART_SILVER := Rect2(32, 31 * 16, 32, 32)
-const ART_SNOW_HERB := Rect2(64, 31 * 16, 16, 16)
+# (2026-11-24) Thông chặt được (cây nhỏ 2x2 hàng 19 cột 8), bụi hoa cho Mật hoa (hàng 21 cột 8),
+# cụm Tinh ngân (hàng 21 cột 6), bụi Trường sinh thảo (hàng 22 cột 13).
+const ART_PINE := Rect2(128, 19 * 16, 32, 32)
+const ART_NECTAR := Rect2(128, 21 * 16, 32, 32)
+const ART_SILVER := Rect2(96, 21 * 16, 32, 32)
+const ART_SNOW_HERB := Rect2(208, 22 * 16, 16, 16)
 
 # (2026-12-19) Cụm quặng và bụi hoa vẽ 20px thay vì 32px cho hợp cỡ nhân vật.
 const CLUSTER_RECT := Rect2(-10, -14, 20, 20)

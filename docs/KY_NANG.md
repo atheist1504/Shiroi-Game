@@ -59,7 +59,11 @@ Chủ dự án chốt: mỗi nhân vật một bộ E/R riêng; thêm tab Kỹ n
 Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng chỉ số, nút cuối nhánh đổi E/R; tẩy điểm tốn vàng. Tên, con số Claude đề xuất, chỉnh trong `PartyManager.SKILL_TREE`, `TREE_COSTS`, `TREE_LEVELS`, `TREE_RESET_GOLD` (`scripts/party_manager.gd`).
 
 - Mở theo thứ tự trong nhánh. Bậc 1–5 tốn 5 / 10 / 15 / 20 / 30 Tinh Vẫn (một nhánh 80, cả cây 240 = 24 lần triệu hồi) và cần nhân vật chính cấp 1 / 4 / 8 / 12 / 16.
-- Tẩy điểm: 100 vàng, hoàn lại toàn bộ Tinh Vẫn đã dùng.
+- Tẩy điểm: 100 vàng, trả lại hết điểm và Tinh Vẫn đã dùng.
+- **Điểm kỹ năng (đã làm 2026-12-26, đã xem ảnh chụp, chưa thử tay):** mỗi ô tốn thêm 1 điểm, tối đa **10 điểm cho 15 ô**, giá Tinh Vẫn và cấp cần giữ nguyên.
+  - 6 điểm theo cấp nhân vật chính: 1, 4, 8, 12, 16, 20 (`TREE_POINT_LEVELS`).
+  - 4 điểm từ nhiệm vụ: Thanh Trừng Slime, Bản Ghi Trong Tàn Tích, Cùng Một Khoảnh Khắc, Tiếng Hú Trên Đỉnh Núi (`"skill_points": 1` trong `rewards` của `quests.json`). Việc vặt không cho.
+  - Điểm tính lại từ cấp và nhiệm vụ đã nhận thưởng, không lưu vào save. Save cũ mở quá số điểm thì lúc tải được tẩy miễn phí, trả đủ Tinh Vẫn (`_refund_extra_nodes`).
 - Chỉ nhân vật chính nhận hiệu ứng; người khác ra sân thì không.
 
 | Bậc | Kiếm | Phong | Sinh tồn |

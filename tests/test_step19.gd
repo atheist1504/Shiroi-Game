@@ -72,7 +72,6 @@ func _run() -> void:
 
 	# E4/E6/E7: saved-dead state remains dead, repeated loads are idempotent and silent.
 	bus.enemy_defeated.connect(_on_test_enemy_defeated)
-	quest_manager.call("activate_quest", &"main_clear_slimes")
 	slime.set("current_health", 0.0)
 	slime.call("_die")
 	await create_timer(0.45).timeout
@@ -84,12 +83,12 @@ func _run() -> void:
 	_check(bool(slime.get("is_dead")) and is_equal_approx(float(slime.get("current_health")), 0.0), "Enemy dead before save stays dead")
 	_check(_defeated_event_count == defeated_before_load, "Load does not emit enemy_defeated or increment quest kills")
 	_check(int(quest_manager.call("get_objective_progress", &"main_clear_slimes", &"defeat_3_slimes")) == quest_kills_before_load, "Load leaves saved quest kill count unchanged")
-	# 19 + 11 quái vùng tây/đông (2026-12-19) + 10 loài mới + boss mỏ (2026-12-21); Dơi đêm ban ngày rời nhóm enemies nên đếm thêm.
+	# 19 + 11 quái vùng tây/đông (2026-12-19) + 10 loài mới + boss mỏ (2026-12-21) + 15 sói tuyết + boss sói (2026-12-25) + 5 nấm bào tử, 3 bầy 11 sói (2026-12-26); Dơi đêm ban ngày rời nhóm enemies nên đếm thêm.
 	var hidden_bats := 0
 	for child in current_scene.get_children():
 		if child.has_method("is_hidden_by_day") and bool(child.call("is_hidden_by_day")):
 			hidden_bats += 1
-	_check(get_nodes_in_group("enemies").size() + hidden_bats == 41, "Repeated loads do not duplicate scene-authored enemies")
+	_check(get_nodes_in_group("enemies").size() + hidden_bats == 73, "Repeated loads do not duplicate scene-authored enemies")
 
 	# Boss HP uses the same persistence path.
 	var boss := scene.get_node("TestBoss")

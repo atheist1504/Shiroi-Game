@@ -198,7 +198,7 @@ func get_material_cost(recipe: CraftingRecipe, mat_id: Variant) -> int:
 # (2026-12-21) Vũ khí bậc 3 (Tinh Luyện) chỉ rèn được sau nhiệm vụ phụ "Lửa Rèn Tinh Luyện"
 # (side_refined_forge, thưởng cờ TIER3_FLAG). Vũ khí đã có và hàng mua ở cửa hàng không bị khóa.
 const TIER3_FLAG: StringName = &"weapon_tier3_unlocked"
-const TIER3_LOCK_REASON := "Khóa: xong nhiệm vụ \"Lửa Rèn Tinh Luyện\" (J)"
+const TIER3_LOCK_REASON := "Khóa: xong nhiệm vụ \"Lửa Rèn Tinh Luyện\""
 
 func get_lock_reason(recipe_id: StringName) -> String:
 	var recipe: CraftingRecipe = get_recipe(recipe_id)
@@ -346,6 +346,7 @@ func craft(recipe_id: StringName, amount: int = 1) -> bool:
 
 	# 3. Phát tín hiệu thành công
 	crafting_completed.emit(recipe_id, amount)
+	get_node("/root/EventBus").player_activity.emit(StringName("craft_" + str(recipe.output_item_id)), out_total)
 
 	# Thông báo thành công
 	var out_def = inv_mgr.get_item_def(recipe.output_item_id)

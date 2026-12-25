@@ -38,6 +38,7 @@ func _run() -> void:
 	_set_day(world_state, clock, day_night, 7, 0.3)
 	await _frames(3)
 	_check(day_night.is_kuro_day() and not day_night.is_kuro_night() and day_night.get_period_name() == "Sáng", "Ban ngày ngày 7 vẫn là Sáng")
+	root.get_node("QuestManager").get("_quest_status")[&"moon_02_keeper"] = 4
 	moon.talk_to_keeper()
 	_check(str(narrative.get("_pages")[0]["text"]).contains("Đêm nay là đêm Kuro"), "Ngày có đêm Kuro: người giữ đèn nhắc đừng vào rừng")
 	narrative.call("finish")

@@ -37,6 +37,7 @@ Chủ dự án chốt: trạm đặt ở đâu cũng được; trạm tự sinh,
 
 Cách hoạt động (`base_building.gd`, `base_manager.gd`, `worker_manager.gd`):
 - 5 trạm trong menu xây (G): Trại gỗ (gỗ), Mỏ đá (đá), Mỏ sắt (quặng sắt), Mỏ vàng (quặng vàng), Dược viên (thảo dược).
+- (2026-12-25) **Lưới ô khi xây** (`scripts/build_grid.gd`): kẻ ô 16 px trong vòng Trại (trạm: trong khu của nó); đỏ là đã có công trình, tài nguyên, bàn chế tạo; cam là quá sát (dưới 1 ô); ô đang cầm xanh là đặt được, đỏ là không. Ảnh `docs/screenshots/luoi_o_xay_nha.png`.
 - Chế độ xây mở được ở mọi nơi. Công trình thường vẫn phải nằm trong vòng Trại. Trạm phải nằm gọn trong khu của nó và khu đã được khám phá; Dược viên đặt đâu cũng được (chưa có khu dược liệu).
 - Hai công trình phải cách nhau ít nhất 1 ô (rào nối sát rào thì được), để không có khe hẹp nhìn như lối đi mà không lọt.
 - Tốc độ sinh: (1 + số NPC thuê + 2 × số nhân vật gacha đúng nghề đang làm) đơn vị mỗi 30 giây.
@@ -54,8 +55,10 @@ Chưa làm: NPC thuê lúc không chở vẫn chỉ là chấm xanh dưới tr�
 
 Công trình, bàn chế tạo và đống lửa Trại dùng **hình do công cụ AI vẽ** (theo quyết định chung ở `docs/KE_HOACH.md`), cắt từ `assets/tiles/source/ai_buildings.webp` bằng `tools/ai_art.gd`, lưu ở `assets/art_ai/`. Hình đặt sát đáy ô nền, mái nhô lên trên; ô nền không đổi, va chạm rộng bằng hình (Nhà ở cấp 1–2 hẹp hơn ô nền).
 - Nhà ở cấp 1–3: lều tranh, nhà gỗ, nhà đá (`house_1..3.png`), thay cho chấm vàng báo cấp.
-- Tháp canh; Kho chứa tạm dùng lán gỗ; Trại gỗ = lán gỗ + khúc gỗ; hàng rào.
-- Mỏ vàng = cửa hầm có quặng vàng; Mỏ đá và Mỏ sắt dùng cùng cửa hầm, quặng nhuộm xám / cam (chưa có hình cửa hầm thường riêng); Dược viên = chậu thảo dược.
+- Tháp canh; Kho chứa dùng lán gỗ; hàng rào.
+- (2026-12-25) Cửa hàng, Giếng, Bếp, Ruộng vẽ lại nhìn chéo góc (`tools/make_building_art.gd`), va chạm không đổi. Mầm cây và lửa bếp vẽ bằng code theo vị trí trong hình (`base_building.gd` `_draw_farm_crops`, `_draw_kitchen_fire`), xoay thì lật theo.
+- (2026-12-25) Trại gỗ có hình riêng `lumber_camp.png` (lán mái tranh xếp gỗ tròn, gốc cây cắm rìu), vẽ bằng `tools/make_building_art.gd`. Ba mỏ dựng trên hang đá `mine_stone.png`: `station_stone.png` (vách xẻ bậc, cần trục), `station_iron.png` (đá sẫm vân gỉ, xe goòng), `station_gold.png` (quặng vàng, đèn).
+- Dược viên = chậu thảo dược.
 - Bàn chế tạo (`crafting_station.gd`) = bàn rèn; đống lửa Trại (`base_plot.gd`) = đống lửa AI, quầng sáng lập lòe vẽ thêm bằng code.
 - Loại công trình chưa có hình thì vẫn vẽ khối màu như cũ.
 
@@ -173,3 +176,11 @@ Giả định của Claude, nối tiếp lịch trình ngày đêm.
 - NPC thuê không có thân nên không đi; người chở hàng vẫn chờ sáng như cũ.
 - Không đổi save: tải lúc đêm thì thợ tự tìm đường về nhà.
 - Code: `worker_manager.gd` (`_should_sleep`, `_nearest_house`, `is_sleeping`, nhánh `task_kind == "home"`). Test `tests/test_worker_sleep_home.gd`.
+
+## Nghỉ ở đống lửa Trại (đã làm 2026-12-26, đã xem ảnh chụp, chưa thử tay)
+
+- Đứng cạnh đống lửa bấm F: chọn nghỉ tới tối hoặc tới sáng, giờ trong game trôi tới lúc đó (`scripts/camp_rest.gd`, node `CampRest`).
+- Giới hạn **2 lượt trong mỗi 12 phút chơi thật**; giờ trôi khi nghỉ không làm hồi lượt. Bị quái đánh thức thì nghỉ tiếp tới mốc cũ không mất thêm lượt.
+- Không nghỉ được khi chưa có Trại, đêm đầu, đang bị tấn công, sắp có đợt quái (30 giây), có quái trong 150 px.
+- Trạm khai thác không làm thêm trong lúc nghỉ; cây, quặng, ruộng vẫn lớn theo giờ trong game.
+- Lưu cờ `camp_rest` (`used`, `rested`, `goal`).

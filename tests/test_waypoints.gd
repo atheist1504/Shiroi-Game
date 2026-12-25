@@ -48,8 +48,31 @@ func _run() -> void:
 	await process_frame
 	var marker := labels.get_node_or_null("Waypoint_west_lake") as Button
 	_check(marker != null and labels.get_node_or_null("Waypoint_east_lands") == null, "Bản đồ M có ◆ cho điểm đã mở")
-	if marker:
-		marker.pressed.emit()
+	# (2026-12-25) Bấm ◆ chỉ hiện nút xác nhận, bấm nút mới đi.
+	var stood := player.global_position
+	marker.pressed.emit()
+	await process_frame
+	var confirm := labels.get_node_or_null("TeleportConfirm") as Button
+	_check(confirm != null and confirm.text == "Dịch chuyển tới Bờ biển tây nam" and player.global_position == stood and minimap.is_world_map_open(), "Bấm ◆ hiện nút Dịch chuyển tới, chưa đi")
+	_check(Rect2(Vector2.ZERO, minimap.WORLD_MAP_SIZE).encloses(Rect2(confirm.position, confirm.size)), "Nút nằm gọn trong bản đồ")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(4, 4)
+	minimap.call("_input", click)
+	await process_frame
+	_check(labels.get_node_or_null("TeleportConfirm") == null and player.global_position == stood, "Bấm chỗ khác thì nút ẩn")
+	(labels.get_node("CampTeleport") as Button).pressed.emit()
+	marker.pressed.emit()
+	await process_frame
+	var buttons := labels.get_children().filter(func(n: Node) -> bool: return str(n.name).begins_with("TeleportConfirm") or (n is Button and n.text.begins_with("Dịch chuyển")))
+	_check(buttons.size() == 1 and buttons[0].text.ends_with("tây nam"), "Bấm điểm khác thì chỉ còn một nút")
+	player.global_position = minimap.CAMP_TELEPORT_POSITION
+	click.position = buttons[0].get_global_rect().get_center()
+	minimap.call("_input", click)
+	buttons[0].pressed.emit()
+	await process_frame
+	_check(player.global_position.distance_to(minimap.WAYPOINTS[0]["position"]) < 40.0 and not minimap.is_world_map_open(), "Bấm nút thì dịch chuyển, đóng bản đồ")
 	_check(player.global_position.distance_to(west.global_position + minimap.WAYPOINT_ARRIVE_OFFSET) < 0.5 and not minimap.is_world_map_open(), "Bấm ◆ thì tới nơi và đóng bản đồ")
 	_check(minimap.teleport_to_camp() and player.global_position == minimap.CAMP_TELEPORT_POSITION, "Dịch chuyển về Trại vẫn chạy")
 

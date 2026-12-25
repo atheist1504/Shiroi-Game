@@ -71,7 +71,8 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return _status(CHAIN[0]) == READY, 30)
 	_check(_status(CHAIN[0]) == READY and _world.is_region_discovered(&"hope_valley_area"), "Đi vào căn cứ thì hoàn thành mục tiêu")
 	_check(_quests.complete_quest(CHAIN[0]) and int(wallet.get_tinh_van()) == tinh_van + 30, "Trả nhiệm vụ nhận 30 Tinh Vẫn")
-	_check(_status(SHELTER) == ACTIVE and _status(CHAIN[1]) == LOCKED, "Hoàn thành thì mở đúng nhiệm vụ kế: Dựng nơi trú ngụ")
+	_check([SHELTER, CHAIN[1], CHAIN[2], CHAIN[3], CHAIN[4], &"moon_01_light", &"side_refined_forge"].all(func(id: StringName) -> bool: return _status(id) in [ACTIVE, READY]), "Có Trại thì mở cùng lúc các nhiệm vụ làm song song được")
+	_check(_status(CHAIN[5]) == LOCKED and _status(&"moon_02_keeper") == LOCKED, "Việc cần làm trước thì vẫn chờ: Tàn Tích, Người Giữ Đèn")
 	_check(not _quests.complete_quest(CHAIN[0]) and int(wallet.get_tinh_van()) == tinh_van + 30, "Không nhận thưởng hai lần")
 	_check(bool(base_manager.is_base_unlocked()), "Tới chỗ dựng Trại thì mở căn cứ, không cần F3")
 
@@ -89,7 +90,7 @@ func _run() -> void:
 	base_manager.set("is_build_mode", false)
 	_check(_status(SHELTER) == READY, "Xây nhà hoàn thành nhiệm vụ")
 	tinh_van = int(wallet.get_tinh_van())
-	_check(_quests.complete_quest(SHELTER) and int(wallet.get_tinh_van()) == tinh_van + 50 and _status(CHAIN[1]) == ACTIVE, "Trả nhiệm vụ nhận 50 Tinh Vẫn, mở Dựng Căn Cứ")
+	_check(_quests.complete_quest(SHELTER) and int(wallet.get_tinh_van()) == tinh_van + 50, "Trả nhiệm vụ nhận 50 Tinh Vẫn")
 
 	inventory.add_item(&"wooden_plank", 8)
 	inventory.add_item(&"processed_stone", 4)
@@ -99,9 +100,11 @@ func _run() -> void:
 	_check(_status(CHAIN[1]) == READY, "Xây kho hoàn thành nhiệm vụ")
 
 	# Việc làm trước khi nhiệm vụ mở vẫn được tính.
+	_quests.get("_quest_status")[CHAIN[2]] = LOCKED
 	wallet.add_tinh_van(10)
 	gacha.pull(1)
 	_check(_status(CHAIN[2]) == LOCKED, "Quay trước khi mở không đổi trạng thái nhiệm vụ khóa")
+	_quests.call("_unlock_followups", CHAIN[0])
 	_quests.complete_quest(CHAIN[1])
 	_check(_status(CHAIN[2]) == READY, "Đã quay từ trước thì nhiệm vụ triệu hồi được tính ngay")
 	_quests.complete_quest(CHAIN[2])
@@ -154,9 +157,17 @@ func _run() -> void:
 	_check(_rewrite_slot(func(data: Dictionary) -> void:
 		data["quest_manager"]["quest_status"].erase(str(SHELTER))
 		data["quest_manager"]["quest_progress"].erase(str(SHELTER))), "Giả lập save có trước nhiệm vụ nơi trú ngụ")
-	_check(await _load(save_manager) and _status(SHELTER) == COMPLETED and _status(CHAIN[5]) == COMPLETED, "Save đã qua đoạn đó coi như đã dựng nơi trú ngụ")
+	_check(await _load(save_manager) and _status(SHELTER) in [ACTIVE, READY] and _status(CHAIN[5]) == COMPLETED, "Save có trước nhiệm vụ nơi trú ngụ: nhiệm vụ mở luôn, không mất phần đã xong")
 	_check(_rewrite_slot(func(data: Dictionary) -> void:
-		for quest_id in [&"sys_00_first_night", SHELTER] + CHAIN:
+		for quest_id in [CHAIN[2], CHAIN[3], CHAIN[4], CHAIN[5]]:
+			data["quest_manager"]["quest_status"][str(quest_id)] = LOCKED
+			data["quest_manager"]["quest_progress"].erase(str(quest_id))
+			data["quest_manager"]["completed_quests"].erase(str(quest_id))), "Giả lập save trước khi mở song song")
+	_check(await _load(save_manager), "Tải save còn khóa nhiệm vụ")
+	await process_frame
+	_check(_status(CHAIN[2]) == READY and _status(CHAIN[3]) == READY and _status(CHAIN[4]) == ACTIVE and _status(CHAIN[5]) == LOCKED, "Save cũ: nhiệm vụ còn khóa được mở và tính việc đã làm")
+	_check(_rewrite_slot(func(data: Dictionary) -> void:
+		for quest_id in data["quest_manager"]["quest_status"].keys().filter(func(id: String) -> bool: return not id in ["main_clear_slimes", "side_forest_traces"]):
 			data["quest_manager"]["quest_status"].erase(str(quest_id))
 			data["quest_manager"]["quest_progress"].erase(str(quest_id))), "Giả lập save cũ")
 	_check(await _load(save_manager), "Save cũ vẫn tải được")

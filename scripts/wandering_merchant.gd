@@ -102,7 +102,10 @@ func get_bought(item_id: StringName) -> int:
 	return int((data.get("items", {}) as Dictionary).get(str(item_id), 0))
 
 func get_left(item_id: StringName) -> int:
-	return STOCK_LIMIT - get_bought(item_id)
+	var left := STOCK_LIMIT - get_bought(item_id)
+	if item_id == &"exp_potion": # giới hạn ngày, chung với Cửa hàng
+		left = mini(left, int(get_node("/root/BaseManager").get_daily_left("exp_potion")))
+	return left
 
 func buy(item_id: StringName) -> bool:
 	var notifications := get_node_or_null("/root/NotificationManager")
@@ -120,6 +123,8 @@ func buy(item_id: StringName) -> bool:
 			notifications.show_warning("Túi đầy.")
 		return false
 	wallet.call("spend_gold", price)
+	if item_id == &"exp_potion":
+		get_node("/root/BaseManager").use_daily("exp_potion", 1)
 	var world_state := get_node("/root/WorldState")
 	var data: Dictionary = {"day": get_day(), "items": {}}
 	var saved: Variant = world_state.get_flag(BOUGHT_FLAG, {})
@@ -214,7 +219,16 @@ func _build_panel() -> void:
 	title.text = "Thương nhân lang thang"
 	title.add_theme_font_size_override("font_size", 9)
 	title.add_theme_color_override("font_color", Color(0.95, 0.8, 0.45))
-	box.add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var header := HBoxContainer.new()
+	box.add_child(header)
+	header.add_child(title)
+	var close_button := Button.new()
+	close_button.text = "✕"
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.add_theme_font_size_override("font_size", 8)
+	close_button.pressed.connect(close_panel)
+	header.add_child(close_button)
 	_gold_label = Label.new()
 	_gold_label.add_theme_font_size_override("font_size", 7)
 	_gold_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
@@ -223,7 +237,7 @@ func _build_panel() -> void:
 	_rows.add_theme_constant_override("separation", 3)
 	box.add_child(_rows)
 	var hint := Label.new()
-	hint.text = "Hàng hiếm, chỉ hôm nay. F/Esc đóng."
+	hint.text = "Hàng hiếm, chỉ hôm nay."
 	hint.add_theme_font_size_override("font_size", 7)
 	hint.add_theme_color_override("font_color", Color(0.75, 0.7, 0.62))
 	box.add_child(hint)

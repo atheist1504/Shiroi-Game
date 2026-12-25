@@ -6,10 +6,14 @@
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1
 #   powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1 -Filter step21
+# Parallel: run several copies with -Shard 0..N-1 -Shards N, each with its own APPDATA and TEMP
+# folder (Godot keeps user:// under APPDATA, so shards never share save files).
 # Set SHIROI_GODOT to use another Godot executable.
 param(
 	[string]$Filter = "test_",
-	[int]$TimeoutSeconds = 120
+	[int]$TimeoutSeconds = 120,
+	[int]$Shard = 0,
+	[int]$Shards = 1
 )
 
 $projectDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -56,7 +60,8 @@ $failedTests = 0
 try {
 	$tests = Get-ChildItem -Path (Join-Path $projectDir "tests") -Filter "test_*.gd" |
 		Where-Object { $_.Name -like "*$Filter*" } | Sort-Object Name
-	foreach ($test in $tests) {
+	for ($index = $Shard; $index -lt @($tests).Count; $index += $Shards) {
+		$test = @($tests)[$index]
 		$out = Join-Path $workDir ($test.BaseName + ".out")
 		$err = Join-Path $workDir ($test.BaseName + ".err")
 		$arguments = @("--headless", "--path", "`"$projectDir`"", "--script", "res://tests/$($test.Name)")

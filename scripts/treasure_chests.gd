@@ -23,6 +23,18 @@ const CHESTS: Array[Dictionary] = [
 	{"id": "northwest_meadow", "position": Vector2(244, 212), "gold": 70, "items": {"herb": 5, "small_health_potion": 1}, "tinh_van": 5},
 	{"id": "south_field", "position": Vector2(1000, 1300), "gold": 90, "items": {"wooden_plank": 4, "stone": 6}, "tinh_van": 5},
 	{"id": "forest_north", "position": Vector2(1720, 76), "gold": 100, "items": {"wood": 8, "glow_mushroom": 2}, "tinh_van": 5},
+	# (2026-12-25) Rương ven biển và núi băng, để có lý do đi tới rìa bản đồ. "north": nằm ngoài lưới đường của dân làng.
+	{"id": "shore_west", "position": Vector2(-56, 792), "gold": 100, "items": {"seashell": 4, "small_health_potion": 1}, "tinh_van": 5},
+	{"id": "shore_southwest", "position": Vector2(648, 1528), "gold": 110, "items": {"seashell": 4, "herb": 5}, "tinh_van": 5},
+	{"id": "shore_south", "position": Vector2(1144, 1464), "gold": 110, "items": {"seashell": 4, "iron_ore": 4}, "tinh_van": 5},
+	{"id": "shore_ruins", "position": Vector2(2056, 1496), "gold": 130, "items": {"seashell": 5, "small_health_potion": 2}, "tinh_van": 8},
+	{"id": "shore_east", "position": Vector2(3336, 1000), "gold": 150, "items": {"seashell": 5, "gold_ore": 4}, "tinh_van": 10},
+	{"id": "shore_southeast", "position": Vector2(3192, 1480), "gold": 150, "items": {"seashell": 6, "large_health_potion": 1}, "tinh_van": 10},
+	{"id": "north_river", "position": Vector2(168, -296), "gold": 160, "items": {"wolf_fang": 3, "small_health_potion": 2}, "tinh_van": 10, "north": true},
+	{"id": "north_west_ridge", "position": Vector2(56, -648), "gold": 180, "items": {"iron_ore": 10, "large_health_potion": 1}, "tinh_van": 10, "north": true},
+	{"id": "north_summit", "position": Vector2(1224, -776), "gold": 300, "items": {"tinh_ngan": 2, "gold_bar": 1}, "tinh_van": 20, "north": true},
+	{"id": "north_east_summit", "position": Vector2(3128, -712), "gold": 250, "items": {"tinh_ngan": 1, "truong_sinh_thao": 2}, "tinh_van": 15, "north": true},
+	{"id": "north_east_ridge", "position": Vector2(2936, -296), "gold": 180, "items": {"gold_ore": 6, "large_health_potion": 1}, "tinh_van": 10, "north": true},
 ]
 
 class Chest extends Node2D:
@@ -134,6 +146,8 @@ func _snap_to_walkable() -> void:
 		return
 	_snapped = true
 	for data in CHESTS:
+		if data.has("north"):
+			continue
 		var chest: Node2D = _chests.get(data["id"])
 		var walkable: Vector2 = navigation.call("find_walkable_near", data["position"])
 		if chest and is_finite(walkable.x):

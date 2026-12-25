@@ -38,6 +38,19 @@ func _run() -> void:
 	var north_pixel: Vector2i = Vector2i(1000 / 16, -300 / 16) - scene.get_node("Environment/Terrain").MAP_ORIGIN
 	_check(image.get_pixelv(north_pixel).a == 0.0, "Bản đồ nhỏ không lộ địa hình vùng chưa mở")
 	var origin: Vector2i = scene.get_node("Environment/Terrain").MAP_ORIGIN
+	# (2026-12-25) Đồng hoa, cỏ cao hiện màu riêng, khác nền cỏ thường bên dưới.
+	var blend_layer: TileMapLayer = scene.get_node("Environment/Terrain/Blend")
+	var ground_layer: TileMapLayer = scene.get_node("Environment/Terrain/Ground")
+	for kind in [[11, "Đồng hoa"], [10, "Cỏ cao"]]:
+		var shown := 0
+		var differs := true
+		for cell in blend_layer.get_used_cells():
+			var dot := image.get_pixelv(cell - origin)
+			if blend_layer.get_cell_atlas_coords(cell).y != kind[0] or dot.a == 0.0:
+				continue
+			shown += 1
+			differs = differs and not dot.is_equal_approx(minimap._tile_color(ground_layer, cell))
+		_check(shown > 50 and differs, "%s hiện trên bản đồ nhỏ" % kind[1])
 	var water := image.get_pixelv(Vector2i(Vector2(260, 1040) / 16.0) - origin)
 	var grass := image.get_pixelv(Vector2i(Vector2(640, 330) / 16.0) - origin)
 	var dirt := image.get_pixelv(Vector2i(Vector2(900, 600) / 16.0) - origin)

@@ -51,7 +51,7 @@ func _initialize() -> void:
 		refine_iron += PARTY.REFINE_IRON_PER_STEP * step
 	_check(refine_gold == 600 and refine_iron == 45, "Rèn +1..+5: 600 vàng + 45 quặng sắt")
 	_check(GACHA.COST_PER_PULL * GACHA.EXCHANGE_GOLD_PER == 200, "Một lượt triệu hồi đổi bằng vàng = 200 vàng")
-	_check(GACHA.EXCHANGE_DAILY_MAX * GACHA.EXCHANGE_GOLD_PER == 1000, "Đổi vàng lấy Tinh Vẫn tối đa 1000 vàng mỗi ngày")
+	_check(GACHA.EXCHANGE_DAILY_MAX * GACHA.EXCHANGE_GOLD_PER == 400, "Đổi vàng lấy Tinh Vẫn tối đa 400 vàng mỗi ngày")
 	print("%d/%d PASS" % [_passed, _total])
 	quit(0 if _passed == _total else 1)
 

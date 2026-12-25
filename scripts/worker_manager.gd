@@ -333,6 +333,7 @@ func _deliver_order(job: StringName, order: Dictionary) -> bool:
 			return false
 		inventory.add_item(recipe.output_item_id, recipe.output_amount)
 		where = "túi"
+	get_node("/root/EventBus").player_activity.emit(StringName("craft_" + str(recipe.output_item_id)), recipe.output_amount)
 	get_node("/root/NotificationManager").show_success("%s làm xong %s, đã gửi vào %s" % [ORDER_JOB_NAMES[job], recipe.name, where])
 	return true
 

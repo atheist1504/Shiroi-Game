@@ -206,6 +206,7 @@ func pick(spot_id: String) -> bool:
 	var event_bus := get_node_or_null("/root/EventBus")
 	if event_bus:
 		event_bus.item_collected.emit(&"glow_mushroom", PICK_AMOUNT - left) # tiếng nhặt + nhiệm vụ thu thập
+		event_bus.player_activity.emit(&"gather_glow_mushroom", PICK_AMOUNT - left)
 	if notifications:
 		notifications.show_success("Hái %d Nấm phát sáng." % (PICK_AMOUNT - left))
 	return true

@@ -133,7 +133,7 @@ func _build_modal() -> void:
 	close.focus_mode = Control.FOCUS_NONE
 	close.position = Vector2(600, 10)
 	close.size = Vector2(20, 20)
-	close.tooltip_text = "Đóng (Esc)"
+	close.tooltip_text = "Đóng"
 	for state in ["normal", "hover", "pressed"]:
 		close.add_theme_stylebox_override(state, _box(Color(0, 0, 0, 0) if state == "normal" else Color(ACCENT, 0.2), Color(0, 0, 0, 0), 10))
 	var close_icon: Control = UI_ICON.new()
@@ -182,7 +182,7 @@ func _build_modal() -> void:
 	_roster_list.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(_roster_list)
 	_roster_empty = _outlined_label(10, MUTED_TEXT)
-	_roster_empty.text = "Chưa có nhân vật nào khác. Nhấn T để triệu hồi."
+	_roster_empty.text = "Chưa có nhân vật nào khác. Hãy triệu hồi thêm."
 	_roster_empty.position = Vector2(20, 46 + TILE_SIZE.y + 14)
 	_roster_page.add_child(_roster_empty)
 	var roster_hint := _outlined_label(8, MUTED_TEXT)
@@ -457,7 +457,9 @@ func _outlined_label(font_size: int, color: Color) -> Label:
 func _health_text(status: Dictionary) -> String:
 	if float(status["hp"]) <= 0.0:
 		return "gục %ds" % ceili(float(status["revive"]))
-	return "%d/%d" % [ceili(float(status["hp"])), roundi(float(status["max_hp"]))]
+	# Máu lẻ (97,2) làm tròn lên thành 98/97, nên chặn ở máu tối đa đã làm tròn.
+	var max_shown := roundi(float(status["max_hp"]))
+	return "%d/%d" % [mini(ceili(float(status["hp"])), max_shown), max_shown]
 
 func _level_text(character_id: StringName) -> String:
 	var party := _party()

@@ -30,6 +30,9 @@ func _initialize() -> void:
 	_hog_lord = false
 	_save(_wolf_sheet(31, 22, _pal_wolf(), false), "wolf.png")
 	_save(_wolf_sheet(46, 33, _pal_alpha(), true), "wolf_alpha.png")
+	# (2026-12-25) Sói tuyết và Sói Tuyết Đầu Đàn: cùng dáng, lông trắng xanh, viền đậm để nổi trên nền tuyết.
+	_save(_wolf_sheet(31, 22, _pal_snow_wolf(), false), "wolf_snow.png")
+	_save(_wolf_sheet(46, 33, _pal_snow_alpha(), true), "wolf_snow_alpha.png")
 	print("make_enemy_sprites: xong")
 	quit()
 
@@ -83,6 +86,15 @@ func _pal_alpha() -> Dictionary:
 	return {"line": Color("14141c"), "back": Color("2e2f42"), "fur": Color("4c4e68"), "belly": Color("8a8ca6"),
 		"nose": Color("0c0c10"), "eye": Color("ff4a3a"), "mouth": Color("8a1f28"), "teeth": Color("f4f1e6"),
 		"mane": Color("1f2030"), "scar": Color("b07a7a")}
+
+func _pal_snow_wolf() -> Dictionary:
+	return {"line": Color("20334f"), "back": Color("8fb0cf"), "fur": Color("c9dcec"), "belly": Color("f4f9ff"),
+		"nose": Color("16202e"), "eye": Color("2f9be8"), "mouth": Color("8a1f28"), "teeth": Color("ffffff")}
+
+func _pal_snow_alpha() -> Dictionary:
+	return {"line": Color("14233d"), "back": Color("5f86b3"), "fur": Color("a9c6e2"), "belly": Color("eaf4ff"),
+		"nose": Color("0c1420"), "eye": Color("36e0ff"), "mouth": Color("8a1f28"), "teeth": Color("ffffff"),
+		"mane": Color("3f618f"), "scar": Color("7a5a78")}
 
 # --- Tiện ích ---
 

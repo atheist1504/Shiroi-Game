@@ -30,6 +30,14 @@ Chủ dự án muốn HUD có khung riêng, bớt lấp lánh. Bản vẽ mượ
 - Chữ vẫn là font mặc định Godot (chưa có font pixel).
 - Ảnh: `docs/screenshots/hud_the_to_doi.png`.
 
+## Bảng phủ kín màn (2026-12-25)
+
+- **Nhiệm vụ (J), Túi đồ (B), Chế tạo** phủ kín màn, chừa viền 4 điểm. Thông báo bị che nên dòng mới nhất hiện cạnh nút ✕ (`notification_manager.gd` `attach_notice`).
+- **Nhật ký nhiệm vụ** (`quest_journal.gd`): cột trái năm ô Chính tuyến, Phụ, Vặt, Sổ Sự Thật, Thành tựu; cột giữa là danh sách của ô đang chọn; cột phải là chi tiết. Sổ Sự Thật (bảng ô manh mối) và Thành tựu dùng luôn cột giữa.
+- **Xây dựng (G)**: cột hẹp bên trái, mỗi công trình một dòng (hình, tên, giá bằng icon); trạng thái đặt ở dải dưới; thông báo dời sang phải bảng.
+- Bỏ dòng nhắc phím mở/đóng ở các bảng và thông báo; danh sách phím ở Cài đặt. Bản đồ và bảng Thương nhân có thêm nút ✕. Giữ phím trong gợi ý lần đầu, mô tả nhiệm vụ và lời nhắc F tại chỗ.
+- Test `tests/test_panel_layout.gd`. Ảnh: `nhat_ky_nhiem_vu.png`, `tui_do_kin_man.png`, `che_tao_kin_man.png`, `xay_dung_gon.png`.
+
 ## Dự kiến
 
 - Ảnh chân dung riêng cho từng nhân vật (hiện dùng khung đầu của hình đi bộ).

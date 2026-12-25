@@ -93,6 +93,8 @@ func _run() -> void:
 		quests.set("_quest_status", _with_status(quests.get("_quest_status"), quest_id, 4))
 	quests.set("_quest_status", _with_status(quests.get("_quest_status"), &"sys_05_defend", 2))
 	_check(raid.start_raid(), "Bắt đầu đợt quái")
+	# Quái đột kích cũng là slime: tắt nhiệm vụ Thanh Trừng Slime để chỉ đo thưởng đợt.
+	root.get_node("QuestManager").get("_quest_status")[&"main_clear_slimes"] = 4
 	var tinh_van := int(wallet.get_tinh_van())
 	var raiders := get_nodes_in_group("raiders")
 	_check(raiders.size() >= 2, "Có quái đột kích")
