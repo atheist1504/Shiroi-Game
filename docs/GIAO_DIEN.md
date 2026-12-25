@@ -99,3 +99,13 @@ Trước mỗi hàng là một dòng chữ trơn ("Bình mana — 36 vàng (còn
 ## Rà soát lần 2 (2026-12-21)
 
 Chạy lại `tools/audit_tour.gd` (20 điểm ngày + đêm, 8 bảng). Sửa: bảng Nhân vật (C) và Tổ đội (P) chiếm cả màn hình, chữ nằm thẳng trên nền, thông báo góc trái lộ mờ qua nền 92% đè lên tên và chỉ số; nay nền hai bảng đục hẳn. Các bảng còn lại và cảnh bản đồ không thấy chỗ lỗi.
+
+## Các bảng (2026-12-26)
+
+- **Kho chứa** kín màn: Túi 24 ô bên trái, Kho 30–50 ô bên phải (cuộn), dải dưới hiện hình, tên, mô tả, số lượng, nút Cất vào kho / Lấy ra. Bấm đúp chuyển cả ô. "Cất hết nguyên liệu" giữ lại vũ khí, đồ dùng và Bình kinh nghiệm. Nút nâng cấp ở đầu cột Kho.
+- **Cửa hàng** kín màn: lưới 7×4 bên trái, chi tiết bên phải.
+- **Chọn số lượng + "Hết"**: Chế tạo (vũ khí vẫn từng cái), Bình kinh nghiệm ở bảng Nhân vật (dừng ở cấp tối đa), Cửa hàng Mua (theo vàng, chỗ trống trong túi, giới hạn ngày) và Bán.
+- **Mỗi lúc một bảng**: bảng đang mở thì phím mở bảng khác không chạy; đang xây thì nhắc "Thoát xây dựng (G) trước đã.".
+- **Đồ trong Kho**: ở trong Trại thì xây, nâng cấp, sửa và chế tạo dùng cả túi lẫn Kho, trừ túi trước (`base_manager.gd` `count_available`, `take_available`). Ngoài Trại, nộp nhiệm vụ và bán hàng chỉ tính túi.
+- **Giới thiệu**: tab thứ 6 của bảng Nhân vật, chữ ở `data/characters/gioi_thieu.json` (mỗi mã nhân vật một đoạn, xuống dòng bằng \n), để trống thì hiện "Chưa có thông tin.".
+- Test `tests/test_panels.gd`.

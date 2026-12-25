@@ -125,7 +125,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Nhấn J để bật/tắt Nhật ký nhiệm vụ
-	if event.is_action_pressed("toggle_journal"): # phím đổi được trong Cài đặt (2026-12-20)
+	if event.is_action_pressed("toggle_journal") and (visible or not get_tree().paused): # phím đổi được trong Cài đặt (2026-12-20)
 		set_journal_visible(not visible)
 		get_viewport().set_input_as_handled()
 		return

@@ -22,6 +22,9 @@ var _recipe_buttons: Dictionary = {} # { recipe_id: Button }
 # (2026-12-20) Đơn đặt thợ: nút đặt cạnh nút chế tạo, dòng hàng đợi dưới thanh nút.
 var order_btn: Button = null
 var order_label: Label = null
+# (2026-12-26) Số lần chế mỗi lần bấm; "Hết" là nhiều nhất làm được. Vũ khí làm từng cái nên ẩn hàng này.
+var amount_row: HBoxContainer = null
+var amount_spin: SpinBox = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -51,6 +54,7 @@ func _ready() -> void:
 		order_label.add_theme_font_size_override("font_size", 9)
 		order_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var action_bar := craft_btn.get_parent()
+		_build_amount_row(action_bar)
 		action_bar.get_parent().add_child(order_label)
 		action_bar.get_parent().move_child(order_label, action_bar.get_index() + 1)
 
@@ -64,6 +68,35 @@ func _ready() -> void:
 	var craft_mgr = get_node_or_null("/root/CraftingManager")
 	if craft_mgr and craft_mgr.has_signal("crafting_completed"):
 		craft_mgr.crafting_completed.connect(func(_id, _amt): _update_recipe_details())
+
+func _build_amount_row(action_bar: Node) -> void:
+	amount_row = HBoxContainer.new()
+	amount_row.name = "AmountRow"
+	amount_row.add_theme_constant_override("separation", 6)
+	var label := Label.new()
+	label.text = "Số lượng"
+	label.add_theme_font_size_override("font_size", 9)
+	amount_row.add_child(label)
+	amount_spin = SpinBox.new()
+	amount_spin.name = "AmountSpin"
+	amount_spin.min_value = 1
+	amount_spin.max_value = 1
+	amount_spin.rounded = true
+	amount_spin.custom_minimum_size = Vector2(62, 22)
+	amount_spin.select_all_on_focus = true
+	amount_spin.update_on_text_changed = true
+	amount_spin.get_line_edit().add_theme_font_size_override("font_size", 9)
+	amount_spin.value_changed.connect(func(_value: float) -> void: _update_recipe_details())
+	amount_row.add_child(amount_spin)
+	var all_btn := Button.new()
+	all_btn.name = "AmountAllButton"
+	all_btn.text = "Hết"
+	all_btn.focus_mode = Control.FOCUS_NONE
+	all_btn.add_theme_font_size_override("font_size", 9)
+	all_btn.pressed.connect(func() -> void: amount_spin.value = amount_spin.max_value)
+	amount_row.add_child(all_btn)
+	action_bar.get_parent().add_child(amount_row)
+	action_bar.get_parent().move_child(amount_row, action_bar.get_index())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -168,6 +201,8 @@ func _refresh_recipe_list(reset_selection: bool = true) -> void:
 		_update_recipe_details()
 
 func _select_recipe(recipe_id: StringName) -> void:
+	if recipe_id != _selected_recipe_id and amount_spin:
+		amount_spin.set_value_no_signal(1)
 	_selected_recipe_id = recipe_id
 
 	# Đánh dấu viền nút đang chọn
@@ -210,12 +245,17 @@ func _update_recipe_details() -> void:
 	if not recipe:
 		return
 
+	var most: int = craft_mgr.max_craftable(recipe.id)
+	amount_row.visible = craft_mgr.INVENTORY_SCRIPT.get_weapon_info(recipe.output_item_id).is_empty()
+	amount_spin.max_value = maxi(most, 1)
+	var amount := int(amount_spin.value) if amount_row.visible else 1
+
 	var out_def = inv_mgr.get_item_def(recipe.output_item_id)
 	if detail_name:
 		detail_name.text = recipe.name
 	if detail_output_amt:
 		var out_name = out_def.name if out_def else str(recipe.output_item_id)
-		detail_output_amt.text = "Tạo ra: %s x%d" % [out_name, recipe.output_amount]
+		detail_output_amt.text = "Tạo ra: %s x%d" % [out_name, recipe.output_amount * amount]
 	if detail_desc:
 		detail_desc.text = recipe.description
 		var crafting := get_node("/root/CraftingManager")
@@ -227,8 +267,8 @@ func _update_recipe_details() -> void:
 	# Điền danh sách nguyên liệu
 	_clear_materials_list()
 	for mat_id in recipe.materials.keys():
-		var req_amt: int = int(get_node("/root/CraftingManager").get_material_cost(recipe, mat_id))
-		var current_amt: int = int(inv_mgr.get_item_count(StringName(mat_id)))
+		var req_amt: int = int(get_node("/root/CraftingManager").get_material_cost(recipe, mat_id)) * amount
+		var current_amt: int = craft_mgr.count_material(StringName(mat_id))
 		var mat_def = inv_mgr.get_item_def(StringName(mat_id))
 
 		var row := HBoxContainer.new()
@@ -250,9 +290,10 @@ func _update_recipe_details() -> void:
 
 		var amt_lbl := Label.new()
 		amt_lbl.text = "Có: %d / Cần: %d" % [current_amt, req_amt]
-		var stored_amt := _storage_count(StringName(mat_id))
-		if stored_amt > 0:
-			amt_lbl.text = "Có: %d (+%d kho) / Cần: %d" % [current_amt, stored_amt, req_amt]
+		var bag_amt: int = inv_mgr.get_item_count(StringName(mat_id))
+		if current_amt > bag_amt:
+			amt_lbl.tooltip_text = "Túi %d, Kho %d" % [bag_amt, current_amt - bag_amt]
+			amt_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 		amt_lbl.add_theme_font_size_override("font_size", 9)
 		if current_amt >= req_amt:
 			amt_lbl.add_theme_color_override("font_color", Color(0.4, 0.95, 0.5, 1.0))
@@ -263,11 +304,11 @@ func _update_recipe_details() -> void:
 		materials_container.add_child(row)
 
 	# Kiểm tra điều kiện chế tạo & trạng thái nút
-	var check = craft_mgr.check_craft(recipe.id, 1)
+	var check = craft_mgr.check_craft(recipe.id, amount)
 	if check["can_craft"]:
 		if craft_btn:
 			craft_btn.disabled = false
-			craft_btn.text = "Chế tạo (x1)"
+			craft_btn.text = "Chế tạo (x%d)" % amount
 		if status_label:
 			status_label.text = "Đủ nguyên liệu và chỗ chứa"
 			status_label.add_theme_color_override("font_color", Color(0.5, 0.9, 0.5, 1.0))
@@ -284,10 +325,6 @@ func _update_recipe_details() -> void:
 func _workers() -> Node:
 	var scene := get_tree().current_scene
 	return scene.get_node_or_null("WorkerManager") if scene else null
-
-func _storage_count(item_id: StringName) -> int:
-	var base_manager := get_node_or_null("/root/BaseManager")
-	return int(base_manager.count_in_storages(item_id)) if base_manager else 0
 
 func _update_order_row(recipe_id: StringName) -> void:
 	if not order_btn or not order_label:
@@ -333,6 +370,8 @@ func _on_craft_pressed() -> void:
 		return
 
 	# Thực hiện chế tạo
-	craft_mgr.craft(_selected_recipe_id, 1)
+	amount_spin.get_line_edit().release_focus()
+	craft_mgr.craft(_selected_recipe_id, int(amount_spin.value) if amount_row.visible else 1)
+	amount_spin.set_value_no_signal(1)
 	_refresh_recipe_list(false)
 	_update_recipe_details()

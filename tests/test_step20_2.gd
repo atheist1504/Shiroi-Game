@@ -46,7 +46,7 @@ func _run() -> void:
 	base.call("_input", f_key)
 	_check(bool(base.get("is_storage_interaction_open")) and base.call("get_active_storage_building_id") == storage_a, "F opens the nearest Storage using its unique building ID")
 	_check(bool(base.get("_storage_ui").get("visible")), "Storage interaction panel is visible")
-	_check(str(base.get("_storage_panel").get_node("VBoxContainer/Title").get("text")) == "Kho chứa cấp 1", "Storage panel title is localized")
+	_check(str(base.get("_storage_panel").find_child("Title", true, false).get("text")) == "Kho chứa cấp 1", "Storage panel title is localized")
 	_check(str(base.get("_storage_status_label").get("text")) == "0/30 ô", "Storage panel shows used slots and capacity")
 	_check(bool(player.call("_is_ui_modal_open")), "Storage panel is treated as a gameplay modal")
 
@@ -100,7 +100,7 @@ func _run() -> void:
 	Input.action_release("move_right")
 	_check(not player.global_position.is_equal_approx(position_after_close), "Player movement is restored after closing Storage")
 
-	var close_button: Button = base.get("_storage_panel").get_node("VBoxContainer/CloseButton")
+	var close_button: Button = base.get("_storage_panel").find_child("CloseButton", true, false)
 	player.global_position = Vector2(1072, 650)
 	await physics_frame
 	base.call("_input", f_key)

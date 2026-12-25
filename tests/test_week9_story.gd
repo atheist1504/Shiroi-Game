@@ -146,7 +146,7 @@ func _run() -> void:
 	archive.call("_discover")
 	_check(_status(CHAIN[5]) == READY, "Khám phá di tích hoàn thành mục tiêu")
 	tinh_van = int(wallet.get_tinh_van())
-	_check(_quests.complete_quest(CHAIN[5]) and int(wallet.get_tinh_van()) == tinh_van + 150 and _world.get_flag(&"demo_completed") == true, "Hoàn thành chuỗi thưởng 150 Tinh Vẫn và ghi cờ kết thúc")
+	_check(_quests.complete_quest(CHAIN[5]) and int(wallet.get_tinh_van()) == tinh_van + 200 and _world.get_flag(&"demo_completed") == true, "Hoàn thành chuỗi thưởng 200 Tinh Vẫn và ghi cờ kết thúc")
 	var ending_text := "\n".join(narrative.ENDING_PAGES.map(func(page: Dictionary) -> String: return page["text"]))
 	_check(narrative.visible and paused and str(narrative.get("_text_label").text).contains("mảnh bản ghi") and not ending_text.contains("xóa sổ") and not ending_text.contains("văn minh"), "Hiện lời kết và không tiết lộ thảm họa")
 	narrative.finish()

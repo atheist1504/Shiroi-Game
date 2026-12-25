@@ -599,8 +599,7 @@ func _deliver(worker: Worker) -> void:
 
 func _collect_gold(gold_ore: int) -> void:
 	if gold_ore > 0:
-		var wallet := get_node("/root/WalletManager")
-		wallet.add_gold(gold_ore * wallet.GOLD_PER_ORE)
+		get_node("/root/BaseManager").earn_ore_gold(gold_ore)
 
 # Thợ vào đội thì hàng đang mang không bị mất: vào kho, không có kho thì vào túi người chơi.
 func _flush_cargo(worker: Worker) -> void:

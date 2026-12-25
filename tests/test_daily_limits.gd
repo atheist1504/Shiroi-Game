@@ -50,20 +50,20 @@ func _run() -> void:
 	raid.call("_finish_raid", 0.0)
 	_check(int(wallet.get_tinh_van()) == 60, "Sang ngày mới lại có thưởng")
 
-	# Nhiệm vụ phụ, việc vặt không cho Tinh Vẫn; bảng ghi đúng thứ nhận được.
+	# Nhiệm vụ phụ có Tinh Vẫn, việc vặt 5 mỗi việc; bảng ghi đúng thứ nhận được.
 	var wrong: Array = []
 	for id in quests.get_all_quest_ids():
 		var def: Dictionary = quests.get_quest_definition(id)
 		var rewards: Dictionary = def["rewards"]
 		var ledger: Array = rewards["ledger"]
-		if def["quest_type"] in ["side", "chore"] and (rewards.has("tinh_van") or str(ledger).contains("Tinh Vẫn")):
+		if def["quest_type"] == "chore" and int(rewards.get("tinh_van", 0)) != 5 or def["quest_type"] == "side" and not rewards.has("tinh_van"):
 			wrong.append(id)
 		for pair in [["gold", "%d vàng"], ["xp", "%d KN"], ["tinh_van", "%d Tinh Vẫn"]]:
 			if int(rewards.get(pair[0], 0)) > 0 and not ledger.has(pair[1] % int(rewards[pair[0]])):
 				wrong.append("%s thiếu %s" % [id, pair[0]])
 		if rewards.get("items", {}).has("exp_potion") and not ledger.has("%d Bình kinh nghiệm" % int(rewards["items"]["exp_potion"])):
 			wrong.append("%s thiếu bình" % id)
-	_check(wrong.is_empty(), "Nhiệm vụ phụ không cho Tinh Vẫn, bảng thưởng ghi đúng %s" % str(wrong))
+	_check(wrong.is_empty(), "Nhiệm vụ phụ có Tinh Vẫn, việc vặt cho 5, bảng thưởng ghi đúng %s" % str(wrong))
 
 	# Quái đứng đúng chỗ.
 	var blend: TileMapLayer = scene.find_child("Blend", true, false)

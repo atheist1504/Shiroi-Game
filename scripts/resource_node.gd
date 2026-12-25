@@ -111,12 +111,13 @@ func set_harvested(harvested: bool, notify: bool = false) -> void:
 			collision_shape.set_deferred("disabled", true)
 
 		if notify and resource_id == &"gold_ore":
-			var wallet = get_node_or_null("/root/WalletManager")
-			if wallet:
-				wallet.add_gold(yield_amount * wallet.GOLD_PER_ORE)
-				var gold_notice = get_node_or_null("/root/NotificationManager")
-				if gold_notice:
-					gold_notice.show_success("+%d vàng" % (yield_amount * wallet.GOLD_PER_ORE))
+			var base = get_node("/root/BaseManager")
+			var earned: int = base.earn_ore_gold(yield_amount)
+			var gold_notice = get_node_or_null("/root/NotificationManager")
+			if gold_notice and earned > 0:
+				gold_notice.show_success("+%d vàng" % earned)
+			elif gold_notice:
+				gold_notice.show_warning("Hôm nay đã nhận đủ %d vàng từ quặng." % base.DAILY_LIMITS["ore_gold"])
 			var gold_bus = get_node_or_null("/root/EventBus")
 			if gold_bus: # quặng vàng vào thẳng ví, nhưng vẫn tính cho nhiệm vụ đào quặng
 				gold_bus.item_collected.emit(resource_id, yield_amount)

@@ -86,7 +86,7 @@ func _run() -> void:
 	base.get("_storage_deposit_button").emit_signal("pressed")
 	await create_timer(0.22).timeout
 	_check(inventory.get_item_count(&"stone") == 18 and _count(base.call("get_storage_contents", storage_id), &"stone") == 12, "Gửi 12 Đá vào kho")
-	_check(str(base.get("_storage_feedback_label").get("text")) == "Đã gửi 12 vật phẩm vào kho.", "Thông báo đúng số đã gửi")
+	_check(str(base.get("_storage_feedback_label").get("text")) == "Đã cất 12 vật phẩm vào kho.", "Thông báo đúng số đã gửi")
 	base.call("_on_storage_slot_selected", &"storage", 0)
 	var all_button := base.get("_storage_panel").find_child("AmountAllButton", true, false) as Button
 	all_button.pressed.emit()

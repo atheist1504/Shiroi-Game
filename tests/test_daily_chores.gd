@@ -28,8 +28,8 @@ func _run() -> void:
 	var chores: Array = qm.get_all_quest_ids().filter(func(id): return qm.is_daily(id))
 	var valid: bool = chores.all(func(id):
 		var def: Dictionary = qm.get_quest_definition(id)
-		return def["quest_type"] == "chore" and def["requires"] == &"sys_01_arrival" and int(def["rewards"].get("gold", 0)) in range(40, 71) and int(def["rewards"].get("tinh_van", 0)) == 0)
-	_check(chores.size() == 10 and valid, "10 việc vặt, mở khi có Trại, thưởng 40-70 vàng, không có Tinh Vẫn")
+		return def["quest_type"] == "chore" and def["requires"] == &"sys_01_arrival" and int(def["rewards"].get("gold", 0)) in range(40, 71) and int(def["rewards"].get("tinh_van", 0)) == 5)
+	_check(chores.size() == 10 and valid, "10 việc vặt, mở khi có Trại, thưởng 40-70 vàng và 5 Tinh Vẫn")
 	_check(qm.get_open_dailies().is_empty() and qm.refresh_daily() == 0, "Chưa có Trại thì việc vặt còn khóa")
 	inventory.load_from_dict({"slots": []})
 	for item in [&"herb", &"stone", &"iron_ore", &"seashell", &"mat_hoa"]:

@@ -7,13 +7,13 @@ extends CanvasLayer
 
 const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
 const PAUSE_MENU := preload("res://scripts/pause_menu.gd")
-const BACKDROP := Color(FANTASY_FRAME.UI_BACKDROP, 0.6)
+const BACKDROP := Color(FANTASY_FRAME.UI_BACKDROP, 1.0)
 const ACCENT := FANTASY_FRAME.UI_ACCENT
 const TEXT := FANTASY_FRAME.UI_TEXT
 const MUTED := FANTASY_FRAME.UI_MUTED
-const GRID_COLUMNS := 5
-const GRID_ROWS := 3
-const SLOT_SIZE := Vector2(40, 40)
+const GRID_COLUMNS := 7
+const GRID_ROWS := 4
+const SLOT_SIZE := Vector2(55, 55) # (2026-12-26) bảng kín màn
 const SLOT_BG := Color8(44, 28, 24, 242)
 const SLOT_BORDER := Color8(110, 68, 40)
 const SLOT_SELECTED := Color8(232, 190, 96)
@@ -198,27 +198,27 @@ func refresh() -> void:
 		icon.offset_left = 6
 		icon.offset_right = -6
 		icon.offset_top = 3
-		icon.offset_bottom = -11
+		icon.offset_bottom = -14
 		slot.add_child(icon)
 		var price_color := ACCENT
 		if not _selling and gold < price:
 			price_color = SHORT_COLOR
 		elif discount > 0:
 			price_color = SALE_COLOR
-		var price_label := _label(str(price), 7, price_color)
+		var price_label := _label(str(price), 9, price_color)
 		price_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		price_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		price_label.offset_top = -11
+		price_label.offset_top = -14
 		slot.add_child(price_label)
 		if discount > 0:
-			var badge := _label("-%d%%" % discount, 7, SALE_COLOR)
+			var badge := _label("-%d%%" % discount, 9, SALE_COLOR)
 			badge.name = "Discount"
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			badge.position = Vector2(2, 0)
 			slot.add_child(badge)
 		elif _selling:
-			var count := _label(str(int(inventory.call("get_item_count", item_id))), 7, TEXT)
+			var count := _label(str(int(inventory.call("get_item_count", item_id))), 9, TEXT)
 			count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			count.position = Vector2(2, 0)
 			slot.add_child(count)
@@ -296,6 +296,15 @@ func _on_upgrade_pressed() -> void:
 		_selected = StringName()
 	refresh()
 
+# Nút "Hết": bán hết số đang có (trong giới hạn vàng của ngày), hoặc mua nhiều nhất theo vàng và chỗ trống trong túi.
+func max_amount() -> int:
+	var amount := int(_amount_spin.max_value)
+	if not _selling and _selected != &"":
+		amount = mini(amount, int(get_node("/root/WalletManager").call("get_gold")) / maxi(_unit_price(_selected), 1))
+		while amount > 1 and not bool(get_node("/root/InventoryManager").call("can_add_item", _selected, amount)):
+			amount -= 1
+	return maxi(amount, 1)
+
 func _on_buy_pressed() -> void:
 	if _selected == &"":
 		return
@@ -333,14 +342,12 @@ func _build() -> void:
 	backdrop.color = BACKDROP
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
 	var panel := PanelContainer.new()
 	var style: StyleBox = FANTASY_FRAME.new()
-	style.set_content_margin_all(10)
+	style.set_content_margin_all(12)
 	panel.add_theme_stylebox_override("panel", style)
-	center.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
@@ -370,7 +377,9 @@ func _build() -> void:
 	_upgrade_button.name = "UpgradeShop"
 	_upgrade_button.pressed.connect(_on_upgrade_pressed)
 	header.add_child(_upgrade_button)
-	var close_button := _button("Đóng")
+	var close_button := _button("✕")
+	close_button.name = "CloseButton"
+	close_button.tooltip_text = "Đóng (Esc)"
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 	box.add_child(header)
@@ -382,6 +391,7 @@ func _build() -> void:
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(body)
 	_grid = GridContainer.new()
 	_grid.name = "ItemGrid"
@@ -391,7 +401,7 @@ func _build() -> void:
 	body.add_child(_grid)
 
 	var detail_panel := PanelContainer.new()
-	detail_panel.custom_minimum_size = Vector2(150, 0)
+	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var detail_style := StyleBoxFlat.new()
 	detail_style.bg_color = Color8(30, 19, 16, 235)
 	detail_style.set_border_width_all(1)
@@ -407,20 +417,20 @@ func _build() -> void:
 	name_row.add_theme_constant_override("separation", 5)
 	detail.add_child(name_row)
 	_detail_icon = TextureRect.new()
-	_detail_icon.custom_minimum_size = Vector2(20, 20)
+	_detail_icon.custom_minimum_size = Vector2(44, 44)
 	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_detail_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	name_row.add_child(_detail_icon)
-	_detail_name = _label("", 10, Color(1.0, 0.86, 0.45))
+	_detail_name = _label("", 12, Color(1.0, 0.86, 0.45))
 	_detail_name.name = "DetailName"
 	_detail_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_row.add_child(_detail_name)
-	_detail_info = _label("", 7, MUTED)
+	_detail_info = _label("", 9, MUTED)
 	_detail_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(_detail_info)
-	_detail_desc = _label("", 8, TEXT)
+	_detail_desc = _label("", 9, TEXT)
 	_detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail.add_child(_detail_desc)
@@ -440,6 +450,10 @@ func _build() -> void:
 	_amount_spin.get_line_edit().add_theme_font_size_override("font_size", 8)
 	_amount_spin.value_changed.connect(func(_v: float) -> void: refresh())
 	amount_row.add_child(_amount_spin)
+	var all_button := _button("Hết")
+	all_button.name = "AmountAllButton"
+	all_button.pressed.connect(func() -> void: _amount_spin.value = max_amount())
+	amount_row.add_child(all_button)
 	_total_label = _label("", 9, ACCENT)
 	_total_label.name = "TotalLabel"
 	detail.add_child(_total_label)

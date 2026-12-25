@@ -1,7 +1,7 @@
 extends Node
 
 # (2026-12-01) Bảng Nhân vật (phím C, nút trong bảng Hệ thống, bấm thẻ ở bảng Tổ đội).
-# Giữa: ảnh toàn thân. Phải: nhân vật đã có. Trái cùng: 5 tab Nhân vật / Vũ khí / Cung mệnh / Kỹ năng / Cây kỹ năng.
+# Giữa: ảnh toàn thân. Phải: nhân vật đã có. Trái cùng: 6 tab Nhân vật / Vũ khí / Cung mệnh / Kỹ năng / Cây kỹ năng / Giới thiệu.
 # Cột trái: chỉ số + nâng cấp bằng Bình kinh nghiệm; vũ khí đang cầm; nút cung mệnh đang chọn.
 # Chi tiết docs/NHAN_VAT.md mục "Bảng Nhân vật".
 
@@ -25,7 +25,10 @@ const MUTED := FANTASY_FRAME.UI_MUTED
 const GOLD := Color(1.0, 0.85, 0.35)
 const LOCKED := Color(0.75, 0.25, 0.3, 0.85)
 
-const TABS := [["Nhân vật", &"character"], ["Vũ khí", &"weapon"], ["Cung mệnh", &"constellation"], ["Kỹ năng", &"skill"], ["Cây kỹ năng", &"tree"]]
+const TABS := [["Nhân vật", &"character"], ["Vũ khí", &"weapon"], ["Cung mệnh", &"constellation"], ["Kỹ năng", &"skill"], ["Cây kỹ năng", &"tree"], ["Giới thiệu", &"library"]]
+# (2026-12-26) Nội dung tab Giới thiệu: mỗi mã nhân vật một đoạn, để trống thì hiện INTRO_EMPTY.
+const INTRO_PATH := "res://data/characters/gioi_thieu.json"
+const INTRO_EMPTY := "Chưa có thông tin."
 const AVATAR_SIZE := 34.0
 const NODE_SIZE := 30.0
 const WEAPON_STYLE_TEXT := {
@@ -119,8 +122,8 @@ func reset_skill_tree() -> String:
 	_refresh()
 	return reason
 
-func level_up() -> String:
-	return _feedback(_party().use_exp_potion(_character_id))
+func level_up(amount: int = 1) -> String:
+	return _feedback(_party().use_exp_potion(_character_id, amount))
 
 func activate_constellation() -> String:
 	var gacha := _gacha()
@@ -275,6 +278,8 @@ func _refresh() -> void:
 			_build_skills(profile)
 		4:
 			_build_tree()
+		5:
+			_build_intro(profile)
 	# Tab cây kỹ năng vẽ các nút đè lên ảnh nên làm mờ ảnh.
 	_art.modulate = Color(1, 1, 1, 0.22) if _tab == 4 and _character_id == party.PROTAGONIST_ID else Color.WHITE
 
@@ -352,12 +357,55 @@ func _build_stats(profile: Dictionary) -> void:
 	var hint := _label("Bình kinh nghiệm: %d  (+%d KN/bình)" % [potions, INVENTORY_SCRIPT.EXP_POTION_XP], 8, MUTED)
 	hint.position = Vector2(0, 262)
 	_left.add_child(hint)
-	var level_button := _pill("Đã cấp tối đa" if is_max else "Nâng cấp", Vector2(0, 278), Vector2(186, 26))
+	var level_button := _pill("Đã cấp tối đa" if is_max else "Nâng cấp", Vector2(110, 278), Vector2(76, 26))
 	level_button.name = "LevelUpButton"
 	level_button.disabled = is_max or potions <= 0
-	level_button.tooltip_text = "Dùng 1 Bình kinh nghiệm (nhận khi hoàn thành nhiệm vụ)."
-	level_button.pressed.connect(level_up)
+	level_button.tooltip_text = "Dùng số Bình kinh nghiệm đã chọn (nhận khi hoàn thành nhiệm vụ)."
+	# (2026-12-26) Chọn số bình; "Hết" là số bình đang có nhưng không quá mức đạt cấp tối đa.
+	var spin := SpinBox.new()
+	spin.name = "PotionSpin"
+	spin.min_value = 1
+	spin.max_value = maxi(party.max_exp_potions(_character_id), 1)
+	spin.rounded = true
+	spin.editable = not level_button.disabled
+	spin.select_all_on_focus = true
+	spin.update_on_text_changed = true
+	spin.get_line_edit().add_theme_font_size_override("font_size", 9)
+	spin.position = Vector2(0, 278)
+	spin.size = Vector2(62, 26)
+	_left.add_child(spin)
+	var all_button := _pill("Hết", Vector2(76, 278), Vector2(30, 26))
+	all_button.name = "PotionAllButton"
+	all_button.disabled = level_button.disabled
+	all_button.pressed.connect(func() -> void: spin.value = spin.max_value)
+	_left.add_child(all_button)
+	level_button.pressed.connect(func() -> void: level_up(int(spin.value)))
 	_left.add_child(level_button)
+
+# --- Tab Giới thiệu ---
+
+func get_intro(character_id: StringName) -> String:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(INTRO_PATH))
+	var text := str(data.get(str(character_id), "")).strip_edges() if data is Dictionary else ""
+	return INTRO_EMPTY if text.is_empty() else text
+
+func _build_intro(profile: Dictionary) -> void:
+	var y := _header(profile, _party().ELEMENTS[profile["element"]])
+	var job := str(profile.get("job_name", ""))
+	if not job.is_empty():
+		_stat_row("Nghề", job, y)
+		y += 26
+	var scroll := ScrollContainer.new()
+	scroll.name = "IntroScroll"
+	scroll.position = Vector2(0, y)
+	scroll.size = Vector2(186, 304 - y)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_left.add_child(scroll)
+	var text := _label(get_intro(_character_id), 10, TEXT)
+	text.name = "IntroText"
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(text)
 
 func _header(profile: Dictionary, element: Dictionary) -> float:
 	var badge := Panel.new()
@@ -699,7 +747,7 @@ func _build_constellation(profile: Dictionary) -> void:
 
 # --- Tab Cây kỹ năng (2026-12-19, docs/KY_NANG.md mục "Cây kỹ năng nhân vật chính") ---
 
-const TREE_COLUMN_X: Array[float] = [300.0, 386.0, 472.0]
+const TREE_COLUMN_X: Array[float] = [330.0, 416.0, 502.0] # nhánh giữa nằm giữa ảnh nhân vật
 const TREE_TOP: float = 70.0
 const TREE_ROW: float = 56.0
 

@@ -148,8 +148,10 @@ Chủ dự án duyệt, chống lạm phát ở các nguồn làm lại được
 | Nguồn | Mỗi ngày |
 |---|---|
 | Bán đồ ở Cửa hàng | 300 vàng |
+| Vàng từ quặng (Mỏ vàng, thợ đào, tự đào; `earn_ore_gold`) | 600 vàng |
+| Việc vặt | 20 Tinh Vẫn |
 | Mua Bình kinh nghiệm (Cửa hàng và thương nhân tính chung) | 3 bình |
 | Thắng đột kích có Tinh Vẫn | 3 trận (45) |
 | Đổi vàng lấy Tinh Vẫn (`gacha_manager.gd`) | 20 |
 
-- Chưa giới hạn: Mỏ vàng (680–1240 vàng/giờ) và tự đào quặng vàng (tối đa khoảng 1200 vàng/giờ); chờ chơi thử.
+- Quặng vượt mức 600 vàng không ra vàng nữa cho tới hôm sau, vẫn tính cho nhiệm vụ đào quặng. Số 600 là ước lượng, chỉnh sau khi chơi thử.

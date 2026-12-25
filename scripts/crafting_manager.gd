@@ -212,6 +212,24 @@ func get_lock_reason(recipe_id: StringName) -> String:
 		return ""
 	return TIER3_LOCK_REASON
 
+# (2026-12-26) Nguyên liệu dùng được: túi, cộng Kho khi đang ở trong Trại (BaseManager.count_available).
+func count_material(item_id: StringName) -> int:
+	return int(get_node("/root/BaseManager").call("count_available", item_id))
+
+# Làm được nhiều nhất mấy lần; vũ khí làm từng cái.
+func max_craftable(recipe_id: StringName) -> int:
+	var recipe := get_recipe(recipe_id)
+	if not recipe:
+		return 0
+	var most := 99
+	if not INVENTORY_SCRIPT.get_weapon_info(recipe.output_item_id).is_empty():
+		most = 1
+	for mat_id in recipe.materials:
+		most = mini(most, count_material(StringName(mat_id)) / maxi(get_material_cost(recipe, mat_id), 1))
+	while most > 0 and not can_craft(recipe_id, most):
+		most -= 1
+	return most
+
 func check_craft(recipe_id: StringName, amount: int = 1) -> Dictionary:
 	if amount <= 0:
 		return {"can_craft": false, "reason": "Số lượng chế tạo phải lớn hơn 0!"}
@@ -230,8 +248,7 @@ func check_craft(recipe_id: StringName, amount: int = 1) -> Dictionary:
 	# 1. Kiểm tra đủ nguyên liệu
 	for mat_id in recipe.materials.keys():
 		var req_amt: int = get_material_cost(recipe, mat_id) * amount
-		var current_amt: int = int(inv_mgr.get_item_count(StringName(mat_id)))
-		if current_amt < req_amt:
+		if count_material(StringName(mat_id)) < req_amt:
 			return {"can_craft": false, "reason": "Không đủ nguyên liệu"}
 
 	# 2. Tính toán chính xác sức chứa sau khi nguyên liệu bị tiêu hao (Virtual Space Simulation)
@@ -314,9 +331,13 @@ func craft(recipe_id: StringName, amount: int = 1) -> bool:
 
 	# 1. Trừ nguyên liệu
 	var deduct_success: bool = true
+	var from_storage: Dictionary = {} # phần thiếu trong túi, lấy từ Kho sau khi chắc chắn chế được
 	for mat_id in recipe.materials.keys():
 		var req_amt: int = get_material_cost(recipe, mat_id) * amount
-		if not inv_mgr.remove_item(StringName(mat_id), req_amt):
+		var from_bag: int = mini(req_amt, inv_mgr.get_item_count(StringName(mat_id)))
+		if from_bag < req_amt:
+			from_storage[StringName(mat_id)] = req_amt - from_bag
+		if from_bag > 0 and not inv_mgr.remove_item(StringName(mat_id), from_bag):
 			deduct_success = false
 			break
 
@@ -342,6 +363,8 @@ func craft(recipe_id: StringName, amount: int = 1) -> bool:
 			notif_mgr.show_warning("Túi đồ không đủ chỗ")
 		return false
 
+	for mat_id in from_storage:
+		get_node("/root/BaseManager").call("take_from_storages", mat_id, from_storage[mat_id])
 	_is_crafting = false
 
 	# 3. Phát tín hiệu thành công

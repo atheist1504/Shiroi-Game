@@ -72,7 +72,7 @@ const SHOP_SELL_PERCENT := 50
 # (2026-12-26) Giới hạn mỗi ngày (theo lịch máy) cho các nguồn làm lại được mãi, chống lạm phát.
 # Đếm trong cờ DAILY_FLAG = {"day": ngày, khóa: đã dùng}; exp_potion chung Cửa hàng và thương nhân lang thang.
 const DAILY_FLAG: StringName = &"daily_limits"
-const DAILY_LIMITS: Dictionary = {"sell_gold": 300, "exp_potion": 3, "raid_reward": 3}
+const DAILY_LIMITS: Dictionary = {"sell_gold": 300, "exp_potion": 3, "raid_reward": 3, "ore_gold": 600}
 # Món có thể lên kệ; mỗi ngày (theo lịch máy) chọn SHOP_DAILY_COUNT món, 1–2 món giảm 10–40%.
 const SHOP_POOL: Array[StringName] = [
 	&"wood", &"stone", &"herb", &"slime_gel", &"seashell", &"iron_ore", &"gold_ore", &"wolf_fang", &"wind_crystal",
@@ -95,6 +95,7 @@ var shop_day_offset: int = 0
 const SHOP_PANEL := preload("res://scripts/shop_panel.gd")
 var _shop_panel: CanvasLayer = null
 
+const PANEL_ACTIONS: Array[StringName] = [&"toggle_inventory", &"toggle_journal", &"open_party", &"open_character", &"open_library", &"open_gacha"]
 var is_build_mode: bool = false
 const STAFF_PANEL := preload("res://scripts/staff_panel.gd")
 var _staff_panel: CanvasLayer = null
@@ -132,6 +133,8 @@ var _storage_title: Label = null
 var _storage_upgrade_button: Button = null
 var _storage_inventory_status: Label = null
 var _storage_selection_label: Label = null
+var _storage_detail_icon: TextureRect = null
+var _storage_detail_desc: Label = null
 var _storage_feedback_label: Label = null
 var _storage_deposit_button: Button = null
 var _storage_withdraw_button: Button = null
@@ -288,8 +291,6 @@ func _input(event: InputEvent) -> void:
 						get_tree().paused = false
 				if not get_tree().paused:
 					_enter_build_mode()
-				else:
-					_notify("Hãy đóng bảng đang mở trước khi vào chế độ xây dựng.", true)
 			else:
 				_enter_build_mode()
 			get_viewport().set_input_as_handled()
@@ -312,6 +313,11 @@ func _input(event: InputEvent) -> void:
 			return
 		if event.physical_keycode == KEY_X and is_instance_valid(_moving):
 			_press_demolish()
+			get_viewport().set_input_as_handled()
+			return
+		# (2026-12-26) Mỗi lúc một bảng: đang xây thì phím mở bảng khác không chạy.
+		if event.physical_keycode == KEY_M or PANEL_ACTIONS.any(func(action: StringName) -> bool: return InputMap.has_action(action) and event.is_action_pressed(action)):
+			_notify("Thoát xây dựng (G) trước đã.", true)
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseMotion and _dragging:
@@ -494,10 +500,7 @@ func demolish_building(building: BaseBuilding) -> String:
 		cargo[item_id] = int(cargo.get(item_id, 0)) + int(stored[item_id])
 	if not _stash_cargo(cargo, building.instance_id):
 		return "Không đủ chỗ chứa đồ và vật liệu trả lại. Hãy dọn túi hoặc Kho khác trước."
-	if gold_ore > 0:
-		var wallet := get_node_or_null("/root/WalletManager")
-		if wallet:
-			wallet.add_gold(gold_ore * wallet.GOLD_PER_ORE)
+	earn_ore_gold(gold_ore)
 	building.stock = {}
 	var refund := get_demolish_refund(building)
 	var display_name := str(get_definition(building.building_type_id).display_name)
@@ -848,7 +851,7 @@ func _get_cost_block_reason(definition: BuildingDefinition) -> String:
 	var missing: Array[String] = []
 	for item_id in definition.costs:
 		var required := int(definition.costs[item_id])
-		var owned := int(inventory.call("get_item_count", StringName(item_id)))
+		var owned := count_available(StringName(item_id))
 		if owned < required:
 			var item_name := str(item_id)
 			var item_def = inventory.call("get_item_def", StringName(item_id))
@@ -901,7 +904,7 @@ func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2
 	if not is_instance_valid(building) or not building.is_inside_tree():
 		_notify("Không thể tạo công trình.", true)
 		return false
-	if not bool(inventory.call("remove_items_atomic", definition.costs)):
+	if not take_available(definition.costs):
 		current_scene.remove_child(building)
 		building.free()
 		_notify("Không đủ nguyên liệu.", true)
@@ -1169,7 +1172,7 @@ func upgrade_building(building: BaseBuilding) -> bool:
 	if not wallet or not inventory or int(wallet.call("get_gold")) < gold:
 		_notify("Không đủ vàng: cần %s." % format_upgrade_cost(cost), true)
 		return false
-	if not bool(inventory.call("remove_items_atomic", cost.get("items", {}))):
+	if not take_available(cost.get("items", {})):
 		_notify("Thiếu nguyên liệu: cần %s." % format_upgrade_cost(cost), true)
 		return false
 	wallet.call("spend_gold", gold)
@@ -1222,10 +1225,7 @@ func deliver_station_stock(station_stock: Dictionary) -> bool:
 					break
 		if not delivered:
 			return false
-	if gold_ore > 0:
-		var wallet := get_node_or_null("/root/WalletManager")
-		if wallet:
-			wallet.add_gold(gold_ore * wallet.GOLD_PER_ORE)
+	earn_ore_gold(gold_ore)
 	return true
 
 # Nghề nhận vào từng loại công trình (worker_manager.gd JOB_BUILDINGS), để nhắc người chơi.
@@ -1290,6 +1290,17 @@ func use_daily(key: String, amount: int) -> void:
 		data = saved.duplicate()
 	data[key] = int(data.get(key, 0)) + amount
 	world.set_flag(DAILY_FLAG, data)
+
+# (2026-12-26) Quặng vàng (Mỏ vàng, thợ đào, tự đào) đổi thẳng ra vàng, tối đa DAILY_LIMITS["ore_gold"] mỗi ngày.
+# Trả về số vàng thật sự nhận; quặng vượt mức không ra vàng.
+func earn_ore_gold(ore: int) -> int:
+	var wallet := get_node("/root/WalletManager")
+	var gold := mini(ore * int(wallet.GOLD_PER_ORE), get_daily_left("ore_gold"))
+	if gold <= 0:
+		return 0
+	use_daily("ore_gold", gold)
+	wallet.add_gold(gold)
+	return gold
 
 # Hàng hôm nay: {item_id: phần trăm giảm (0 = không giảm)}, theo thứ tự lên kệ.
 # Cùng một ngày luôn ra cùng hàng (gieo ngẫu nhiên theo ngày), nên không cần lưu.
@@ -1827,7 +1838,7 @@ func can_afford_repair(building: BaseBuilding) -> bool:
 	if cost.is_empty() or not inventory:
 		return false
 	for item_id in cost:
-		if int(inventory.call("get_item_count", item_id)) < int(cost[item_id]):
+		if count_available(item_id) < int(cost[item_id]):
 			return false
 	return true
 
@@ -1836,7 +1847,7 @@ func repair_building(building: BaseBuilding) -> bool:
 	if cost.is_empty():
 		return false
 	var inventory := get_node_or_null("/root/InventoryManager")
-	if not inventory or not bool(inventory.call("remove_items_atomic", cost)):
+	if not inventory or not take_available(cost):
 		_notify("Thiếu nguyên liệu sửa: cần %s." % _format_costs(cost), true)
 		return false
 	building.repair_full()
@@ -1887,7 +1898,7 @@ func _update_storage_panel() -> void:
 	if storage and _storage_upgrade_button:
 		var cost := get_upgrade_cost(storage)
 		_storage_upgrade_button.disabled = cost.is_empty()
-		_storage_upgrade_button.text = "Đã tối đa" if cost.is_empty() else "Nâng cấp (+%d ô): %s" % [STORAGE_SLOTS_PER_LEVEL, format_upgrade_cost(cost)]
+		_storage_upgrade_button.text = "Đã tối đa" if cost.is_empty() else "Nâng (+%d ô): %s" % [STORAGE_SLOTS_PER_LEVEL, format_upgrade_cost(cost)]
 	for index in _base_storage_slots.size():
 		_base_storage_slots[index].visible = index < slot_count
 	var inventory := get_node_or_null("/root/InventoryManager")
@@ -1911,18 +1922,15 @@ func _refresh_storage_slot_buttons(buttons: Array[Button], slots: Array[Dictiona
 		var definition: ItemDefinition = inventory.call("get_item_def", item_id) as ItemDefinition if inventory and item_id != StringName() else null
 		var icon := button.get_node_or_null("Icon") as TextureRect
 		var count := button.get_node_or_null("Amount") as Label
-		var name_label := button.get_node_or_null("ItemName") as Label
 		if definition and amount > 0:
 			icon.texture = definition.icon
 			icon.visible = definition.icon != null
 			count.text = str(amount) if amount > 1 else ""
-			name_label.text = definition.name
 			button.tooltip_text = "%s ×%d" % [definition.name, amount]
 		else:
 			icon.texture = null
 			icon.visible = false
 			count.text = ""
-			name_label.text = ""
 			button.tooltip_text = "Ô trống"
 		var selected := _selected_storage_source == (StringName("player") if is_player else StringName("storage")) and _selected_storage_slot == index
 		var style := StyleBoxFlat.new()
@@ -1946,7 +1954,9 @@ func _update_storage_selection(player_slots: Array[Dictionary], storage_slots: A
 	if not definition or amount <= 0:
 		_clear_storage_selection()
 		return
-	_storage_selection_label.text = "%s ×%d  •  %s" % [definition.name, amount, "Túi đồ" if _selected_storage_source == &"player" else "Kho căn cứ"]
+	_storage_selection_label.text = "%s ×%d  •  %s" % [definition.name, amount, "Túi đồ" if _selected_storage_source == &"player" else "Kho"]
+	_storage_detail_icon.texture = definition.icon
+	_storage_detail_desc.text = definition.description
 	_storage_amount_spin.max_value = amount
 	_storage_deposit_button.disabled = _storage_transfer_pending or _selected_storage_source != &"player"
 	_storage_withdraw_button.disabled = _storage_transfer_pending or _selected_storage_source != &"storage"
@@ -1956,6 +1966,8 @@ func _clear_storage_selection() -> void:
 	_selected_storage_slot = -1
 	if is_instance_valid(_storage_selection_label):
 		_storage_selection_label.text = "Chọn một vật phẩm để xem chi tiết."
+		_storage_detail_icon.texture = null
+		_storage_detail_desc.text = "Bấm đúp vào ô để chuyển cả ô."
 	if is_instance_valid(_storage_deposit_button):
 		_storage_deposit_button.disabled = true
 	if is_instance_valid(_storage_withdraw_button):
@@ -2018,7 +2030,7 @@ func _on_storage_transfer_pressed(is_deposit: bool) -> void:
 	var quantity := clampi(int(_storage_amount_spin.value) if is_instance_valid(_storage_amount_spin) else 1, 1, int(slot.get("amount", 0)))
 	var success := deposit_item(_active_storage_building_id, item_id, quantity) if is_deposit else withdraw_item(_active_storage_building_id, item_id, quantity)
 	if is_instance_valid(_storage_feedback_label):
-		_storage_feedback_label.text = ("Đã gửi %d vật phẩm vào kho." % quantity if is_deposit else "Đã lấy %d vật phẩm ra." % quantity) if success else _get_storage_transfer_failure_message(is_deposit, item_id, quantity)
+		_storage_feedback_label.text = ("Đã cất %d vật phẩm vào kho." % quantity if is_deposit else "Đã lấy %d vật phẩm ra." % quantity) if success else _get_storage_transfer_failure_message(is_deposit, item_id, quantity)
 	if success:
 		var updated_slots: Array[Dictionary] = []
 		if is_deposit:
@@ -2078,128 +2090,123 @@ func _create_storage_ui() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.015, 0.02, 0.03, 0.58)
+	backdrop.color = Color(0.015, 0.02, 0.03, 1.0)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_storage_ui.add_child(backdrop)
+	# (2026-12-26) Kín màn như Túi đồ: túi bên trái, kho bên phải, dải chi tiết phía dưới.
 	_storage_panel = PanelContainer.new()
 	_storage_panel.name = "Panel"
-	_storage_panel.anchor_left = 0.5
-	_storage_panel.anchor_right = 0.5
-	_storage_panel.anchor_top = 0.5
-	_storage_panel.anchor_bottom = 0.5
-	_storage_panel.offset_left = -310.0
-	_storage_panel.offset_right = 310.0
-	_storage_panel.offset_top = -170.0
-	_storage_panel.offset_bottom = 170.0
-	_storage_panel.custom_minimum_size = Vector2(620, 340)
+	_storage_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	_storage_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_storage_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_storage_panel.add_theme_stylebox_override("panel", _panel_style())
+	var frame := _panel_style()
+	frame.content_margin_left = 14
+	frame.content_margin_right = 14
+	_storage_panel.add_theme_stylebox_override("panel", frame)
 	_storage_ui.add_child(_storage_panel)
 	var box := VBoxContainer.new()
 	box.name = "VBoxContainer"
 	box.add_theme_constant_override("separation", 5)
 	_storage_panel.add_child(box)
-	var title := Label.new()
-	title.name = "Title"
-	title.text = "Kho chứa"
-	_storage_title = title
-	title.add_theme_color_override("font_color", Color(0.55, 0.95, 0.72))
-	title.add_theme_font_size_override("font_size", 12)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	var header := HBoxContainer.new()
+	box.add_child(header)
+	_storage_title = _storage_label("Kho chứa", 13, Color(0.55, 0.95, 0.72))
+	_storage_title.name = "Title"
+	header.add_child(_storage_title)
+	_storage_feedback_label = _storage_label("", 9, Color(0.65, 0.9, 0.7))
+	_storage_feedback_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_storage_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.add_child(_storage_feedback_label)
+	var close_button := _storage_button("✕", close_storage_interaction)
+	close_button.name = "CloseButton"
+	close_button.tooltip_text = "Đóng (Esc)"
+	header.add_child(close_button)
 	var columns := HBoxContainer.new()
 	columns.name = "InventoryColumns"
-	columns.add_theme_constant_override("separation", 10)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 12)
 	box.add_child(columns)
-	var player_column := _create_storage_grid_column("TÚI ĐỒ", true)
-	columns.add_child(player_column)
-	var divider := VSeparator.new()
-	columns.add_child(divider)
-	var storage_column := _create_storage_grid_column("KHO CĂN CỨ", false)
-	columns.add_child(storage_column)
+	columns.add_child(_create_storage_grid_column("Túi đồ", true))
+	columns.add_child(VSeparator.new())
+	columns.add_child(_create_storage_grid_column("Kho", false))
+
 	var details := HBoxContainer.new()
-	details.add_theme_constant_override("separation", 5)
+	details.custom_minimum_size = Vector2(0, 50)
+	details.add_theme_constant_override("separation", 6)
 	box.add_child(details)
-	_storage_selection_label = Label.new()
-	_storage_selection_label.text = "Chọn một vật phẩm để xem chi tiết."
-	_storage_selection_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_storage_selection_label.add_theme_font_size_override("font_size", 8)
-	details.add_child(_storage_selection_label)
-	# Số lượng chuyển mỗi lần bấm Gửi/Lấy; "Hết" đặt bằng cả ô đang chọn.
-	var amount_label := Label.new()
-	amount_label.text = "Số lượng"
-	amount_label.add_theme_font_size_override("font_size", 8)
-	details.add_child(amount_label)
+	_storage_detail_icon = TextureRect.new()
+	_storage_detail_icon.custom_minimum_size = Vector2(44, 44)
+	_storage_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_storage_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	details.add_child(_storage_detail_icon)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 1)
+	details.add_child(words)
+	_storage_selection_label = _storage_label("", 10, Color(1.0, 0.86, 0.45))
+	words.add_child(_storage_selection_label)
+	_storage_detail_desc = _storage_label("", 8, Color(0.88, 0.9, 0.9))
+	_storage_detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_storage_detail_desc.max_lines_visible = 2
+	words.add_child(_storage_detail_desc)
+	# Số lượng chuyển mỗi lần bấm Cất/Lấy; "Hết" đặt bằng cả ô đang chọn.
 	_storage_amount_spin = _make_amount_spin()
 	_storage_amount_spin.name = "AmountSpin"
+	_storage_amount_spin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	details.add_child(_storage_amount_spin)
-	var all_button := Button.new()
+	var all_button := _storage_button("Hết", func() -> void: _storage_amount_spin.value = _storage_amount_spin.max_value)
 	all_button.name = "AmountAllButton"
-	all_button.text = "Hết"
-	all_button.custom_minimum_size = Vector2(30, 24)
-	all_button.add_theme_font_size_override("font_size", 8)
-	all_button.focus_mode = Control.FOCUS_NONE
-	all_button.pressed.connect(func() -> void: _storage_amount_spin.value = _storage_amount_spin.max_value)
 	details.add_child(all_button)
-	_storage_deposit_button = Button.new()
-	_storage_deposit_button.text = "Gửi vào kho"
-	_storage_deposit_button.custom_minimum_size = Vector2(86, 24)
-	_storage_deposit_button.add_theme_font_size_override("font_size", 8)
+	_storage_deposit_button = _storage_button("Cất vào kho", _on_storage_transfer_pressed.bind(true))
 	_storage_deposit_button.disabled = true
-	_storage_deposit_button.pressed.connect(_on_storage_transfer_pressed.bind(true))
 	details.add_child(_storage_deposit_button)
-	_storage_withdraw_button = Button.new()
-	_storage_withdraw_button.text = "Lấy ra"
-	_storage_withdraw_button.custom_minimum_size = Vector2(58, 24)
-	_storage_withdraw_button.add_theme_font_size_override("font_size", 8)
+	_storage_withdraw_button = _storage_button("Lấy ra", _on_storage_transfer_pressed.bind(false))
 	_storage_withdraw_button.disabled = true
-	_storage_withdraw_button.pressed.connect(_on_storage_transfer_pressed.bind(false))
 	details.add_child(_storage_withdraw_button)
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 6)
-	box.add_child(footer)
-	_storage_inventory_status = Label.new()
-	_storage_inventory_status.add_theme_font_size_override("font_size", 8)
-	footer.add_child(_storage_inventory_status)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(spacer)
-	_storage_status_label = Label.new()
-	_storage_status_label.add_theme_font_size_override("font_size", 8)
-	footer.add_child(_storage_status_label)
-	_storage_upgrade_button = Button.new()
-	_storage_upgrade_button.name = "UpgradeButton"
-	_storage_upgrade_button.add_theme_font_size_override("font_size", 8)
-	_storage_upgrade_button.focus_mode = Control.FOCUS_NONE
-	_storage_upgrade_button.pressed.connect(func() -> void:
-		var storage := _find_building_by_id(_active_storage_building_id)
-		if storage:
-			upgrade_building(storage)
-			_update_storage_panel())
-	footer.add_child(_storage_upgrade_button)
-	_storage_feedback_label = Label.new()
-	_storage_feedback_label.add_theme_font_size_override("font_size", 8)
-	_storage_feedback_label.add_theme_color_override("font_color", Color(0.65, 0.9, 0.7))
-	box.add_child(_storage_feedback_label)
-	var close_button := Button.new()
-	close_button.name = "CloseButton"
-	close_button.text = "Đóng"
-	close_button.custom_minimum_size = Vector2(60, 22)
-	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_button.add_theme_font_size_override("font_size", 8)
-	close_button.pressed.connect(close_storage_interaction)
-	box.add_child(close_button)
+
+func _storage_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+func _storage_button(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(26, 24)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 9)
+	button.pressed.connect(action)
+	return button
 
 func _create_storage_grid_column(heading: String, is_player: bool) -> VBoxContainer:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var heading_label := Label.new()
-	heading_label.text = heading
-	heading_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.72))
-	heading_label.add_theme_font_size_override("font_size", 9)
-	column.add_child(heading_label)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	column.add_child(head)
+	head.add_child(_storage_label(heading, 10, Color(0.55, 0.95, 0.72)))
+	var status := _storage_label("", 9, Color(0.75, 0.72, 0.68))
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(status)
+	if is_player:
+		_storage_inventory_status = status
+		var stash_all := _storage_button("Cất hết nguyên liệu", stash_all_materials)
+		stash_all.name = "StashAllButton"
+		stash_all.tooltip_text = "Cất mọi nguyên liệu vào kho, giữ lại vũ khí và đồ dùng."
+		head.add_child(stash_all)
+	else:
+		_storage_status_label = status
+		_storage_upgrade_button = _storage_button("", func() -> void:
+			var storage := _find_building_by_id(_active_storage_building_id)
+			if storage:
+				upgrade_building(storage)
+				_update_storage_panel())
+		_storage_upgrade_button.name = "UpgradeButton"
+		head.add_child(_storage_upgrade_button)
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 3)
@@ -2207,10 +2214,10 @@ func _create_storage_grid_column(heading: String, is_player: bool) -> VBoxContai
 	if is_player:
 		column.add_child(grid)
 	else:
-		# Kho cấp cao hơn 30 ô: cuộn trong khung cao 5 hàng cho vừa màn hình.
+		# Kho cấp cao nhiều ô hơn chiều cao màn: cuộn trong khung.
 		var scroll := ScrollContainer.new()
 		scroll.name = "StorageScroll"
-		scroll.custom_minimum_size = Vector2(0, 5 * 37)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.add_child(grid)
 		column.add_child(scroll)
@@ -2219,49 +2226,65 @@ func _create_storage_grid_column(heading: String, is_player: bool) -> VBoxContai
 	var destination := _player_storage_slots if is_player else _base_storage_slots
 	for index in range(slot_count):
 		var slot_button := Button.new()
-		slot_button.custom_minimum_size = Vector2(34, 34)
+		slot_button.custom_minimum_size = Vector2(43, 41)
 		slot_button.mouse_filter = Control.MOUSE_FILTER_STOP
-		slot_button.add_theme_stylebox_override("focus", _panel_style())
+		slot_button.focus_mode = Control.FOCUS_NONE
 		var icon := TextureRect.new()
 		icon.name = "Icon"
-		icon.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		icon.offset_bottom = 17
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(18, 18)
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_button.add_child(icon)
-		var amount := Label.new()
+		var amount := _storage_label("", 10, Color(1, 0.95, 0.72))
 		amount.name = "Amount"
-		amount.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		amount.offset_left = -20
-		amount.offset_right = -1
-		amount.offset_top = 0
-		amount.offset_bottom = 10
+		amount.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		amount.offset_top = -14
+		amount.offset_right = -3
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		amount.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		amount.add_theme_font_size_override("font_size", 7)
-		amount.add_theme_color_override("font_color", Color(1, 0.95, 0.72))
+		amount.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.05))
+		amount.add_theme_constant_override("outline_size", 3)
 		amount.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_button.add_child(amount)
-		var name_label := Label.new()
-		name_label.name = "ItemName"
-		name_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		name_label.offset_top = -12
-		name_label.offset_bottom = -1
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.clip_text = true
-		# (2026-12-21) Tên dài cắt đuôi có "…" (trước căn giữa + cắt nên mất cả chữ đầu: "inh kinh nghiệ").
-		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		name_label.add_theme_font_size_override("font_size", 5)
-		name_label.add_theme_color_override("font_color", Color(0.88, 0.9, 0.9, 1.0))
-		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot_button.add_child(name_label)
 		slot_button.pressed.connect(_on_storage_slot_selected.bind(source, index))
+		slot_button.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.double_click:
+				transfer_whole_slot(source, index))
 		grid.add_child(slot_button)
 		destination.append(slot_button)
 	return column
+
+# Bấm đúp một ô: chuyển cả ô sang bên kia.
+func transfer_whole_slot(source: StringName, index: int) -> void:
+	if _storage_transfer_pending:
+		return
+	_on_storage_slot_selected(source, index)
+	if _selected_storage_slot == index and _selected_storage_source == source:
+		_storage_amount_spin.value = _storage_amount_spin.max_value
+		_on_storage_transfer_pressed(source == &"player")
+
+# Cất mọi nguyên liệu trong túi, kho chứa được bao nhiêu thì cất bấy nhiêu. Trả về số món đã cất.
+func stash_all_materials() -> int:
+	if not is_storage_interaction_open:
+		return 0
+	var inventory := get_node("/root/InventoryManager")
+	var moved := 0
+	var left := 0
+	for item_id in inventory.get_item_ids_by_category(ItemDefinition.Category.MATERIAL):
+		if item_id == &"exp_potion": # xếp nhóm nguyên liệu nhưng dùng ở bảng Nhân vật nên giữ lại trong túi
+			continue
+		var owned: int = inventory.get_item_count(item_id)
+		var amount := owned
+		while amount > 0 and not can_deposit(_active_storage_building_id, item_id, amount):
+			amount -= 1
+		if amount > 0 and deposit_item(_active_storage_building_id, item_id, amount):
+			moved += amount
+			left += owned - amount
+		else:
+			left += owned
+	_storage_feedback_label.text = "Không có nguyên liệu để cất." if moved + left == 0 else ("Đã cất %d nguyên liệu." % moved if left == 0 else "Đã cất %d, kho đầy nên còn %d." % [moved, left])
+	return moved
 
 func can_deposit(building_id: StringName, item_id: StringName, quantity: int) -> bool:
 	if quantity <= 0 or not _is_storage_building(building_id):
@@ -2349,6 +2372,35 @@ func withdraw_item(building_id: StringName, item_id: StringName, quantity: int) 
 		return false
 	_storage_inventories[building_id] = staged
 	storage_changed.emit(building_id)
+	return true
+
+# (2026-12-26) Xây, nâng cấp, sửa và chế tạo khi người chơi ở trong Trại: tính cả đồ trong các Kho, trừ túi trước,
+# thiếu mới lấy Kho. Ngoài Trại chỉ dùng đồ trong túi. Nộp nhiệm vụ và bán hàng vẫn chỉ tính túi.
+func can_use_storages() -> bool:
+	var player := _get_player()
+	return player != null and is_in_camp(player.global_position)
+
+func count_available(item_id: StringName) -> int:
+	var owned := int(get_node("/root/InventoryManager").call("get_item_count", item_id))
+	return owned + (count_in_storages(item_id) if can_use_storages() else 0)
+
+# Đủ thì trừ hết các món, thiếu một món thì không trừ gì.
+func take_available(costs: Dictionary) -> bool:
+	for item_id in costs:
+		if count_available(StringName(str(item_id))) < int(costs[item_id]):
+			return false
+	var inventory := get_node("/root/InventoryManager")
+	var from_bag: Dictionary = {}
+	for item_id in costs:
+		var from_here := mini(int(inventory.call("get_item_count", StringName(str(item_id)))), int(costs[item_id]))
+		if from_here > 0:
+			from_bag[item_id] = from_here
+	if not from_bag.is_empty() and not bool(inventory.call("remove_items_atomic", from_bag)):
+		return false
+	for item_id in costs:
+		var rest := int(costs[item_id]) - int(from_bag.get(item_id, 0))
+		if rest > 0:
+			take_from_storages(StringName(str(item_id)), rest)
 	return true
 
 # (2026-12-20) Đơn đặt thợ: đếm và lấy nguyên liệu trong mọi Kho chứa đã xây.
@@ -2693,7 +2745,7 @@ func _can_afford(definition: BuildingDefinition) -> bool:
 	if not inventory:
 		return false
 	for item_id in definition.costs:
-		if not bool(inventory.call("has_item", StringName(item_id), int(definition.costs[item_id]))):
+		if count_available(StringName(item_id)) < int(definition.costs[item_id]):
 			return false
 	return true
 

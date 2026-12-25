@@ -171,7 +171,7 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 Điều người chơi có sau chuỗi này: bóng người là dấu vết của cùng một khoảnh khắc, và Kuro là một đêm mà rừng tối hẳn. Chưa ai nói hai điều đó liên quan với nhau.
 
 **Đã làm 2026-12-21** (`scripts/moon_forest.gd`, nút `MoonForest` trong `main.tscn`, nhiệm vụ `moon_01_light`…`moon_05_moment` trong `data/quests/quests.json`, test `tests/test_moon_forest.gd`). Giả định của Claude:
-- Chuỗi mở khi có Trại (`sys_01_arrival`, đổi 2026-12-25), từng nhiệm vụ tự nhận, xong là tự trả (không cần J) rồi hiện màn chữ. Thưởng 30–60 KN và 30–60 Tinh Vẫn mỗi nhiệm vụ.
+- Chuỗi mở khi có Trại (`sys_01_arrival`, đổi 2026-12-25), từng nhiệm vụ tự nhận, xong là tự trả (không cần J) rồi hiện màn chữ. Thưởng 30–60 KN và 40 / 40 / 60 / 70 / 100 Tinh Vẫn (tăng 2026-12-26).
 - Bóng người vẽ bằng code, xanh trăng, có quầng sáng, chỉ hiện ban đêm, lặp động tác rồi khựng: người quét sân (gần Trại, phía nam), người bán hàng (đông), đứa trẻ (tây nam), người học phép (nam). F để quan sát.
 - Người giữ đèn đứng ven rừng phía tây Trại (cột đèn lồng), lúc nào cũng có. (2026-12-26) Chưa tới lượt thì người giữ đèn, bóng người và đài đá **không bấm F được**, chỉ ghi "Cần làm nhiệm vụ: …" (`QuestManager.get_lock_text`, `moon_forest.gd`). Sau chuỗi, người giữ đèn nói câu về đêm Kuro.
 - Ba cái bóng: xem mỗi bóng một lần (cờ `moon_ghosts_seen`), xem lại không tính thêm.
@@ -186,15 +186,15 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 ### Phụ
 
 - (2026-12-25, chữ do Claude viết, chờ chủ dự án xem) Bốn nhiệm vụ phụ:
-  - **Quặng Đỏ** (sau khi tới Trại): có 6 Quặng sắt → 80 vàng, 30 KN, không Tinh Vẫn (bỏ 2026-12-26).
-  - **Kẻ Giữ Mỏ Vàng** (sau khi tới Trại): hạ Nhím Đá Chúa → 150 vàng, 60 KN, 1 Bình kinh nghiệm; một nửa điều kiện mở núi băng.
-  - **Mây Tan Phía Bắc** (sau Kẻ Giữ Mỏ Vàng): tới Núi Tuyết → 60 KN, 100 vàng.
-  - **Tiếng Hú Trên Đỉnh Núi** (sau Mây Tan): hạ Sói Tuyết Đầu Đàn → 300 vàng, 120 KN, 2 Bình kinh nghiệm, 1 điểm kỹ năng.
-- (2026-12-21, không dính lore) **Lửa Rèn Tinh Luyện**: hạ Slime Rêu Tinh Anh và Slime Đá Tinh Anh để mở khóa rèn vũ khí bậc 3. Chi tiết `docs/KINH_TE.md`.
+  - **Quặng Đỏ** (sau khi tới Trại): có 6 Quặng sắt → 80 vàng, 30 KN, 20 Tinh Vẫn.
+  - **Kẻ Giữ Mỏ Vàng** (sau khi tới Trại): hạ Nhím Đá Chúa → 150 vàng, 60 KN, 1 Bình kinh nghiệm, 50 Tinh Vẫn; một nửa điều kiện mở núi băng.
+  - **Mây Tan Phía Bắc** (sau Kẻ Giữ Mỏ Vàng): tới Núi Tuyết → 60 KN, 100 vàng, 30 Tinh Vẫn.
+  - **Tiếng Hú Trên Đỉnh Núi** (sau Mây Tan): hạ Sói Tuyết Đầu Đàn → 300 vàng, 120 KN, 2 Bình kinh nghiệm, 1 điểm kỹ năng, 80 Tinh Vẫn.
+- (2026-12-21, không dính lore) **Lửa Rèn Tinh Luyện**: hạ Slime Rêu Tinh Anh và Slime Đá Tinh Anh để mở khóa rèn vũ khí bậc 3, 40 Tinh Vẫn. Chi tiết `docs/KINH_TE.md`.
 
 ### Vặt
 
-(2026-12-19, đổi 2026-12-26 theo chủ dự án duyệt) **10 việc vặt, mỗi ngày bốc 4** (nhiều nhất 1 việc đánh quái), mở khi có Trại (`requires: sys_01_arrival`), nhận thưởng ở bảng J. Mỗi việc thêm 10 KN, không cho Tinh Vẫn; mỗi ngày tổng khoảng 160–230 vàng:
+(2026-12-19, đổi 2026-12-26 theo chủ dự án duyệt) **10 việc vặt, mỗi ngày bốc 4** (nhiều nhất 1 việc đánh quái), mở khi có Trại (`requires: sys_01_arrival`), nhận thưởng ở bảng J. Mỗi việc thêm 10 KN và 5 Tinh Vẫn (20 mỗi ngày); mỗi ngày tổng khoảng 160–230 vàng:
 
 | Mã | Việc | Vàng |
 |---|---|---|
@@ -210,7 +210,7 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 | `chore_daily_wood` | Nộp 15 Gỗ (chỉ trừ khi bấm nút Nộp) | 50 |
 
 - `"repeat": "daily"`: bốc theo ngày lịch máy (`QuestManager._roll_daily`, `DAILY_COUNT`, `DAILY_FIGHTS`), cùng ngày luôn ra như nhau. Việc không được bốc thì khóa và ẩn. Việc đang làm dở giữ tiến độ sang hôm sau và chiếm 1 chỗ (việc nộp đồ thì không). Đồ có sẵn trong túi không tính. Save cũ bốc lại ngay khi tải, việc đã xong trong ngày giữ nguyên. Đã bỏ `chore_daily_moss`, `chore_daily_rock`.
-- **Nhiệm vụ phụ không cho Tinh Vẫn** (2026-12-26): Dấu Vết Trong Rừng thay bằng 50 vàng; Quặng Đỏ bỏ; Kẻ Giữ Mỏ Vàng 1 Bình kinh nghiệm; Mây Tan Phía Bắc 100 vàng; Tiếng Hú Trên Đỉnh Núi 2 Bình kinh nghiệm.
+- **Nhiệm vụ phụ cho Tinh Vẫn** (chủ dự án duyệt 2026-12-26, thay quyết định bỏ trước đó cùng ngày): Dấu Vết Trong Rừng 20, Quặng Đỏ 20, Mây Tan Phía Bắc 30, Lửa Rèn Tinh Luyện 40, Kẻ Giữ Mỏ Vàng 50, Tiếng Hú Trên Đỉnh Núi 80 (tổng 240). Save cũ đã trả nhiệm vụ thì không nhận bù.
 - Thưởng mới `gold` (vàng). Mục tiêu `collect_item` có `"consume": true` là nộp đồ (đổi 2026-12-26): tiến độ là số đang có trong túi, dùng bớt thì giảm; nút trong Nhật ký ghi "Nộp 15 Gỗ", chưa đủ thì mờ; bấm một lần là trừ đồ và nhận thưởng.
 - Save cũ đã qua nhiệm vụ đứng trước (vd. đã xây Kho) mà chưa biết nhiệm vụ mới thì nhiệm vụ mới mở luôn.
 - Ảnh: `docs/screenshots/viec_vat_hang_ngay.png`.

@@ -11,6 +11,8 @@
 
 - Xong 18, 19 (số phiên bản, bảo vệ save). Test mới `test_save_version` 12/12.
 
+- Mục 11, 11b, 12, 13, 15, 6, 20, 21, 21b, 21c xong (2026-12-26). Tự chọn: nâng cấp và sửa công trình cũng dùng được đồ trong Kho; quặng vàng vượt 600 mỗi ngày thì không ra vàng nữa.
+
 (Xong mục nào ghi vào đây, kèm commit.)
 
 ## Đã duyệt vào danh sách

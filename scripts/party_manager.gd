@@ -453,14 +453,22 @@ func grant_xp(amount: int) -> void:
 		_add_xp(character_id, amount if character_id == active_id else int(amount * BENCH_XP_SHARE))
 
 # (2026-12-01) Dùng một bình kinh nghiệm cho một nhân vật (bảng Nhân vật). Trả về lý do lỗi, rỗng là thành công.
-func use_exp_potion(character_id: StringName) -> String:
+# amount: dùng nhiều bình một lúc (2026-12-26), không quá số cần để đạt cấp tối đa.
+func max_exp_potions(character_id: StringName) -> int:
+	var need := -get_xp(character_id)
+	for level in range(get_level(character_id), MAX_LEVEL):
+		need += xp_to_next(level)
+	return mini(ceili(maxf(need, 0) / float(INVENTORY_SCRIPT.EXP_POTION_XP)), _inventory().get_item_count(&"exp_potion"))
+
+func use_exp_potion(character_id: StringName, amount: int = 1) -> String:
 	if get_profile(character_id).is_empty():
 		return "Không có nhân vật này."
 	if get_level(character_id) >= MAX_LEVEL:
 		return "Đã đạt cấp tối đa."
-	if not _inventory().remove_item(&"exp_potion", 1):
+	amount = clampi(amount, 1, maxi(max_exp_potions(character_id), 1))
+	if not _inventory().remove_item(&"exp_potion", amount):
 		return "Không có Bình kinh nghiệm (nhận khi hoàn thành nhiệm vụ)."
-	_add_xp(character_id, INVENTORY_SCRIPT.EXP_POTION_XP)
+	_add_xp(character_id, INVENTORY_SCRIPT.EXP_POTION_XP * amount)
 	party_changed.emit()
 	return ""
 
