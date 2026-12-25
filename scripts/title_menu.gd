@@ -204,6 +204,15 @@ func _build_ui() -> void:
 	_status_label.add_theme_font_size_override("font_size", 10)
 	_status_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55))
 	box.add_child(_status_label)
+	var version_label := Label.new()
+	version_label.name = "VersionLabel"
+	version_label.text = "Bản " + get_node("/root/SaveManager").game_version()
+	version_label.add_theme_font_size_override("font_size", 8)
+	version_label.add_theme_color_override("font_color", Color(0.8, 0.82, 0.9, 0.8))
+	version_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	version_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	version_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	box.get_parent().add_child(version_label)
 
 func _make_button(text: String, action: Callable) -> Button:
 	var button := Button.new()

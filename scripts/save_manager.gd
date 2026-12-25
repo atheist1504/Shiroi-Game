@@ -9,7 +9,6 @@ signal load_completed(slot_id: int, success: bool, message: String)
 const SAVE_DIR: String = "user://saves"
 const DEFAULT_SLOT: int = 1
 const SCHEMA_VERSION: int = 3
-const GAME_VERSION: String = "1.0.0"
 const OPTIONAL_AUTOLOAD_SECTIONS: Dictionary = {"world_clock": "WorldClock", "wallet": "WalletManager", "gacha": "GachaManager", "party": "PartyManager"}
 
 var playtime_seconds: float = 0.0
@@ -75,6 +74,34 @@ func _is_readable_save(path: String) -> bool:
 		return false
 	return json.data is Dictionary and json.data.has("schema_version")
 
+# (2026-12-26) Số bản game, chỉ ghi ở config/version trong project.godot. Save kèm số này; bản cũ không mở và không
+# lưu đè save của bản mới hơn (có thể có nhân vật, công trình bản cũ chưa biết).
+static func game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "1.0"))
+
+# So từng phần số: 1.10 mới hơn 1.9, 1.0 bằng 1.0.0. Trống (save chưa ghi số) là cũ nhất.
+static func is_newer_version(version: String, than: String) -> bool:
+	var a := version.split(".", false)
+	var b := than.split(".", false)
+	for i in maxi(a.size(), b.size()):
+		var left := int(a[i]) if i < a.size() else 0
+		var right := int(b[i]) if i < b.size() else 0
+		if left != right:
+			return left > right
+	return false
+
+# Số bản của save trong slot nếu mới hơn game đang chạy, không thì chuỗi rỗng.
+func newer_save_version(slot_id: int = DEFAULT_SLOT) -> String:
+	for path in [get_save_path(slot_id), get_save_path(slot_id) + ".replace_backup"]:
+		if not FileAccess.file_exists(path):
+			continue
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary:
+			var version := str(json.data.get("game_version", ""))
+			if is_newer_version(version, game_version()):
+				return version
+	return ""
+
 # Quick Save vào Slot 1
 func quick_save() -> bool:
 	return save_game(DEFAULT_SLOT)
@@ -91,6 +118,11 @@ func save_game(slot_id: int = DEFAULT_SLOT) -> bool:
 	_last_op_tick = now
 	is_busy = true
 	save_started.emit(slot_id)
+
+	var newer := newer_save_version(slot_id)
+	if not newer.is_empty():
+		_finish_save(slot_id, false, "Không lưu đè: save trong máy là của bản %s, game đang là bản %s. Hãy cập nhật game." % [newer, game_version()])
+		return false
 
 	# 1. Kiểm tra trạng thái nhân vật Player
 	var player: Node2D = get_tree().get_first_node_in_group("player") as Node2D
@@ -196,7 +228,7 @@ func save_game(slot_id: int = DEFAULT_SLOT) -> bool:
 
 	var save_dict: Dictionary = {
 		"schema_version": SCHEMA_VERSION,
-		"game_version": GAME_VERSION,
+		"game_version": game_version(),
 		"save_timestamp": Time.get_datetime_string_from_system(false, true),
 		"playtime_seconds": playtime_seconds,
 		"world_clock": _autoload_snapshot("WorldClock"),
@@ -307,6 +339,11 @@ func load_game(slot_id: int = DEFAULT_SLOT) -> bool:
 		return false
 
 	var data: Dictionary = parsed
+
+	var saved_version := str(data.get("game_version", ""))
+	if is_newer_version(saved_version, game_version()):
+		_finish_load(slot_id, false, "Save này của bản %s, hãy cập nhật game (đang là bản %s)." % [saved_version, game_version()])
+		return false
 
 	# Kiểm tra schema version
 	if int(data.get("schema_version", 0)) > SCHEMA_VERSION:
