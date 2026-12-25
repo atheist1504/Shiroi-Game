@@ -240,6 +240,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- (2026-12-26) Âm thanh chiến đấu: tiếng riêng theo vũ khí, trúng đòn, né, chiêu E/Q/R, boss gầm; tách âm lượng nhạc và hiệu ứng. test_audio đạt; chưa nghe thử bằng tai.
 - (2026-12-26) Phòng ngự và hồi mana riêng từng nhân vật; vòng triệu hồi đặc biệt (15 Tinh Vẫn, 40 lượt, tặng 150 một lần, chờ hình nhân vật); bộ chiêu Nữ Chiến Binh và Mục Sư; Lưu Ảnh chỉ của nhân vật chính; cảnh tung chiêu R bật/tắt được; vẽ lại 6 hình công trình. test_special_characters 42/42; chạy cả 115 tệp, 3 tệp trượt do số phòng ngự, đã sửa số và đạt.
 - (2026-12-26) Kho và Cửa hàng kín màn, chọn số lượng + Hết, mỗi lúc một bảng, dùng đồ trong Kho khi ở Trại, giới hạn 600 vàng từ quặng mỗi ngày, Tinh Vẫn nhiệm vụ mới, tab Giới thiệu, canh cây kỹ năng. test_panels 39/39; chạy lại 113 tệp cũ, 2 tệp trượt do số thưởng cũ, đã sửa và đạt.
 - 2026-12-26 (danh sách đêm, phiên bản và save): **đã làm** số bản ở góc màn hình chính, chỉ ghi ở `config/version` trong `project.godot` (1.0); save kèm số bản, bản cũ không mở và không lưu đè save của bản mới hơn. **Quy tắc cho bản sau:** đổi nhân vật trong vòng triệu hồi thì chỉ đưa ra khỏi vòng, không xóa dữ liệu, không đổi mã nhân vật. **Kiểm thử:** `test_save_version` 12/12.

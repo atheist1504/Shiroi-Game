@@ -50,6 +50,34 @@ func _run() -> void:
 	for i in 5:
 		audio.play_sfx(&"hit")
 	_check(audio.played_log.count(&"hit") == 1, "Tiếng phát dồn dập được gộp")
+	# (2026-12-26) Tiếng riêng theo vũ khí, chiêu, boss; âm lượng nhạc và hiệu ứng tách riêng.
+	var sounds := {&"sword": [&"swing", &"hit"], &"hammer": [&"swing_hammer", &"hit_blunt"], &"spear": [&"swing_spear", &"hit_pierce"], &"bow": [&"shoot_bow", &"hit_pierce"], &"magic": [&"shoot_magic", &"hit_magic"]}
+	for weapon in sounds:
+		player.set("weapon_type", weapon)
+		audio.get("_last_played").clear()
+		var swung := _plays(audio, func() -> void: player.call("_perform_attack"), sounds[weapon][0])
+		audio.get("_last_played").clear() # đòn vừa rồi có thể đã trúng quái
+		_check(swung and _plays(audio, func() -> void: audio.play_sfx(&"hit"), sounds[weapon][1]), "Vũ khí %s có tiếng đánh và tiếng trúng riêng" % weapon)
+	player.set("weapon_type", &"sword")
+	var skill := player.get_node("SkillComponent")
+	_check(_plays(audio, func() -> void: skill.call("try_cast_e"), &"skill_blade"), "Chiêu E có tiếng riêng")
+	skill.set("current_energy", 100.0)
+	_check(_plays(audio, func() -> void: skill.call("try_cast_r"), &"r_wind"), "Chiêu R nổ theo nguyên tố")
+	player.set("is_dodging", false)
+	player.set("stamina", 100.0)
+	_check(_plays(audio, func() -> void: player.call("_start_dodge", Vector2.RIGHT), &"dodge"), "Né có tiếng gió")
+	var slime: Node2D = get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n.has_method("_sfx"))[0]
+	slime.global_position = player.global_position
+	slime.set("player_ref", player)
+	slime.add_to_group("boss")
+	_check(_plays(audio, func() -> void: slime.call("_sfx", &"windup"), &"boss_roar"), "Boss gồng thì gầm")
+	slime.remove_from_group("boss")
+	var pause := current_scene.get_node("PauseMenu")
+	pause.set_bus_volume(&"Music", 0.0)
+	pause.set_bus_volume(&"SFX", 0.5)
+	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")) and absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"SFX")) + 6.0) < 0.1, "Âm lượng nhạc và hiệu ứng chỉnh riêng")
+	pause.set_bus_volume(&"Music", 1.0)
+	pause.set_bus_volume(&"SFX", 1.0)
 
 	# Nhạc nền theo chỗ đứng.
 	var base_manager := root.get_node("BaseManager")

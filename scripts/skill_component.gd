@@ -48,6 +48,8 @@ const HAMMER_STRIKE := preload("res://scripts/hammer_strike.gd")
 const HOLY_FIELD := preload("res://scripts/holy_field.gd")
 const CUTIN := preload("res://scripts/skill_cutin.gd")
 const COMBO_RING := preload("res://scripts/combo_ring.gd")
+# (2026-12-26) Tiếng chiêu E và Q theo kiểu; bắn (blade, fan) dùng skill_blade.
+const SKILL_SFX := {"dash": &"skill_dash", "slam": &"skill_slam", "shield": &"skill_shield", "heal": &"skill_heal", "holy_seal": &"skill_light", "sword_heart": &"skill_light", "sanctuary": &"skill_heal"}
 const FLURRY_STEP: float = 0.13 # giây giữa hai nhát Kiếm Vũ
 const WAVE_RANGE: float = 130.0 # sóng kiếm của Kiếm Tâm
 const FAN_SPREAD: float = 0.26 # góc giữa hai lưỡi liền nhau của kiểu fan (radian)
@@ -185,6 +187,11 @@ func _on_basic_hit(enemy: Node2D) -> void:
 			_bless_timer = 1.0
 			get_node("/root/PartyManager").call("bless_weakest", float(passive["bless_heal"]), float(passive["bless_energy"]))
 
+func _sfx(id: StringName) -> void:
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(id)
+
 func _constellation(key: String) -> float:
 	var party := get_node_or_null("/root/PartyManager")
 	return float(party.call("constellation_bonus", party.call("get_active_id"), key)) if party else 0.0
@@ -210,6 +217,7 @@ func try_cast_q() -> bool:
 	q_cooldown_timer = float(q_spec["cooldown"])
 	cooldown_changed.emit("Q", q_cooldown_timer, q_cooldown_timer)
 	skill_used.emit("Q")
+	_sfx(SKILL_SFX.get(str(q_spec["kind"]), &"skill_blade"))
 	return true
 
 # Lướt Kiếm: chém mọi quái trên đường lao (dừng ở tường).
@@ -444,6 +452,7 @@ func try_cast_e() -> bool:
 	_e_next_cooldown = -1.0
 	cooldown_changed.emit("E", e_cooldown_timer, e_cooldown)
 	skill_used.emit("E")
+	_sfx(SKILL_SFX.get(str(e_spec.get("kind", "blade")), &"skill_blade"))
 	return true
 
 func _spawn_blade(cast_dir: Vector2) -> bool:
@@ -480,6 +489,7 @@ func cast_r_with_cutin() -> void:
 		art = preload("res://assets/player/shiroi_character.png")
 	elif not str(party.get_profile(character_id).get("art", "")).is_empty():
 		art = load(str(party.get_profile(character_id)["art"])) as Texture2D
+	_sfx(&"r_charge")
 	CUTIN.play(_effect_parent(), art, r_skill_name, skill_tint, func() -> void:
 		# Nhả R trong lúc xem cảnh thì chiêu gồng đánh ra ngay ở mức thấp nhất.
 		if try_cast_r() and is_charging and not Input.is_action_pressed("skill_r"):
@@ -530,6 +540,7 @@ func _finish_r() -> void:
 	r_cooldown_timer = r_cooldown
 	cooldown_changed.emit("R", r_cooldown, r_cooldown)
 	skill_used.emit("R")
+	_sfx(StringName("r_" + str(player_body.get("element"))))
 
 # Suối Dược: hồi máu ngay cả đội (cả người không ra sân); cung mệnh "heal_energy" hồi thêm Năng lượng.
 func _cast_heal() -> void:

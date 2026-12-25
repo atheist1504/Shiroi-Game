@@ -51,6 +51,10 @@ var volume_slider: HSlider
 var _volume_label: Label
 var _title_confirm: bool = false # bấm "Về màn hình chính" lần hai mới thật sự về
 var master_volume: float = 1.0 # 0..1
+# (2026-12-26) Âm lượng riêng của nhạc và hiệu ứng: tên bus → 0..1, thanh kéo, chữ phần trăm.
+var bus_volume: Dictionary = {&"Music": 1.0, &"SFX": 1.0}
+var _bus_sliders: Dictionary = {}
+var _bus_labels: Dictionary = {}
 var waiting_action: StringName = &"" # đang chờ nhấn phím mới cho hành động này
 var _key_buttons: Dictionary = {} # hành động -> Button
 var _key_status: Label
@@ -126,6 +130,16 @@ func set_fullscreen(enabled: bool) -> void:
 	save_settings(enabled)
 
 # Âm lượng tổng (bus Master), 0..1. Game chưa có âm thanh, thanh trượt làm sẵn.
+func set_bus_volume(bus_name: StringName, value: float) -> void:
+	bus_volume[bus_name] = clampf(value, 0.0, 1.0)
+	var bus := AudioServer.get_bus_index(bus_name)
+	if bus >= 0:
+		AudioServer.set_bus_volume_db(bus, linear_to_db(bus_volume[bus_name]))
+		AudioServer.set_bus_mute(bus, bus_volume[bus_name] <= 0.0)
+	if _bus_sliders.has(bus_name):
+		_bus_sliders[bus_name].set_value_no_signal(bus_volume[bus_name] * 100.0)
+		_bus_labels[bus_name].text = "%d%%" % roundi(bus_volume[bus_name] * 100.0)
+
 func set_master_volume(value: float) -> void:
 	master_volume = clampf(value, 0.0, 1.0)
 	var bus := AudioServer.get_bus_index("Master")
@@ -141,6 +155,8 @@ func save_settings(fullscreen: bool = is_fullscreen()) -> void:
 	config.set_value("display", "fullscreen", fullscreen)
 	config.set_value("display", "skill_cutin", CUTIN.enabled)
 	config.set_value("audio", "master_volume", master_volume)
+	config.set_value("audio", "music_volume", bus_volume[&"Music"])
+	config.set_value("audio", "sfx_volume", bus_volume[&"SFX"])
 	for entry in REBINDABLE:
 		config.set_value("keys", str(entry[0]), int(bound_key(entry[0], DEFAULT_KEYS[entry[0]])))
 	config.save(SETTINGS_PATH)
@@ -155,6 +171,8 @@ func load_settings() -> void:
 	if cutin_check:
 		cutin_check.set_pressed_no_signal(CUTIN.enabled)
 	set_master_volume(float(config.get_value("audio", "master_volume", 1.0)))
+	set_bus_volume(&"Music", float(config.get_value("audio", "music_volume", 1.0)))
+	set_bus_volume(&"SFX", float(config.get_value("audio", "sfx_volume", 1.0)))
 	for entry in REBINDABLE:
 		var saved_key := int(config.get_value("keys", str(entry[0]), DEFAULT_KEYS[entry[0]]))
 		if saved_key > 0 and not saved_key in RESERVED_KEYS:
@@ -248,8 +266,8 @@ func _build_settings() -> void:
 	# (2026-12-26) Hai cột: trái màn hình, âm lượng, phím cố định; phải đổi phím.
 	settings_panel.offset_left = -250
 	settings_panel.offset_right = 250
-	settings_panel.offset_top = -135
-	settings_panel.offset_bottom = 135
+	settings_panel.offset_top = -155
+	settings_panel.offset_bottom = 155
 	settings_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	settings_panel.add_theme_stylebox_override("panel", panel_container.get_theme_stylebox("panel"))
 	add_child(settings_panel)
@@ -322,6 +340,31 @@ func _build_settings() -> void:
 	_volume_label = _label("100%", 9, MUTED_COLOR)
 	_volume_label.custom_minimum_size = Vector2(30, 0)
 	volume_row.add_child(_volume_label)
+	for entry in [[&"Music", "Nhạc"], [&"SFX", "Hiệu ứng"]]:
+		var bus_name: StringName = entry[0]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		box.add_child(row)
+		var caption := _label("  " + entry[1], 9, MUTED_COLOR)
+		caption.custom_minimum_size = Vector2(48, 0)
+		row.add_child(caption)
+		var slider := HSlider.new()
+		slider.name = str(bus_name) + "Slider"
+		slider.max_value = 100
+		slider.step = 5
+		slider.focus_mode = Control.FOCUS_NONE
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.value_changed.connect(func(value: float) -> void:
+			set_bus_volume(bus_name, value / 100.0)
+			save_settings())
+		row.add_child(slider)
+		var percent := _label("100%", 9, MUTED_COLOR)
+		percent.custom_minimum_size = Vector2(30, 0)
+		row.add_child(percent)
+		_bus_sliders[bus_name] = slider
+		_bus_labels[bus_name] = percent
+		set_bus_volume(bus_name, bus_volume[bus_name])
 
 	var line := HSeparator.new()
 	box.add_child(line)

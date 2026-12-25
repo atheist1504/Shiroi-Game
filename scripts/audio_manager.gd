@@ -4,15 +4,25 @@ extends Node
 # - Tiếng theo sự kiện của EventBus (nhặt đồ, hạ quái, xây, nhiệm vụ, gacha) và lời gọi play_sfx() từ code.
 # - Mọi nút bấm (Button) trong game kêu "tách" khi bấm.
 # - Nhạc nền: trong vòng Trại phát music_camp, ra ngoài phát music_explore; đổi bài thì mờ dần.
-# Âm lượng chung do bus Master (bảng Cài đặt, pause_menu.gd) quyết định.
+# Âm lượng chung do bus Master, nhạc và hiệu ứng do bus Music, SFX (bảng Cài đặt, pause_menu.gd) quyết định.
 
 const SFX_IDS: Array[StringName] = [&"swing", &"hit", &"hurt", &"enemy_die", &"pickup", &"ui_click", &"level_up", &"quest_done", &"build", &"gacha", &"raid_warning",
+	# (2026-12-26) đánh thường và trúng đòn theo vũ khí, né, chiêu E/Q, chiêu R (dồn rồi nổ theo nguyên tố), boss gầm
+	&"swing_hammer", &"swing_spear", &"shoot_bow", &"shoot_magic", &"hit_blunt", &"hit_pierce", &"hit_magic", &"dodge",
+	&"skill_blade", &"skill_dash", &"skill_slam", &"skill_shield", &"skill_heal", &"skill_light", &"r_charge", &"r_wind", &"r_fire", &"r_water", &"r_earth", &"boss_roar",
 	&"windup", &"roll", &"spit", &"slam"] # (2026-12-21) tiếng đòn quái: gồng, lăn, phun, dậm
 const MUSIC_IDS: Array[StringName] = [&"music_camp", &"music_explore"]
 # (2026-12-20) Tiếng mưa lặp khi bão (weather.gd is_storm), mờ dần vào/ra; xem docs/AM_THANH.md.
 const RAIN_ID: StringName = &"rain"
 const RAIN_DB: float = -12.0
 const RAIN_FADE: float = 2.0
+# Trúng đòn kêu khác nhau theo vũ khí người đang ra sân: chém (hit), nện, đâm, phép.
+const HIT_BY_WEAPON := {&"hammer": &"hit_blunt", &"spear": &"hit_pierce", &"bow": &"hit_pierce", &"magic": &"hit_magic"}
+# Các tiếng lặp nhiều thì cao thấp lệch nhẹ mỗi lần cho đỡ đều đều.
+const VARIED: Array[StringName] = [&"swing", &"swing_hammer", &"swing_spear", &"shoot_bow", &"shoot_magic", &"hit", &"hit_blunt", &"hit_pierce", &"hit_magic", &"dodge"]
+const PITCH_SPREAD: float = 0.08
+const SFX_BUS: StringName = &"SFX"
+const MUSIC_BUS: StringName = &"Music"
 const AUDIO_DIR := "res://assets/audio/"
 const SFX_VOICES: int = 8
 const SFX_DB: float = -6.0
@@ -36,6 +46,12 @@ const LOG_SIZE: int = 32
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Hai bus con của Master để chỉnh riêng âm lượng nhạc và hiệu ứng (bảng Cài đặt).
+	for bus_name in [SFX_BUS, MUSIC_BUS]:
+		if AudioServer.get_bus_index(bus_name) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
 	for id in SFX_IDS + MUSIC_IDS + [RAIN_ID]:
 		var path := AUDIO_DIR + str(id) + ".wav"
 		if ResourceLoader.exists(path):
@@ -48,14 +64,17 @@ func _ready() -> void:
 	_rain_player = AudioStreamPlayer.new()
 	_rain_player.volume_db = -60.0
 	_rain_player.stream = rain_stream
+	_rain_player.bus = SFX_BUS
 	add_child(_rain_player)
 	for i in SFX_VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.volume_db = SFX_DB
+		voice.bus = SFX_BUS
 		add_child(voice)
 		_voices.append(voice)
 	_music_player = AudioStreamPlayer.new()
 	_music_player.volume_db = MUSIC_DB
+	_music_player.bus = MUSIC_BUS
 	_music_player.finished.connect(_on_music_finished)
 	add_child(_music_player)
 	var bus := get_node_or_null("/root/EventBus")
@@ -74,6 +93,10 @@ func has_sfx(id: StringName) -> bool:
 	return _streams.has(id)
 
 func play_sfx(id: StringName) -> void:
+	if id == &"hit":
+		var player := get_tree().get_first_node_in_group("player")
+		if player:
+			id = HIT_BY_WEAPON.get(player.get("weapon_type"), id)
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - float(_last_played.get(id, -1.0)) < SFX_MIN_GAP:
 		return
@@ -86,6 +109,7 @@ func play_sfx(id: StringName) -> void:
 	var voice := _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % _voices.size()
 	voice.stream = _streams[id]
+	voice.pitch_scale = randf_range(1.0 - PITCH_SPREAD, 1.0 + PITCH_SPREAD) if id in VARIED else 1.0
 	voice.play()
 
 func _on_node_added(node: Node) -> void:

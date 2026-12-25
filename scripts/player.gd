@@ -69,6 +69,7 @@ var is_dodging: bool = false
 var dodge_timer: float = 0.0
 var dodge_cooldown_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.DOWN
+const ATTACK_SFX := {&"hammer": &"swing_hammer", &"spear": &"swing_spear", &"bow": &"shoot_bow", &"magic": &"shoot_magic"} # kiếm: swing
 const SKILL_DASH_SECONDS: float = 0.15
 var _skill_dash_speed: float = 0.0 # > 0: đang lao bằng chiêu (Lướt Kiếm), không phải lướt né
 var last_move_direction: Vector2 = Vector2.DOWN
@@ -276,7 +277,7 @@ func _perform_attack() -> void:
 	attack_cooldown_timer = attack_cooldown * (skill_comp.get_attack_cooldown_multiplier() if skill_comp else 1.0)
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:
-		audio.play_sfx(&"swing")
+		audio.play_sfx(ATTACK_SFX.get(weapon_type, &"swing"))
 
 	var mouse_pos := get_global_mouse_position()
 	var attack_dir := (mouse_pos - global_position).normalized()
@@ -599,6 +600,9 @@ func _start_dodge(input_direction: Vector2) -> void:
 	is_dodging = true
 	dodge_timer = dodge_duration
 	dodge_cooldown_timer = dodge_cooldown
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio:
+		audio.play_sfx(&"dodge")
 
 	# Kích hoạt animation né 4 hướng
 	if anim_ctrl:

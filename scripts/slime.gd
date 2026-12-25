@@ -746,7 +746,8 @@ func _sfx(id: StringName) -> void:
 		return
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:
-		audio.play_sfx(id)
+		# Boss sắp ra chiêu lớn thì gầm trầm thay cho tiếng gồng thường.
+		audio.play_sfx(&"boss_roar" if id == &"windup" and is_in_group("boss") else id)
 
 func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 	if is_dead:
