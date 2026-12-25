@@ -36,11 +36,11 @@ func _run() -> void:
 	var camp_area := Rect2(base_manager.CAMP_CENTER - Vector2(150, 150), Vector2(300, 300))
 	var grid := _find_free_grid_in(base_manager, &"stone_wall", camp_area)
 	_check(not base_manager.place_building(&"stone_wall", grid), "Thiếu Đá chế biến thì không xây được")
-	inventory.add_item(&"processed_stone", 2)
-	_check(base_manager.place_building(&"stone_wall", grid) and inventory.get_item_count(&"processed_stone") == 0, "Xây Tường đá tốn 2 Đá chế biến")
+	inventory.add_item(&"processed_stone", 1)
+	_check(base_manager.place_building(&"stone_wall", grid) and inventory.get_item_count(&"processed_stone") == 0, "Xây một ô Tường đá tốn 1 Đá chế biến")
 	# Nối sát: tường cạnh tường, rào cạnh tường được; công trình khác thì phải cách 1 ô.
-	_check(not str(base_manager._get_placement_block_reason(&"stone_wall", grid + Vector2i(2, 0))).contains("Quá sát"), "Tường đá nối sát tường đá được")
-	_check(not str(base_manager._get_placement_block_reason(&"fence", grid + Vector2i(-2, 0))).contains("Quá sát"), "Hàng rào nối sát tường đá được")
+	_check(not str(base_manager._get_placement_block_reason(&"stone_wall", grid + Vector2i(1, 0))).contains("Quá sát"), "Tường đá nối sát tường đá được")
+	_check(not str(base_manager._get_placement_block_reason(&"fence", grid + Vector2i(-1, 0))).contains("Quá sát"), "Hàng rào nối sát tường đá được")
 	_check(str(base_manager._get_placement_block_reason(&"well", grid + Vector2i(0, 2))).contains("Quá sát"), "Giếng sát tường thì không được")
 	inventory.add_item(&"wooden_plank", 20)
 	inventory.add_item(&"processed_stone", 10)
@@ -51,7 +51,7 @@ func _run() -> void:
 	for node in get_nodes_in_group("placed_buildings"):
 		if node.building_type_id == &"stone_wall":
 			wall = node
-	_check(wall != null and is_equal_approx(wall.max_health, 450.0), "Tường đá có 450 máu (rào 150)")
+	_check(wall != null and is_equal_approx(wall.max_health, 225.0), "Tường đá có 225 máu mỗi ô (rào 75)")
 	_check(wall.collision_layer == 1, "Tường đá chặn đường (lớp va chạm 1)")
 
 	# Quái đột kích: không chọn tường làm mục tiêu; đang phá tường thì phá tới sập.

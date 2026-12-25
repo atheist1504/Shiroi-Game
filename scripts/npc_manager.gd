@@ -82,6 +82,7 @@ func _ready() -> void:
 	var base_manager := get_node_or_null("/root/BaseManager")
 	if base_manager:
 		base_manager.building_destroyed.connect(_on_building_destroyed)
+		base_manager.building_moved.connect(_on_building_moved)
 	call_deferred("_initialize_navigation")
 
 func _initialize_navigation() -> void:
@@ -584,6 +585,14 @@ func _on_building_destroyed(instance_id: StringName) -> void:
 		_building_rects.erase(instance_id)
 	else:
 		refresh_navigation()
+
+# (2026-12-26) Dời công trình: dò lại cả chỗ cũ lẫn chỗ mới (trước đây lưới đường không đổi).
+func _on_building_moved(instance_id: StringName) -> void:
+	await _on_building_destroyed(instance_id)
+	var area := _building_area(instance_id)
+	if area.has_area():
+		_building_rects[instance_id] = area
+		refresh_navigation_area(area)
 
 func _on_npc_repath_requested(npc_id: StringName, destination: Vector2) -> void:
 	if not is_instance_valid(_npc) or npc_id != StringName(str(_npc.get("npc_id"))):

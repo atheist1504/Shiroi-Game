@@ -7,6 +7,8 @@
 
 ## Tiến độ
 
+- Xong 1–5, 8, 9 (xây dựng). Test mới `test_building_grid` 26/26, các test căn cứ liên quan đạt. Trại lúc đầu chứa ≥11 công trình, không chật. Sửa thêm: thợ đứng chéo góc nhà không tìm được đường vào; dời nhà thì lưới đường dò lại.
+
 (Xong mục nào ghi vào đây, kèm commit.)
 
 ## Đã duyệt vào danh sách

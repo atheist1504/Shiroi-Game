@@ -3,6 +3,8 @@ extends Node
 signal build_mode_changed(is_active: bool)
 signal storage_changed(building_id: StringName)
 signal building_destroyed(instance_id: StringName)
+signal building_moved(instance_id: StringName)
+signal buildings_changed # xây, dời, phá, tải save: đất quanh nhà (build_dirt.gd) vẽ lại
 
 const BASE_ID: StringName = &"hope_valley_base"
 const BASE_NAME: String = "Trại"
@@ -25,8 +27,8 @@ const UPGRADE_COST_STANDARD: Dictionary = {
 	3: {"gold": 250, "items": {"wooden_plank": 10, "processed_stone": 6, "basic_building_kit": 1}},
 }
 const UPGRADE_COST_FENCE: Dictionary = {
-	2: {"gold": 20, "items": {"wooden_plank": 2}},
-	3: {"gold": 50, "items": {"wooden_plank": 3, "processed_stone": 2}},
+	2: {"gold": 10, "items": {"wooden_plank": 1}}, # (2026-12-26) rào còn 1 ô nên giá bằng nửa khúc cũ
+	3: {"gold": 25, "items": {"wooden_plank": 2, "processed_stone": 1}},
 }
 # Trạm khai thác xây ngoài Trại, trong khu đã khám phá của loại tài nguyên đó (Dược viên đặt đâu cũng được).
 const STATION_REGIONS: Dictionary = {&"lumber_camp": &"zone_forest", &"stone_quarry": &"zone_stone_mine", &"iron_mine": &"zone_iron_mine", &"gold_mine": &"zone_gold_mine", &"herb_garden": &""}
@@ -107,6 +109,12 @@ var _preview: Node2D = null
 # mới không tốn nguyên liệu, giữ nguyên cấp, máu, thợ, kho; chuột phải / Esc / G trả về chỗ cũ.
 var _turned: bool = false
 var _moving: BaseBuilding = null
+# (2026-12-26) Giữ chuột kéo để xây rào, tường; phá bỏ (X khi đang cầm công trình đã xây, bấm hai lần).
+var _dragging: bool = false
+var _drag_cell: Vector2i = Vector2i.ZERO
+const DEMOLISH_REFUND: float = 0.8
+var _demolish_armed: bool = false
+var _demolish_button: Button = null
 var _build_ui: CanvasLayer = null
 var _build_panel: PanelContainer = null
 var _build_status_panel: PanelContainer = null
@@ -221,7 +229,9 @@ func _process(_delta: float) -> void:
 		_exit_build_mode()
 		return
 	var grid_pos := _world_to_grid(_mouse_world_position())
-	_preview.global_position = Vector2(grid_pos) * GRID_SIZE
+	_preview.call("set_grid", grid_pos)
+	if _selected_type in BaseBuilding.LINKED_TYPES:
+		_preview.call("set_links", _links_at(_preview.call("get_cell_rect").position, _barrier_cells()))
 	var placement_reason := "Chưa chọn công trình."
 	if _selected_type != StringName():
 		placement_reason = _get_placement_block_reason(_selected_type, grid_pos, _turned, _moving)
@@ -231,7 +241,12 @@ func _process(_delta: float) -> void:
 	if _status_label:
 		var validity_text := "Vị trí hợp lệ — Chuột trái để đặt." if placement_reason.is_empty() else placement_reason
 		var action := "Dời" if is_instance_valid(_moving) else "Đặt"
-		_status_label.text = "%s\nChuột trái: %s • R: Xoay • Chuột phải: Hủy" % [validity_text, action]
+		var hint := "R: Xoay • Chuột phải: Hủy"
+		if _selected_type in BaseBuilding.LINKED_TYPES:
+			hint = "Giữ chuột kéo: xây cả đường • Chuột phải: Hủy" if not is_instance_valid(_moving) else "Chuột phải: Hủy"
+		if is_instance_valid(_moving):
+			hint += " • X: Phá bỏ"
+		_status_label.text = "%s\nChuột trái: %s • %s" % [validity_text, action, hint]
 
 func _is_typing() -> bool:
 	var focus := get_viewport().gui_get_focus_owner()
@@ -295,6 +310,16 @@ func _input(event: InputEvent) -> void:
 			rotate_placement()
 			get_viewport().set_input_as_handled()
 			return
+		if event.physical_keycode == KEY_X and is_instance_valid(_moving):
+			_press_demolish()
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventMouseMotion and _dragging:
+		if (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT and _selected_type in BaseBuilding.LINKED_TYPES and not is_instance_valid(_moving):
+			drag_build_to(_world_to_grid(_screen_to_world((event as InputEventMouseMotion).position)))
+		else:
+			_dragging = false
+		return
 
 	# _input runs before Control nodes handle mouse clicks. This allows world clicks
 	# to reach the autoload even when GUI controls consume the later event stage.
@@ -302,6 +327,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var mouse_event := event as InputEventMouseButton
 	if not mouse_event.pressed:
+		_dragging = false
 		return
 	if mouse_event.button_index == MOUSE_BUTTON_RIGHT:
 		_cancel_placement()
@@ -319,7 +345,10 @@ func _input(event: InputEvent) -> void:
 		finish_move(_world_to_grid(_screen_to_world(mouse_event.position)))
 		get_viewport().set_input_as_handled()
 	elif mouse_event.button_index == MOUSE_BUTTON_LEFT and _selected_type != StringName():
-		place_building(_selected_type, _world_to_grid(_screen_to_world(mouse_event.position)), _turned)
+		var pressed_grid := _world_to_grid(_screen_to_world(mouse_event.position))
+		place_building(_selected_type, pressed_grid, _turned)
+		_dragging = _selected_type in BaseBuilding.LINKED_TYPES
+		_drag_cell = pressed_grid
 		get_viewport().set_input_as_handled()
 	elif mouse_event.button_index == MOUSE_BUTTON_LEFT:
 		var picked := building_at(_screen_to_world(mouse_event.position))
@@ -352,6 +381,7 @@ func _exit_build_mode() -> void:
 	if not is_build_mode:
 		return
 	_cancel_move()
+	_dragging = false
 	is_build_mode = false
 	_selected_type = &""
 	_build_panel.visible = false
@@ -367,10 +397,156 @@ func _cancel_placement() -> void:
 
 # R: đổi hướng công trình đang cầm (xây mới hoặc đang dời).
 func rotate_placement() -> void:
-	if not is_instance_valid(_preview):
+	if not is_instance_valid(_preview) or _selected_type in BaseBuilding.LINKED_TYPES:
 		return
 	_turned = not _turned
 	_preview.call("set_turned", _turned)
+
+# (2026-12-26) Kéo chuột xây rào, tường: đặt lần lượt mọi ô từ ô trước tới ô này. Ô vướng thì bỏ qua,
+# hết nguyên liệu thì báo một lần rồi ngừng kéo.
+func drag_build_to(grid: Vector2i) -> int:
+	var built := 0
+	var definition := get_definition(_selected_type)
+	while _drag_cell != grid and definition:
+		var step := grid - _drag_cell
+		# Đi từng cạnh ô (không chéo góc) để hàng rào kín.
+		_drag_cell += Vector2i(signi(step.x), 0) if absi(step.x) >= absi(step.y) else Vector2i(0, signi(step.y))
+		if not _get_placement_block_reason(_selected_type, _drag_cell).is_empty():
+			continue
+		var cost_reason := _get_cost_block_reason(definition)
+		if not cost_reason.is_empty():
+			_notify(cost_reason, true)
+			_dragging = false
+			break
+		if _place_building_transaction(_selected_type, _drag_cell, false, true):
+			built += 1
+	return built
+
+# Ô có rào, tường hoặc cổng -> công trình (để biết rào nối về phía nào).
+func _barrier_cells() -> Dictionary:
+	var cells := {}
+	for node in get_tree().get_nodes_in_group("placed_buildings"):
+		var building := node as BaseBuilding
+		if not building or building == _moving or building.is_queued_for_deletion() or not building.building_type_id in BaseBuilding.BARRIER_TYPES:
+			continue
+		var rect := building.get_cell_rect()
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				cells[Vector2i(x, y)] = building
+	return cells
+
+func _links_at(cell: Vector2i, cells: Dictionary) -> int:
+	var links := 0
+	var sides := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	for i in 4:
+		var other: BaseBuilding = cells.get(cell + sides[i], null)
+		# Cổng chỉ nối ở hai đầu.
+		if other and (other.building_type_id != &"gate" or other.turned == (i % 2 == 0)):
+			links |= 1 << i
+	return links
+
+func _refresh_buildings() -> void:
+	var cells := _barrier_cells()
+	for cell in cells:
+		var building: BaseBuilding = cells[cell]
+		if building.building_type_id in BaseBuilding.LINKED_TYPES:
+			building.set_links(_links_at(cell, cells))
+	buildings_changed.emit()
+
+# Vật liệu trả lại khi phá: 80% giá xây và nâng cấp, làm tròn gần nhất, không trả vàng.
+func get_demolish_refund(building: BaseBuilding) -> Dictionary:
+	var spent: Dictionary = {}
+	var parts: Array[Dictionary] = [get_definition(building.building_type_id).costs]
+	for reached in range(2, building.level + 1):
+		if building.building_type_id == &"house":
+			parts.append(HOUSE_UPGRADE_COSTS[reached])
+		else:
+			parts.append((UPGRADE_COST_FENCE if building.building_type_id == &"fence" else UPGRADE_COST_STANDARD)[reached]["items"])
+	for part in parts:
+		for item_id in part:
+			var key := StringName(str(item_id))
+			spent[key] = int(spent.get(key, 0)) + int(part[item_id])
+	var refund: Dictionary = {}
+	for item_id in spent:
+		var amount := roundi(spent[item_id] * DEMOLISH_REFUND)
+		if amount > 0:
+			refund[item_id] = amount
+	return refund
+
+# Phá công trình, đồ trong Kho hoặc kho trạm chuyển đi trước. Trả lý do nếu không phá được.
+func demolish_building(building: BaseBuilding) -> String:
+	if not is_instance_valid(building) or building.is_preview:
+		return "Không có công trình để phá."
+	var cargo := get_demolish_refund(building)
+	var stored: Dictionary = {}
+	if building.building_type_id == &"storage":
+		for slot in _get_or_create_storage_slots(building.instance_id):
+			if slot["item_id"] != StringName():
+				stored[slot["item_id"]] = int(stored.get(slot["item_id"], 0)) + int(slot["amount"])
+	var gold_ore := 0
+	for item_id in building.stock:
+		var key := StringName(str(item_id))
+		if key == &"gold_ore":
+			gold_ore = int(building.stock[item_id])
+		else:
+			stored[key] = int(stored.get(key, 0)) + int(building.stock[item_id])
+	for item_id in stored:
+		cargo[item_id] = int(cargo.get(item_id, 0)) + int(stored[item_id])
+	if not _stash_cargo(cargo, building.instance_id):
+		return "Không đủ chỗ chứa đồ và vật liệu trả lại. Hãy dọn túi hoặc Kho khác trước."
+	if gold_ore > 0:
+		var wallet := get_node_or_null("/root/WalletManager")
+		if wallet:
+			wallet.add_gold(gold_ore * wallet.GOLD_PER_ORE)
+	building.stock = {}
+	var refund := get_demolish_refund(building)
+	var display_name := str(get_definition(building.building_type_id).display_name)
+	_remove_building(building)
+	_notify("Đã phá %s%s." % [display_name, "" if refund.is_empty() else ", nhận lại " + _format_costs(refund)])
+	return ""
+
+# Cất hết hàng vào túi, phần túi không chứa nổi vào các Kho khác. Không đủ chỗ thì không đổi gì.
+func _stash_cargo(cargo: Dictionary, except_id: StringName) -> bool:
+	var inventory := get_node("/root/InventoryManager")
+	var bag: Array[Dictionary] = []
+	for slot in inventory.get_all_slots():
+		bag.append((slot as Dictionary).duplicate())
+	var staged: Dictionary = {}
+	for id in _storage_ids():
+		if id != except_id:
+			staged[id] = _copy_storage_slots(_get_or_create_storage_slots(id))
+	var to_bag: Dictionary = {}
+	for item_id in cargo:
+		for i in int(cargo[item_id]):
+			if _add_to_storage_slots(bag, item_id, 1):
+				to_bag[item_id] = int(to_bag.get(item_id, 0)) + 1
+				continue
+			var placed := false
+			for id in staged:
+				if _add_to_storage_slots(staged[id], item_id, 1):
+					placed = true
+					break
+			if not placed:
+				return false
+	for item_id in to_bag:
+		inventory.add_item(item_id, to_bag[item_id])
+	for id in staged:
+		_storage_inventories[id] = staged[id]
+		storage_changed.emit(id)
+	return true
+
+func _press_demolish() -> void:
+	if not is_instance_valid(_moving):
+		return
+	if not _demolish_armed:
+		_demolish_armed = true
+		_update_build_ui()
+		return
+	var building := _moving
+	_cancel_placement()
+	var reason := demolish_building(building)
+	if not reason.is_empty():
+		_notify(reason, true)
 
 # Công trình đã xây có ô nền chứa điểm này (để nhấc lên dời chỗ).
 func building_at(world_position: Vector2) -> BaseBuilding:
@@ -389,12 +565,14 @@ func start_move(building: BaseBuilding) -> bool:
 	if not select_building(building.building_type_id):
 		return false
 	_moving = building
+	_demolish_armed = false
 	building.visible = false
 	var col := building.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if col:
 		col.set_deferred("disabled", true)
 	_turned = building.turned
 	_preview.call("set_turned", _turned)
+	_refresh_buildings()
 	_update_build_ui()
 	return true
 
@@ -407,14 +585,14 @@ func finish_move(grid_pos: Vector2i) -> bool:
 		return false
 	var building := _moving
 	_moving = null
-	building.grid_position = grid_pos
-	building.position = Vector2(grid_pos) * GRID_SIZE
 	building.set_turned(_turned)
+	building.set_grid(grid_pos)
 	_restore_moved(building)
 	_clear_resources_under(building, get_definition(building.building_type_id))
 	_selected_type = &""
 	_clear_preview()
 	_update_build_ui()
+	building_moved.emit(building.instance_id)
 	_notify("Đã dời %s." % get_definition(building.building_type_id).display_name)
 	return true
 
@@ -422,8 +600,9 @@ func _cancel_move() -> void:
 	if not is_instance_valid(_moving):
 		_moving = null
 		return
-	_restore_moved(_moving)
+	var building := _moving
 	_moving = null
+	_restore_moved(building)
 
 func _restore_moved(building: BaseBuilding) -> void:
 	building.visible = true
@@ -431,6 +610,7 @@ func _restore_moved(building: BaseBuilding) -> void:
 	if col:
 		col.set_deferred("disabled", false)
 	building.queue_redraw()
+	_refresh_buildings()
 
 func select_building(building_type_id: StringName) -> bool:
 	if not is_build_mode or not BUILDING_DEFINITIONS.has(building_type_id):
@@ -588,8 +768,9 @@ func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2
 		return "Không tìm thấy dữ liệu công trình."
 	if not is_base_unlocked(BASE_ID):
 		return "Căn cứ chưa được mở khóa."
-	var center := Vector2(grid_pos) * GRID_SIZE
-	var footprint := Vector2(BaseBuilding.footprint_cells_for(building_type_id, def.footprint_cells, turned)) * GRID_SIZE
+	var cells := BaseBuilding.footprint_cells_for(building_type_id, def.footprint_cells, turned and not building_type_id in BaseBuilding.LINKED_TYPES)
+	var center := BaseBuilding.center_for(grid_pos, cells)
+	var footprint := Vector2(cells) * GRID_SIZE
 	var bounds := Rect2(center - footprint * 0.5, footprint)
 	if STATION_REGIONS.has(building_type_id):
 		var region_reason := _station_region_block_reason(building_type_id, bounds)
@@ -602,9 +783,8 @@ func _get_placement_block_reason(building_type_id: StringName, grid_pos: Vector2
 			continue
 		var other_definition := get_definition(StringName(str(existing.get("building_type_id"))))
 		if other_definition:
-			var other_center := Vector2(existing.get("grid_position")) * GRID_SIZE
-			var other_size: Vector2 = existing.call("get_footprint")
-			var other_bounds := Rect2(other_center - other_size * 0.5, other_size)
+			var other_cells: Rect2i = existing.call("get_cell_rect")
+			var other_bounds := Rect2(Vector2(other_cells.position) * GRID_SIZE, Vector2(other_cells.size) * GRID_SIZE)
 			if bounds.intersects(other_bounds):
 				return "Vị trí bị công trình '%s' chiếm." % other_definition.display_name
 			# Không để khe hẹp nhìn như lối đi mà không lọt: cách ít nhất 1 ô (rào nối liền nhau thì được sát).
@@ -687,7 +867,7 @@ func place_building(building_type_id: StringName, grid_pos: Vector2i, turned: bo
 	_placement_in_progress = false
 	return result
 
-func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false) -> bool:
+func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2i, turned: bool = false, quiet: bool = false) -> bool:
 	if not is_build_mode:
 		return false
 	var placement_reason := _get_placement_block_reason(building_type_id, grid_pos, turned)
@@ -734,7 +914,9 @@ func _place_building_transaction(building_type_id: StringName, grid_pos: Vector2
 	_clear_resources_under(building as Node2D, definition)
 	if building_type_id == &"kitchen" and _kitchen_count() == 1:
 		_start_hunger_clock()
-	_notify("Đã xây %s." % definition.display_name)
+	_refresh_buildings()
+	if not quiet:
+		_notify("Đã xây %s." % definition.display_name)
 	return true
 
 # Dọn đất: tài nguyên đã khai thác nằm dưới công trình mới thì mất hẳn, không mọc lại.
@@ -753,6 +935,10 @@ func _clear_resources_under(building: Node2D, definition: BuildingDefinition) ->
 
 # Công trình hết máu: gỡ khỏi thế giới; kho bị phá thì đồ bên trong mất theo.
 func destroy_building(building: Node2D) -> void:
+	_remove_building(building)
+	_notify("Một công trình đã bị phá hủy!", true)
+
+func _remove_building(building: Node2D) -> void:
 	var instance_id := StringName(str(building.get("instance_id")))
 	if is_storage_interaction_open and _active_storage_building_id == instance_id:
 		close_storage_interaction()
@@ -760,7 +946,7 @@ func destroy_building(building: Node2D) -> void:
 	if building.get_parent():
 		building.get_parent().remove_child(building)
 	building.queue_free()
-	_notify("Một công trình đã bị phá hủy!", true)
+	_refresh_buildings()
 	building_destroyed.emit(instance_id)
 
 func to_dict() -> Dictionary:
@@ -773,10 +959,10 @@ func to_dict() -> Dictionary:
 			if StringName(str(building_data.get("building_type_id", ""))) == &"storage":
 				var building_id := StringName(str(building_data.get("instance_id", "")))
 				storage_inventories[str(building_id)] = _serialize_storage_slots(_get_or_create_storage_slots(building_id))
-	return {"schema_version": 2, "buildings": buildings, "next_instance_number": _next_instance_number, "storage_inventories": storage_inventories}
+	return {"schema_version": 3, "buildings": buildings, "next_instance_number": _next_instance_number, "storage_inventories": storage_inventories}
 
 func validate_save_data(data: Variant) -> bool:
-	if not data is Dictionary or int(data.get("schema_version", 0)) > 2:
+	if not data is Dictionary or int(data.get("schema_version", 0)) > 3:
 		return false
 	var entries: Variant = data.get("buildings", [])
 	if not entries is Array:
@@ -817,13 +1003,39 @@ func validate_save_data(data: Variant) -> bool:
 				return false
 	return true
 
+# (2026-12-26) Save trước lưới chung (schema 2 trở xuống): mỗi khúc rào, tường 2 ô tách thành 2 ô, máu chia đôi;
+# Ruộng, Bếp và công trình 3×3 giữ đáy cũ. Nhà cũ lỡ chồng nền lên nhau thì để nguyên.
+func _upgrade_entries(data: Dictionary) -> Array:
+	var entries: Array = data.get("buildings", [])
+	if int(data.get("schema_version", 0)) >= 3:
+		return entries
+	var out: Array = []
+	for old in entries:
+		var entry: Dictionary = (old as Dictionary).duplicate(true)
+		var type_id := StringName(str(entry["building_type_id"]))
+		var grid := Vector2i(int(entry["grid_x"]), int(entry["grid_y"]))
+		if type_id in BaseBuilding.LINKED_TYPES:
+			var step := Vector2i(0, -1) if bool(entry.get("turned", false)) else Vector2i(-1, 0)
+			entry["turned"] = false
+			if entry.has("health"):
+				entry["health"] = maxf(1.0, float(entry["health"]) * 0.5)
+			var second: Dictionary = entry.duplicate(true)
+			second["instance_id"] = str(entry["instance_id"]) + "_b"
+			second["grid_x"] = grid.x + step.x
+			second["grid_y"] = grid.y + step.y
+			out.append(second)
+		elif get_definition(type_id).footprint_cells == Vector2i(3, 3):
+			entry["grid_y"] = grid.y - 1
+		out.append(entry)
+	return out
+
 func load_from_dict(data: Dictionary) -> bool:
 	if not validate_save_data(data):
 		return false
 	var staged: Array[Node2D] = []
 	var staged_storage: Dictionary = {}
 	var saved_storage: Dictionary = data.get("storage_inventories", {})
-	for entry in data.get("buildings", []):
+	for entry in _upgrade_entries(data):
 		var type_id := StringName(str(entry.get("building_type_id", "")))
 		var definition := get_definition(type_id)
 		var instance_id := StringName(str(entry["instance_id"]))
@@ -857,6 +1069,7 @@ func load_from_dict(data: Dictionary) -> bool:
 	_storage_inventories = staged_storage
 	_next_instance_number = maxi(1, int(data.get("next_instance_number", 1)))
 	_is_loading = false
+	_refresh_buildings()
 	return true
 
 func get_storage_contents(building_id: StringName) -> Array[Dictionary]:
@@ -2340,7 +2553,17 @@ func _create_build_ui() -> void:
 	_status_label = Label.new()
 	_status_label.text = "Chọn công trình"
 	_status_label.add_theme_font_size_override("font_size", 8)
-	_build_status_panel.add_child(_status_label)
+	var status_box := VBoxContainer.new()
+	status_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_status_panel.add_child(status_box)
+	status_box.add_child(_status_label)
+	_demolish_button = Button.new()
+	_demolish_button.name = "DemolishButton"
+	_demolish_button.focus_mode = Control.FOCUS_NONE
+	_demolish_button.visible = false
+	_demolish_button.add_theme_font_size_override("font_size", 8)
+	_demolish_button.pressed.connect(_press_demolish)
+	status_box.add_child(_demolish_button)
 	# Một cột, mỗi công trình một dòng: hình, tên, giá bằng icon nguyên liệu; 15 dòng vừa màn 640x360.
 	for type_id in [&"storage", &"house", &"watchtower", &"fence", &"lumber_camp", &"stone_quarry", &"iron_mine", &"gold_mine", &"herb_garden", &"shop", &"well", &"stone_wall", &"gate", &"farm", &"kitchen"]:
 		var captured_type: StringName = type_id
@@ -2356,7 +2579,7 @@ func _create_build_ui() -> void:
 		row.add_theme_constant_override("separation", 3)
 		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
 		button.add_child(row)
-		var art: Texture2D = BaseBuilding.ART_HOUSE[0] if type_id == &"house" else BaseBuilding.ART_BY_TYPE.get(type_id, null)
+		var art: Texture2D = BaseBuilding.ART_HOUSE[0] if type_id == &"house" else (BaseBuilding.ART_GATE_CLOSED if type_id == &"gate" else BaseBuilding.ART_BY_TYPE.get(type_id, null))
 		if art:
 			row.add_child(_small_picture(art, Vector2(20, 16)))
 		else:
@@ -2435,6 +2658,11 @@ func _format_cost(definition: BuildingDefinition) -> String:
 	return " • ".join(PackedStringArray(labels))
 
 func _update_build_ui() -> void:
+	_demolish_button.visible = is_instance_valid(_moving)
+	if _demolish_button.visible:
+		var refund := get_demolish_refund(_moving)
+		var back := "không nhận lại gì" if refund.is_empty() else "nhận lại " + _format_costs(refund)
+		_demolish_button.text = ("Bấm lần nữa để phá: %s" if _demolish_armed else "Phá bỏ (X): %s") % back
 	for type_id in _building_buttons:
 		var button: Button = _building_buttons[type_id]
 		var definition := get_definition(type_id)
@@ -2446,8 +2674,11 @@ func _clear_preview() -> void:
 		_preview.queue_free()
 	_preview = null
 
+# Ô lưới của công trình đang chọn khi con trỏ ở giữa nền.
 func _world_to_grid(world_position: Vector2) -> Vector2i:
-	return Vector2i(roundi(world_position.x / GRID_SIZE), roundi(world_position.y / GRID_SIZE))
+	var definition := get_definition(_selected_type) if _selected_type != StringName() else null
+	var cells := BaseBuilding.footprint_cells_for(_selected_type, definition.footprint_cells, _turned) if definition else Vector2i(2, 2)
+	return BaseBuilding.grid_for(world_position, cells)
 
 func _mouse_world_position() -> Vector2:
 	return get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_mouse_position()
@@ -2476,7 +2707,7 @@ func _get_player() -> Node2D:
 	return player
 
 func _is_build_ui_control(control: Control) -> bool:
-	return is_instance_valid(_build_panel) and (control == _build_panel or _build_panel.is_ancestor_of(control))
+	return is_instance_valid(_build_panel) and (control == _build_panel or _build_panel.is_ancestor_of(control) or control == _demolish_button)
 
 func _is_world_environment_control(control: Control) -> bool:
 	var current_scene := get_tree().current_scene

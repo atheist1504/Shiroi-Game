@@ -8,7 +8,7 @@ class_name BaseBuilding
 @export var is_preview: bool = false
 
 const DEFAULT_MAX_HEALTH: float = 250.0
-const MAX_HEALTH_BY_TYPE: Dictionary = {&"storage": 400.0, &"watchtower": 350.0, &"fence": 150.0, &"stone_wall": 450.0, &"gate": 300.0}
+const MAX_HEALTH_BY_TYPE: Dictionary = {&"storage": 400.0, &"watchtower": 350.0, &"fence": 75.0, &"stone_wall": 225.0, &"gate": 300.0}
 # Vật cản (2026-12-20 thêm Tường đá): quái đột kích không nhắm tới, chỉ phá khi bị chặn đường; xây sát nhau được.
 const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall", &"gate"]
 # Cổng (2026-12-20): nằm ở lớp va chạm 5 (giá trị 16) thay vì lớp 1, nên người chơi (mặt nạ 1), dân làng
@@ -18,7 +18,10 @@ const GATE_OPEN_RADIUS: float = 26.0
 var _gate_open: bool = false
 # (2026-12-22) Hướng (phím R khi đặt/dời trong chế độ G): rào, tường, cổng xoay dọc (ô nền đổi 2×1 thành 1×2,
 # hình riêng *_v); công trình khác lật trái - phải (chỉ hình, ô nền giữ nguyên). Lưu trong save khóa "turned".
+# (2026-12-26) Rào và tường nay 1 ô, không xoay: tự nối theo hàng xóm (links: 1 bắc, 2 đông, 4 nam, 8 tây).
 var turned: bool = false
+const LINKED_TYPES: Array[StringName] = [&"fence", &"stone_wall"]
+var links: int = 0
 var _cells: Vector2i = Vector2i(2, 2)
 var _farm_redraw_left: float = 0.0
 
@@ -84,7 +87,7 @@ func _ready() -> void:
 
 func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base_id: StringName, p_grid_position: Vector2i, preview: bool = false, p_turned: bool = false) -> void:
 	building_type_id = definition.building_type_id
-	turned = p_turned
+	turned = p_turned and not building_type_id in LINKED_TYPES
 	instance_id = p_instance_id
 	base_id = p_base_id
 	grid_position = p_grid_position
@@ -94,7 +97,7 @@ func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base
 	is_preview = preview
 	max_health = _max_health_for_level(level)
 	current_health = max_health
-	position = Vector2(grid_position) * 16.0
+	position = center_for(grid_position, footprint_cells_for(building_type_id, _cells, turned))
 	if is_inside_tree():
 		collision_layer = _solid_layer()
 		_configure_collision()
@@ -129,8 +132,33 @@ func get_footprint() -> Vector2:
 static func footprint_cells_for(type_id: StringName, cells: Vector2i, is_turned: bool) -> Vector2i:
 	return Vector2i(cells.y, cells.x) if is_turned and type_id in BARRIER_TYPES else cells
 
+# (2026-12-26) Một lưới chung: công trình lẻ ô có tâm ở giữa ô grid, chẵn ô có tâm ở góc trên trái ô grid,
+# nên mép nền luôn trùng vạch ô 16 px.
+static func center_for(grid: Vector2i, cells: Vector2i) -> Vector2:
+	return Vector2(grid) * 16.0 + Vector2(cells.x % 2, cells.y % 2) * 8.0
+
+static func grid_for(world_position: Vector2, cells: Vector2i) -> Vector2i:
+	return Vector2i(((world_position - Vector2(cells.x % 2, cells.y % 2) * 8.0) / 16.0).round())
+
+func get_cells() -> Vector2i:
+	return footprint_cells_for(building_type_id, _cells, turned)
+
+# Ô nền tính theo ô lưới (góc trên trái, số ô).
+func get_cell_rect() -> Rect2i:
+	var cells := get_cells()
+	return Rect2i(grid_position - cells / 2, cells)
+
+func set_links(value: int) -> void:
+	if links != value:
+		links = value
+		queue_redraw()
+
+func set_grid(grid: Vector2i) -> void:
+	grid_position = grid
+	position = center_for(grid, get_cells())
+
 func set_turned(value: bool) -> void:
-	turned = value
+	turned = value and not building_type_id in LINKED_TYPES
 	_footprint = Vector2(footprint_cells_for(building_type_id, _cells, turned)) * 16.0
 	if is_inside_tree():
 		_configure_collision()
@@ -167,6 +195,10 @@ func set_preview_valid(valid: bool) -> void:
 	queue_redraw()
 
 # Điểm có nằm trên hình công trình không (nhấp chuột mở bảng công trình): ô nền cộng phần mái nhô lên.
+# Hình thấp hơn nền (Nhà cấp 1, Ruộng): nhích lên cho nằm giữa nền.
+func _art_lift(size: Vector2) -> float:
+	return 0.0 if building_type_id in BARRIER_TYPES else maxf(3.0, floorf((_footprint.y - size.y) * 0.5))
+
 func contains_point(world_point: Vector2) -> bool:
 	var size := _footprint
 	var art := _art()
@@ -472,6 +504,30 @@ func _exit_tree() -> void:
 		_porter.queue_free()
 	_porter = null
 
+# (2026-12-26) Không che tầm nhìn: người chơi đứng sau (phần mái nhô lên trên nền) hoặc đang xây thì hình mờ đi.
+const FADE_BEHIND: float = 0.45
+const FADE_BUILDING: float = 0.6
+
+func _process(delta: float) -> void:
+	if is_preview:
+		return
+	var target := 1.0
+	if building_type_id not in BARRIER_TYPES:
+		if get_node("/root/BaseManager").is_build_mode:
+			target = FADE_BUILDING
+		elif _hides_player():
+			target = FADE_BEHIND
+	if modulate.a != target:
+		modulate.a = move_toward(modulate.a, target, delta * 4.0)
+
+func _hides_player() -> bool:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var art := _art()
+	if not player or not art:
+		return false
+	var offset := player.global_position - global_position
+	return offset.y < -_footprint.y * 0.5 + 4.0 and offset.y > _footprint.y * 0.5 - art.get_height() - 8.0 and absf(offset.x) < art.get_width() * 0.5 + 6.0
+
 func _physics_process(delta: float) -> void:
 	if is_preview:
 		return
@@ -558,10 +614,22 @@ const ART_GATE_CLOSED := preload("res://assets/art_ai/gate_closed.png")
 const ART_GATE_OPEN := preload("res://assets/art_ai/gate_open.png")
 const ART_GATE_CLOSED_V := preload("res://assets/art_ai/gate_closed_v.png")
 const ART_GATE_OPEN_V := preload("res://assets/art_ai/gate_open_v.png")
-const ART_TURNED: Dictionary = {
-	&"fence": preload("res://assets/art_ai/fence_v.png"),
-	&"stone_wall": preload("res://assets/art_ai/stone_wall_v.png"),
+# Rào, tường từng ô: 16 khung xếp ngang, khung thứ i ứng với links = i.
+const ART_LINKED: Dictionary = {
+	&"fence": preload("res://assets/art_ai/fence_cells.png"),
+	&"stone_wall": preload("res://assets/art_ai/stone_wall_cells.png"),
 }
+static var _linked_frames: Dictionary = {}
+
+static func linked_art(type_id: StringName, mask: int) -> Texture2D:
+	var key := "%s_%d" % [type_id, mask]
+	if not _linked_frames.has(key):
+		var frame := AtlasTexture.new()
+		frame.atlas = ART_LINKED[type_id]
+		frame.region = Rect2(mask * 16, 0, 16, frame.atlas.get_height())
+		_linked_frames[key] = frame
+	return _linked_frames[key]
+
 # Nhà ở cấp 1-3: lều tranh, nhà gỗ, nhà đá.
 const ART_HOUSE: Array[Texture2D] = [
 	preload("res://assets/art_ai/house_1.png"),
@@ -576,19 +644,21 @@ func _art() -> Texture2D:
 		if turned:
 			return ART_GATE_OPEN_V if _gate_open else ART_GATE_CLOSED_V
 		return ART_GATE_OPEN if _gate_open else ART_GATE_CLOSED
-	if turned and ART_TURNED.has(building_type_id):
-		return ART_TURNED[building_type_id]
+	if ART_LINKED.has(building_type_id):
+		return linked_art(building_type_id, links)
 	return ART_BY_TYPE.get(building_type_id, null)
 
 func _draw() -> void:
 	var rect := Rect2(-_footprint * 0.5, _footprint)
 	var art := _art()
 	var top := -_footprint.y * 0.5
+	if not building_type_id in BARRIER_TYPES:
+		_draw_yard(rect)
 	if art:
 		# Hình đặt sát đáy ô nền, phần mái nhô lên trên.
 		var size := art.get_size()
 		var mod := Color(1, 1, 1, 0.55 if is_preview else 1.0)
-		top = _footprint.y * 0.5 - size.y
+		top = _footprint.y * 0.5 - size.y - _art_lift(size)
 		# Lật trái - phải (công trình không phải rào/tường/cổng, đã xoay): chỉ lật hình, chữ và thanh vẫn xuôi.
 		var flip := turned and not building_type_id in BARRIER_TYPES
 		if flip:
@@ -615,6 +685,30 @@ func _draw() -> void:
 		var bar := Rect2(-_footprint.x * 0.5, top - 6.0, _footprint.x, 3.0)
 		draw_rect(bar, Color(0.1, 0.1, 0.12, 0.9), true)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * current_health / max_health, bar.size.y)), Color(0.9, 0.3, 0.25, 1), true)
+
+# (2026-12-26) Sân riêng vừa khít ô nền: Ruộng, Dược viên nền đất, còn lại lát đá. Lấp bốn góc trống của hình chéo.
+const YARD_STONE: Array[Color] = [Color(0.6, 0.57, 0.5), Color(0.65, 0.62, 0.55), Color(0.56, 0.53, 0.47)]
+const YARD_SOIL: Array[Color] = [Color(0.5, 0.36, 0.22), Color(0.53, 0.39, 0.24), Color(0.47, 0.34, 0.2)]
+
+func _draw_yard(rect: Rect2) -> void:
+	var tones := YARD_SOIL if building_type_id in [&"farm", &"herb_garden"] else YARD_STONE
+	var alpha := 0.55 if is_preview else 1.0
+	draw_rect(Rect2(rect.position + Vector2(1, 2), rect.size), Color(0, 0, 0, 0.22 * alpha))
+	draw_rect(rect, Color(tones[2].darkened(0.45), alpha))
+	var cells := get_cells()
+	if tones == YARD_SOIL:
+		draw_rect(rect.grow(-1.0), Color(tones[0], alpha))
+		for i in cells.x * cells.y * 3:
+			var at := Vector2((i * 13) % int(rect.size.x - 6.0), (i * 29) % int(rect.size.y - 4.0)) + Vector2(2, 2)
+			draw_rect(Rect2(rect.position + at, Vector2(2, 1)), Color(tones[1 + i % 2], alpha))
+		return
+	for y in cells.y * 2:
+		var shift := 0 if y % 2 == 0 else 1
+		for x in range(0, cells.x + shift):
+			var left := maxf(x * 16.0 - shift * 8.0, 0.0) + 1.0
+			var right := minf((x + 1) * 16.0 - shift * 8.0, rect.size.x) - (1.0 if x == cells.x + shift - 1 else 0.0)
+			var tone: Color = tones[(x * 7 + y * 5 + x * y) % 3]
+			draw_rect(Rect2(rect.position + Vector2(left, y * 8.0 + 1.0), Vector2(right - left, 7.0 if y < cells.y * 2 - 1 else 6.0)), Color(tone, alpha))
 
 # (2026-12-19) Dấu cấp: công trình cấp 2+ có nền đá dưới chân (cấp 3 thêm viền vàng)
 # và mỗi cấp trên 1 một viên thoi vàng giữa nền đá.
@@ -667,13 +761,10 @@ func _draw_level_props(art_size: Vector2, top: float) -> void:
 				_prop_barrel(Vector2(-half_w - 3, bottom - 8))
 				_prop_lantern(Vector2(-half_w + 8, bottom - 22))
 		&"fence":
-			for x in [-half_w + 6, half_w - 7]:
-				draw_rect(Rect2(Vector2(x, bottom - art_size.y + 1), Vector2(2, art_size.y - 2)), PROP_IRON)
+			for y in [top + 8, top + 15]:
+				draw_rect(Rect2(-2, y, 4, 2), PROP_IRON)
 			if level >= 3:
-				for i in 6:
-					var x := -half_w + 3 + i * (art_size.x - 6) / 5.0
-					var spike := PackedVector2Array([Vector2(x - 1.5, top + 1), Vector2(x, top - 3), Vector2(x + 1.5, top + 1)])
-					draw_colored_polygon(spike, Color(0.75, 0.76, 0.8))
+				draw_colored_polygon(PackedVector2Array([Vector2(-1.5, top + 4), Vector2(0, top - 1), Vector2(1.5, top + 4)]), Color(0.75, 0.76, 0.8))
 		_:
 			if not STATION_PROP_COLORS.has(building_type_id):
 				return

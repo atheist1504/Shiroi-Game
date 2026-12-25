@@ -29,7 +29,7 @@ func _run() -> void:
 	player.global_position = base_manager.CAMP_CENTER + Vector2(0, -200)
 
 	var definition = base_manager.get_definition(&"farm")
-	_check(definition != null and definition.display_name == "Ruộng" and definition.footprint_cells == Vector2i(2, 2), "Có công trình Ruộng 2x2")
+	_check(definition != null and definition.display_name == "Ruộng" and definition.footprint_cells == Vector2i(3, 3), "Có công trình Ruộng 3x3")
 	_check(base_manager.get("_building_buttons").has(&"farm"), "Ruộng có trong danh sách xây")
 
 	base_manager.unlock_base_for_debug()

@@ -66,7 +66,7 @@ func _run() -> void:
 			_check(is_equal_approx(house_shape.size.x, 62.0), "Nhà ở cấp 3 chặn rộng 64 px")
 			node.set_level(1)
 	# Khe hẹp hơn 1 ô giữa hai công trình thì không cho xây; cách đủ 1 ô thì không bị luật này chặn.
-	_check(base._get_placement_block_reason(&"storage", house_grid + Vector2i(4, 0)).contains("Quá sát"), "Không xây cách nhà khác chỉ nửa ô")
+	_check(base._get_placement_block_reason(&"storage", house_grid + Vector2i(3, 0)).contains("Quá sát"), "Không xây sát nhà khác")
 	_check(not base._get_placement_block_reason(&"storage", house_grid + Vector2i(5, 0)).contains("Quá sát"), "Cách 1 ô rưỡi thì không bị chặn vì quá sát")
 	var fence_grid := Vector2i(((center + Vector2(60, 130)) / 16.0).floor())
 	_check(not base._get_placement_block_reason(&"fence", fence_grid + Vector2i(2, 0)).contains("Quá sát"), "Hàng rào nối sát hàng rào được")

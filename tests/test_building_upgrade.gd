@@ -105,9 +105,9 @@ func _run() -> void:
 	_check(base_manager.upgrade_building(camp) and camp.get_station_capacity() == 45 and is_equal_approx(camp.get_production_rate(), 2.0 / 30.0), "Trạm cấp 2: kho 45, tự sinh 2/30 giây")
 	_check(str(base_manager.staff_summary(camp)).contains("/45"), "Tình trạng trạm ghi kho /45")
 
-	# Rào: F mở bảng công trình, nút Nâng cấp (20 vàng + 2 Ván gỗ), máu 150 -> 195.
-	wallet.add_gold(20)
-	inventory.add_item(&"wooden_plank", 2)
+	# Rào: F mở bảng công trình, nút Nâng cấp (10 vàng + 1 Ván gỗ), máu 75 -> 97,5.
+	wallet.add_gold(10)
+	inventory.add_item(&"wooden_plank", 1)
 	player.global_position = fence.global_position + Vector2(0, fence.get_footprint().y * 0.5 + 8)
 	await _frames(3)
 	_press_f()
@@ -117,8 +117,8 @@ func _run() -> void:
 	(building_panel.find_child("UpgradeButton", true, false) as Button).pressed.emit()
 	building_panel.close()
 	await _frames(2)
-	_check(fence.level == 2 and int(wallet.get_gold()) == 0 and inventory.get_item_count(&"wooden_plank") == 0, "Nút Nâng cấp đưa rào lên cấp 2, trừ 20 vàng + 2 Ván gỗ")
-	_check(is_equal_approx(fence.max_health, 195.0), "Máu rào 150 -> 195")
+	_check(fence.level == 2 and int(wallet.get_gold()) == 0 and inventory.get_item_count(&"wooden_plank") == 0, "Nút Nâng cấp đưa rào lên cấp 2, trừ 10 vàng + 1 Ván gỗ")
+	_check(is_equal_approx(fence.max_health, 97.5), "Máu rào 75 -> 97,5")
 
 	# Máu đang mất vẫn giữ khi lưu/tải; cấp và ô Kho mới giữ nguyên.
 	tower.take_damage(100.0)

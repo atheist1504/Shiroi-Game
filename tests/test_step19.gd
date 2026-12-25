@@ -143,7 +143,7 @@ func _run() -> void:
 	_check(not bool(base_manager.call("can_place_at", &"storage", Vector2i(59, 37))), "Essential base walkway is kept clear")
 	_check(_has_costs(&"house", {"wooden_plank": 6}), "House definition has specified costs (wood only, shelter quest)")
 	_check(_has_costs(&"watchtower", {"wooden_plank": 6, "processed_stone": 6, "basic_building_kit": 1}), "Watchtower definition has specified costs")
-	_check(_has_costs(&"fence", {"wooden_plank": 2}), "Fence definition has specified costs")
+	_check(_has_costs(&"fence", {"wooden_plank": 1}), "Fence definition has specified costs")
 	var right_click := InputEventMouseButton.new()
 	right_click.pressed = true
 	right_click.button_index = MOUSE_BUTTON_RIGHT

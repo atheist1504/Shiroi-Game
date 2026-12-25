@@ -11,6 +11,9 @@ var _flicker: float = 0.0
 
 func _ready() -> void:
 	add_child(preload("res://scripts/build_grid.gd").new())
+	var dirt := preload("res://scripts/build_dirt.gd").new()
+	dirt.name = "BuildDirt"
+	add_child(dirt)
 	var base_manager := get_node_or_null("/root/BaseManager")
 	if base_manager:
 		base_manager.build_mode_changed.connect(func(_active: bool) -> void: queue_redraw())

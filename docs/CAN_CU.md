@@ -113,7 +113,7 @@ Giả định của Claude (giá, con số chưa hỏi chủ dự án). Dữ li�
 
 ## Tường đá (đã làm 2026-12-20, chưa thử tay)
 Giả định của Claude. Dữ liệu `data/buildings/stone_wall.tres`, hình vẽ bằng code `base_building.gd` (`_draw_stone_wall`), test `tests/test_stone_wall.gd`.
-- Xây bằng G trong vòng Trại, ô nền 2×1 như rào, giá 2 Đá chế biến; 450 máu (rào 150); không nâng cấp.
+- Xây bằng G trong vòng Trại, ô nền 1×1 như rào (từ 2026-12-26), giá 1 Đá chế biến; 225 máu mỗi ô (rào 75); không nâng cấp.
 - Là vật cản như hàng rào (`BaseBuilding.BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn đường thì phá tới khi sập; tường và rào xây nối sát nhau được.
 - Sửa chỉ tốn đá (mỗi 100 máu 1 đá), không tốn gỗ.
 - Ảnh `docs/screenshots/gieng_tuong_da.png`.
@@ -128,7 +128,7 @@ Giả định của Claude. Dữ liệu `data/buildings/gate.tres`, code `base_b
 
 ## Ruộng thảo dược (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 Giả định của Claude. Dữ liệu `data/buildings/farm.tres`, code `base_manager.gd` (`use_farm`, `farm_progress`), hình `base_building.gd` (`_draw_farm`), test `tests/test_farm.gd`.
-- Xây bằng G trong vòng Trại, ô nền 2×2, giá 4 Gỗ + 2 Ván gỗ; không nâng cấp; sửa như công trình thường.
+- Xây bằng G trong vòng Trại, ô nền 3×3, giá 4 Gỗ + 2 Ván gỗ; không nâng cấp; sửa như công trình thường.
 - F khi trống: gieo 1 Thảo dược. Lớn trong 180 giây giờ game (cả đêm lẫn bão), chữ nhắc đếm ngược. Chín: F thu 4 Thảo dược (túi đầy thì không thu, ruộng giữ nguyên), ruộng trống lại. Thu hoạch tính như nhặt đồ cho nhiệm vụ thu thập (`EventBus.item_collected`).
 - Hình: đất 3 luống, cọc gỗ 4 góc; mầm cao dần theo tiến độ, chín thì lá đậm có hoa đỏ.
 - Lúc gieo lưu ở cờ `farm_planted_at` = {mã công trình: giờ WorldClock}, không đổi cấu trúc save; tải giữa chừng vẫn đúng tiến độ. Ruộng bị phá thì mục cờ cũ để lại (vô hại).
@@ -137,7 +137,7 @@ Giả định của Claude. Dữ liệu `data/buildings/farm.tres`, code `base_m
 
 ## Bếp (đã làm 2026-12-20, đã xem ảnh chụp, chưa thử tay)
 Giả định của Claude. Dữ liệu `data/buildings/kitchen.tres`, code `base_manager.gd` (`cook_meal`, `get_worker_meal_bonus`), hình `base_building.gd` (`_draw_kitchen`), test `tests/test_kitchen.gd`.
-- Xây bằng G trong vòng Trại, ô nền 2×2, giá 6 Đá + 4 Ván gỗ; không nâng cấp.
+- Xây bằng G trong vòng Trại, ô nền 3×3, giá 6 Đá + 4 Ván gỗ; không nâng cấp.
 - F nấu một bữa cho thợ: 2 Thảo dược + 2 Gỗ (củi). Trong 360 giây giờ game (nửa ngày) phần người làm ở trạm khai thác (NPC thuê, nhân vật gacha đúng nghề) làm nhanh ×1,25; phần trạm tự sinh theo cấp không đổi; ban đêm/bão người làm vẫn nghỉ.
 - Một bữa dùng chung cho cả Trại (xây nhiều bếp không cộng dồn); còn no thì không nấu tiếp, chữ nhắc đếm ngược "Thợ đang no".
 - Đang có bữa: bếp đỏ lửa, khói bốc. Lưu ở cờ `meal_until` (giờ WorldClock hết no), không đổi cấu trúc save.
@@ -184,3 +184,13 @@ Giả định của Claude, nối tiếp lịch trình ngày đêm.
 - Không nghỉ được khi chưa có Trại, đêm đầu, đang bị tấn công, sắp có đợt quái (30 giây), có quái trong 150 px.
 - Trạm khai thác không làm thêm trong lúc nghỉ; cây, quặng, ruộng vẫn lớn theo giờ trong game.
 - Lưu cờ `camp_rest` (`used`, `rested`, `goal`).
+
+## Lưới, nền vuông, rào từng ô, phá bỏ (2026-12-26, chủ dự án duyệt)
+
+- **Một lưới chung 16 px:** nền lẻ ô có tâm giữa ô, chẵn ô có tâm ở góc ô (`BaseBuilding.center_for`, `grid_for`). Nhà ở 4×4; Kho, Cửa hàng, trạm, Dược viên, Ruộng, Bếp 3×3; Giếng, Tháp canh 2×2; Rào, Tường 1×1; Cổng 2×1.
+- **Rào, tường** tự nối theo ô bên cạnh (`links`, hình `fence_cells.png`, `stone_wall_cells.png`), không xoay, giữ chuột kéo để xây cả đường (`BaseManager.drag_build_to`). Giá xây, nâng cấp và máu mỗi ô bằng nửa khúc cũ.
+- **Phá bỏ:** chế độ xây (G), bấm công trình để nhấc lên, X hoặc nút "Phá bỏ", bấm lần hai để phá. Trả 80% vật liệu xây và nâng cấp, không trả vàng; đồ trong Kho và kho trạm chuyển vào túi hoặc Kho khác, hết chỗ thì không cho phá.
+- **Đất:** ô nền và 1 ô xung quanh thành đất, nối vào đường mòn (`build_dirt.gd`); dời hoặc phá thì cỏ hiện lại. Không lưu trong save.
+- **Sân** riêng vừa khít nền (trừ rào, tường, cổng). Công trình mờ khi người chơi đứng sau hoặc đang xây.
+- **Save:** phần căn cứ lên schema 3; save cũ tự tách rào, tường thành từng ô, công trình 3×3 giữ đáy nền cũ.
+- Đo 2026-12-26: vòng Trại lúc đầu chứa được ít nhất 11 công trình nền mới (Nhà, 3 Kho, Cửa hàng, Bếp, 2 Ruộng, Giếng, 2 Tháp canh), chưa cần nới.

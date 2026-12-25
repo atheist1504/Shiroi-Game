@@ -59,6 +59,9 @@ func _initialize() -> void:
 	_make("stone_wall_v", 16, 42, _stone_wall_v)
 	_make("gate_closed_v", 16, 42, _gate_v.bind(false))
 	_make("gate_open_v", 16, 42, _gate_v.bind(true))
+	# (2026-12-26) Rào và tường 1 ô tự nối: 16 khung 16 px xếp ngang theo ô bên cạnh (1 bắc, 2 đông, 4 nam, 8 tây).
+	_make("fence_cells", 256, 24, _fence_cells)
+	_make("stone_wall_cells", 256, 26, _stone_wall_cells)
 	# (2026-12-25) Trại gỗ từng dùng chung hình lán với Kho chứa, ba mỏ gần như một hình (đều có biển "AU").
 	# Trại gỗ vẽ mới, nhìn chéo góc như Kho; ba mỏ dựng trên hang đá mine_stone.png (tools/ai_art.gd).
 	_make("lumber_camp", 52, 54, _lumber_camp)
@@ -334,6 +337,43 @@ func _fence_h() -> void:
 		_speckle(0, y + 1, 31, y + 1, WOOD, WOOD_DARK, WOOD_LIGHT)
 	for x in [2, 15, 28]:
 		_stake(x, 1, 20)
+
+func _fence_cells() -> void:
+	for mask in 16:
+		var ox := mask * 16
+		_rect(ox + 5, 21, ox + 10, 22, Color(0, 0, 0, 0.25))
+		for side in [[1, 0, 9], [4, 9, 23]]:
+			if mask & side[0]:
+				_rect(ox + 5, side[1], ox + 10, side[2], OUTLINE)
+				_speckle(ox + 6, side[1], ox + 9, side[2], WOOD, WOOD_DARK, WOOD_LIGHT)
+				_rect(ox + 8, side[1], ox + 8, side[2], WOOD_DARK)
+		for side in [[8, 0, 7], [2, 8, 15]]:
+			if mask & side[0]:
+				for y in [8, 15]:
+					_rect(ox + side[1], y, ox + side[2], y + 2, OUTLINE)
+					_speckle(ox + side[1], y + 1, ox + side[2], y + 1, WOOD, WOOD_DARK, WOOD_LIGHT)
+		_stake(ox + 7, 2, 21)
+
+func _stone_wall_cells() -> void:
+	for mask in 16:
+		var x0 := mask * 16
+		var x1 := x0 + 15
+		var top_end := 25 if mask & 4 else 13
+		_speckle(x0, 0, x1, top_end, STONE_LIGHT, STONE, STONE_HI)
+		if top_end < 25:
+			_speckle(x0, 14, x1, 25, STONE, STONE_DARK, STONE_LIGHT)
+			_rect(x0, 14, x1, 14, STONE_OUT)
+			_rect(x0, 19, x1, 19, STONE_DARK)
+			_rect(x0 + 5, 15, x0 + 5, 18, STONE_DARK)
+			_rect(x0 + 12, 15, x0 + 12, 18, STONE_DARK)
+			_rect(x0 + 8, 20, x0 + 8, 24, STONE_DARK)
+			_rect(x0, 25, x1, 25, STONE_OUT)
+		if not mask & 1:
+			_rect(x0, 0, x1, 0, STONE_OUT)
+		if not mask & 2:
+			_rect(x1, 0, x1, 25, STONE_OUT)
+		if not mask & 8:
+			_rect(x0, 0, x0, 25, STONE_OUT)
 
 func _fence_v() -> void:
 	# Rào chạy dọc: nhìn từ trên thấy hai thanh ngang thành hai sọc dọc nối các cọc.

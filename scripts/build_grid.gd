@@ -32,9 +32,7 @@ func _draw() -> void:
 		area = Rect2(_manager.CAMP_CENTER - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
 	elif area.size == Vector2.ZERO:
 		area = Rect2(held["bounds"].get_center() - Vector2(FREE_AREA, FREE_AREA), Vector2(FREE_AREA, FREE_AREA) * 2.0)
-	# Công trình lẻ ô lệch nửa ô so với lưới chẵn: dời lưới theo để ô luôn khớp với công trình đang cầm.
-	var origin: Vector2 = held["bounds"].position if held.has("bounds") else Vector2.ZERO
-	_draw_lines(area, origin, in_camp)
+	_draw_lines(area, Vector2.ZERO, in_camp)
 
 	var barrier: bool = held.get("barrier", false)
 	for building in get_tree().get_nodes_in_group("placed_buildings"):

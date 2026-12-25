@@ -508,8 +508,17 @@ func _go_to_building(worker: Worker, building: Node2D, kind: String = "station")
 		return true
 	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5 + Vector2(INTERACTION_GAP, INTERACTION_GAP)
 	var stand_point: Vector2 = body.global_position.clamp(building.global_position - half, building.global_position + half)
-	var path: PackedVector2Array = _navigation().get_world_path(body.global_position, stand_point)
-	if path.is_empty() or _distance_to_building(path[path.size() - 1], building) > INTERACTION_RANGE:
+	# (2026-12-26) Đứng chéo góc công trình thì điểm gần nhất có thể vẫn ngoài tầm: thử tiếp giữa bốn mặt.
+	var stand_points: Array[Vector2] = [stand_point]
+	for side in [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]:
+		stand_points.append(building.global_position + side * half)
+	var path := PackedVector2Array()
+	for point in stand_points:
+		path = _navigation().get_world_path(body.global_position, point)
+		if not path.is_empty() and _distance_to_building(path[path.size() - 1], building) <= INTERACTION_RANGE:
+			break
+		path = PackedVector2Array()
+	if path.is_empty():
 		return false
 	worker.task_building = building
 	worker.task_kind = kind
