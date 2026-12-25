@@ -241,6 +241,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- (2026-12-26) Kiểm thử đủ 116 tệp, 2669/2669 mục đạt; build/Shiroi.exe xuất lại, mở chạy được 15 giây không lỗi. Còn lại: thử tay, nghe âm thanh, hình hai nhân vật đặc biệt, chữ Giới thiệu, cân bằng.
 - (2026-12-26) Tháp Thử Thách 10 tầng: chọn tầng, sao, thưởng, thua, hết giờ, bỏ cuộc, chặn lưu và dịch chuyển trong tầng. test_challenge_tower 24/24; chưa cân bằng, chưa thử tay.
 - (2026-12-26) Âm thanh chiến đấu: tiếng riêng theo vũ khí, trúng đòn, né, chiêu E/Q/R, boss gầm; tách âm lượng nhạc và hiệu ứng. test_audio đạt; chưa nghe thử bằng tai.
 - (2026-12-26) Phòng ngự và hồi mana riêng từng nhân vật; vòng triệu hồi đặc biệt (15 Tinh Vẫn, 40 lượt, tặng 150 một lần, chờ hình nhân vật); bộ chiêu Nữ Chiến Binh và Mục Sư; Lưu Ảnh chỉ của nhân vật chính; cảnh tung chiêu R bật/tắt được; vẽ lại 6 hình công trình. test_special_characters 42/42; chạy cả 115 tệp, 3 tệp trượt do số phòng ngự, đã sửa số và đạt.

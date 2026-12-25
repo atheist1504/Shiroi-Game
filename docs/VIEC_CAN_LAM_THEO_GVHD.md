@@ -204,6 +204,17 @@ Phụ lục C ghi "các công trình xây dựng nhờ Claude sinh mã". Thực 
 - [ ] Mang đúng tệp `.exe` đã dùng để điền Bảng 3.6; sửa game sau đó thì phải xuất và thử lại.
 - [ ] Chuẩn bị câu "biết mình hoàn thành bằng cách nào": xong nhiệm vụ Bản Ghi Trong Tàn Tích thì có lời kết bản demo.
 
+## Bước 7e. Game đổi trong đợt làm ngày 26/12, báo cáo cần khớp theo
+
+- [ ] **Chụp hình sau đợt này:** hình cũ của Trại, xây dựng, Kho, Cửa hàng, Chế tạo, Nhân vật, Triệu hồi, Cài đặt đều đã khác.
+- [ ] **Triệu hồi:** có thêm vòng đặc biệt (15 Tinh Vẫn, 40 lượt, đếm riêng), đang "Sắp ra mắt" vì chưa có hình nhân vật. Trong báo cáo ghi là đã có khung, chờ nội dung.
+- [ ] **Chỉ số:** nhân vật có thêm phòng ngự và hồi mana (bảng ở `docs/NHAN_VAT.md`); kiểm lại công thức sát thương nếu báo cáo có ghi.
+- [ ] **Kinh tế:** nhiệm vụ chính, phụ, hằng ngày cho Tinh Vẫn khác trước; vàng từ quặng tối đa 600 mỗi ngày (`docs/KINH_TE.md`).
+- [ ] **Nền công trình:** nay vuông 2×2 đến 4×4, rào và tường từng ô; kiểm lại các số 4×3, 3×2, 2×1 trong báo cáo.
+- [ ] **Tháp Thử Thách 10 tầng:** chức năng mới, thêm vào danh sách chức năng nếu muốn (`docs/THAP_THU_THACH.md`).
+- [ ] **Số kiểm thử:** lấy lại từ `docs/KET_QUA_KIEM_THU.md`.
+- [ ] **Phụ lục nguồn hình và âm thanh:** 6 hình công trình vẽ lại bằng code; âm thanh chiến đấu tổng hợp bằng code.
+
 ## Bước 8. Hoàn tất và chuẩn bị bảo vệ
 
 - [ ] Cập nhật mục lục, danh mục bảng và hình; kiểm lại số thứ tự; xuất PDF.

@@ -19,6 +19,8 @@
 
 - Mục 22 xong (2026-12-26). Tự chọn: cổng ở (1084, 132) cạnh chỗ Thủ Lĩnh Slime; vào tầng cũng hồi đầy máu.
 
+- Xong cả danh sách (2026-12-26, trước sáng): 116 tệp test, 2669/2669 mục đạt; đã xuất lại build/Shiroi.exe.
+
 (Xong mục nào ghi vào đây, kèm commit.)
 
 ## Đã duyệt vào danh sách

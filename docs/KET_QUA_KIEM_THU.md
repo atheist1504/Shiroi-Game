@@ -3,25 +3,27 @@
 Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần chạy `tests/run_tests.ps1` (Godot 4.7.2 headless). Không sửa tay; chạy lại công cụ khi có kết quả mới.
 
 - Ngày chạy: 2026-12-26
-- Số file test: 111; đạt trọn: 111
-- Tổng số mục kiểm: 2496; đạt: 2496; trượt: 0
+- Số file test: 116; đạt trọn: 116
+- Tổng số mục kiểm: 2669; đạt: 2669; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
 |---|---|---|---|
 | `test_achievements.gd` | (2026-12-25) Thành tựu: dữ liệu, đếm việc thật trong game, mốc, thưởng một lần, mục ẩn, save cũ và ô trong bảng J. | 56/56 | Đạt |
 | `test_anim_8dir.gd` | Hoạt ảnh 8 hướng: chọn đúng hàng chéo, giữ hướng chéo khi nhả hai phím lệch nhau. | 7/7 | Đạt |
-| `test_audio.gd` | Âm thanh (2026-12-20): tiếng tổng hợp bằng code, AudioManager phát theo sự kiện, nhạc nền theo chỗ đứng. | 32/32 | Đạt |
+| `test_audio.gd` | Âm thanh (2026-12-20): tiếng tổng hợp bằng code, AudioManager phát theo sự kiện, nhạc nền theo chỗ đứng. | 62/62 | Đạt |
 | `test_bond.gd` | (2026-12-20) Độ thân thiết: nhân vật triệu hồi trong đội tích giờ game; mốc 10/30/60/100/150 phút, mỗi cấp +5 Tinh Vẫn; người ngoài đội và nhân vật chính khô... | 13/13 | Đạt |
 | `test_boss_bar.gd` | (2026-12-21) Thanh máu boss/tinh anh (scripts/boss_bar.gd): hiện khi giao chiến gần, tên đúng, máu tụt theo, xa/chết thì ẩn. | 11/11 | Đạt |
 | `test_brazier_puzzle.gd` | (2026-12-21) Câu đố bếp lửa (scripts/brazier_puzzle.gd). | 12/12 | Đạt |
 | `test_build_grid.gd` | (2026-12-25) Lưới ô ở chế độ xây: chỉ hiện khi xây, khớp ô nền công trình đang cầm, báo đúng chỗ đặt được. | 7/7 | Đạt |
 | `test_build_rotate_move.gd` | (2026-12-22) Xoay và dời công trình trong chế độ G: R xoay rào/tường/cổng thành dọc (ô nền 1×2), công trình khác lật hình (ô nền giữ); bấm vào công trình đã... | 24/24 | Đạt |
+| `test_building_grid.gd` | (2026-12-26) Lưới chung, nền vuông, rào từng ô tự nối và kéo chuột để xây, phá bỏ trả 80% vật liệu, đất quanh công trình, mờ khi che nhân vật, chuyển save cũ. | 26/26 | Đạt |
 | `test_building_panel.gd` | (2026-12-22) Bảng công trình (scripts/building_panel.gd): nhấp chuột trái vào công trình thì mở, có quái gần thì không; hiện chỉ số, giá, nút nâng cấp / dùng... | 27/27 | Đạt |
 | `test_building_repair.gd` | Sửa công trình bị hỏng bằng nguyên liệu (2026-12-20). | 14/14 | Đạt |
 | `test_building_upgrade.gd` | Nâng cấp công trình (docs/CAN_CU.md): Kho chứa, tháp canh, rào, trạm khai thác tối đa cấp 3, trả vàng + nguyên liệu (thiếu thì không trừ gì); mỗi cấp +30% má... | 30/30 | Đạt |
 | `test_camp.gd` | Trại: vùng xây là vòng tròn quanh đống lửa, nở rộng theo cấp Nhà ở; tháp canh bắn quái, hàng rào chặn quái. Gọi hàm trực tiếp, không mô phỏng chuột. | 37/37 | Đạt |
 | `test_camp_rest.gd` | (2026-12-26) Nghỉ ở đống lửa Trại: nhảy tới tối/sáng, bị đánh thức khi sắp có đợt quái, chặn khi nguy hiểm. | 26/26 | Đạt |
+| `test_challenge_tower.gd` | (2026-12-26) Tháp Thử Thách: mở khóa, vào tầng, sao và thưởng, thua / hết giờ / bỏ cuộc, chặn lưu, quái không cho gì. | 24/24 | Đạt |
 | `test_character_ui.gd` | (2026-12-01) Bảng Nhân vật: 3 tab, nâng cấp bằng Bình kinh nghiệm, vũ khí, cung mệnh; thưởng nhiệm vụ. | 22/22 | Đạt |
 | `test_chest_map_marks.gd` | Rương ẩn trên bản đồ M (2026-12-20): chỉ đánh dấu rương đã thấy, màu theo đã/chưa mở, có dòng đếm. | 8/8 | Đạt |
 | `test_daily_chores.gd` | (2026-12-19) Việc vặt hằng ngày: mở khi có Trại, thưởng vàng, nộp đồ bị trừ, làm mới khi sang ngày. | 26/26 | Đạt |
@@ -57,6 +59,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_night_mushrooms.gd` | Nấm phát sáng chỉ hiện ban đêm (2026-12-20): hiện/ẩn theo đêm, F hái, mỗi đêm một lần, lưu bằng cờ. | 21/21 | Đạt |
 | `test_north.gd` | (2026-12-25) Núi băng phía bắc: mở vùng, rương, sói tuyết, boss; 2 nhiệm vụ mỏ; sói thường ở bản đồ quen. | 50/50 | Đạt |
 | `test_panel_layout.gd` | (2026-12-25) Bảng J, B, Chế tạo phủ kín màn; bảng G gọn bên trái đủ 15 dòng; thông báo không bị bảng che. | 14/14 | Đạt |
+| `test_panels.gd` | (2026-12-26) Mỗi lúc một bảng, màn Kho kín màn, chọn số lượng, dùng đồ trong Kho. | 39/39 | Đạt |
 | `test_pause_settings.gd` | (2026-12-19) Menu Esc làm lại (docs/GIAO_DIEN.md): 5 nút, bảng Cài đặt (toàn màn hình, âm lượng, phím tắt), Esc trong Cài đặt quay về menu, lưu cài đặt ra us... | 13/13 | Đạt |
 | `test_pickup_all.gd` | (2026-12-01, sửa 2026-12-08) Nhấn F một lần nhặt hết đồ rơi quanh người chơi. | 14/14 | Đạt |
 | `test_player_name.gd` | Đặt tên nhân vật khi vào game mới: hỏi trước lời mở đầu, lưu theo save. | 18/18 | Đạt |
@@ -70,12 +73,14 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_resource_strain.gd` | Tài nguyên cạn dần khi khai thác quá mức, tự hồi chậm theo giờ game (2026-12-20). | 13/13 | Đạt |
 | `test_rock_puzzle.gd` | Câu đố đẩy đá (2026-12-20, docs/BAN_DO.md): F đẩy tảng đá 1 ô theo hướng người chơi -> đá; không ra khỏi khung, không lên ô vướng; đá lên bàn đạp thì mở rươn... | 27/27 | Đạt |
 | `test_save_recovery.gd` | (2026-12-25) Mất điện giữa các bước đổi tên khi lưu: dựng lại đúng trạng thái tệp còn sót rồi kiểm nút Tiếp tục, tải và lưu tiếp. Tệp save thật do tests/run_... | 16/16 | Đạt |
+| `test_save_version.gd` | (2026-12-26) Số phiên bản và bảo vệ save: bản cũ không mở, không lưu đè save của bản mới hơn. | 12/12 | Đạt |
 | `test_shop.gd` | Cửa hàng (docs/KINH_TE.md): xây trong Trại, F mở bảng; hàng đổi theo ngày, giảm giá ngẫu nhiên; mua bằng vàng (thiếu vàng hoặc túi đầy thì không mua), bán lạ... | 36/36 | Đạt |
 | `test_shop_levels.gd` | (2026-12-19) Cửa hàng theo cấp: nâng trong bảng cửa hàng, cấp cao bày thêm món, giảm giá sâu hơn. | 13/13 | Đạt |
 | `test_skill_kits.gd` | (2026-12-01) Kỹ năng E/R riêng từng nhân vật (docs/KY_NANG.md mục "Kỹ năng riêng") và tab Kỹ năng ở bảng C. | 74/74 | Đạt |
 | `test_skill_tree.gd` | (2026-12-19) Cây kỹ năng nhân vật chính (docs/KY_NANG.md): 3 nhánh × 5 nút, mua bằng Tinh Vẫn, mở theo thứ tự và theo cấp; nút cộng chỉ số và đổi E/R; tẩy đi... | 45/45 | Đạt |
 | `test_sleep_beds.gd` | (2026-12-20) Chỗ ngủ: mỗi cấp Nhà ở 2 chỗ; người làm nhiều hơn chỗ ngủ thì phần người làm ở trạm x0,85. | 12/12 | Đạt |
 | `test_smith_discount.gd` | (2026-12-19) Thợ rèn đang làm ở căn cứ: vũ khí tốn ít quặng sắt hơn 20% (làm tròn lên). | 9/9 | Đạt |
+| `test_special_characters.gd` | (2026-12-26) Phòng ngự và hồi mana riêng, vòng đặc biệt, bộ chiêu Nữ Chiến Binh và Mục Sư, cảnh tung chiêu R. | 42/42 | Đạt |
 | `test_staffing.gd` | Giao việc ở tháp canh (docs/CAN_CU.md): F mở bảng, đưa Lính canh vào thì ẩn đi và tháp bắn; rút ra hoặc tháp bị phá thì hiện lại; save giữ việc giao. | 18/18 | Đạt |
 | `test_station_porter.gd` | Người chở hàng có thân (2026-12-20): kho trạm đầy thì một người đi bộ thật tới Kho chứa, giao rồi quay về. | 21/21 | Đạt |
 | `test_station_schedule.gd` | Lịch trình ngày đêm cho trạm khai thác (2026-12-20): đêm người làm nghỉ, người chở hàng chờ sáng. | 14/14 | Đạt |
