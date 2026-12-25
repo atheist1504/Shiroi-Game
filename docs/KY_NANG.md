@@ -97,3 +97,15 @@ Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng ch�
 - Mặc định tự hồi 0,5 Năng lượng mỗi giây cho người đang ra sân (đầy 100 sau 200 giây), `skill_component.gd` `energy_regen_base`.
 - `energy_regen_bonus` là phần tăng theo phần trăm (0,5 = +50%), để sau này đồ mặc cộng vào; hiện chưa có đồ nào dùng.
 - Người không ra sân chưa tự hồi. Bình mana (`docs/KINH_TE.md`) hồi 40.
+
+## Bổ sung 2026-12-26
+
+| Nhân vật | E | R | Q | Bị động |
+|---|---|---|---|---|
+| Nữ Chiến Binh | **Lướt Kiếm**: lao 90, 34 sát thương, hồi 6 giây; đủ 5 tầng thì +50% | **Kiếm Vũ**: 4 × 14 rồi 40, bán kính 60 | **Kiếm Tâm**: 8 giây đủ tầng, chém nhanh 30%, sóng kiếm; hồi 30 giây | **Kiếm Ý**: tối đa 5 tầng, mỗi tầng +4% |
+| Mục Sư | **Ấn Thánh Quang**: 26 sát thương, chậm 20% trong 3 giây, hồi 6 giây | **Thánh Ca**: hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng; quái nhận thêm 15%, đánh yếu 15% trong 8 giây (boss một nửa) | **Thánh Vực**: vòng 70, 8 giây, mỗi giây 2% máu và 1,5 Năng lượng; hồi 30 giây | **Ân Phước**: đánh quái dính ấn thì hồi người yếu nhất |
+
+- Cung mệnh 1 và 2: Lướt Kiếm hạ quái chỉ chờ 1 giây / Kiếm Vũ thêm 2 nhát; Ấn rộng 65 / Thánh Ca xóa làm chậm và giảm 10% sát thương nhận.
+- **Lưu Ảnh (Q)** là chiêu riêng của nhân vật chính, có trong tab Kỹ năng kèm cách mở.
+- **Cảnh tung chiêu R**: game dừng 0,6 giây, dải chéo màu nguyên tố có ảnh và tên chiêu; phím bất kỳ bỏ qua; tắt được trong Cài đặt (`skill_cutin.gd`).
+- Code: `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `holy_field.gd`. Test `tests/test_special_characters.gd`.

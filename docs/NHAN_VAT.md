@@ -35,3 +35,20 @@ Giả định của Claude, chỉ phần cơ chế; không đụng lore.
 - Lưu trong save tổ đội khóa `bond` (giây); save cũ không có thì 0.
 - Code: `party_manager.gd` (`_tick_bond`, `add_bond`, `get_bond_level`, `get_bond_text`), `character_ui.gd`. Test `tests/test_bond.gd`.
 - **Chưa làm, chờ chủ dự án:** dòng hồ sơ mở theo cấp thân thiết (cần nội dung truyện từng nhân vật).
+
+## Phòng ngự và hồi mana (2026-12-26)
+
+Phòng ngự là phần sát thương nhận được giảm; hồi mana nhân tốc độ tự hồi Năng lượng. Không tăng theo cấp.
+
+| Nhân vật | Phòng ngự | Hồi mana |
+|---|---|---|
+| Nhân vật chính | 10% | ×1,0 |
+| 01 Thợ rèn | 10% | ×0,9 |
+| 02 Tiểu Mộng | 5% | ×1,3 |
+| 03 | 5% | ×1,1 |
+| 04 | 15% | ×0,9 |
+| 05 Lính canh | 25% | ×0,8 |
+| Nữ Chiến Binh | 10% | ×1,0 |
+| Mục Sư | 5% | ×1,2 |
+
+Bảng Nhân vật có thêm tab Giới thiệu (chữ ở `data/characters/gioi_thieu.json`) và chọn số Bình kinh nghiệm.

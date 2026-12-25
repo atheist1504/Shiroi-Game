@@ -166,6 +166,9 @@ func _show_skill_feedback(msg: String) -> void:
 	feedback_tween.tween_property(feedback_label, "modulate:a", 0.0, 0.4)
 
 func _on_player_died() -> void:
+	var tower := get_tree().get_first_node_in_group("challenge_tower")
+	if tower and tower.is_running():
+		return # tháp tự đưa cả đội về cổng
 	if game_over_panel:
 		game_over_panel.visible = true
 

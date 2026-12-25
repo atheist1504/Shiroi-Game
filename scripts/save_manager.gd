@@ -119,6 +119,11 @@ func save_game(slot_id: int = DEFAULT_SLOT) -> bool:
 	is_busy = true
 	save_started.emit(slot_id)
 
+	var tower := get_tree().get_first_node_in_group("challenge_tower")
+	if tower and tower.is_running():
+		_finish_save(slot_id, false, "Đang trong Tháp Thử Thách, ra ngoài rồi mới lưu được.")
+		return false
+
 	var newer := newer_save_version(slot_id)
 	if not newer.is_empty():
 		_finish_save(slot_id, false, "Không lưu đè: save trong máy là của bản %s, game đang là bản %s. Hãy cập nhật game." % [newer, game_version()])

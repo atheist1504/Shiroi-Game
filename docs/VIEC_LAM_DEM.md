@@ -17,6 +17,8 @@
 
 - Mục 21d xong (2026-12-26), chưa nghe thử bằng tai.
 
+- Mục 22 xong (2026-12-26). Tự chọn: cổng ở (1084, 132) cạnh chỗ Thủ Lĩnh Slime; vào tầng cũng hồi đầy máu.
+
 (Xong mục nào ghi vào đây, kèm commit.)
 
 ## Đã duyệt vào danh sách

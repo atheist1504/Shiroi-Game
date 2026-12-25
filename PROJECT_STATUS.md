@@ -18,9 +18,10 @@ Game 2D top-down, Godot 4.7.2 (`D:\Godot\Godot_v4.7.2-stable_win64.exe`), GDScri
 | NPC, thợ, đột kích | NPC FSM + A* (NPC thử nghiệm không còn tự có khi vào game, chỉ tạo khi kiểm thử); thợ gacha chưa giao việc thì ẩn, giao (F cạnh trạm/tháp canh, đúng nghề) thì hiện ra đi tới rồi vào trong (ẩn); tháp canh có người (NPC thuê hoặc Lính canh) mới bắn; đột kích đầu sau 300s, cách 240s, 2–6 quái | `npc_manager.gd`, `worker_manager.gd`, `base_raid_manager.gd` |
 | Cửa hàng, số lượng, vứt đồ | Cửa hàng: công trình xây bằng G (6 Ván gỗ, 4 Đá chế biến); F mở bảng mua/bán theo số lượng nhập, hàng đổi theo ngày; nâng tới cấp 3 trong bảng (thêm món, giảm sâu hơn). Kho chứa gửi/lấy theo số lượng nhập; Túi đồ vứt đồ ra đất theo số lượng. Chi tiết `docs/KINH_TE.md` | `shop_panel.gd`, `base_manager.gd` |
 | Thời gian | Đồng hồ chỉ chạy khi chơi, tài nguyên ngoài Trại hồi sinh (khai thác liên tục thì hồi chậm dần, tối đa x4), quái đặt sẵn hồi sau 300 giây | `world_clock.gd`, `resource_node.gd` |
-| Gacha | Ví vàng/Tinh Vẫn, 5★ 2%, bảo hiểm 40, Tinh Hồn, theo seed | `wallet_manager.gd`, `gacha_manager.gd`, `gacha_ui.gd` |
+| Gacha | Ví vàng/Tinh Vẫn, 5★ 2%, bảo hiểm 40, Tinh Hồn, theo seed; vòng đặc biệt 15 Tinh Vẫn (chờ hình hai nhân vật) | `wallet_manager.gd`, `gacha_manager.gd`, `gacha_ui.gd` |
 | Tổ đội | 3 người, đổi 1/2/3, 6 phối hợp nguyên tố, gục hồi sau 30s | `party_manager.gd`, `party_ui.gd` |
-| Kỹ năng riêng | Mỗi nhân vật một bộ E/R (6 bộ: lưỡi bay, quạt 3 mũi, đập quanh mình, khiên, vùng nhiều đợt, hồi máu cả đội); tab Kỹ năng ở bảng C. Chưa có cây kỹ năng nhân vật chính. Chi tiết `docs/KY_NANG.md` | `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `character_ui.gd` |
+| Tháp Thử Thách | 10 tầng, 3 sao mỗi tầng, 10 Tinh Vẫn mỗi sao, mở sau Thủ Lĩnh Slime. Chi tiết `docs/THAP_THU_THACH.md` | `challenge_tower.gd`, `tower_panel.gd` |
+| Kỹ năng riêng | Mỗi nhân vật một bộ E/R (8 bộ, hai nhân vật đặc biệt thêm Q; cảnh tung chiêu R; 6 bộ đầu: lưỡi bay, quạt 3 mũi, đập quanh mình, khiên, vùng nhiều đợt, hồi máu cả đội); tab Kỹ năng ở bảng C. Chưa có cây kỹ năng nhân vật chính. Chi tiết `docs/KY_NANG.md` | `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `character_ui.gd` |
 | Cấp độ | Mỗi người cấp riêng, tối đa 20, cần 30×cấp KN; mỗi cấp +8% máu và sát thương, lên cấp hồi đầy máu; KN từ quái/boss, nhiệm vụ, tự khai thác (2), xây (15); người ra sân nhận đủ, người khác nửa. Chi tiết `docs/KY_NANG.md` | `party_manager.gd`, `party_ui.gd` |
 | Bản đồ | Không có gò đất; nền đá/quặng chỉ ở 3 bãi mỏ; hòn đá nhỏ trên cỏ, đất nhặt được 1 Đá; bụi quả đỏ là thảo dược nhặt được (1 Thảo dược); gốc cây nhặt được 1 Gỗ; cây tán trơn sẫm chặt được 3 Gỗ, tảng đá đập được 3 Đá; cây và vật không che nhau; cầu rộng 3 ô, sông thẳng vuông góc ở chỗ cầu, đường mòn nở rộng tới cầu; hồ tây nam thông ra biển; không còn mảng nền lẻ dưới 30 ô; Trại không có cục đá. Vùng chơi là lục địa phía nam (khung 320×134 ô, gốc (-80, -24), mặt nạ `assets/maps/play_mask.png`), Rừng Nguyệt Ảnh giữ tọa độ cũ; ngoài vùng là mây. Vẽ bằng `tools/gen_world_art.gd` (bước layout/expand/images/paint) và hình AI ghép bằng `tools/ai_art.gd`. Cách sửa ở `docs/BAN_DO.md` | `world_terrain.gd`, `map_zone.gd`, `region_gate.gd`, `scenes/world_map.tscn` |
 | Bản đồ nhỏ, bản đồ M | Bản đồ nhỏ tròn góc trên phải, trượt theo người chơi, che chỗ chưa đi; M mở bản đồ thế giới theo chỗ đã đi, nút ◆ ở Trại để dịch chuyển về, thêm ◆ cho 2 cột đá dịch chuyển (tây nam, đông) khi đã tới; Ctrl + lăn chuột zoom 0,75–1,5. Bản đồ M che kín giao diện chơi, đang mở thì chỉ M/Esc chạy | `minimap.gd`, `camera_zoom.gd` |
@@ -36,7 +37,7 @@ Dữ liệu tạm: chỉ số, nguyên tố, tên kỹ năng, 5 nhân vật gach
 
 ## Điều khiển
 
-WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trái chém; giữ chuột phải chạy, nhấn nhanh chuột phải lướt né; Space nhảy (xuống vách tầng thấp); E/R kỹ năng; F tương tác; B túi; J nhiệm vụ; G xây; H gacha; P tổ đội; 1/2/3 đổi người; F3 debug; F5/F9 lưu/tải; F11 hoặc Alt+Enter toàn màn hình; Ctrl + lăn chuột zoom; M bản đồ; Q kỹ năng vùng (Lưu Ảnh, khi đã nhận); Esc tạm dừng.
+WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trái chém; giữ chuột phải chạy, nhấn nhanh chuột phải lướt né; Space nhảy (xuống vách tầng thấp); E/R kỹ năng; F tương tác; B túi; J nhiệm vụ; G xây; T gacha; H thư viện; P tổ đội; 1/2/3 đổi người; F3 debug; F5/F9 lưu/tải; F11 hoặc Alt+Enter toàn màn hình; Ctrl + lăn chuột zoom; M bản đồ; Q chiêu riêng (Lưu Ảnh của nhân vật chính, hoặc chiêu Q nhân vật đặc biệt); Esc tạm dừng.
 
 ## Kiểm thử
 
@@ -240,6 +241,7 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- (2026-12-26) Tháp Thử Thách 10 tầng: chọn tầng, sao, thưởng, thua, hết giờ, bỏ cuộc, chặn lưu và dịch chuyển trong tầng. test_challenge_tower 24/24; chưa cân bằng, chưa thử tay.
 - (2026-12-26) Âm thanh chiến đấu: tiếng riêng theo vũ khí, trúng đòn, né, chiêu E/Q/R, boss gầm; tách âm lượng nhạc và hiệu ứng. test_audio đạt; chưa nghe thử bằng tai.
 - (2026-12-26) Phòng ngự và hồi mana riêng từng nhân vật; vòng triệu hồi đặc biệt (15 Tinh Vẫn, 40 lượt, tặng 150 một lần, chờ hình nhân vật); bộ chiêu Nữ Chiến Binh và Mục Sư; Lưu Ảnh chỉ của nhân vật chính; cảnh tung chiêu R bật/tắt được; vẽ lại 6 hình công trình. test_special_characters 42/42; chạy cả 115 tệp, 3 tệp trượt do số phòng ngự, đã sửa số và đạt.
 - (2026-12-26) Kho và Cửa hàng kín màn, chọn số lượng + Hết, mỗi lúc một bảng, dùng đồ trong Kho khi ở Trại, giới hạn 600 vàng từ quặng mỗi ngày, Tinh Vẫn nhiệm vụ mới, tab Giới thiệu, canh cây kỹ năng. test_panels 39/39; chạy lại 113 tệp cũ, 2 tệp trượt do số thưởng cũ, đã sửa và đạt.

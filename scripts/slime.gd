@@ -122,6 +122,8 @@ const CHARGE_SECONDS: float = 0.6
 const CHARGE_HIT_RADIUS: float = 18.0
 const CHARGE_STUN_SECONDS: float = 1.4
 const TELEGRAPH_COLOR := Color(0.95, 0.3, 0.15)
+# (2026-12-26) Quái Tháp Thử Thách: không rơi đồ, không báo hạ quái (kinh nghiệm, nhiệm vụ, thành tựu), chết là biến mất.
+var trial: bool = false
 var _behavior: String = ""
 var _night_only: bool = false
 var _hidden_by_day: bool = false
@@ -208,7 +210,7 @@ func _apply_variant() -> void:
 		add_to_group("boss_bar")
 	if bool(info.get("boss", false)):
 		add_to_group("boss")
-	_night_only = bool(info.get("night_only", false))
+	_night_only = bool(info.get("night_only", false)) and not trial
 	windup_time = float(info.get("windup", windup_time))
 	_charges_per_attack = int(info.get("charges", 1))
 	_rewindup = float(info.get("rewindup", 0.45))
@@ -738,7 +740,7 @@ func _enter_recovery() -> void:
 func _night_damage_mult() -> float:
 	var day_night := get_tree().get_first_node_in_group("day_night")
 	var status := get_node_or_null("StatusEffectComponent")
-	return (float(day_night.call("get_enemy_damage_multiplier")) if day_night else 1.0) * (float(status.call("get_damage_dealt_multiplier")) if status else 1.0)
+	return (float(day_night.call("get_enemy_damage_multiplier")) if day_night and not trial else 1.0) * (float(status.call("get_damage_dealt_multiplier")) if status else 1.0)
 
 # (2026-12-21) Tiếng đòn: chỉ kêu khi quái ở gần người chơi (trong màn hình), tránh ồn từ xa.
 func _sfx(id: StringName) -> void:
@@ -901,11 +903,16 @@ func _die() -> void:
 
 	# Phát sự kiện hạ gục quái qua EventBus (đúng 1 lần)
 	var event_bus = get_node_or_null("/root/EventBus")
-	if event_bus and event_bus.has_signal("enemy_defeated"):
+	if trial:
+		var trial_audio := get_node_or_null("/root/AudioManager")
+		if trial_audio:
+			trial_audio.play_sfx(&"enemy_die")
+	elif event_bus and event_bus.has_signal("enemy_defeated"):
 		event_bus.enemy_defeated.emit(enemy_id, region_id)
 
 	# Rơi chiến lợi phẩm thử nghiệm xuống mặt đất (thủ công nhặt bằng phím F)
-	_spawn_loot()
+	if not trial:
+		_spawn_loot()
 	# (2026-12-21) Giọt văng màu thân quái; boss chết thì rung màn hình nhẹ.
 	var burst_color := Color(0.35, 0.8, 0.4) # slime thường
 	if VARIANTS.has(variant):
@@ -938,7 +945,7 @@ func _die() -> void:
 func _on_death_animation_finished() -> void:
 	visible = false
 	# Quái đột kích không cần giữ lại sau khi chết, tránh save phình theo số đợt.
-	if raid_mode:
+	if raid_mode or trial:
 		queue_free()
 
 func _spawn_loot() -> void:

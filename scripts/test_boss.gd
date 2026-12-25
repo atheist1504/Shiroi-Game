@@ -17,6 +17,8 @@ signal died
 @export var attack_cooldown: float = 2.0
 
 var current_health: float = 200.0
+# (2026-12-26) Quái Tháp Thử Thách: không rơi đồ, không báo hạ quái (kinh nghiệm, nhiệm vụ, thành tựu), chết là biến mất.
+var trial: bool = false
 var attack_timer: float = 0.0
 var is_dead: bool = false
 var knockback_velocity: Vector2 = Vector2.ZERO
@@ -188,7 +190,11 @@ func _die() -> void:
 
 	# Phát sự kiện hạ gục quái qua EventBus
 	var event_bus = get_node_or_null("/root/EventBus")
-	if event_bus and event_bus.has_signal("enemy_defeated"):
+	if trial:
+		var trial_audio := get_node_or_null("/root/AudioManager")
+		if trial_audio:
+			trial_audio.play_sfx(&"enemy_die")
+	elif event_bus and event_bus.has_signal("enemy_defeated"):
 		event_bus.enemy_defeated.emit(enemy_id, region_id)
 
 	# Ghi nhận boss duy nhất bị tiêu diệt vào trạng thái thế giới (WorldState)
@@ -202,7 +208,8 @@ func _die() -> void:
 		status_effect.remove_hard_cc()
 
 	# Rơi chiến lợi phẩm Boss
-	_spawn_boss_loot()
+	if not trial:
+		_spawn_boss_loot()
 
 	var col := get_node_or_null("CollisionShape2D")
 	if col:

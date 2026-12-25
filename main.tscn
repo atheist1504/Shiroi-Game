@@ -46,6 +46,7 @@
 [ext_resource type="Script" path="res://scripts/slab_puzzle.gd" id="39_slab_puzzle"]
 [ext_resource type="Script" path="res://scripts/tactics_library.gd" id="40_tactics_library"]
 [ext_resource type="Script" path="res://scripts/achievements.gd" id="41_achievements"]
+[ext_resource type="Script" path="res://scripts/challenge_tower.gd" id="42_challenge_tower"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_horiz_wall"]
 size = Vector2(2560, 24)
@@ -1296,6 +1297,10 @@ text = "Thử lại"
 
 [node name="NorthPass" type="Node" parent="."]
 script = ExtResource("north_pass")
+
+[node name="ChallengeTower" type="Node2D" parent="."]
+position = Vector2(1084, 132)
+script = ExtResource("42_challenge_tower")
 
 [node name="TitleMenu" type="CanvasLayer" parent="."]
 script = ExtResource("25_title_menu")

@@ -56,7 +56,7 @@ func _run() -> void:
 		player.set("weapon_type", weapon)
 		audio.get("_last_played").clear()
 		var swung := _plays(audio, func() -> void: player.call("_perform_attack"), sounds[weapon][0])
-		audio.get("_last_played").clear() # đòn vừa rồi có thể đã trúng quái
+		player.set("weapon_type", weapon) # đòn vừa rồi hạ quái thì lên cấp, vũ khí về lại của nhân vật
 		_check(swung and _plays(audio, func() -> void: audio.play_sfx(&"hit"), sounds[weapon][1]), "Vũ khí %s có tiếng đánh và tiếng trúng riêng" % weapon)
 	player.set("weapon_type", &"sword")
 	var skill := player.get_node("SkillComponent")

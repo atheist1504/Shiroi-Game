@@ -956,6 +956,18 @@ func bind_player(player: Node) -> void:
 	_apply_active_to_player()
 	party_changed.emit()
 
+# Tháp Thử Thách: cả đội đầy máu, hết gục, hết chờ chiêu; giữ Năng lượng.
+func refresh_party() -> void:
+	_sync_active_from_player()
+	for character_id in _party:
+		var state := _get_state(character_id)
+		state["hp"] = float(get_profile(character_id)["max_health"])
+		for key in ["revive", "e_cd", "r_cd", "q_cd"]:
+			state[key] = 0.0
+	_wiped = false
+	_apply_active_to_player()
+	party_changed.emit()
+
 func to_dict() -> Dictionary:
 	_sync_active_from_player()
 	var party_ids: Array = []

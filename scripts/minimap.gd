@@ -761,6 +761,10 @@ func teleport_to_camp() -> bool:
 func teleport_to(target: Vector2) -> bool:
 	if not _player or bool(_player.get("is_dead")) or _paused_before_open:
 		return false
+	var tower := get_tree().get_first_node_in_group("challenge_tower")
+	if tower and tower.is_running():
+		get_node("/root/NotificationManager").show_warning("Đang trong Tháp Thử Thách, bấm Bỏ cuộc để ra.")
+		return false
 	var night := get_parent().get_node_or_null("FirstNight")
 	if night and (bool(night.call("is_night_active")) or bool(night.call("is_practicing"))):
 		var notifications := get_node_or_null("/root/NotificationManager")

@@ -23,3 +23,11 @@ Chủ dự án chọn cả bốn phần; con số Claude đặt.
 ## Nguồn Tinh Vẫn hiện có
 
 Nhiệm vụ chính và Hệ thống (một lần, khoảng 1000), nhiệm vụ phụ (một lần, 240), việc vặt (5 mỗi việc, 20 mỗi ngày), thành tựu, rương; thắng đột kích 15 mỗi trận, chỉ 3 trận đầu mỗi ngày; đổi vàng tối đa 20 mỗi ngày. Chi tiêu: triệu hồi 10/lượt, cây kỹ năng nhân vật chính 240 cho cả cây (`docs/KY_NANG.md`). Chưa cân bằng.
+
+## Vòng đặc biệt (2026-12-26)
+
+- Hai nhân vật **Nữ Chiến Binh** (`gacha_special_01`) và **Mục Sư** (`gacha_special_02`), chỉ ra ở vòng này. 15 Tinh Vẫn mỗi lượt, bảo hiểm 40 và mục tiêu đếm riêng với vòng thường.
+- Mở khi có đủ hình của cả hai **và** đã hạ Thủ Lĩnh Slime; lúc mở tặng 150 Tinh Vẫn một lần. Chưa có hình thì ghi "Sắp ra mắt", không quay được.
+- **Thêm hình**: chép vào `assets/characters/gacha_special_01/` các file `gacha_special_01_walk_sheet_8dir.png` (bắt buộc), `gacha_special_01_portrait.png`, `gacha_special_01_character.png`; nhân vật kia tương tự với `_02`. Mở Godot một lần để nhập hình.
+- Tên, nghề (Lính canh, Dược sư) và nguyên tố (Nước, Lửa) là tạm, sửa ở `SPECIAL_CHARACTERS` trong `gacha_manager.gd`.
+- Bản sau đổi nhân vật: không xóa dòng cũ, người đã quay được vẫn giữ.
