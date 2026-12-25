@@ -148,7 +148,7 @@ func _gacha() -> Node:
 
 func _owned_ids() -> Array[StringName]:
 	var ids: Array[StringName] = [_party().PROTAGONIST_ID]
-	for character in _gacha().get_characters():
+	for character in _gacha().get_all_characters():
 		if _gacha().is_owned(character["id"]):
 			ids.append(character["id"])
 	return ids
@@ -341,7 +341,8 @@ func _build_stats(profile: Dictionary) -> void:
 	var rows := [
 		["Máu", str(roundi(float(profile["max_health"])))],
 		["Tấn công", str(roundi(float(profile["attack_damage"])))],
-		["Nguyên tố", str(element["name"])],
+		["Phòng ngự", "%d%%" % roundi(float(profile.get("defense", 0.0)) * 100.0)],
+		["Hồi mana", "×" + ("%.1f" % float(profile.get("mana_regen", 1.0))).replace(".", ",")],
 		["Vũ khí", str(INVENTORY_SCRIPT.WEAPON_TYPE_NAMES[profile["weapon_type"]])],
 	]
 	if not is_hero:
@@ -351,7 +352,7 @@ func _build_stats(profile: Dictionary) -> void:
 		rows.append(["Thân thiết %d/%d" % [party.get_bond_level(_character_id), party.BOND_THRESHOLDS.size()], str(party.get_bond_text(_character_id))])
 	for row in rows:
 		_stat_row(row[0], row[1], y)
-		y += 21
+		y += 19.5
 
 	var potions: int = get_node("/root/InventoryManager").get_item_count(&"exp_potion")
 	var hint := _label("Bình kinh nghiệm: %d  (+%d KN/bình)" % [potions, INVENTORY_SCRIPT.EXP_POTION_XP], 8, MUTED)
@@ -872,6 +873,9 @@ func _build_skills(profile: Dictionary) -> void:
 	var kit: Dictionary = party.get_skill_kit(_character_id)
 	var element: Dictionary = party.ELEMENTS[profile["element"]]
 	var scale: float = float(profile["attack_damage"]) / party.BASE_ATTACK
+	if _character_id == party.PROTAGONIST_ID or kit.has("q"):
+		_build_skill_page(kit, scale, element["color"])
+		return
 	_skill_block("E", kit["e"], scale, element["color"], 0.0)
 	if kit.has("passive"):
 		# Có bị động thì xếp sít lại, bỏ dòng ghi chú cuối để đủ chỗ.
@@ -893,6 +897,42 @@ func _build_skills(profile: Dictionary) -> void:
 	note.position = Vector2(0, 278)
 	note.size = Vector2(186, 26)
 	_left.add_child(note)
+
+# (2026-12-26) Người có chiêu Q: ba chiêu và bị động dài hơn cột nên cuộn được.
+func _build_skill_page(kit: Dictionary, scale: float, color: Color) -> void:
+	var column := _left
+	var scroll := ScrollContainer.new()
+	scroll.name = "SkillScroll"
+	scroll.size = Vector2(200, 312)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	var page := Control.new()
+	scroll.add_child(page)
+	_left = page # các hàm dưới vẽ vào trang cuộn
+	_skill_block("E", kit["e"], scale, color, 0.0)
+	_skill_block("R", kit["r"], scale, color, 142.0)
+	var y := 284.0
+	if kit.has("q"):
+		_skill_block("Q", kit["q"], scale, color, y)
+	else:
+		var moon := get_tree().get_first_node_in_group("moon_forest")
+		var has_it: bool = moon != null and bool(moon.call("has_skill"))
+		_skill_block("Q", {"kind": "luu_anh", "name": "Lưu Ảnh" if has_it else "Lưu Ảnh (chưa mở)", "damage": 0.0, "heal": 0.35, "cooldown": 60.0,
+			"desc": "Hồi 35% máu tối đa. Chỉ dùng được khi nhân vật chính ra sân." + ("" if has_it else " Mở khóa: xong nhiệm vụ \"Đài Đá Đón Trăng\" ở Rừng Nguyệt Ảnh.")}, scale, color if has_it else MUTED, y)
+	y += 142.0
+	if kit.has("passive"):
+		var title := _label("Bị động · " + str(kit["passive"]["name"]), 12, GOLD)
+		title.name = "SkillP_Name"
+		title.position = Vector2(0, y)
+		_left.add_child(title)
+		var desc := _label(str(kit["passive"]["desc"]), 9, MUTED)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.position = Vector2(0, y + 20)
+		desc.size = Vector2(186, 68)
+		_left.add_child(desc)
+		y += 92.0
+	page.custom_minimum_size = Vector2(186, y)
+	_left = column
 
 func _skill_block(slot: String, spec: Dictionary, scale: float, color: Color, y: float) -> void:
 	var badge := Panel.new()
@@ -919,6 +959,16 @@ func _skill_block(slot: String, spec: Dictionary, scale: float, color: Color, y:
 			row = ["Hiệu ứng", "Giảm %d%% ST, %ds" % [roundi(float(spec["reduction"]) * 100.0), roundi(float(spec["duration"]))]]
 		"heal":
 			row = ["Hồi máu", "%d%% cả đội" % roundi(float(spec["heal"]) * 100.0)]
+		"flurry":
+			row[1] = "%d × %d + %d" % [roundi(damage), int(spec["ticks"]), roundi(float(spec["final_damage"]) * scale)]
+		"hymn":
+			row[1] += ", hồi %d%%" % roundi(float(spec["heal"]) * 100.0)
+		"sword_heart":
+			row = ["Sóng kiếm", "%d, trong %ds" % [roundi(damage), roundi(float(spec["duration"]))]]
+		"sanctuary":
+			row = ["Hồi máu", "%d%% mỗi giây, %ds" % [roundi(float(spec["heal"]) * 100.0), roundi(float(spec["duration"]))]]
+		"luu_anh":
+			row = ["Hồi máu", "%d%%" % roundi(float(spec["heal"]) * 100.0)]
 		"fan":
 			row[1] = "%d × %d mũi" % [roundi(damage), int(spec["count"])]
 		"cyclone":

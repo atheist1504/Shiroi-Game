@@ -14,7 +14,7 @@ const CONTROLS: Array[String] = [
 	"Chuột trái: Đánh", "Chuột phải: Chạy / lướt", "Space: Nhảy", "1 / 2 / 3: Đổi người",
 	"F: Tương tác", "G: Xây dựng", "C: Nhân vật", "P: Tổ đội",
 	"T: Triệu hồi", "M: Bản đồ", "F5 / F9: Lưu / Tải", "F11: Toàn màn hình",
-	"Q: Kỹ năng vùng", "H: Thư viện chiến thuật", "Esc: Tạm dừng",
+	"Q: Chiêu riêng", "H: Thư viện chiến thuật", "Esc: Tạm dừng",
 ]
 # (2026-12-20, giả định của Claude, docs/GIAO_DIEN.md) Phím đổi được: bấm nút rồi nhấn phím mới (Esc hủy).
 # Trùng phím khác trong nhóm thì hai phím đổi chỗ; phím dành riêng (RESERVED_KEYS) bị từ chối. Phím mũi tên
@@ -44,7 +44,9 @@ const RESERVED_KEYS: Array = [
 @onready var status_label: Label = $PanelContainer/Margin/VBox/StatusLabel
 
 var settings_panel: PanelContainer
+const CUTIN := preload("res://scripts/skill_cutin.gd")
 var fullscreen_check: CheckButton
+var cutin_check: CheckButton
 var volume_slider: HSlider
 var _volume_label: Label
 var _title_confirm: bool = false # bấm "Về màn hình chính" lần hai mới thật sự về
@@ -137,6 +139,7 @@ func set_master_volume(value: float) -> void:
 func save_settings(fullscreen: bool = is_fullscreen()) -> void:
 	var config := ConfigFile.new()
 	config.set_value("display", "fullscreen", fullscreen)
+	config.set_value("display", "skill_cutin", CUTIN.enabled)
 	config.set_value("audio", "master_volume", master_volume)
 	for entry in REBINDABLE:
 		config.set_value("keys", str(entry[0]), int(bound_key(entry[0], DEFAULT_KEYS[entry[0]])))
@@ -148,6 +151,9 @@ func load_settings() -> void:
 	if config.load(SETTINGS_PATH) != OK:
 		set_master_volume(1.0)
 		return
+	CUTIN.enabled = bool(config.get_value("display", "skill_cutin", true))
+	if cutin_check:
+		cutin_check.set_pressed_no_signal(CUTIN.enabled)
 	set_master_volume(float(config.get_value("audio", "master_volume", 1.0)))
 	for entry in REBINDABLE:
 		var saved_key := int(config.get_value("keys", str(entry[0]), DEFAULT_KEYS[entry[0]]))
@@ -239,10 +245,11 @@ func _build_settings() -> void:
 	settings_panel.name = "SettingsPanel"
 	settings_panel.visible = false
 	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
-	settings_panel.offset_left = -130
-	settings_panel.offset_right = 130
-	settings_panel.offset_top = -172
-	settings_panel.offset_bottom = 172
+	# (2026-12-26) Hai cột: trái màn hình, âm lượng, phím cố định; phải đổi phím.
+	settings_panel.offset_left = -250
+	settings_panel.offset_right = 250
+	settings_panel.offset_top = -135
+	settings_panel.offset_bottom = 135
 	settings_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	settings_panel.add_theme_stylebox_override("panel", panel_container.get_theme_stylebox("panel"))
 	add_child(settings_panel)
@@ -259,6 +266,17 @@ func _build_settings() -> void:
 	var title := _label("CÀI ĐẶT", 14, TITLE_COLOR)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	var sides := HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 16)
+	box.add_child(sides)
+	box = VBoxContainer.new()
+	box.custom_minimum_size = Vector2(225, 0)
+	box.add_theme_constant_override("separation", 5)
+	sides.add_child(box)
+	var keys_box := VBoxContainer.new()
+	keys_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keys_box.add_theme_constant_override("separation", 5)
+	sides.add_child(keys_box)
 
 	var screen_row := HBoxContainer.new()
 	box.add_child(screen_row)
@@ -270,6 +288,20 @@ func _build_settings() -> void:
 	fullscreen_check.focus_mode = Control.FOCUS_NONE
 	fullscreen_check.toggled.connect(set_fullscreen)
 	screen_row.add_child(fullscreen_check)
+
+	var cutin_row := HBoxContainer.new()
+	box.add_child(cutin_row)
+	var cutin_label := _label("Cảnh tung chiêu (R)", 10, TEXT_COLOR)
+	cutin_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cutin_row.add_child(cutin_label)
+	cutin_check = CheckButton.new()
+	cutin_check.name = "CutinCheck"
+	cutin_check.focus_mode = Control.FOCUS_NONE
+	cutin_check.button_pressed = CUTIN.enabled
+	cutin_check.toggled.connect(func(on: bool) -> void:
+		CUTIN.enabled = on
+		save_settings())
+	cutin_row.add_child(cutin_check)
 
 	var volume_row := HBoxContainer.new()
 	volume_row.add_theme_constant_override("separation", 6)
@@ -293,13 +325,13 @@ func _build_settings() -> void:
 
 	var line := HSeparator.new()
 	box.add_child(line)
-	box.add_child(_label("Đổi phím (bấm rồi nhấn phím mới)", 11, TITLE_COLOR))
+	keys_box.add_child(_label("Đổi phím (bấm rồi nhấn phím mới)", 11, TITLE_COLOR))
 	var bindings := GridContainer.new()
 	bindings.name = "KeyBindings"
 	bindings.columns = 2
 	bindings.add_theme_constant_override("h_separation", 4)
 	bindings.add_theme_constant_override("v_separation", 2)
-	box.add_child(bindings)
+	keys_box.add_child(bindings)
 	for entry in REBINDABLE:
 		var key_button := Button.new()
 		key_button.name = "Key_" + str(entry[0])
@@ -315,7 +347,7 @@ func _build_settings() -> void:
 		_key_buttons[entry[0]] = key_button
 	_key_status = _label("Phím mũi tên luôn dùng để đi được.", 8, MUTED_COLOR)
 	_key_status.name = "KeyStatus"
-	box.add_child(_key_status)
+	keys_box.add_child(_key_status)
 	_refresh_key_buttons()
 	var controls_title := _label("Phím cố định", 11, TITLE_COLOR)
 	box.add_child(controls_title)

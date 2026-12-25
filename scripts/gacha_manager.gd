@@ -27,11 +27,23 @@ const EXCHANGE_DAILY_MAX: int = 20
 
 # Dữ liệu tạm: tên, nghề và màu sẽ được thay khi có thiết kế chính thức.
 const CHARACTERS: Array = [
-	{"id": &"gacha_char_01", "name": "Nhân vật 01", "job": &"blacksmith", "job_name": "Thợ rèn", "work_speed": 2.0, "color": Color(0.85, 0.42, 0.25), "element": &"fire", "weapon_type": &"hammer", "max_health": 110.0, "attack_damage": 26.0},
-	{"id": &"gacha_char_02", "name": "Tiểu Mộng", "job": &"alchemist", "job_name": "Dược sư", "sprite_sheet": "res://assets/characters/tieu_mong/tieu_mong_walk_sheet_8dir.png", "portrait": "res://assets/characters/tieu_mong/tieu_mong_portrait.png", "art": "res://assets/characters/tieu_mong/tieu_mong_character.png", "work_speed": 2.0, "color": Color(0.35, 0.78, 0.5), "element": &"water", "weapon_type": &"magic", "max_health": 90.0, "attack_damage": 16.0},
-	{"id": &"gacha_char_03", "name": "Nhân vật 03", "job": &"lumberjack", "job_name": "Tiều phu", "work_speed": 2.0, "color": Color(0.62, 0.48, 0.3), "element": &"wind", "weapon_type": &"bow", "max_health": 105.0, "attack_damage": 22.0},
-	{"id": &"gacha_char_04", "name": "Nhân vật 04", "job": &"miner", "job_name": "Thợ mỏ", "work_speed": 2.0, "color": Color(0.55, 0.62, 0.75), "element": &"earth", "weapon_type": &"hammer", "max_health": 130.0, "attack_damage": 18.0},
-	{"id": &"gacha_char_05", "name": "Nhân vật 05", "job": &"guard", "job_name": "Lính canh", "work_speed": 2.0, "color": Color(0.8, 0.3, 0.45), "element": &"earth", "weapon_type": &"spear", "max_health": 150.0, "attack_damage": 15.0}
+	{"id": &"gacha_char_01", "name": "Nhân vật 01", "job": &"blacksmith", "job_name": "Thợ rèn", "work_speed": 2.0, "color": Color(0.85, 0.42, 0.25), "element": &"fire", "weapon_type": &"hammer", "max_health": 110.0, "attack_damage": 26.0, "defense": 0.10, "mana_regen": 0.9},
+	{"id": &"gacha_char_02", "name": "Tiểu Mộng", "job": &"alchemist", "job_name": "Dược sư", "sprite_sheet": "res://assets/characters/tieu_mong/tieu_mong_walk_sheet_8dir.png", "portrait": "res://assets/characters/tieu_mong/tieu_mong_portrait.png", "art": "res://assets/characters/tieu_mong/tieu_mong_character.png", "work_speed": 2.0, "color": Color(0.35, 0.78, 0.5), "element": &"water", "weapon_type": &"magic", "max_health": 90.0, "attack_damage": 16.0, "defense": 0.05, "mana_regen": 1.3},
+	{"id": &"gacha_char_03", "name": "Nhân vật 03", "job": &"lumberjack", "job_name": "Tiều phu", "work_speed": 2.0, "color": Color(0.62, 0.48, 0.3), "element": &"wind", "weapon_type": &"bow", "max_health": 105.0, "attack_damage": 22.0, "defense": 0.05, "mana_regen": 1.1},
+	{"id": &"gacha_char_04", "name": "Nhân vật 04", "job": &"miner", "job_name": "Thợ mỏ", "work_speed": 2.0, "color": Color(0.55, 0.62, 0.75), "element": &"earth", "weapon_type": &"hammer", "max_health": 130.0, "attack_damage": 18.0, "defense": 0.15, "mana_regen": 0.9},
+	{"id": &"gacha_char_05", "name": "Nhân vật 05", "job": &"guard", "job_name": "Lính canh", "work_speed": 2.0, "color": Color(0.8, 0.3, 0.45), "element": &"earth", "weapon_type": &"spear", "max_health": 150.0, "attack_damage": 15.0, "defense": 0.25, "mana_regen": 0.8}
+]
+
+# (2026-12-26) Vòng đặc biệt: hai nhân vật chỉ ra ở vòng này, có chiêu Q riêng. Tên, nghề, nguyên tố là tạm.
+# Chưa có hình đi bộ ("sprite_sheet") của cả hai thì vòng ghi "Sắp ra mắt" và không quay được: chép hình vào đúng
+# đường dẫn dưới đây là vòng tự mở (sau khi hạ Thủ Lĩnh Slime). Bản sau muốn đổi nhân vật thì chỉ đưa khỏi vòng, không xóa dòng.
+const SPECIAL_COST: int = 15
+const SPECIAL_GIFT_TINH_VAN: int = 150
+const SPECIAL_BOSS: StringName = &"slime_king_boss"
+const SPECIAL_ART := "res://assets/characters/%s/%s_%s.png"
+const SPECIAL_CHARACTERS: Array = [
+	{"id": &"gacha_special_01", "name": "Nữ Chiến Binh", "job": &"guard", "job_name": "Lính canh", "work_speed": 2.0, "color": Color(0.75, 0.86, 1.0), "element": &"water", "weapon_type": &"sword", "max_health": 115.0, "attack_damage": 28.0, "defense": 0.10, "mana_regen": 1.0},
+	{"id": &"gacha_special_02", "name": "Mục Sư", "job": &"alchemist", "job_name": "Dược sư", "work_speed": 2.0, "color": Color(1.0, 0.86, 0.5), "element": &"fire", "weapon_type": &"magic", "max_health": 95.0, "attack_damage": 14.0, "defense": 0.05, "mana_regen": 1.2},
 ]
 
 # Trọng số tương đối giữa các phần thưởng của lượt không ra nhân vật.
@@ -52,16 +64,55 @@ var _target: StringName = &"" # nhân vật mục tiêu; rỗng = ra ngẫu nhi�
 var _target_guaranteed: bool = false # lần ra nhân vật trước trượt mục tiêu
 var _history: Array = [] # kết quả gần nhất (mới nhất ở cuối), tối đa HISTORY_SIZE
 var _exchange_day: String = ""
+# Vòng đặc biệt đếm bảo hiểm và mục tiêu riêng.
+var _special_pity: int = 0
+var _special_target: StringName = &""
+var _special_guaranteed: bool = false
+var _special_gift: bool = false # đã nhận Tinh Vẫn tặng lúc mở vòng
+var _specials: Array = [] # SPECIAL_CHARACTERS kèm đường dẫn những hình đã có
+var special_art_ready: bool = false # đủ hình của cả hai nhân vật (test đặt tay)
 var _exchanged_today: int = 0
 
 func _ready() -> void:
 	_seed = str(randi())
+	special_art_ready = true
+	for data in SPECIAL_CHARACTERS:
+		var character: Dictionary = data.duplicate()
+		for part in [["sprite_sheet", "walk_sheet_8dir"], ["portrait", "portrait"], ["art", "character"]]:
+			var path: String = SPECIAL_ART % [data["id"], data["id"], part[1]]
+			if ResourceLoader.exists(path):
+				character[part[0]] = path
+		special_art_ready = special_art_ready and character.has("sprite_sheet")
+		_specials.append(character)
 
 func get_characters() -> Array:
 	return CHARACTERS
 
+func get_special_characters() -> Array:
+	return _specials
+
+# Mọi nhân vật để các bảng liệt kê; hai nhân vật đặc biệt chỉ có mặt khi vòng đã ra mắt hoặc đã sở hữu.
+func get_all_characters() -> Array:
+	return CHARACTERS + _specials.filter(func(character: Dictionary) -> bool: return special_art_ready or is_owned(character["id"]))
+
+# Lý do chưa quay được vòng đặc biệt; rỗng là quay được.
+func get_special_lock_reason() -> String:
+	if not special_art_ready:
+		return "Sắp ra mắt."
+	if not bool(get_node("/root/WorldState").call("is_unique_boss_defeated", SPECIAL_BOSS)):
+		return "Hạ Thủ Lĩnh Slime để mở."
+	return ""
+
+# Tặng một lần khi vòng quay được (cả người đã hạ boss từ trước). Trả về số Tinh Vẫn vừa tặng.
+func claim_special_gift() -> int:
+	if _special_gift or get_special_lock_reason() != "":
+		return 0
+	_special_gift = true
+	get_node("/root/WalletManager").call("add_tinh_van", SPECIAL_GIFT_TINH_VAN)
+	return SPECIAL_GIFT_TINH_VAN
+
 func get_character(character_id: StringName) -> Dictionary:
-	for character in CHARACTERS:
+	for character in CHARACTERS + _specials:
 		if character["id"] == character_id:
 			return character
 	return {}
@@ -75,8 +126,8 @@ func get_rank(character_id: StringName) -> int:
 func get_souls(character_id: StringName) -> int:
 	return int(_roster.get(character_id, {}).get("souls", 0))
 
-func get_pity() -> int:
-	return _pity
+func get_pity(special: bool = false) -> int:
+	return _special_pity if special else _pity
 
 func get_total_pulls() -> int:
 	return _total_pulls
@@ -90,17 +141,23 @@ func get_work_speed(character_id: StringName) -> float:
 func get_combat_multiplier(character_id: StringName) -> float:
 	return 1.0 + RANK_COMBAT_BONUS * get_rank(character_id)
 
-func get_target() -> StringName:
-	return _target
+func get_cost(special: bool = false) -> int:
+	return SPECIAL_COST if special else COST_PER_PULL
 
-func is_target_guaranteed() -> bool:
-	return _target_guaranteed
+func get_target(special: bool = false) -> StringName:
+	return _special_target if special else _target
+
+func is_target_guaranteed(special: bool = false) -> bool:
+	return _special_guaranteed if special else _target_guaranteed
 
 # Đổi mục tiêu giữ nguyên trạng thái "lần sau chắc chắn" (áp cho mục tiêu mới).
-func set_target(character_id: StringName) -> bool:
-	if character_id != &"" and get_character(character_id).is_empty():
+func set_target(character_id: StringName, special: bool = false) -> bool:
+	if character_id != &"" and not (get_special_characters() if special else CHARACTERS).any(func(character: Dictionary) -> bool: return character["id"] == character_id):
 		return false
-	_target = character_id
+	if special:
+		_special_target = character_id
+	else:
+		_target = character_id
 	roster_changed.emit()
 	return true
 
@@ -138,20 +195,22 @@ func debug_unlock_all() -> void:
 	roster_changed.emit()
 
 # Trả về {"ok": bool, "reason": String, "results": Array}.
-func pull(count: int) -> Dictionary:
+func pull(count: int, special: bool = false) -> Dictionary:
 	if count != 1 and count != 10:
 		return _failure("Số lượt quay không hợp lệ.")
+	if special and get_special_lock_reason() != "":
+		return _failure(get_special_lock_reason())
 	var wallet := get_node_or_null("/root/WalletManager")
 	var inventory := get_node_or_null("/root/InventoryManager")
 	if not wallet or not inventory:
 		return _failure("Thiếu hệ thống ví hoặc túi đồ.")
 	if bool(inventory.get("is_debug_testing")):
 		return _failure("Túi đồ đang ở chế độ kiểm thử.")
-	if not wallet.call("spend_tinh_van", COST_PER_PULL * count):
+	if not wallet.call("spend_tinh_van", get_cost(special) * count):
 		return _failure("Không đủ Tinh Vẫn.")
 	var results: Array = []
 	for _i in count:
-		var result := _resolve_pull(wallet, inventory)
+		var result := _resolve_pull(wallet, inventory, special)
 		results.append(result)
 		_history.append(result.duplicate())
 	while _history.size() > HISTORY_SIZE:
@@ -172,18 +231,22 @@ func rank_up(character_id: StringName) -> bool:
 func _failure(reason: String) -> Dictionary:
 	return {"ok": false, "reason": reason, "results": []}
 
-func _resolve_pull(wallet: Node, inventory: Node) -> Dictionary:
+func _resolve_pull(wallet: Node, inventory: Node, special: bool = false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s:%d" % [_seed, _total_pulls])
 	_total_pulls += 1
-	_pity += 1
-	if _pity >= PITY_PULLS or rng.randf() < RATE_FIVE_STAR:
-		_pity = 0
-		return _grant_character(rng)
+	var pity := get_pity(special) + 1
+	var is_character := pity >= PITY_PULLS or rng.randf() < RATE_FIVE_STAR
+	if special:
+		_special_pity = 0 if is_character else pity
+	else:
+		_pity = 0 if is_character else pity
+	if is_character:
+		return _grant_character(rng, special)
 	return _grant_loot(rng, wallet, inventory)
 
-func _grant_character(rng: RandomNumberGenerator) -> Dictionary:
-	var character_id := _pick_character(rng)
+func _grant_character(rng: RandomNumberGenerator, special: bool = false) -> Dictionary:
+	var character_id := _pick_character(rng, special)
 	var is_new := not is_owned(character_id)
 	var result := {"type": "character", "character_id": character_id, "is_new": is_new, "tinh_van": 0}
 	if is_new:
@@ -198,16 +261,21 @@ func _grant_character(rng: RandomNumberGenerator) -> Dictionary:
 	return result
 
 # Có mục tiêu: chắc chắn (sau một lần trượt) hoặc TARGET_RATE ra mục tiêu, trượt thì ra một người khác.
-func _pick_character(rng: RandomNumberGenerator) -> StringName:
-	if _target == &"":
-		return CHARACTERS[rng.randi_range(0, CHARACTERS.size() - 1)]["id"]
-	if _target_guaranteed or rng.randf() < TARGET_RATE:
-		_target_guaranteed = false
-		return _target
-	_target_guaranteed = true
+func _pick_character(rng: RandomNumberGenerator, special: bool = false) -> StringName:
+	var pool: Array = _specials if special else CHARACTERS
+	var target := get_target(special)
+	if target == &"":
+		return pool[rng.randi_range(0, pool.size() - 1)]["id"]
+	var hit := is_target_guaranteed(special) or rng.randf() < TARGET_RATE
+	if special:
+		_special_guaranteed = not hit
+	else:
+		_target_guaranteed = not hit
+	if hit:
+		return target
 	var others: Array[StringName] = []
-	for character in CHARACTERS:
-		if character["id"] != _target:
+	for character in pool:
+		if character["id"] != target:
 			others.append(character["id"])
 	return others[rng.randi_range(0, others.size() - 1)]
 
@@ -251,6 +319,7 @@ func to_dict() -> Dictionary:
 		history_safe.append(safe)
 	return {"schema_version": SCHEMA_VERSION, "seed": _seed, "total_pulls": _total_pulls, "pity": _pity, "roster": roster_safe,
 		"target": str(_target), "target_guaranteed": _target_guaranteed, "history": history_safe,
+		"special_pity": _special_pity, "special_target": str(_special_target), "special_guaranteed": _special_guaranteed, "special_gift": _special_gift,
 		"exchange_day": _exchange_day, "exchanged_today": _exchanged_today}
 
 static func is_valid_snapshot(data: Variant) -> bool:
@@ -289,6 +358,11 @@ func load_from_dict(data: Dictionary) -> bool:
 	if get_character(_target).is_empty():
 		_target = &""
 	_target_guaranteed = bool(data.get("target_guaranteed", false))
+	_special_pity = clampi(int(data.get("special_pity", 0)), 0, PITY_PULLS - 1)
+	_special_target = &""
+	set_target(StringName(str(data.get("special_target", ""))), true)
+	_special_guaranteed = bool(data.get("special_guaranteed", false))
+	_special_gift = bool(data.get("special_gift", false))
 	_history.clear()
 	for entry in data.get("history", []):
 		var restored: Dictionary = entry.duplicate()

@@ -75,7 +75,7 @@ func _run() -> void:
 	_check(is_equal_approx(_skill.get("e_cooldown_timer"), 0.0), "Hồi chiêu là riêng từng người")
 	_party.call("_process", 2.0)
 	_switch(1)
-	_check(is_equal_approx(_player.get("current_health"), 80.0) and is_equal_approx(_skill.get("current_energy"), 40.0), "Quay lại vẫn còn máu và năng lượng cũ")
+	_check(is_equal_approx(_player.get("current_health"), 83.0) and is_equal_approx(_skill.get("current_energy"), 40.0), "Quay lại vẫn còn máu và năng lượng cũ")
 	_check(is_equal_approx(_skill.get("e_cooldown_timer"), 3.0), "Hồi chiêu vẫn chạy khi không ở trên sân")
 	_check(is_equal_approx(float(_player.get("stamina")), 56.0), "Thể lực người không ra sân vẫn hồi (20 + 18×2)")
 	var status: Dictionary = _party.get_member_status(HERO)

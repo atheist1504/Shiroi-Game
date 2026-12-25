@@ -68,6 +68,14 @@ func _initialize() -> void:
 	_make("station_stone", 48, 48, _station_stone)
 	_make("station_iron", 48, 41, _station_iron)
 	_make("station_gold", 48, 41, _station_gold)
+	# (2026-12-26) Vẽ lại 6 hình cũ quá tối, vân vụn: vách sáng như Cửa hàng, mỗi loại một màu mái (Nhà ngói đỏ, Kho
+	# xanh lam, Tháp canh xanh lá). Cùng cỡ hình cũ nên vùng va chạm giữ nguyên.
+	_make("house_1", 48, 46, _house_1)
+	_make("house_2", 60, 59, _house_2)
+	_make("house_3", 64, 64, _house_3)
+	_make("shed", 48, 54, _shed)
+	_make("watchtower", 32, 72, _watchtower)
+	_make("herb_garden", 48, 44, _herb_garden)
 	quit()
 
 func _make(file: String, w: int, h: int, painter: Callable) -> void:
@@ -438,6 +446,212 @@ const GOLD_LIGHT := Color8(240, 206, 110)
 const GOLD_DARK := Color8(140, 100, 42)
 const CAVE_DARK := Color8(36, 28, 34)
 
+# --------------------------------------------------------------- nhà, kho, tháp canh, dược viên (2026-12-26)
+
+const TILE := Color8(178, 92, 66)
+const TILE_BLUE := Color8(96, 128, 158)
+const TILE_GREEN := Color8(104, 146, 92)
+const PLASTER := Color8(206, 186, 150)
+const PLASTER_DARK := Color8(178, 156, 122)
+const LEAF := Color8(92, 148, 74)
+const LEAF_DARK := Color8(56, 100, 56)
+const LEAF_LIGHT := Color8(140, 190, 98)
+
+# Mặt vách giữa hai chân tường a → b, cao h. kind: "plank" ván dọc, "plaster" vách trát, "stone" đá.
+func _wall(a: Vector2, b: Vector2, h: int, kind: String, shade: float) -> void:
+	_poly(PackedVector2Array([a, b, b + Vector2(0, -h), a + Vector2(0, -h)]), func(x: int, y: int) -> Color:
+		var foot := a.y + (x - a.x) * (b.y - a.y) / (b.x - a.x)
+		var up := int(foot - y)
+		var n := _noise(x, y)
+		var c := WOOD_LIGHT
+		match kind:
+			"plank":
+				c = WOOD if x % 4 == 0 else (WOOD_LIGHT.lightened(0.08) if x % 4 == 1 else WOOD_LIGHT)
+			"plaster":
+				c = PLASTER_DARK if n < 0.08 else PLASTER
+			"stone":
+				c = STONE if up % 4 == 0 or (x + (up / 4) * 3) % 7 == 0 else (STONE_HI if n > 0.85 else STONE_LIGHT)
+		return c.darkened(shade))
+	_line(a, b, OUTLINE)
+
+# Khung gỗ dọc theo vách ở chiều cao up.
+func _beam(a: Vector2, b: Vector2, up: int) -> void:
+	_line(a + Vector2(0, -up), b + Vector2(0, -up), WOOD_DARK)
+	_line(a + Vector2(0, -up - 1), b + Vector2(0, -up - 1), WOOD)
+
+# Ô cửa trên vách a → b: từ phần t0 tới t1 bề ngang, từ cao lo tới hi.
+func _hole(a: Vector2, b: Vector2, t0: float, t1: float, lo: int, hi: int, fill: Color) -> void:
+	var p := a.lerp(b, t0)
+	var q := a.lerp(b, t1)
+	_poly(PackedVector2Array([p + Vector2(-1, -lo + 1), q + Vector2(1, -lo + 1), q + Vector2(1, -hi - 1), p + Vector2(-1, -hi - 1)]), func(_x: int, _y: int) -> Color: return OUTLINE)
+	_poly(PackedVector2Array([p + Vector2(0, -lo), q + Vector2(0, -lo), q + Vector2(0, -hi), p + Vector2(0, -hi)]), func(x: int, y: int) -> Color: return fill.lightened(0.18) if _noise(x, y) > 0.8 else fill)
+
+# Mái ngói một dốc: mép dưới a → b, mép trên d → c. Hàng ngói chạy theo mép, so le.
+func _tiles(a: Vector2, b: Vector2, c: Vector2, d: Vector2, base: Color, shade: float) -> void:
+	_poly(PackedVector2Array([a, b, c, d]), func(x: int, y: int) -> Color:
+		var slope := (b.y - a.y) / (b.x - a.x)
+		var up := int(a.y + (x - a.x) * slope - y + 100.0)
+		var row := up / 4
+		var n := _noise(x / 3 + row * 7, row)
+		var tone := base
+		if up % 4 == 0:
+			tone = base.darkened(0.28)
+		elif (x + row * 2) % 5 == 0:
+			tone = base.darkened(0.14)
+		elif up % 4 == 3 or n > 0.8:
+			tone = base.lightened(0.16)
+		return tone.darkened(shade))
+	for edge in [[a, b], [b, c], [c, d], [d, a]]:
+		_line(edge[0], edge[1], OUTLINE)
+
+# Nhà mái dốc hai bên, đầu hồi ở mặt trái (left → front), sống mái chạy theo mặt phải. Trả về đỉnh đầu hồi.
+func _gable(left: Vector2, front: Vector2, right: Vector2, h: int, peak: int, kind: String, tile: Color) -> Vector2:
+	var along := right - front
+	var up := Vector2(0, -h)
+	var apex := (left + front) / 2.0 + Vector2(0, -h - peak)
+	_poly(PackedVector2Array([left + Vector2(-2, 1), front + Vector2(0, 3), right + Vector2(3, 1), left + along]), func(_x: int, _y: int) -> Color: return Color(0, 0, 0, 0.28))
+	_wall(left, front, h, kind, 0.10)
+	_wall(front, right, h, kind, 0.24)
+	_poly(PackedVector2Array([left + up, front + up, apex]), func(x: int, y: int) -> Color: return (PLASTER_DARK if _noise(x, y) < 0.08 else PLASTER).darkened(0.08) if kind != "plank" else (WOOD if x % 4 == 0 else WOOD_LIGHT).darkened(0.05))
+	# Mái chìa ra: mặt sau (khuất, chỉ thấy viền), mặt trước.
+	var out := along.normalized() * -2.0
+	var eave := Vector2(1, 3)
+	var ridge := apex + Vector2(0, -2)
+	_poly(PackedVector2Array([left + up + Vector2(-2, 1), left + up + Vector2(1, 1), apex + Vector2(1, 1), ridge + out]), func(_x: int, _y: int) -> Color: return tile.darkened(0.45))
+	_line(left + up + Vector2(-2, 2) + out * 0.5, ridge + out, OUTLINE)
+	_line(left + up + Vector2(-2, 1) + out * 0.5, ridge + out + Vector2(0, -1), tile.darkened(0.2))
+	_line(left + up + Vector2(-2, 0) + out * 0.5, ridge + out + Vector2(0, -2), OUTLINE)
+	var a := front + up + eave + out
+	var b := right + up + eave
+	_line(a + Vector2(0, 1), b + Vector2(0, 1), OUTLINE)
+	_tiles(a, b, ridge + along + Vector2(0, -1), ridge + out + Vector2(0, -1), tile, 0.0)
+	_line(ridge + out, ridge + along, tile.lightened(0.3))
+	return apex
+
+func _chimney(x: int, y0: int, y1: int) -> void:
+	_rect(x, y0, x + 6, y1, OUTLINE)
+	_speckle(x + 1, y0 + 1, x + 5, y1, STONE_LIGHT, STONE, STONE_HI)
+	_rect(x + 4, y0 + 1, x + 5, y1, STONE)
+	_rect(x + 1, y0 + 1, x + 5, y0 + 1, STONE_DARK)
+
+const GLASS := Color8(242, 206, 120)
+const DOOR := Color8(122, 82, 54)
+
+func _house_1() -> void:
+	var left := Vector2(4, 32)
+	var front := Vector2(21, 41)
+	var right := Vector2(44, 30)
+	_gable(left, front, right, 13, 9, "plank", TILE)
+	_hole(left, front, 0.36, 0.68, 0, 10, DOOR)
+	_hole(front, right, 0.4, 0.62, 4, 8, GLASS)
+
+func _house_2() -> void:
+	var left := Vector2(4, 42)
+	var front := Vector2(26, 54)
+	var right := Vector2(56, 39)
+	_gable(left, front, right, 18, 12, "plaster", TILE)
+	_chimney(40, 1, 15)
+	_wall(left, front, 4, "stone", 0.08)
+	_wall(front, right, 4, "stone", 0.22)
+	_beam(left, front, 17)
+	_hole(left, front, 0.36, 0.64, 0, 13, DOOR)
+	_hole(front, right, 0.18, 0.36, 7, 12, GLASS)
+	_hole(front, right, 0.62, 0.8, 7, 12, GLASS)
+	for p in [[left, 0.0], [front, 0.0]]:
+		_rect(int(p[0].x), int(p[0].y) - 17, int(p[0].x) + 1, int(p[0].y) - 1, WOOD_DARK)
+
+func _house_3() -> void:
+	var left := Vector2(3, 47)
+	var front := Vector2(28, 60)
+	var right := Vector2(60, 44)
+	_gable(left, front, right, 24, 11, "plaster", TILE)
+	_chimney(43, 0, 13)
+	_wall(left, front, 12, "stone", 0.08)
+	_wall(front, right, 12, "stone", 0.22)
+	for side in [[left, front], [front, right]]:
+		_beam(side[0], side[1], 12)
+		_beam(side[0], side[1], 22)
+	for p in [left, front, right + Vector2(-1, 0), (left + front) / 2.0]:
+		_rect(int(p.x), int(p.y) - 22, int(p.x) + 1, int(p.y) - 13, WOOD_DARK)
+	_hole(left, front, 0.36, 0.62, 0, 10, DOOR)
+	_hole(left, front, 0.14, 0.34, 14, 19, GLASS)
+	_hole(left, front, 0.66, 0.86, 14, 19, GLASS)
+	for t in [0.14, 0.44, 0.74]:
+		_hole(front, right, t, t + 0.13, 14, 18, GLASS)
+	_hole(front, right, 0.3, 0.44, 4, 8, GLASS)
+	_hole(front, right, 0.64, 0.78, 4, 8, GLASS)
+
+# Kho chứa: vách ván, cửa đôi có nẹp chéo, mái ngói xanh lam; thùng gỗ trước vách.
+func _shed() -> void:
+	var left := Vector2(4, 39)
+	var front := Vector2(23, 49)
+	var right := Vector2(44, 38)
+	_gable(left, front, right, 20, 11, "plank", TILE_BLUE)
+	_hole(left, front, 0.18, 0.84, 0, 15, DOOR)
+	var a := left.lerp(front, 0.18)
+	var b := left.lerp(front, 0.84)
+	_line(a + Vector2(0, -1), b + Vector2(0, -14), WOOD_LIGHT)
+	_line(a + Vector2(0, -14), b + Vector2(0, -1), WOOD_LIGHT)
+	_line(left.lerp(front, 0.51), left.lerp(front, 0.51) + Vector2(0, -15), OUTLINE)
+	_rect(33, 38, 41, 48, OUTLINE)
+	_rect(34, 39, 40, 41, WOOD_LIGHT.lightened(0.15))
+	_rect(34, 43, 40, 47, WOOD_LIGHT)
+	_rect(34, 45, 40, 45, WOOD)
+
+func _watchtower() -> void:
+	_poly(PackedVector2Array([Vector2(2, 62), Vector2(16, 71), Vector2(31, 62), Vector2(16, 56)]), func(_x: int, _y: int) -> Color: return Color(0, 0, 0, 0.28))
+	_post(15, 34, 60)
+	# Giằng chéo giữa các chân.
+	for side in [[Vector2(4, 62), Vector2(15, 68)], [Vector2(17, 68), Vector2(28, 62)]]:
+		for k in [[-4, -20], [-20, -4]]:
+			_line(side[0] + Vector2(0, k[0]), side[1] + Vector2(0, k[1]), OUTLINE)
+			_line(side[0] + Vector2(0, k[0] - 1), side[1] + Vector2(0, k[1] - 1), WOOD_LIGHT)
+	_post(2, 18, 64)
+	_post(28, 18, 64)
+	# Sàn canh và lan can ván.
+	_poly(PackedVector2Array([Vector2(1, 34), Vector2(16, 42), Vector2(31, 34), Vector2(16, 27)]), func(x: int, _y: int) -> Color: return CAVE_DARK if x % 5 else WOOD_DARK)
+	_wall(Vector2(1, 38), Vector2(16, 46), 11, "plank", 0.02)
+	_wall(Vector2(16, 46), Vector2(31, 38), 11, "plank", 0.18)
+	_line(Vector2(1, 27), Vector2(16, 35), OUTLINE)
+	_line(Vector2(16, 35), Vector2(31, 27), OUTLINE)
+	_line(Vector2(1, 28), Vector2(16, 36), WOOD_LIGHT.lightened(0.2))
+	_line(Vector2(16, 36), Vector2(30, 28), WOOD_LIGHT.lightened(0.1))
+	_rect(0, 27, 0, 38, OUTLINE)
+	_rect(31, 27, 31, 38, OUTLINE)
+	_post(15, 22, 70)
+	_tiles(Vector2(0, 18), Vector2(16, 26), Vector2(16, 1), Vector2(16, 0), TILE_GREEN, 0.16)
+	_tiles(Vector2(16, 26), Vector2(31, 18), Vector2(16, 0), Vector2(16, 1), TILE_GREEN, 0.0)
+	_line(Vector2(1, 19), Vector2(16, 27), OUTLINE)
+	_line(Vector2(16, 27), Vector2(31, 19), OUTLINE)
+
+# Dược viên: bồn gỗ đất nâu, ba luống cây thuốc có hoa trắng, tím, vàng.
+func _herb_garden() -> void:
+	var left := Vector2(1, 27)
+	var front := Vector2(23, 38)
+	var right := Vector2(46, 26)
+	var back := Vector2(24, 15)
+	_poly(PackedVector2Array([left + Vector2(-1, 5), front + Vector2(0, 5), right + Vector2(1, 5), back]), func(_x: int, _y: int) -> Color: return Color(0, 0, 0, 0.28))
+	_wall(left + Vector2(0, 4), front + Vector2(0, 5), 7, "plank", 0.0)
+	_wall(front + Vector2(0, 5), right + Vector2(0, 4), 7, "plank", 0.16)
+	_poly(PackedVector2Array([left, front, right, back]), func(_x: int, _y: int) -> Color: return WOOD_LIGHT.lightened(0.18))
+	for edge in [[left, front], [front, right], [right, back], [back, left]]:
+		_line(edge[0], edge[1], OUTLINE)
+	_poly(PackedVector2Array([left + Vector2(4, 0), front + Vector2(0, -2), right + Vector2(-4, 0), back + Vector2(0, 2)]), func(x: int, y: int) -> Color: return SOIL_DARK if _noise(x, y) < 0.25 else SOIL)
+	var petals := [Color8(240, 240, 226), Color8(190, 140, 220), Color8(240, 206, 96)]
+	for row in 3:
+		for i in 4:
+			# Xếp theo hai trục của bồn, hàng sau vẽ trước.
+			var at: Vector2 = back.lerp(left, 0.2 + row * 0.3) + (right - back) * (0.14 + i * 0.24)
+			var tall := 7 if row == 0 else 5
+			_ellipse(at.x, at.y - tall * 0.5, 4.2, tall * 0.5 + 2.2, LEAF_DARK.darkened(0.35))
+			_ellipse(at.x, at.y - tall * 0.5, 3.2, tall * 0.5 + 1.2, LEAF_DARK)
+			_ellipse(at.x - 0.5, at.y - tall * 0.5 - 1.0, 2.3, tall * 0.35 + 0.8, LEAF)
+			_px(int(at.x) - 2, int(at.y) - tall, LEAF_LIGHT)
+			_px(int(at.x), int(at.y) - tall + 2, LEAF_LIGHT)
+			var petal: Color = petals[row]
+			_rect(int(at.x), int(at.y) - tall - 2, int(at.x) + 1, int(at.y) - tall - 1, petal)
+			_px(int(at.x) + 2, int(at.y) - tall + 2, petal)
+
 # Tô đa giác lồi; painter(x, y) trả màu từng điểm.
 func _poly(points: PackedVector2Array, painter: Callable) -> void:
 	for y in H:
@@ -453,7 +667,7 @@ func _line(a: Vector2, b: Vector2, c: Color) -> void:
 
 # Mái tranh một dốc, thấp dần về phía trái: a trái, b trước, c phải, d sau.
 func _iso_thatch(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
-	_poly(PackedVector2Array([a + Vector2(0, 3), b + Vector2(0, 3), c + Vector2(0, 3), c, b, a]), func(_x, _y): return OUTLINE)
+	_poly(PackedVector2Array([a + Vector2(0, 3), b + Vector2(0, 3), c + Vector2(0, 3), c, b, a]), func(_x: int, _y: int) -> Color: return OUTLINE)
 	_poly(PackedVector2Array([a, b, c, d]), _thatch_tone)
 	for edge in [[a, b], [b, c - Vector2(1, 0)], [c - Vector2(1, 0), d], [d, a]]:
 		_line(edge[0], edge[1], OUTLINE)
@@ -473,7 +687,7 @@ func _thatch_fringe(a: Vector2, b: Vector2) -> void:
 
 # Mái tranh chóp nhìn chéo: thấy mặt trái (tối) và mặt phải (sáng), chụm ở đỉnh top.
 func _iso_hip_thatch(a: Vector2, b: Vector2, c: Vector2, top: Vector2) -> void:
-	_poly(PackedVector2Array([a, b, top]), func(x, y): return _thatch_tone(x, y).darkened(0.16))
+	_poly(PackedVector2Array([a, b, top]), func(x: int, y: int) -> Color: return _thatch_tone(x, y).darkened(0.16))
 	_poly(PackedVector2Array([b, c, top]), _thatch_tone)
 	for edge in [[a, b], [b, c], [c, top], [top, a]]:
 		_line(edge[0], edge[1], OUTLINE)
@@ -491,9 +705,9 @@ func _lumber_camp() -> void:
 	var front := Vector2(24, 50)
 	var left := Vector2(4, 40)
 	var right := Vector2(47, 38)
-	_poly(PackedVector2Array([left + Vector2(-2, 1), front + Vector2(0, 3), right + Vector2(3, 1), Vector2(27, 27)]), func(_x, _y): return Color(0, 0, 0, 0.28))
+	_poly(PackedVector2Array([left + Vector2(-2, 1), front + Vector2(0, 3), right + Vector2(3, 1), Vector2(27, 27)]), func(_x: int, _y: int) -> Color: return Color(0, 0, 0, 0.28))
 	# Khoảng tối trong lán, rồi thân gỗ nằm dọc theo mặt phải.
-	_poly(PackedVector2Array([left, front, right, right + Vector2(0, -24), left + Vector2(0, -16)]), func(_x, _y): return CAVE_DARK)
+	_poly(PackedVector2Array([left, front, right, right + Vector2(0, -24), left + Vector2(0, -16)]), func(_x: int, _y: int) -> Color: return CAVE_DARK)
 	for row in 3:
 		for k in 6:
 			var a := front + Vector2(1, -2 - row * 6 - k)

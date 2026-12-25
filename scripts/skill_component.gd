@@ -20,7 +20,7 @@ signal kit_changed(e_name: String, r_name: String, e_damage_value: float)
 var energy_regen_bonus: float = 0.0
 
 func get_energy_regen_rate() -> float:
-	return energy_regen_base * (1.0 + energy_regen_bonus)
+	return energy_regen_base * (1.0 + energy_regen_bonus) * member_mana_regen
 
 # Giá trị mặc định là bộ của nhân vật chính khi chưa có tổ đội áp bộ kỹ năng.
 @export_group("Kỹ năng E - Phong Nhận")
@@ -45,6 +45,11 @@ const SKILL_BURST := preload("res://scripts/skill_burst.gd")
 const SHIELD_AURA := preload("res://scripts/shield_aura.gd")
 const BURN_EFFECT := preload("res://scripts/burn_effect.gd")
 const HAMMER_STRIKE := preload("res://scripts/hammer_strike.gd")
+const HOLY_FIELD := preload("res://scripts/holy_field.gd")
+const CUTIN := preload("res://scripts/skill_cutin.gd")
+const COMBO_RING := preload("res://scripts/combo_ring.gd")
+const FLURRY_STEP: float = 0.13 # giây giữa hai nhát Kiếm Vũ
+const WAVE_RANGE: float = 130.0 # sóng kiếm của Kiếm Tâm
 const FAN_SPREAD: float = 0.26 # góc giữa hai lưỡi liền nhau của kiểu fan (radian)
 
 var e_cooldown_timer: float = 0.0
@@ -69,6 +74,17 @@ var _damage_scale: float = 1.0
 var passive_reduction: float = 0.0
 var sword_energy_bonus: float = 0.0
 var _charge_aim: Node2D = null
+# (2026-12-26) Chỉ số riêng từng nhân vật và chiêu Q của hai nhân vật đặc biệt.
+var member_defense: float = 0.0
+var member_mana_regen: float = 1.0
+var q_spec: Dictionary = {}
+var passive: Dictionary = {}
+var q_cooldown_timer: float = 0.0
+var stacks: int = 0 # tầng Kiếm Ý
+var heart_timer: float = 0.0 # Kiếm Tâm còn bao lâu
+var _stack_timer: float = 0.0
+var _stack_frame: int = -1
+var _bless_timer: float = 0.0
 
 func _ready() -> void:
 	if get_parent() is CharacterBody2D:
@@ -85,7 +101,12 @@ func _ready() -> void:
 	cooldown_changed.emit("R", 0.0, r_cooldown)
 
 # kit = {"e": spec, "r": spec, "tint": Color, "damage_scale": float}; spec theo PartyManager.SKILL_KITS.
-func apply_member_kit(kit: Dictionary, energy: float, e_remaining: float, r_remaining: float) -> void:
+func apply_member_kit(kit: Dictionary, energy: float, e_remaining: float, r_remaining: float, q_remaining: float = 0.0) -> void:
+	q_spec = kit.get("q", {})
+	passive = kit.get("passive", {})
+	q_cooldown_timer = q_remaining
+	member_defense = float(kit.get("defense", 0.0))
+	member_mana_regen = float(kit.get("mana_regen", 1.0))
 	e_spec = kit["e"]
 	r_spec = kit["r"]
 	var scale := float(kit["damage_scale"])
@@ -117,10 +138,189 @@ func apply_member_kit(kit: Dictionary, energy: float, e_remaining: float, r_rema
 
 # Player.take_damage nhân sát thương nhận với hệ số này.
 func get_damage_taken_multiplier() -> float:
-	var multiplier := 1.0 - passive_reduction
+	var party := get_node_or_null("/root/PartyManager")
+	var multiplier := (1.0 - passive_reduction) * (1.0 - member_defense) * (1.0 - (float(party.call("get_team_guard")) if party else 0.0))
 	if shield_timer > 0.0:
 		multiplier *= 1.0 - shield_reduction
 	return multiplier
+
+# --- Kiếm Ý, Kiếm Tâm, buff cả đội (2026-12-26) ---
+
+func get_stacks() -> int:
+	if not passive.has("stack_max"):
+		return 0
+	return int(passive["stack_max"]) if heart_timer > 0.0 else stacks
+
+# Hệ số nhân mọi sát thương gây ra: tầng Kiếm Ý và buff tấn công của Thánh Ca.
+func get_outgoing_multiplier() -> float:
+	var party := get_node_or_null("/root/PartyManager")
+	return (1.0 + get_stacks() * float(passive.get("stack_damage", 0.0))) * (1.0 + (float(party.call("get_team_attack_bonus")) if party else 0.0))
+
+func get_attack_cooldown_multiplier() -> float:
+	return 1.0 - float(q_spec.get("haste", 0.0)) if heart_timer > 0.0 and passive.has("stack_max") else 1.0
+
+# Mỗi nhát chém khi đang Kiếm Tâm phóng thêm sóng kiếm (không cho Năng lượng).
+func on_sword_swing(direction: Vector2) -> void:
+	if heart_timer <= 0.0 or not passive.has("stack_max") or not wind_blade_scene or not player_body:
+		return
+	var wave := wind_blade_scene.instantiate() as WindBlade
+	wave.speed = e_speed
+	wave.max_range = WAVE_RANGE
+	wave.damage = float(q_spec["damage"]) * _damage_scale * get_outgoing_multiplier()
+	wave.tint = skill_tint
+	wave.style = "crescent"
+	_effect_parent().add_child(wave)
+	wave.setup(player_body.global_position, direction)
+
+func _on_basic_hit(enemy: Node2D) -> void:
+	if passive.has("stack_max"):
+		# Một nhát trúng nhiều quái chỉ thêm 1 tầng.
+		if _stack_frame != Engine.get_physics_frames():
+			_stack_frame = Engine.get_physics_frames()
+			stacks = mini(stacks + 1, int(passive["stack_max"]))
+		_stack_timer = float(passive["stack_time"])
+	if passive.has("bless_heal") and _bless_timer <= 0.0 and is_instance_valid(enemy):
+		var status := enemy.get_node_or_null("StatusEffectComponent") as StatusEffectComponent
+		if status and status.holy_timer > 0.0:
+			_bless_timer = 1.0
+			get_node("/root/PartyManager").call("bless_weakest", float(passive["bless_heal"]), float(passive["bless_energy"]))
+
+func _constellation(key: String) -> float:
+	var party := get_node_or_null("/root/PartyManager")
+	return float(party.call("constellation_bonus", party.call("get_active_id"), key)) if party else 0.0
+
+# --- Chiêu Q của nhân vật đặc biệt ---
+
+func try_cast_q() -> bool:
+	if q_spec.is_empty() or not player_body:
+		return false
+	if q_cooldown_timer > 0.0:
+		skill_feedback.emit("%s đang hồi chiêu (%.1fs)!" % [q_spec["name"], q_cooldown_timer])
+		return false
+	match str(q_spec["kind"]):
+		"sword_heart":
+			heart_timer = float(q_spec["duration"])
+			_spawn_ring(player_body.global_position, 34.0)
+		"sanctuary":
+			var field: Node2D = HOLY_FIELD.new()
+			for key in ["radius", "duration", "heal", "energy"]:
+				field.set(key, q_spec[key])
+			_effect_parent().add_child(field)
+			field.global_position = player_body.global_position
+	q_cooldown_timer = float(q_spec["cooldown"])
+	cooldown_changed.emit("Q", q_cooldown_timer, q_cooldown_timer)
+	skill_used.emit("Q")
+	return true
+
+# Lướt Kiếm: chém mọi quái trên đường lao (dừng ở tường).
+func _cast_dash() -> bool:
+	var direction := _cast_direction()
+	var origin := player_body.global_position
+	var length := _line_length(origin, direction, float(e_spec["range"]))
+	if not bool(player_body.call("skill_dash", direction, length)):
+		return false
+	var damage := e_damage * get_outgoing_multiplier()
+	if passive.has("stack_max") and get_stacks() >= int(passive["stack_max"]):
+		damage *= 1.0 + float(e_spec["full_bonus"])
+		if heart_timer <= 0.0:
+			stacks = 0
+	var killed := false
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Node2D
+		if not enemy or enemy.get("is_dead") == true or not enemy.has_method("take_damage"):
+			continue
+		var offset := enemy.global_position - origin
+		var along := offset.dot(direction)
+		if along < -8.0 or along > length + 12.0 or absf(offset.cross(direction)) > 20.0:
+			continue
+		enemy.call("take_damage", damage, direction)
+		_on_e_hit_enemy(enemy, damage, e_spec)
+		killed = killed or enemy.get("is_dead") == true
+	if killed and _constellation("dash_reset") > 0.0:
+		_e_next_cooldown = _constellation("dash_reset")
+	var streak := Line2D.new()
+	streak.points = PackedVector2Array([origin, origin + direction * length])
+	streak.width = 9.0
+	streak.width_curve = Curve.new()
+	streak.width_curve.add_point(Vector2(0, 0))
+	streak.width_curve.add_point(Vector2(0.8, 1))
+	streak.width_curve.add_point(Vector2(1, 0))
+	streak.default_color = Color(skill_tint.lightened(0.55), 0.9)
+	streak.z_index = 6
+	_effect_parent().add_child(streak)
+	var tween := streak.create_tween()
+	tween.tween_property(streak, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(streak.queue_free)
+	return true
+
+var _e_next_cooldown: float = -1.0
+
+# Kiếm Vũ: các nhát theo nhịp quanh người đang đứng, nhát cuối mạnh và đẩy lùi.
+func _cast_flurry() -> void:
+	var ticks := int(r_spec["ticks"]) + int(_constellation("flurry_ticks"))
+	var spec := r_spec
+	var damage := r_damage_per_tick * get_outgoing_multiplier()
+	var final_damage := float(r_spec["final_damage"]) * _damage_scale * get_outgoing_multiplier()
+	var tween := create_tween()
+	for i in ticks + 1:
+		tween.tween_callback(func() -> void:
+			if not player_body or player_body.get("is_dead") == true:
+				return
+			var last := i == ticks
+			var at := player_body.global_position
+			_hit_area(at, float(spec["radius"]), final_damage if last else damage, spec, "R", last)
+			var slash := player_body.get_node_or_null("SlashEffect")
+			if slash and slash.has_method("play"):
+				slash.call("play", TAU * i * 0.38)
+			_spawn_ring(at, float(spec["radius"]) * (1.0 if last else 0.7)))
+		tween.tween_interval(FLURRY_STEP)
+
+func _spawn_ring(at: Vector2, radius: float) -> void:
+	var ring: Node2D = COMBO_RING.new()
+	ring.set("radius", radius)
+	ring.set("color", skill_tint)
+	_effect_parent().add_child(ring)
+	ring.global_position = at
+
+# Ấn Thánh Quang: nổ tại chỗ chuột (tối đa r_max_cast_range).
+func _cast_holy_seal() -> void:
+	var offset := player_body.get_global_mouse_position() - player_body.global_position
+	var at := player_body.global_position + offset.limit_length(r_max_cast_range)
+	var radius := float(e_spec["radius"]) + _constellation("seal_radius")
+	_hit_area(at, radius, e_damage * get_outgoing_multiplier(), e_spec, "E", false)
+	_spawn_ring(at, radius)
+
+# Thánh Ca: hồi máu, buff, thêm Năng lượng cho đồng đội khác; quái trong vòng dính ấn.
+func _cast_hymn() -> void:
+	var party := get_node("/root/PartyManager")
+	_hit_area(player_body.global_position, float(r_spec["radius"]), r_damage_per_tick * get_outgoing_multiplier(), r_spec, "R", false)
+	party.call("heal_party", float(r_spec["heal"]))
+	party.call("restore_party_energy", float(r_spec["team_energy"]), true)
+	var guard := _constellation("hymn_guard")
+	party.call("set_team_buff", float(r_spec["buff_attack"]), guard, float(r_spec["buff_time"]))
+	if guard > 0.0:
+		player_body.set("slow_left", 0.0)
+	_spawn_ring(player_body.global_position, float(r_spec["radius"]))
+
+# Đánh mọi quái trong vòng tròn, không xuyên tường; trả về số quái trúng.
+func _hit_area(origin: Vector2, radius: float, damage: float, spec: Dictionary, slot: String, knockback: bool) -> int:
+	var hit_count := 0
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Node2D
+		if not enemy or not is_instance_valid(enemy) or enemy.get("is_dead") == true:
+			continue
+		if origin.distance_to(enemy.global_position) > radius or _is_wall_between(origin, enemy.global_position):
+			continue
+		if not enemy.has_method("take_damage"):
+			continue
+		var push := (enemy.global_position - origin).normalized() if knockback else Vector2.ZERO
+		enemy.call("take_damage", damage, push)
+		hit_count += 1
+		if slot == "E":
+			_on_e_hit_enemy(enemy, damage, spec)
+		else:
+			_on_r_tick_hit(enemy, damage, spec)
+	return hit_count
 
 # Player nhân tốc độ đi với hệ số này (đang gồng R thì đi chậm 50%).
 func get_move_speed_multiplier() -> float:
@@ -132,6 +332,13 @@ func _process(delta: float) -> void:
 	if current_energy < max_energy and get_energy_regen_rate() > 0.0:
 		add_energy(get_energy_regen_rate() * delta)
 	shield_timer = maxf(0.0, shield_timer - delta)
+	q_cooldown_timer = maxf(0.0, q_cooldown_timer - delta)
+	heart_timer = maxf(0.0, heart_timer - delta)
+	_bless_timer = maxf(0.0, _bless_timer - delta)
+	if _stack_timer > 0.0:
+		_stack_timer -= delta
+		if _stack_timer <= 0.0:
+			stacks = 0
 	if is_charging:
 		if player_body and player_body.get("is_dead") == true:
 			cancel_charge()
@@ -188,7 +395,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("skill_e"):
 		try_cast_e()
 	elif event.is_action_pressed("skill_r"):
-		try_cast_r()
+		cast_r_with_cutin()
+	elif event.is_action_pressed("skill_q") and not q_spec.is_empty():
+		try_cast_q()
+		get_viewport().set_input_as_handled()
 
 func _cast_direction() -> Vector2:
 	if not player_body:
@@ -213,6 +423,11 @@ func try_cast_e() -> bool:
 				_spawn_blade(center.rotated((float(i) - float(count - 1) / 2.0) * FAN_SPREAD))
 		"slam":
 			_slam(e_spec, e_damage, "E")
+		"dash":
+			if not _cast_dash():
+				return false
+		"holy_seal":
+			_cast_holy_seal()
 		"shield":
 			shield_reduction = float(e_spec.get("reduction", 0.5))
 			shield_timer = float(e_spec.get("duration", 4.0))
@@ -225,8 +440,9 @@ func try_cast_e() -> bool:
 		shield_reduction = float(e_spec["self_shield"])
 		shield_timer = float(e_spec.get("self_shield_time", 2.0))
 		_spawn_shield_aura()
-	e_cooldown_timer = e_cooldown
-	cooldown_changed.emit("E", e_cooldown, e_cooldown)
+	e_cooldown_timer = _e_next_cooldown if _e_next_cooldown >= 0.0 else e_cooldown
+	_e_next_cooldown = -1.0
+	cooldown_changed.emit("E", e_cooldown_timer, e_cooldown)
 	skill_used.emit("E")
 	return true
 
@@ -236,7 +452,7 @@ func _spawn_blade(cast_dir: Vector2) -> bool:
 	var blade := wind_blade_scene.instantiate() as WindBlade
 	blade.speed = e_speed
 	blade.max_range = e_range
-	blade.damage = e_damage
+	blade.damage = e_damage * get_outgoing_multiplier()
 	blade.tint = skill_tint
 	blade.style = str(e_spec.get("fx", "crescent"))
 	blade.hit_enemy.connect(_on_e_hit_enemy.bind(e_spec))
@@ -251,6 +467,23 @@ func _on_e_hit_enemy(enemy: Node2D, dmg: float, spec: Dictionary) -> void:
 	_apply_status(enemy, spec)
 	add_energy(e_energy_gain)
 	skill_hit.emit("E", enemy, dmg)
+
+# (2026-12-26) Bấm R: dùng được thì chạy cảnh tung chiêu rồi mới tung ra; không dùng được thì chỉ báo lý do.
+func cast_r_with_cutin() -> void:
+	if not CUTIN.enabled or is_charging or r_cooldown_timer > 0.0 or current_energy < r_energy_cost:
+		try_cast_r()
+		return
+	var party := get_node("/root/PartyManager")
+	var character_id: StringName = party.get_active_id()
+	var art: Texture2D = null
+	if character_id == party.PROTAGONIST_ID:
+		art = preload("res://assets/player/shiroi_character.png")
+	elif not str(party.get_profile(character_id).get("art", "")).is_empty():
+		art = load(str(party.get_profile(character_id)["art"])) as Texture2D
+	CUTIN.play(_effect_parent(), art, r_skill_name, skill_tint, func() -> void:
+		# Nhả R trong lúc xem cảnh thì chiêu gồng đánh ra ngay ở mức thấp nhất.
+		if try_cast_r() and is_charging and not Input.is_action_pressed("skill_r"):
+			release_charge())
 
 # Thi triển kỹ năng R theo kiểu của bộ đang dùng.
 func try_cast_r() -> bool:
@@ -273,6 +506,12 @@ func try_cast_r() -> bool:
 			return true
 		"slam":
 			_slam(r_spec, r_damage_per_tick, "R")
+		"flurry":
+			_cast_flurry()
+		"hymn":
+			_finish_r()
+			_cast_hymn()
+			return true
 		"heal":
 			_finish_r()
 			_cast_heal()
@@ -310,7 +549,7 @@ func _cast_heal() -> void:
 # Sát thương nếu thả ngay bây giờ: từ "damage" (thả ngay) tăng đều tới "max_damage" khi gồng đủ "charge_time".
 func get_charge_damage() -> float:
 	var ratio := clampf(charge_elapsed / float(r_spec.get("charge_time", 3.0)), 0.0, 1.0)
-	return lerpf(float(r_spec["damage"]), float(r_spec.get("max_damage", r_spec["damage"])), ratio) * _damage_scale
+	return lerpf(float(r_spec["damage"]), float(r_spec.get("max_damage", r_spec["damage"])), ratio) * _damage_scale * get_outgoing_multiplier()
 
 func cancel_charge() -> void:
 	is_charging = false
@@ -368,8 +607,8 @@ func release_charge() -> int:
 	_finish_r()
 	return hit_count
 
-func _line_length(origin: Vector2, direction: Vector2) -> float:
-	var length := float(r_spec.get("length", 220.0))
+func _line_length(origin: Vector2, direction: Vector2, longest: float = -1.0) -> float:
+	var length := longest if longest > 0.0 else float(r_spec.get("length", 220.0))
 	var query := PhysicsRayQueryParameters2D.create(origin, origin + direction * length)
 	query.collision_mask = 1
 	var wall := player_body.get_world_2d().direct_space_state.intersect_ray(query)
@@ -400,7 +639,7 @@ func _spawn_cyclone() -> bool:
 	cyclone.duration = r_duration
 	cyclone.pull_radius = r_pull_radius
 	cyclone.damage_radius = r_damage_radius
-	cyclone.damage_per_tick = r_damage_per_tick
+	cyclone.damage_per_tick = r_damage_per_tick * get_outgoing_multiplier()
 	cyclone.total_ticks = r_ticks
 	cyclone.pull_enabled = bool(r_spec.get("pull", false))
 	cyclone.tint = skill_tint
@@ -421,22 +660,7 @@ func _slam(spec: Dictionary, damage: float, slot: String) -> int:
 		return 0
 	var radius := float(spec.get("radius", 45.0))
 	var origin := player_body.global_position
-	var hit_count := 0
-	for node in get_tree().get_nodes_in_group("enemies"):
-		var enemy := node as Node2D
-		if not enemy or not is_instance_valid(enemy) or enemy.get("is_dead") == true:
-			continue
-		if origin.distance_to(enemy.global_position) > radius or _is_wall_between(origin, enemy.global_position):
-			continue
-		if not enemy.has_method("take_damage"):
-			continue
-		var push := (enemy.global_position - origin).normalized() if bool(spec.get("knockback", true)) else Vector2.ZERO
-		enemy.call("take_damage", damage, push)
-		hit_count += 1
-		if slot == "E":
-			_on_e_hit_enemy(enemy, damage, spec)
-		else:
-			_on_r_tick_hit(enemy, damage, spec)
+	var hit_count := _hit_area(origin, radius, damage * get_outgoing_multiplier(), spec, slot, bool(spec.get("knockback", true)))
 	if bool(spec.get("hammer_fx", false)):
 		# Búa lớn gõ xuống trước mặt; đất nứt khi búa chạm (sát thương đã tính ngay).
 		var fx := str(spec.get("fx", "fire"))
@@ -453,8 +677,10 @@ func _apply_status(enemy: Node2D, spec: Dictionary) -> void:
 	var status := enemy.get_node_or_null("StatusEffectComponent") as StatusEffectComponent
 	if not status:
 		return
+	if spec.has("holy"):
+		status.apply_holy(float(spec.get("vulnerable", 0.0)), float(spec.get("weaken", 0.0)), float(spec["slow_time"]))
 	if spec.has("slow"):
-		status.apply_slow(float(spec["slow"]), float(spec.get("slow_time", 1.0)))
+		status.apply_slow(float(spec["slow"]) * (0.5 if spec.has("holy") and status.is_boss else 1.0), float(spec.get("slow_time", 1.0)))
 	if spec.has("stun"):
 		status.apply_hard_cc(float(spec["stun"]))
 
@@ -516,6 +742,7 @@ func add_energy(amount: float) -> void:
 # Đòn chém kiếm trúng đích: +5 năng lượng mỗi mục tiêu
 func on_sword_hit(enemy: Node2D) -> void:
 	add_energy(sword_energy_gain + sword_energy_bonus)
+	_on_basic_hit(enemy)
 	skill_hit.emit("Sword", enemy, 20.0)
 
 # Cấu hình dự phòng nếu Project Settings chưa có Action

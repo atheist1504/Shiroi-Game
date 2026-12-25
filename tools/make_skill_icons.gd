@@ -13,13 +13,13 @@ var img: Image
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	for fx in ["crescent", "orb", "arrow", "arrows", "fire", "firewave", "water", "cyclone", "quake", "smash", "shield", "wall", "luu_anh"]:
+	for fx in ["crescent", "orb", "arrow", "arrows", "fire", "firewave", "water", "cyclone", "quake", "smash", "shield", "wall", "luu_anh", "dash", "flurry", "sword_heart", "seal", "hymn", "sanctuary"]:
 		img = Image.create(S, S, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
 		call("_" + fx)
 		_outline()
 		img.save_png(ProjectSettings.globalize_path(OUT_DIR + fx + ".png"))
-	print("Đã vẽ 13 icon kỹ năng")
+	print("Đã vẽ 19 icon kỹ năng")
 	quit()
 
 # --- Hình ---
@@ -135,6 +135,56 @@ func _luu_anh() -> void:
 	_line(7, 8, 8, 8, Color8(220, 240, 255))
 
 # --- Bút vẽ ---
+
+# --- Hai nhân vật đặc biệt (2026-12-26) ---
+
+const STEEL := Color8(225, 238, 255)
+const ICE := Color8(110, 165, 235)
+const HOLY := Color8(255, 220, 120)
+const HOLY_LIGHT := Color8(255, 248, 215)
+
+# Lướt Kiếm: lưỡi kiếm lao, vệt phía sau.
+func _dash() -> void:
+	for i in 3:
+		_line(1, 5 + i * 3, 5 + i, 5 + i * 3, ICE)
+	_line(5, 11, 13, 3, STEEL); _line(6, 11, 13, 4, STEEL); _line(4, 10, 7, 13, Color8(190, 150, 80))
+
+# Kiếm Vũ: ba vệt chém quanh tâm.
+func _flurry() -> void:
+	for y in S:
+		for x in S:
+			var d := _d(x, y, 7.5, 7.5)
+			var a := fposmod(atan2(y - 7.5, x - 7.5), TAU / 3.0)
+			if d > 4.2 and d < 6.8 and a > 0.45:
+				_p(x, y, STEEL if d > 5.4 else ICE)
+	_disc(7.5, 7.5, 1.6, STEEL)
+
+# Kiếm Tâm: kiếm dựng đứng trong hào quang.
+func _sword_heart() -> void:
+	_disc(7.5, 7.5, 6.3, ICE.darkened(0.45)); _disc(7.5, 7.5, 5.2, ICE.darkened(0.2))
+	for x in [7, 8]: _line(x, 2, x, 10, STEEL)
+	_line(5, 10, 10, 10, Color8(230, 190, 100)); _line(7, 11, 7, 13, Color8(150, 105, 60)); _line(8, 11, 8, 13, Color8(150, 105, 60))
+
+# Ấn Thánh Quang: chữ thập sáng trong vòng.
+func _seal() -> void:
+	_disc(7.5, 7.5, 6.3, HOLY); _disc(7.5, 7.5, 5.0, HOLY.darkened(0.55))
+	for i in [7, 8]:
+		_line(i, 3, i, 12, HOLY_LIGHT); _line(4, i - 1, 11, i - 1, HOLY_LIGHT)
+
+# Thánh Ca: nốt nhạc và tia sáng.
+func _hymn() -> void:
+	_disc(5.0, 11.5, 2.2, HOLY); _disc(11.0, 10.0, 2.2, HOLY)
+	_line(7, 11, 7, 3, HOLY_LIGHT); _line(13, 10, 13, 2, HOLY_LIGHT); _line(7, 3, 13, 2, HOLY_LIGHT); _line(7, 4, 13, 3, HOLY_LIGHT)
+	_p(2, 4, HOLY_LIGHT); _p(3, 7, HOLY); _p(10, 5, HOLY)
+
+# Thánh Vực: vòng sáng nằm dưới đất, cột sáng nhỏ.
+func _sanctuary() -> void:
+	for y in S:
+		for x in S:
+			var d := Vector2((x - 7.5) / 6.6, (y - 11.0) / 3.2).length()
+			if d <= 1.0:
+				_p(x, y, HOLY if d > 0.68 else HOLY.darkened(0.45))
+	_line(7, 2, 7, 10, HOLY_LIGHT); _line(8, 3, 8, 11, HOLY_LIGHT); _line(4, 5, 4, 9, HOLY); _line(11, 5, 11, 9, HOLY)
 
 func _p(x: int, y: int, c: Color) -> void:
 	if x >= 0 and y >= 0 and x < S and y < S:

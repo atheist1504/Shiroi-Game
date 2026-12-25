@@ -8,6 +8,9 @@ const NORMAL_COLOR := Color(0.88, 0.9, 0.95)
 const MUTED_COLOR := Color(0.62, 0.66, 0.74)
 
 var _wallet_label: Label
+# (2026-12-26) Đang xem vòng đặc biệt hay vòng thường.
+var _special: bool = false
+var _banner_buttons: Array[Button] = []
 var _pity_label: Label
 var _status_label: Label
 var _results_list: VBoxContainer
@@ -308,11 +311,22 @@ func set_gacha_visible(is_visible_now: bool) -> void:
 		_circle.dim = false
 		_clear_children(_results_list)
 		_clear_cards()
-		_status_label.text = "Mỗi lượt tốn %d Tinh Vẫn." % _gacha().COST_PER_PULL
-		_refresh()
+		var gift: int = _gacha().claim_special_gift()
+		show_banner(_special)
+		if gift > 0:
+			_status_label.text = "Vòng đặc biệt đã mở! Tặng %d Tinh Vẫn." % gift
+
+func show_banner(special: bool) -> void:
+	_special = special
+	_circle.dim = false
+	_clear_children(_results_list)
+	_clear_cards()
+	var lock: String = _gacha().get_special_lock_reason() if special else ""
+	_status_label.text = lock if lock != "" else "Mỗi lượt tốn %d Tinh Vẫn." % _gacha().get_cost(special)
+	_refresh()
 
 func pull_and_show(count: int) -> void:
-	var result: Dictionary = _gacha().pull(count)
+	var result: Dictionary = _gacha().pull(count, _special)
 	_status_label.text = str(result.get("reason", "")) if not result["ok"] else "Kết quả %d lượt quay:" % count
 	if not result["ok"]:
 		return
@@ -371,6 +385,12 @@ func _build_layout() -> void:
 	var header := HBoxContainer.new()
 	root_box.add_child(header)
 	header.add_child(_label("HỆ THỐNG TRIỆU HỒI", 12, GOLD_COLOR))
+	for special in [false, true]:
+		var banner := _button("Vòng đặc biệt" if special else "Vòng thường")
+		banner.name = "BannerSpecial" if special else "BannerNormal"
+		banner.pressed.connect(show_banner.bind(special))
+		header.add_child(banner)
+		_banner_buttons.append(banner)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -467,19 +487,22 @@ func _refresh() -> void:
 	var wallet := _wallet()
 	var tinh_van := int(wallet.get_tinh_van())
 	_wallet_label.text = "Tinh Vẫn: %d   Vàng: %d   " % [tinh_van, int(wallet.get_gold())]
-	_pity_label.text = "Chắc chắn có nhân vật 5★ sau tối đa %d lượt nữa." % (gacha.PITY_PULLS - int(gacha.get_pity()))
-	var target: StringName = gacha.get_target()
+	_pity_label.text = "Chắc chắn có nhân vật 5★ sau tối đa %d lượt nữa." % (gacha.PITY_PULLS - int(gacha.get_pity(_special)))
+	for i in 2:
+		_banner_buttons[i].disabled = _special == (i == 1)
+	var locked: bool = _special and gacha.get_special_lock_reason() != ""
+	var target: StringName = gacha.get_target(_special)
 	if target == &"":
 		_pity_label.text += "\nChưa chọn mục tiêu: nhân vật ra ngẫu nhiên."
 	else:
-		_pity_label.text += "\nMục tiêu: %s — %s" % [gacha.get_character(target)["name"], "lần ra nhân vật tới chắc chắn đúng." if gacha.is_target_guaranteed() else "%d%% ra đúng, trượt thì lần sau chắc chắn." % roundi(gacha.TARGET_RATE * 100.0)]
+		_pity_label.text += "\nMục tiêu: %s — %s" % [gacha.get_character(target)["name"], "lần ra nhân vật tới chắc chắn đúng." if gacha.is_target_guaranteed(_special) else "%d%% ra đúng, trượt thì lần sau chắc chắn." % roundi(gacha.TARGET_RATE * 100.0)]
 	var exchange_left: int = gacha.get_exchange_left()
 	_exchange_label.text = " Hôm nay còn đổi %d" % exchange_left
 	_exchange_button.disabled = exchange_left < gacha.EXCHANGE_STEP or int(wallet.get_gold()) < gacha.EXCHANGE_STEP * gacha.EXCHANGE_GOLD_PER
-	_pull_one_button.disabled = tinh_van < gacha.COST_PER_PULL
-	_pull_ten_button.disabled = tinh_van < gacha.COST_PER_PULL * 10
+	_pull_one_button.disabled = locked or tinh_van < gacha.get_cost(_special)
+	_pull_ten_button.disabled = locked or tinh_van < gacha.get_cost(_special) * 10
 	_clear_children(_roster_list)
-	for character in gacha.get_characters():
+	for character in gacha.get_special_characters() if _special else gacha.get_characters():
 		_add_roster_row(character)
 
 func _add_roster_row(character: Dictionary) -> void:
@@ -527,7 +550,7 @@ func _add_roster_row(character: Dictionary) -> void:
 		unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		unknown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		frame.add_child(unknown)
-	var is_target: bool = gacha.get_target() == character_id
+	var is_target: bool = gacha.get_target(_special) == character_id
 	var text := ("◎ " if is_target else "") + "%s – %s" % [character["name"], character["job_name"]]
 	if owned:
 		text += " | Bậc %d · Tinh Hồn %d" % [gacha.get_rank(character_id), gacha.get_souls(character_id)]
@@ -543,7 +566,7 @@ func _add_roster_row(character: Dictionary) -> void:
 	var target_button := _button("Bỏ" if is_target else "Mục tiêu")
 	target_button.name = "Target_%s" % str(character_id)
 	target_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	target_button.pressed.connect(func(): gacha.set_target(&"" if is_target else character_id))
+	target_button.pressed.connect(func(): gacha.set_target(&"" if is_target else character_id, _special))
 	row.add_child(target_button)
 	if owned:
 		var upgrade := _button("Tăng bậc")

@@ -161,7 +161,7 @@ func sync_workers() -> void:
 	var gacha := get_node("/root/GachaManager")
 	var party_ids: Array[StringName] = get_node("/root/PartyManager").get_party()
 	var wanted: Dictionary = {}
-	for character in gacha.get_characters():
+	for character in gacha.get_all_characters():
 		if gacha.is_owned(character["id"]) and not character["id"] in party_ids:
 			wanted[character["id"]] = character
 	for character_id in _workers.keys():

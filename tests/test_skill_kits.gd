@@ -50,7 +50,7 @@ func _run() -> void:
 	for id in kits:
 		e_names[kits[id]["e"]["name"]] = true
 		r_names[kits[id]["r"]["name"]] = true
-	_check(kits.size() == 6 and e_names.size() == 6 and r_names.size() == 6, "6 bộ kỹ năng, tên E và R không trùng nhau")
+	_check(kits.size() == 8 and e_names.size() == 8 and r_names.size() == 8, "8 bộ kỹ năng, tên E và R không trùng nhau")
 	_check(str(_skill.get("e_skill_name")) == "Phong Nhận" and str(_skill.get("r_skill_name")) == "Bão Phong", "Nhân vật chính giữ Phong Nhận / Bão Phong")
 
 	_check(_party.add_member(SMITH) and _party.add_member(HEALER), "Thêm Thợ rèn và Tiểu Mộng vào đội")
@@ -186,10 +186,10 @@ func _run() -> void:
 	_player.set("current_health", 100.0)
 	_skill.call("try_cast_e")
 	_player.take_damage(20.0)
-	_check(is_equal_approx(float(_player.get("current_health")), 90.0), "Khiên Đá giảm 50% sát thương nhận")
+	_check(is_equal_approx(float(_player.get("current_health")), 92.5), "Khiên Đá giảm 50% sát thương nhận")
 	_skill.set("shield_timer", 0.0)
 	_player.take_damage(20.0)
-	_check(is_equal_approx(float(_player.get("current_health")), 70.0), "Hết khiên thì nhận đủ sát thương")
+	_check(is_equal_approx(float(_player.get("current_health")), 77.5), "Hết khiên thì chỉ còn phòng ngự 25%")
 	_status.call("remove_hard_cc")
 	_place_slime(56.0)
 	hp = _slime_hp()
@@ -198,7 +198,7 @@ func _run() -> void:
 	_check(is_equal_approx(float(_skill.get("current_energy")), 0.0), "Thành Trì tốn 100 Năng lượng")
 	_skill.call("try_cast_e")
 	_switch_to(HERO)
-	_check(is_equal_approx(float(_skill.call("get_damage_taken_multiplier")), 1.0), "Đổi người thì mất khiên")
+	_check(is_equal_approx(float(_skill.call("get_damage_taken_multiplier")), 0.9), "Đổi người thì mất khiên")
 
 	# Bị động Giọt Dược của Tiểu Mộng và cung mệnh 1 (Dược Linh).
 	_check(_party.call("get_orb_drop").is_empty(), "Nhân vật chính không để lại cầu")
@@ -255,6 +255,8 @@ func _run() -> void:
 	_slime.global_position = Vector2(-5000, -5000)
 	var fx_seen := {}
 	for id in _party.SKILL_KITS:
+		if str(id).begins_with("gacha_special"):
+			continue # test_special_characters.gd
 		var kit: Dictionary = _party.SKILL_KITS[id]
 		_skill.call("apply_member_kit", {"e": kit["e"], "r": kit["r"], "tint": Color.WHITE, "damage_scale": 1.0}, 100.0, 0.0, 0.0)
 		var before_e := _scene.get_children()

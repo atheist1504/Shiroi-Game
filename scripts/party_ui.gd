@@ -411,9 +411,13 @@ func _update_hud_row(line: Node, slot: int, character_id: StringName) -> void:
 	_update_skill_slot(parts["e"], kit["e"], float(status["e_cd"]), fallen)
 	_update_skill_slot(parts["r"], r_spec, float(status["r_cd"]), fallen or float(status["energy"]) < float(r_spec.get("cost", 100.0)))
 	var moon := get_tree().get_first_node_in_group("moon_forest")
-	var show_q: bool = is_active and moon != null and bool(moon.call("has_skill"))
+	# (2026-12-26) Ô Q: Lưu Ảnh của nhân vật chính, hoặc chiêu Q của nhân vật đặc biệt. Người khác không có.
+	var is_hero: bool = character_id == party.PROTAGONIST_ID
+	var show_q: bool = is_active and (kit.has("q") or (is_hero and moon != null and bool(moon.call("has_skill"))))
 	(parts["q"]["root"] as Control).visible = show_q
-	if show_q:
+	if show_q and not is_hero:
+		_update_skill_slot(parts["q"], kit["q"], float(status["q_cd"]), fallen)
+	elif show_q:
 		_update_skill_slot(parts["q"], {"fx": "luu_anh"}, float(moon.call("cooldown_left")), fallen)
 
 # Ảnh đầu: nhân vật chính dùng chân dung riêng (2026-11-17), người khác cắt từ hình đi bộ.
@@ -478,7 +482,7 @@ func _refresh_modal() -> void:
 	_roster_list.add_child(_make_roster_tile(party.PROTAGONIST_ID, party_ids))
 	var gacha := get_node("/root/GachaManager")
 	var owned_count := 0
-	for character in gacha.get_characters():
+	for character in gacha.get_all_characters():
 		if gacha.is_owned(character["id"]):
 			owned_count += 1
 			_roster_list.add_child(_make_roster_tile(character["id"], party_ids))

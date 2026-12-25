@@ -105,13 +105,15 @@ func _perform_boss_attack() -> void:
 				var dist := global_position.distance_to(player_ref.global_position)
 				if dist <= (attack_range + 10.0):
 					if player_ref.has_method("take_damage"):
-						player_ref.take_damage(attack_damage)
+						player_ref.take_damage(attack_damage * (status_effect.get_damage_dealt_multiplier() if status_effect else 1.0))
 		)
 
 func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 	if is_dead:
 		return
 
+	if status_effect:
+		amount *= status_effect.get_damage_taken_multiplier()
 	DamageNumber.spawn(self, minf(amount, current_health), "enemy")
 	current_health = maxf(0.0, current_health - amount)
 	health_changed.emit(current_health, max_health)

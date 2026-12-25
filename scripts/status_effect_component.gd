@@ -20,6 +20,26 @@ var is_slowed: bool = false
 var slow_timer: float = 0.0
 var slow_percent: float = 0.0 # Giá trị từ 0.0 đến 1.0 (ví dụ 0.35 = chậm 35%)
 
+# (2026-12-26) Ấn của Mục Sư: nhận thêm sát thương (vulnerable), đánh yếu đi (weaken). Boss chỉ chịu một nửa.
+var holy_timer: float = 0.0
+var debuff_timer: float = 0.0
+var vulnerable: float = 0.0
+var weaken: float = 0.0
+
+func apply_holy(extra_taken: float, less_dealt: float, seconds: float) -> void:
+	holy_timer = maxf(holy_timer, seconds)
+	if extra_taken > 0.0 or less_dealt > 0.0:
+		var share := 0.5 if is_boss else 1.0
+		vulnerable = extra_taken * share
+		weaken = less_dealt * share
+		debuff_timer = seconds
+
+func get_damage_taken_multiplier() -> float:
+	return 1.0 + vulnerable if debuff_timer > 0.0 else 1.0
+
+func get_damage_dealt_multiplier() -> float:
+	return 1.0 - weaken if debuff_timer > 0.0 else 1.0
+
 # Tham chiếu tới chủ thể
 var owner_body: CharacterBody2D = null
 
@@ -28,6 +48,8 @@ func _ready() -> void:
 		owner_body = get_parent() as CharacterBody2D
 
 func _physics_process(delta: float) -> void:
+	holy_timer = maxf(0.0, holy_timer - delta)
+	debuff_timer = maxf(0.0, debuff_timer - delta)
 	# Cập nhật thời gian khống chế cứng
 	if is_hard_cc:
 		cc_timer -= delta
@@ -111,6 +133,10 @@ func get_speed_multiplier() -> float:
 
 # Hiển thị hiệu ứng đồ họa nhẹ dạng pixel art quanh đầu quái
 func _draw() -> void:
+	if holy_timer > 0.0:
+		var spin := Time.get_ticks_msec() / 400.0
+		for i in 3:
+			draw_circle(Vector2(0, 5) + Vector2(cos(spin + TAU * i / 3.0) * 10.0, sin(spin + TAU * i / 3.0) * 4.0), 1.3, Color(1.0, 0.9, 0.5, 0.9))
 	if is_hard_cc:
 		# Vòng xoáy gió nhỏ trên đầu khi bị khống chế
 		var center := Vector2(0, -22)

@@ -450,6 +450,13 @@ func use_luu_anh() -> bool:
 	var notifications := get_node_or_null("/root/NotificationManager")
 	if not has_skill():
 		return false
+	# (2026-12-26) Lưu Ảnh là chiêu riêng của nhân vật chính.
+	var party := get_node("/root/PartyManager")
+	if party.get_active_id() != party.PROTAGONIST_ID:
+		var here := _player()
+		if notifications and here and is_quest_active(&"moon_05_moment") and is_night() and here.global_position.distance_to(_altar.global_position) <= ALTAR_RADIUS:
+			notifications.show_warning("Đổi sang nhân vật chính để dùng Lưu Ảnh.")
+		return false
 	if _cooldown_left > 0.0:
 		if notifications:
 			notifications.show_warning("Lưu Ảnh còn %d giây." % ceili(_cooldown_left))
@@ -551,7 +558,7 @@ func _ritual() -> void:
 	])
 	var notifications := get_node_or_null("/root/NotificationManager")
 	if notifications:
-		notifications.show_success("Kỹ năng vùng: Lưu Ảnh (Q) hồi %d%% máu, chờ %d giây." % [int(HEAL_RATIO * 100), int(COOLDOWN)])
+		notifications.show_success("%s nhận chiêu Q: Lưu Ảnh, hồi %d%% máu, chờ %d giây." % [get_node("/root/PartyManager").get_player_name(), int(HEAL_RATIO * 100), int(COOLDOWN)])
 
 func _play(pages: Array[Dictionary]) -> void:
 	var narrative := get_tree().current_scene.get_node_or_null("NarrativeUI") if get_tree().current_scene else null

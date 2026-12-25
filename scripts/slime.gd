@@ -737,7 +737,8 @@ func _enter_recovery() -> void:
 # (2026-12-20) Ban đêm quái gây sát thương mạnh hơn (day_night.gd).
 func _night_damage_mult() -> float:
 	var day_night := get_tree().get_first_node_in_group("day_night")
-	return float(day_night.call("get_enemy_damage_multiplier")) if day_night else 1.0
+	var status := get_node_or_null("StatusEffectComponent")
+	return (float(day_night.call("get_enemy_damage_multiplier")) if day_night else 1.0) * (float(status.call("get_damage_dealt_multiplier")) if status else 1.0)
 
 # (2026-12-21) Tiếng đòn: chỉ kêu khi quái ở gần người chơi (trong màn hình), tránh ồn từ xa.
 func _sfx(id: StringName) -> void:
@@ -751,6 +752,9 @@ func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 	if is_dead:
 		return
 
+	var status := get_node_or_null("StatusEffectComponent")
+	if status:
+		amount *= float(status.call("get_damage_taken_multiplier"))
 	DamageNumber.spawn(self, minf(amount, current_health), "enemy")
 	current_health = maxf(0.0, current_health - amount)
 	health_changed.emit(current_health, max_health)

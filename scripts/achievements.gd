@@ -122,7 +122,7 @@ func _measure(counts: Dictionary) -> Dictionary:
 	out["building_types"] = types.size()
 	out["station_types"] = stations.size()
 	out["level"] = int(party.get_level(party.PROTAGONIST_ID))
-	for character in gacha.get_characters():
+	for character in gacha.get_all_characters():
 		if gacha.is_owned(character["id"]):
 			out["owned"] += 1
 			out["level"] = maxi(out["level"], int(party.get_level(character["id"])))

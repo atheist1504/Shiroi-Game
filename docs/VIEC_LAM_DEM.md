@@ -13,6 +13,8 @@
 
 - Mục 11, 11b, 12, 13, 15, 6, 20, 21, 21b, 21c xong (2026-12-26). Tự chọn: nâng cấp và sửa công trình cũng dùng được đồ trong Kho; quặng vàng vượt 600 mỗi ngày thì không ra vàng nữa.
 
+- Mục 14, 16, 17 và 10 xong (2026-12-26). Tự chọn: hai nhân vật đặc biệt tạm là Nước / Lính canh và Lửa / Dược sư; vòng đặc biệt ghi Sắp ra mắt tới khi có đủ hình ở assets/characters/gacha_special_01 và _02; chiêu Q không tốn Năng lượng.
+
 (Xong mục nào ghi vào đây, kèm commit.)
 
 ## Đã duyệt vào danh sách

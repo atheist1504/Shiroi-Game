@@ -288,7 +288,7 @@ func show_tab(tab: StringName) -> void:
 			if party:
 				var ids: Array = [party.PROTAGONIST_ID]
 				if gacha:
-					for character in gacha.get_characters():
+					for character in gacha.get_all_characters():
 						ids.append(character["id"])
 				for character_id in ids:
 					total += 1

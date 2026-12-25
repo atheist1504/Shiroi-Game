@@ -45,7 +45,7 @@ func _run() -> void:
 	player.set("current_health", 50.0)
 	player.call("take_damage", 7.0)
 	last = _numbers(scene)
-	_check(last.back().kind == "player" and last.back().text == "7", "Người chơi mất máu: số đỏ")
+	_check(last.back().kind == "player" and last.back().text == "6", "Người chơi mất máu: số đỏ (7 trừ phòng ngự 10%)")
 	player.call("heal", 30.0)
 	last = _numbers(scene)
 	var max_hp := float(player.get("max_health"))

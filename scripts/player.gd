@@ -69,6 +69,8 @@ var is_dodging: bool = false
 var dodge_timer: float = 0.0
 var dodge_cooldown_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.DOWN
+const SKILL_DASH_SECONDS: float = 0.15
+var _skill_dash_speed: float = 0.0 # > 0: đang lao bằng chiêu (Lướt Kiếm), không phải lướt né
 var last_move_direction: Vector2 = Vector2.DOWN
 
 var is_jumping: bool = false
@@ -208,7 +210,7 @@ func _physics_process(delta: float) -> void:
 	elif is_dodging:
 		# Đang thực hiện hành động né: di chuyển nhanh và miễn sát thương
 		dodge_timer -= delta
-		velocity = dodge_direction * dodge_speed
+		velocity = dodge_direction * (_skill_dash_speed if _skill_dash_speed > 0.0 else dodge_speed)
 
 		# move_and_slide giữ đúng va chạm vật lý, không xuyên tường/vật cản
 		move_and_slide()
@@ -271,7 +273,7 @@ func _fed_multiplier() -> float:
 
 # Thực hiện đòn chém theo hướng con trỏ chuột
 func _perform_attack() -> void:
-	attack_cooldown_timer = attack_cooldown
+	attack_cooldown_timer = attack_cooldown * (skill_comp.get_attack_cooldown_multiplier() if skill_comp else 1.0)
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:
 		audio.play_sfx(&"swing")
@@ -290,7 +292,7 @@ func _perform_attack() -> void:
 		anim_ctrl.play_attack(attack_dir)
 
 	var style: Dictionary = WEAPON_STYLES[weapon_type]
-	var hit_damage: float = attack_damage * float(style["scale"])
+	var hit_damage: float = attack_damage * float(style["scale"]) * (skill_comp.get_outgoing_multiplier() if skill_comp else 1.0)
 	match weapon_type:
 		&"hammer":
 			_hammer_attack(attack_dir, hit_damage, style)
@@ -305,6 +307,8 @@ func _perform_attack() -> void:
 	# Kích hoạt hiệu ứng quét kiếm
 	if slash_effect and slash_effect.has_method("play"):
 		slash_effect.play(attack_angle)
+	if skill_comp:
+		skill_comp.on_sword_swing(attack_dir)
 
 	# Kiểm tra hình học hitbox: góc quét 90 độ, phạm vi 34px
 	var half_arc_rad: float = deg_to_rad(attack_arc_deg / 2.0)
@@ -331,7 +335,7 @@ func _perform_attack() -> void:
 			if angle_diff <= half_arc_rad:
 				damaged_targets.append(enemy)
 				if enemy.has_method("take_damage"):
-					enemy.take_damage(attack_damage, attack_dir)
+					enemy.take_damage(hit_damage, attack_dir)
 					_spawn_hit_flash(enemy.global_position - to_enemy * 4.0, attack_dir)
 					# Nạp +5 năng lượng nguyên tố khi chém trúng quái
 					if skill_comp and skill_comp.has_method("on_sword_hit"):
@@ -602,9 +606,24 @@ func _start_dodge(input_direction: Vector2) -> void:
 	elif sprite_2d:
 		sprite_2d.modulate.a = 0.55
 
+# (2026-12-26) Lao bằng chiêu: miễn sát thương như né nhưng không tốn thể lực, không đụng hồi chiêu né.
+func skill_dash(direction: Vector2, distance: float) -> bool:
+	if is_dead or is_jumping:
+		return false
+	is_dodging = true
+	dodge_direction = direction.normalized()
+	dodge_timer = SKILL_DASH_SECONDS
+	_skill_dash_speed = distance / SKILL_DASH_SECONDS
+	if anim_ctrl:
+		anim_ctrl.play_dodge(dodge_direction)
+	return true
+
 # Kết thúc trạng thái né tránh
 func _end_dodge() -> void:
 	is_dodging = false
+	if _skill_dash_speed > 0.0:
+		velocity = Vector2.ZERO # không trượt tiếp sau cú lao
+	_skill_dash_speed = 0.0
 	if anim_ctrl:
 		anim_ctrl.end_dodge()
 	elif sprite_2d and not is_dead:

@@ -85,14 +85,14 @@ func _run() -> void:
 	_check(str(e_spec["kind"]) == "fan" and int(e_spec["count"]) == 2 and is_equal_approx(float(skill.get("e_cooldown")), 4.0), "Song Phong Nhận 2 lưỡi, hồi chiêu E 5 -> 4 giây")
 	_check(int(skill.get("r_ticks")) == 6 and is_equal_approx(float(skill.get("r_energy_cost")), 80.0) and is_equal_approx(float(skill.get("r_damage_radius")), 56.25), "Cuồng Phong 6 đợt, tốn 80; Bão Lớn bán kính 45 -> 56")
 	_check(is_equal_approx(float(skill.get("e_damage")), 30.0 * float(profile["attack_damage"]) / 20.0 * 1.2), "Gió Mạnh: sát thương E +20%%")
-	_check(is_equal_approx(float(skill.call("get_damage_taken_multiplier")), 0.9), "Vững Chân: nhận 90%% sát thương")
+	_check(is_equal_approx(float(skill.call("get_damage_taken_multiplier")), 0.81), "Vững Chân: nhận 90%% của phần còn lại sau phòng ngự 10%%")
 	# Phong Thuẫn: dùng E có khiên giảm thêm 30%.
 	skill.set("e_cooldown_timer", 0.0)
 	var blades_before := _count_blades()
 	_check(bool(skill.call("try_cast_e")), "Dùng được Phong Nhận")
 	await process_frame
 	_check(_count_blades() - blades_before == 2, "Phong Nhận phóng 2 lưỡi")
-	_check(float(skill.get("shield_timer")) > 0.0 and is_equal_approx(float(skill.call("get_damage_taken_multiplier")), 0.63), "Phong Thuẫn: có khiên, nhận 0,9 × 0,7 sát thương")
+	_check(float(skill.get("shield_timer")) > 0.0 and is_equal_approx(float(skill.call("get_damage_taken_multiplier")), 0.567), "Phong Thuẫn: có khiên, nhận 0,9 × 0,9 × 0,7 sát thương")
 	skill.set("shield_timer", 0.0)
 
 	# Nhân vật triệu hồi không nhận hiệu ứng cây.
@@ -100,7 +100,7 @@ func _run() -> void:
 	party.add_member(SMITH)
 	party.set("_switch_cooldown", 0.0)
 	var switched: Dictionary = party.try_switch(1)
-	_check(bool(switched["ok"]) and is_equal_approx(float(skill.call("get_damage_taken_multiplier")), 1.0) and is_equal_approx(float(skill.get("energy_regen_bonus")), 0.0), "Người khác ra sân không nhận hiệu ứng cây")
+	_check(bool(switched["ok"]) and is_equal_approx(float(skill.call("get_damage_taken_multiplier")), 0.9) and is_equal_approx(float(skill.get("energy_regen_bonus")), 0.0), "Người khác ra sân không nhận hiệu ứng cây")
 	party.set("_switch_cooldown", 0.0)
 	party.try_switch(0)
 
