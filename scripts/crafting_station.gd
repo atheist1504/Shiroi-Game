@@ -25,11 +25,25 @@ func _ready() -> void:
 
 	queue_redraw()
 
-# Bàn rèn do công cụ AI vẽ (tools/ai_art.gd), đáy hình ở y = 7 như bàn gỗ cũ.
-const ART: Texture2D = preload("res://assets/art_ai/anvil.png")
+# (2026-12-26, chủ dự án) Lúc đầu là bàn thô sơ, xong nhiệm vụ Lửa Rèn Tinh Luyện (cờ TIER3_FLAG) thì thêm lò và đe.
+# Vẽ bằng tools/make_building_art.gd, đáy hình ở y = 7.
+const ART_BENCH: Texture2D = preload("res://assets/art_ai/workbench.png")
+const ART_FORGE: Texture2D = preload("res://assets/art_ai/workbench_forge.png")
+var _has_forge := false
+
+func _process(_delta: float) -> void:
+	if get_node("/root/WorldState").get_flag(CraftingManager.TIER3_FLAG, false) != _has_forge:
+		_has_forge = not _has_forge
+		var top := 7.0 - get_art().get_height()
+		prompt_label.position.y = top - prompt_label.size.y - 1.0
+		queue_redraw()
+
+func get_art() -> Texture2D:
+	return ART_FORGE if _has_forge else ART_BENCH
 
 func _draw() -> void:
-	draw_texture(ART, Vector2(-ART.get_width() * 0.5, 7 - ART.get_height()))
+	var art := get_art()
+	draw_texture(art, Vector2(-art.get_width() * 0.5, 7 - art.get_height()))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not player_inside or is_queued_for_deletion():

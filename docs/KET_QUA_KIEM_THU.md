@@ -4,7 +4,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 
 - Ngày chạy: 2026-12-26
 - Số file test: 116; đạt trọn: 116
-- Tổng số mục kiểm: 2669; đạt: 2669; trượt: 0
+- Tổng số mục kiểm: 2671; đạt: 2671; trượt: 0
 - Kiểm thử tự động chỉ chứng minh logic theo từng mục; phần chưa thử tay ghi trong `PROJECT_STATUS.md`.
 
 | File | Nội dung (chú thích đầu file) | Mục đạt | Kết quả |
@@ -51,7 +51,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_mana.gd` | (2026-11-19) Hồi Năng lượng mặc định, vỏ sò trên bãi biển, bình mana; bờ biển cát, bờ sông hồ cỏ rậm, cột mốc cuối đường mòn (docs/BAN_DO.md, docs/KINH_TE.md). | 15/15 | Đạt |
 | `test_map_terrain.gd` | Bản đồ Rừng Nguyệt Ảnh: nền, sông và cầu, hồ, vòng vách Tàn Tích, cổng khóa theo nhiệm vụ, save/load. | 78/78 | Đạt |
 | `test_minimap_fog.gd` | (2026-12-19) Bản đồ nhỏ che chỗ chưa đi, cùng lưới với bản đồ M. | 6/6 | Đạt |
-| `test_monster_migration.gd` | Đàn quái di cư (2026-12-20): xảy ra theo ngày, đàn đi theo tuyến, hạ cả đàn có thưởng, không lưu vào save. | 14/14 | Đạt |
+| `test_monster_migration.gd` | (2026-12-26) Chờ theo giây chứ không đếm khung: sự kiện kiểm mỗi 0,5 giây, máy nhanh thì 40 khung chưa tới. Đàn quái di cư (2026-12-20): xảy ra theo ngày, đà... | 14/14 | Đạt |
 | `test_moon_forest.gd` | (2026-12-21) Chuỗi Rừng Nguyệt Ảnh (docs/NHIEM_VU.md): bóng người chỉ hiện ban đêm, người giữ đèn, ba cái bóng, quái canh giữ không rời đài đá, nghi thức nhậ... | 47/47 | Đạt |
 | `test_more_puzzles.gd` | (2026-12-21) Các câu đố thêm: đẩy đá, trụ đá, phiến đá ở Tàn Tích, bếp lửa trong rừng; rương thưởng ẩn tới khi giải (scripts/puzzle_chest.gd). | 15/15 | Đạt |
 | `test_nav_local_refresh.gd` | (2026-12-20) Xây/phá công trình chỉ dò lại lưới đường quanh nó: kết quả phải giống dò cả bản đồ, và nhanh. | 6/6 | Đạt |
@@ -112,7 +112,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_waypoints.gd` | (2026-12-19) Điểm dịch chuyển nhanh: đi tới gần thì mở, hiện ◆ trên bản đồ M, bấm để tới. | 16/16 | Đạt |
 | `test_weapon_refine.gd` | (2026-12-19) Rèn vũ khí: mức rèn theo ô vũ khí, giới hạn theo cấp, tốn vàng + quặng, lưu/tải. | 24/24 | Đạt |
 | `test_weapon_storage.gd` | (2026-12-01) Kho vũ khí trong bảng Nhân vật (C) và thương của Lính canh. | 33/33 | Đạt |
-| `test_weapon_unlock.gd` | (2026-12-21) Nhiệm vụ mở khóa vũ khí: rèn bậc 3 (Tinh Luyện) cần xong "Lửa Rèn Tinh Luyện" (hạ Slime Rêu Tinh Anh và Slime Đá Tinh Anh). Bậc 1, 2 không khóa;... | 10/10 | Đạt |
+| `test_weapon_unlock.gd` | (2026-12-21) Nhiệm vụ mở khóa vũ khí: rèn bậc 3 (Tinh Luyện) cần xong "Lửa Rèn Tinh Luyện" (hạ Slime Rêu Tinh Anh và Slime Đá Tinh Anh). Bậc 1, 2 không khóa;... | 12/12 | Đạt |
 | `test_weapons.gd` | (2026-12-01) Vũ khí: vật phẩm, công thức, trang bị theo loại, kiểu đánh 4 loại, save/load, nút ở bảng Tổ đội. | 37/37 | Đạt |
 | `test_weather.gd` | Bão (2026-12-20): ngày có bão quay theo số ngày, bão từ 30% ngày kéo dài 150 giây giờ game, mưa + mép tối, người chơi chậm x0,85; tính từ giờ game nên tải sa... | 13/13 | Đạt |
 | `test_week10_flow.gd` | Tuần 10: chết rồi chơi lại không mất căn cứ, F9 sau khi chết, đợt quái thật mở cổng Tàn Tích. | 24/24 | Đạt |

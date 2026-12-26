@@ -630,7 +630,7 @@ static func linked_art(type_id: StringName, mask: int) -> Texture2D:
 		_linked_frames[key] = frame
 	return _linked_frames[key]
 
-# Nhà ở cấp 1-3: lều tranh, nhà gỗ, nhà đá.
+# Nhà ở cấp 1-3: lều tranh, nhà thân cây, nhà gỗ chân đá.
 const ART_HOUSE: Array[Texture2D] = [
 	preload("res://assets/art_ai/house_1.png"),
 	preload("res://assets/art_ai/house_2.png"),
@@ -674,7 +674,6 @@ func _draw() -> void:
 			_draw_station_status()
 		if not is_preview and level > 1:
 			_draw_level_props(size, top)
-			_draw_level_marks()
 	else:
 		_draw_block(rect)
 
@@ -686,43 +685,47 @@ func _draw() -> void:
 		draw_rect(bar, Color(0.1, 0.1, 0.12, 0.9), true)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * current_health / max_health, bar.size.y)), Color(0.9, 0.3, 0.25, 1), true)
 
-# (2026-12-26) Sân riêng vừa khít ô nền: Ruộng, Dược viên nền đất, còn lại lát đá. Lấp bốn góc trống của hình chéo.
-const YARD_STONE: Array[Color] = [Color(0.6, 0.57, 0.5), Color(0.65, 0.62, 0.55), Color(0.56, 0.53, 0.47)]
-const YARD_SOIL: Array[Color] = [Color(0.5, 0.36, 0.22), Color(0.53, 0.39, 0.24), Color(0.47, 0.34, 0.2)]
+# (2026-12-26) Sân là vệt đất giẫm sẫm nhẹ phủ lên đất có sẵn (nên luôn cùng màu nền), rải đá thô và cỏ. Lên cấp thì thêm đá.
+# Vẽ một lần cho mỗi cỡ nền và cấp rồi dùng lại.
+const YARD_SHADE := Color(0.08, 0.04, 0.02)
+const YARD_ROCK: Array[Color] = [Color8(84, 80, 68), Color8(116, 112, 96), Color8(140, 135, 116)]
+const YARD_GRASS: Array[Color] = [Color8(38, 88, 24), Color8(62, 118, 36)]
+static var _yards: Dictionary = {}
+
+static func yard_art(cells: Vector2i, yard_level: int) -> Texture2D:
+	var key := Vector3i(cells.x, cells.y, yard_level)
+	if _yards.has(key):
+		return _yards[key]
+	var size := cells * 16
+	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var random := RandomNumberGenerator.new()
+	random.seed = cells.x * 31 + cells.y * 7
+	var waves: Array[float] = [random.randf() * TAU, random.randf() * TAU]
+	var half := Vector2(size) * 0.5
+	for y in size.y:
+		for x in size.x:
+			# Khối 2 điểm cho cùng độ thô với rìa đất của bản đồ; hình vuông bo tròn, mép gợn.
+			var at := (Vector2(x / 2, y / 2) * 2.0 + Vector2.ONE - half) / half
+			var angle := at.angle()
+			var edge := pow(pow(absf(at.x), 4.0) + pow(absf(at.y), 4.0), 0.25) + 0.05 * sin(angle * 5.0 + waves[0]) + 0.04 * sin(angle * 11.0 + waves[1])
+			if edge < 0.92:
+				img.set_pixel(x, y, Color(YARD_SHADE, 0.2 * clampf((0.92 - edge) * 3.0, 0.15, 1.0)))
+	for i in cells.x * (1 + yard_level):
+		var spot := Vector2.from_angle(random.randf() * TAU)
+		spot = half + spot / maxf(absf(spot.x), absf(spot.y)) * half * random.randf_range(0.62, 0.8)
+		var wide := random.randi_range(2, 4)
+		img.fill_rect(Rect2i(Vector2i(spot), Vector2i(wide, 2)), YARD_ROCK[1])
+		img.fill_rect(Rect2i(Vector2i(spot) + Vector2i(0, 2), Vector2i(wide, 1)), YARD_ROCK[0])
+		img.set_pixelv(Vector2i(spot), YARD_ROCK[2])
+	for i in cells.x * 2:
+		var spot := half + Vector2.from_angle((i + random.randf()) * TAU / (cells.x * 2)) * half * 0.88
+		for blade in [Vector2i(0, 0), Vector2i(1, -1), Vector2i(1, 0), Vector2i(3, 0), Vector2i(3, -1), Vector2i(2, 0)]:
+			img.set_pixelv((Vector2i(spot) + blade).clamp(Vector2i.ZERO, size - Vector2i.ONE), YARD_GRASS[1 if blade.y < 0 else 0])
+	_yards[key] = ImageTexture.create_from_image(img)
+	return _yards[key]
 
 func _draw_yard(rect: Rect2) -> void:
-	var tones := YARD_SOIL if building_type_id in [&"farm", &"herb_garden"] else YARD_STONE
-	var alpha := 0.55 if is_preview else 1.0
-	draw_rect(Rect2(rect.position + Vector2(1, 2), rect.size), Color(0, 0, 0, 0.22 * alpha))
-	draw_rect(rect, Color(tones[2].darkened(0.45), alpha))
-	var cells := get_cells()
-	if tones == YARD_SOIL:
-		draw_rect(rect.grow(-1.0), Color(tones[0], alpha))
-		for i in cells.x * cells.y * 3:
-			var at := Vector2((i * 13) % int(rect.size.x - 6.0), (i * 29) % int(rect.size.y - 4.0)) + Vector2(2, 2)
-			draw_rect(Rect2(rect.position + at, Vector2(2, 1)), Color(tones[1 + i % 2], alpha))
-		return
-	for y in cells.y * 2:
-		var shift := 0 if y % 2 == 0 else 1
-		for x in range(0, cells.x + shift):
-			var left := maxf(x * 16.0 - shift * 8.0, 0.0) + 1.0
-			var right := minf((x + 1) * 16.0 - shift * 8.0, rect.size.x) - (1.0 if x == cells.x + shift - 1 else 0.0)
-			var tone: Color = tones[(x * 7 + y * 5 + x * y) % 3]
-			draw_rect(Rect2(rect.position + Vector2(left, y * 8.0 + 1.0), Vector2(right - left, 7.0 if y < cells.y * 2 - 1 else 6.0)), Color(tone, alpha))
-
-# (2026-12-19) Dấu cấp: công trình cấp 2+ có nền đá dưới chân (cấp 3 thêm viền vàng)
-# và mỗi cấp trên 1 một viên thoi vàng giữa nền đá.
-func _draw_level_marks() -> void:
-	var base_rect := Rect2(-_footprint.x * 0.5 - 1, _footprint.y * 0.5 - 2, _footprint.x + 2, 3)
-	draw_rect(base_rect, Color(0.52, 0.5, 0.48, 1), true)
-	draw_rect(Rect2(base_rect.position, Vector2(base_rect.size.x, 1)), Color(0.68, 0.66, 0.62, 1), true)
-	if level >= 3:
-		draw_rect(Rect2(base_rect.position + Vector2(0, base_rect.size.y), Vector2(base_rect.size.x, 1)), Color(0.95, 0.78, 0.3, 1), true)
-	for i in level - 1:
-		var c := Vector2((i - (level - 2) * 0.5) * 8.0, _footprint.y * 0.5 + 4)
-		var diamond := PackedVector2Array([c + Vector2(0, -3), c + Vector2(3, 0), c + Vector2(0, 3), c + Vector2(-3, 0)])
-		draw_colored_polygon(diamond, Color(0.98, 0.82, 0.3, 1))
-		draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color(0.35, 0.22, 0.08, 1), 1.0)
+	draw_texture(yard_art(get_cells(), level), rect.position, Color(1, 1, 1, 0.55 if is_preview else 1.0))
 
 # (2026-12-21) Đồ trang trí theo cấp vẽ bằng code, cho tới khi có hình riêng từng cấp (docs/CAN_CU.md):
 # tháp canh cờ (cấp 3 thêm đèn lửa), kho thùng gỗ (cấp 3 thêm thùng tròn, đèn), rào đai sắt (cấp 3 gai),

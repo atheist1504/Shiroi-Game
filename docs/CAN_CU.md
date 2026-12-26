@@ -54,7 +54,7 @@ Chưa làm: NPC thuê lúc không chở vẫn chỉ là chấm xanh dưới tr�
 ## Hình công trình do AI vẽ (2026-11-15)
 
 Công trình, bàn chế tạo và đống lửa Trại dùng **hình do công cụ AI vẽ** (theo quyết định chung ở `docs/KE_HOACH.md`), cắt từ `assets/tiles/source/ai_buildings.webp` bằng `tools/ai_art.gd`, lưu ở `assets/art_ai/`. Hình đặt sát đáy ô nền, mái nhô lên trên; ô nền không đổi, va chạm rộng bằng hình (Nhà ở cấp 1–2 hẹp hơn ô nền).
-- Nhà ở cấp 1–3: lều tranh, nhà gỗ, nhà đá (`house_1..3.png`), thay cho chấm vàng báo cấp.
+- Nhà ở cấp 1–3 (vẽ lại 2026-12-26 cho hợp bối cảnh hoang sơ): lều tranh, nhà thân cây mái tranh, nhà gỗ chân đá mái ván (`house_1..3.png`), thay cho chấm vàng báo cấp.
 - Tháp canh; Kho chứa dùng lán gỗ; hàng rào.
 - (2026-12-25) Cửa hàng, Giếng, Bếp, Ruộng vẽ lại nhìn chéo góc (`tools/make_building_art.gd`), va chạm không đổi. Mầm cây và lửa bếp vẽ bằng code theo vị trí trong hình (`base_building.gd` `_draw_farm_crops`, `_draw_kitchen_fire`), xoay thì lật theo.
 - (2026-12-25) Trại gỗ có hình riêng `lumber_camp.png` (lán mái tranh xếp gỗ tròn, gốc cây cắm rìu), vẽ bằng `tools/make_building_art.gd`. Ba mỏ dựng trên hang đá `mine_stone.png`: `station_stone.png` (vách xẻ bậc, cần trục), `station_iron.png` (đá sẫm vân gỉ, xe goòng), `station_gold.png` (quặng vàng, đèn).
@@ -75,6 +75,8 @@ Chủ dự án chốt: nhân vật gacha ngoài đội không tự đi làm nữ
 - Ảnh: `docs/screenshots/thap_canh_trong.png`, `bang_giao_viec.png`.
 
 ## Dấu cấp trên công trình (2026-12-19)
+
+**(2026-12-26) Đã bỏ dấu cấp theo ý chủ dự án:** cấp chỉ hiện ở bảng khi bấm vào công trình. Đoạn dưới là cách cũ.
 
 Công trình có hình (Kho, nhà, trạm, tháp, Cửa hàng) từ cấp 2 có nền đá xám dưới chân, cấp 3 thêm viền vàng; mỗi cấp trên 1 thêm một viên thoi vàng giữa nền đá (`_draw_level_marks` trong `base_building.gd`). Chỉ là dấu vẽ bằng code, chưa phải hình riêng theo cấp (mảng 9). Ảnh: `docs/screenshots/cong_trinh_cap.png`.
 
@@ -190,7 +192,7 @@ Giả định của Claude, nối tiếp lịch trình ngày đêm.
 - **Một lưới chung 16 px:** nền lẻ ô có tâm giữa ô, chẵn ô có tâm ở góc ô (`BaseBuilding.center_for`, `grid_for`). Nhà ở 4×4; Kho, Cửa hàng, trạm, Dược viên, Ruộng, Bếp 3×3; Giếng, Tháp canh 2×2; Rào, Tường 1×1; Cổng 2×1.
 - **Rào, tường** tự nối theo ô bên cạnh (`links`, hình `fence_cells.png`, `stone_wall_cells.png`), không xoay, giữ chuột kéo để xây cả đường (`BaseManager.drag_build_to`). Giá xây, nâng cấp và máu mỗi ô bằng nửa khúc cũ.
 - **Phá bỏ:** chế độ xây (G), bấm công trình để nhấc lên, X hoặc nút "Phá bỏ", bấm lần hai để phá. Trả 80% vật liệu xây và nâng cấp, không trả vàng; đồ trong Kho và kho trạm chuyển vào túi hoặc Kho khác, hết chỗ thì không cho phá.
-- **Đất:** ô nền và 1 ô xung quanh thành đất, nối vào đường mòn (`build_dirt.gd`); dời hoặc phá thì cỏ hiện lại. Không lưu trong save.
-- **Sân** riêng vừa khít nền (trừ rào, tường, cổng). Công trình mờ khi người chơi đứng sau hoặc đang xây.
+- **Đất:** ô nền và 1 ô xung quanh thành đất, dùng đúng ô đất và viền cỏ của bãi Trại nên liền một mảng, nối vào đường mòn (`build_dirt.gd`, lớp `BuildSoil`); dời hoặc phá thì cỏ hiện lại. Không lưu trong save.
+- **Sân** là vệt đất giẫm sẫm nhẹ, rải đá thô và cỏ, nằm gọn trong ô nền (`BaseBuilding.yard_art`; trừ rào, tường, cổng). Công trình mờ khi người chơi đứng sau hoặc đang xây.
 - **Save:** phần căn cứ lên schema 3; save cũ tự tách rào, tường thành từng ô, công trình 3×3 giữ đáy nền cũ.
 - Đo 2026-12-26: vòng Trại lúc đầu chứa được ít nhất 11 công trình nền mới (Nhà, 3 Kho, Cửa hàng, Bếp, 2 Ruộng, Giếng, 2 Tháp canh), chưa cần nới.

@@ -1,5 +1,6 @@
 extends SceneTree
 
+# (2026-12-26) Chờ theo giây chứ không đếm khung: sự kiện kiểm mỗi 0,5 giây, máy nhanh thì 40 khung chưa tới.
 # Đàn quái di cư (2026-12-20): xảy ra theo ngày, đàn đi theo tuyến, hạ cả đàn có thưởng, không lưu vào save.
 var _passed := 0
 var _total := 0
@@ -42,10 +43,10 @@ func _run() -> void:
 		day += 1
 	world_state.set_flag(migration.MIGRATION_FLAG, day - 1)
 	world_state.set_flag(day_night.CYCLE_FLAG, float(clock.get_time()) - (day - 1 + 0.1) * day_night.DAY_LENGTH)
-	await _frames(40)
+	await create_timer(0.7).timeout
 	_check(not migration.is_active(), "Trước giờ bắt đầu thì chưa có đàn")
 	clock.advance(day_night.DAY_LENGTH * 0.15)
-	await _frames(40)
+	await create_timer(0.7).timeout
 	_check(migration.is_active() and migration.get_pack().size() == migration.PACK_SIZE, "Tới giờ thì đàn %d slime xuất hiện" % migration.PACK_SIZE)
 	_check(int(world_state.get_flag(migration.MIGRATION_FLAG, 0)) == day, "Ghi cờ ngày đã di cư")
 	var pack: Array = migration.get_pack().duplicate()
@@ -75,14 +76,14 @@ func _run() -> void:
 	_check(not migration.is_active(), "Đàn chết hết thì sự kiện kết thúc")
 
 	# Không lặp lại trong cùng ngày.
-	await _frames(40)
+	await create_timer(0.7).timeout
 	_check(not migration.is_active(), "Cùng ngày không có đàn thứ hai")
 
 	# Đàn sống quá giờ, người chơi ở xa: biến mất.
 	_check(migration.start_migration(migration.ROUTES[0]), "Gọi trực tiếp tạo đàn mới")
 	player.global_position = Vector2(-2000, -2000)
 	clock.advance(migration.LIFETIME + 1.0)
-	await _frames(40)
+	await create_timer(0.7).timeout
 	_check(not migration.is_active(), "Quá giờ và người chơi ở xa thì đàn biến mất")
 	_finish()
 

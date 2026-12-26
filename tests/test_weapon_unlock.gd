@@ -34,6 +34,9 @@ func _run() -> void:
 	_check(str(workers.check_order(&"weapon_sword_3")["reason"]).contains("Lửa Rèn Tinh Luyện"), "Đặt thợ làm vũ khí Tinh Luyện cũng bị khóa")
 	_check(crafting.get_lock_reason(&"small_health_potion").is_empty(), "Món khác không bị khóa")
 
+	var station := scene.get_node("CraftingStation")
+	await _frames(2)
+	_check(station.get_art() == station.ART_BENCH, "Chưa xong Lửa Rèn: bàn chế tạo thô sơ")
 	var statuses: Dictionary = quests.get("_quest_status")
 	statuses[&"side_refined_forge"] = 2
 	quests.report_objective("defeat_enemy", &"slime_moss_elite")
@@ -41,6 +44,8 @@ func _run() -> void:
 	quests.report_objective("defeat_enemy", &"slime_rock_elite")
 	_check(quests.get_quest_status(&"side_refined_forge") == 3, "Hạ đủ hai con: chờ trả")
 	_check(quests.complete_quest(&"side_refined_forge") and world_state.get_flag(crafting.TIER3_FLAG, false) == true, "Trả nhiệm vụ: nhận cờ mở khóa")
+	await _frames(2)
+	_check(station.get_art() == station.ART_FORGE, "Xong Lửa Rèn: bàn chế tạo thêm lò")
 	_check(crafting.check_craft(&"weapon_sword_3")["can_craft"] and crafting.craft(&"weapon_sword_3") and inventory.get_item_count(&"weapon_sword_3") == 1, "Mở khóa xong thì rèn được Kiếm Tinh Luyện")
 	_finish()
 

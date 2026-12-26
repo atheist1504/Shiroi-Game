@@ -1,14 +1,20 @@
 extends Node
 
 # (2026-12-26, chủ dự án) Đất quanh công trình: ô nền và 1 ô xung quanh thành đất, các mảng gần nhau và đường
-# mòn kề bên tự nối. Đổi ô ở lớp Blend (tile đường mòn, 16 khung theo hướng nối) và gỡ hoa cỏ ở lớp Decoration;
+# mòn kề bên tự nối. Dùng đúng tile đất của bãi Trại, đặt ở lớp riêng trên Ground (loại nền trong Ground giữ nguyên),
+# viền cỏ ở lớp Blend, gỡ hoa cỏ ở lớp Decoration;
 # ô cũ được nhớ lại nên dời hoặc phá thì cỏ hiện như trước. Không lưu trong save, dựng lại từ vị trí công trình.
 const ROW_TRAIL: int = 9
 const ROW_BRIDGE: int = 4
+const ROW_SOIL: int = 1
+const SOIL_VARIANTS: Array[int] = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 2, 4, 5, 6, 7] # tỉ lệ như bãi Trại
+const ROW_FRINGE: int = 7
+const ROW_FRINGE_FOREST: int = 8
 const EDGE_ROWS: Array[int] = [7, 8, 10, 11] # viền cỏ, cỏ cao, đồng hoa: khung cũng theo hướng nối
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 var _terrain: Node2D
+var _soil: TileMapLayer
 var _blend: TileMapLayer
 var _deco: TileMapLayer
 var _saved: Dictionary = {} # [lớp, ô] -> [source, atlas, alt] trước khi đổi
@@ -19,6 +25,16 @@ func _ready() -> void:
 		return
 	_blend = _terrain.get_node("Blend")
 	_deco = _terrain.get_node("Decoration")
+	var ground: TileMapLayer = _terrain.get_node("Ground")
+	_soil = TileMapLayer.new()
+	_soil.name = "BuildSoil"
+	_soil.tile_set = ground.tile_set
+	_soil.texture_filter = ground.texture_filter
+	_soil.material = ground.material
+	_soil.self_modulate = ground.self_modulate # màu bãi Trại đã chỉnh trầm
+	_soil.collision_enabled = false
+	_soil.navigation_enabled = false
+	ground.add_child(_soil)
 	var manager := get_node("/root/BaseManager")
 	manager.buildings_changed.connect(refresh)
 	refresh()
@@ -39,16 +55,25 @@ func refresh() -> void:
 				var cell := Vector2i(x, y)
 				if _can_be_dirt(cell):
 					dirt[cell] = true
-	var around := {}
+	_soil.clear()
 	for cell in dirt:
 		if _is_grass(cell):
-			_change(_blend, cell, Vector2i(0, ROW_TRAIL))
-		elif _row(cell) != ROW_TRAIL:
-			_change(_blend, cell, Vector2i(-1, -1)) # nền vốn là đất, đá: chỉ bỏ viền cỏ
+			_soil.set_cell(cell, 0, Vector2i(SOIL_VARIANTS[absi(cell.x * 7 + cell.y * 13 + cell.x * cell.y) % SOIL_VARIANTS.size()], ROW_SOIL))
+	var around := {}
+	for cell in dirt:
+		# Viền cỏ như rìa bãi đất Trại, lấy màu theo cỏ hoặc rừng bên cạnh.
+		var mask := 0
+		var forest := 0
+		for i in 4:
+			var next: Vector2i = cell + SIDES[i]
+			if dirt.has(next):
+				continue
+			around[next] = true
+			if _is_grass(next) and _row(next) not in [ROW_TRAIL, ROW_BRIDGE]:
+				mask |= 1 << i
+				forest += 1 if _ground(next) == _terrain.Ground.FOREST else -1
+		_change(_blend, cell, Vector2i(mask, ROW_FRINGE_FOREST if forest > 0 else ROW_FRINGE) if mask > 0 else Vector2i(-1, -1))
 		_change(_deco, cell, Vector2i(-1, -1))
-		around[cell] = true
-		for side in SIDES:
-			around[cell + side] = true
 	for cell in around:
 		var row := _row(cell)
 		if row == ROW_TRAIL:
@@ -65,7 +90,7 @@ func refresh() -> void:
 			_change(_blend, cell, Vector2i(mask, row) if mask > 0 or row >= 10 else Vector2i(-1, -1))
 
 func is_dirt(cell: Vector2i) -> bool:
-	return _row(cell) == ROW_TRAIL
+	return _soil.get_cell_source_id(cell) >= 0
 
 func _row(cell: Vector2i) -> int:
 	return _blend.get_cell_atlas_coords(cell).y
@@ -83,7 +108,7 @@ func _is_bare(cell: Vector2i) -> bool:
 	return _ground(cell) in [_terrain.Ground.DIRT, _terrain.Ground.STONE, _terrain.Ground.RUST, _terrain.Ground.GOLD, _terrain.Ground.RUIN]
 
 func _joins(cell: Vector2i) -> bool:
-	return _row(cell) in [ROW_TRAIL, ROW_BRIDGE] or _is_bare(cell)
+	return _row(cell) in [ROW_TRAIL, ROW_BRIDGE] or is_dirt(cell) or _is_bare(cell)
 
 func _change(layer: TileMapLayer, cell: Vector2i, atlas: Vector2i) -> void:
 	var key := [layer, cell]
