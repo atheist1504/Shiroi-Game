@@ -13,7 +13,6 @@ var _t: float = 0.0
 var _tick: float = 0.0
 
 func _ready() -> void:
-	z_index = -1
 	for other in get_tree().get_nodes_in_group("holy_fields"):
 		other.queue_free()
 	add_to_group("holy_fields")

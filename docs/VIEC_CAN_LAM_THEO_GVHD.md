@@ -44,6 +44,7 @@ Tránh ở mọi hình: chữ "(Debug)", máu 9999, thông báo che bảng, gợ
 
 - [ ] **Lời cam đoan:** bỏ "do chính em tạo ra". Gợi ý: "do em thực hiện dưới sự hướng dẫn của giảng viên, có sử dụng công cụ trí tuệ nhân tạo trong phạm vi khai báo ở Phụ lục C".
 - [ ] **Lời mở đầu, "lặp hằng tuần":** sửa theo thực tế, khoảng một nửa số commit nằm trong hai ngày 20–21/12.
+- [ ] **1.3.3, vòng đặc biệt (đổi 27/12):** ghi rõ 50/50 chỉ áp dụng cho vòng thường; vòng đặc biệt khóa ai thì chắc chắn ra người đó.
 - [ ] **1.3.3, cơ chế 50/50:** "Nếu nhân vật ra không phải mục tiêu thì lần ra nhân vật kế tiếp chắc chắn là mục tiêu".
 - [ ] **1.3.2, số liệu A\*:** thay bằng số ở bảng hiệu năng bên dưới, kèm cấu hình và số lần đo.
 - [ ] **2.1.1:** thay Hình 2.1. Hình mới có 10 ca, đánh số trùng 10 nhóm của Bảng 2.1, nên câu một–một giờ đúng.
@@ -207,7 +208,7 @@ Phụ lục C ghi "các công trình xây dựng nhờ Claude sinh mã". Thực 
 ## Bước 7e. Game đổi trong đợt làm ngày 26/12, báo cáo cần khớp theo
 
 - [ ] **Chụp hình sau đợt này:** hình cũ của Trại, xây dựng, Kho, Cửa hàng, Chế tạo, Nhân vật, Triệu hồi, Cài đặt đều đã khác.
-- [ ] **Triệu hồi:** có thêm vòng đặc biệt (15 Tinh Vẫn, 40 lượt, đếm riêng), đang "Sắp ra mắt" vì chưa có hình nhân vật. Trong báo cáo ghi là đã có khung, chờ nội dung.
+- [ ] **Triệu hồi:** có thêm vòng đặc biệt (15 Tinh Vẫn, 40 lượt, đếm riêng), đã đủ hình hai nhân vật Sương Ly (Băng) và Lạc Nhi (Ánh sáng) từ 2026-12-27, mở sau khi hạ Thủ Lĩnh Slime. Báo cáo ghi thêm hai nhân vật và hai nguyên tố mới (6 nguyên tố, 15 cặp phối hợp).
 - [ ] **Chỉ số:** nhân vật có thêm phòng ngự và hồi mana (bảng ở `docs/NHAN_VAT.md`); kiểm lại công thức sát thương nếu báo cáo có ghi.
 - [ ] **Kinh tế:** nhiệm vụ chính, phụ, hằng ngày cho Tinh Vẫn khác trước; vàng từ quặng tối đa 600 mỗi ngày (`docs/KINH_TE.md`).
 - [ ] **Nền công trình:** nay vuông 2×2 đến 4×4, rào và tường từng ô; kiểm lại các số 4×3, 3×2, 2×1 trong báo cáo.

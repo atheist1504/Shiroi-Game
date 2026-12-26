@@ -31,6 +31,9 @@ func _initialize() -> void:
 	_combat()
 	_save("music_camp", _music([0, 2, 4, 7, 4, 2, 0, -3, 0, 4, 7, 9, 7, 4, 2, 0], 196.0, 0.42, [0, -5, -3, -7]))
 	_save("music_explore", _music([0, 3, 5, 7, 10, 7, 5, 3, 0, 5, 7, 12, 10, 7, 5, 3], 220.0, 0.34, [0, -4, -2, -5]))
+	# (2026-12-27) Chiêu R hệ Băng (gió lạnh, tinh thể vỡ) và Ánh sáng (chuông ngân). Để cuối cho tiếng cũ không đổi.
+	_save("r_ice", _mix([_air(3600.0, 900.0, 0.8, 0.7, 0.05), _bells([12, 19, 7, 24], 990.0, 0.05, 0.5, 0.13), _metal(2500.0, 0.6, 0.09), _boom(170.0, 55.0, 0.3, 0.5)]))
+	_save("r_light", _mix([_bells([0, 4, 7, 12, 16], 587.0, 0.07, 0.8, 0.17), _air(1200.0, 4800.0, 0.9, 0.4, 0.4), _boom(160.0, 70.0, 0.35, 0.45)]))
 	print("Đã ghi âm thanh vào ", OUT_DIR)
 	quit(0)
 

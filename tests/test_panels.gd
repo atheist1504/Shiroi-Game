@@ -152,9 +152,10 @@ func _run() -> void:
 	wallet.add_gold(1000)
 	shop.visible = true
 	shop.set_selling(false)
-	shop.select_item(&"small_health_potion")
+	var on_sale: StringName = base.get_shop_stock().keys()[0] # hàng đổi theo ngày: chọn món đang bày
+	shop.select_item(on_sale)
 	var amount: int = shop.max_amount()
-	var unit: int = shop._unit_price(&"small_health_potion")
+	var unit: int = shop._unit_price(on_sale)
 	_check(amount >= 1 and amount * unit <= wallet.get_gold(), "Nút Hết khi mua không vượt số vàng (%d món)" % amount)
 	shop.visible = false
 	# Giới thiệu, cây kỹ năng

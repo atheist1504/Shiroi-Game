@@ -30,7 +30,20 @@ func _run() -> void:
 	var inv_ui: CanvasLayer = scene.get_node("InventoryUI")
 	inv_ui.set_inventory_visible(true)
 	await _frames(2)
-	inv_ui.call("_show_item_details", 0)
+	# (2026-12-26) Bấm mới chọn ô, rê chuột qua ô khác không đổi món đang chọn.
+	inventory.add_item(&"stone", 3)
+	var slots: Array = inv_ui.get("_slot_panels")
+	_mouse_to(slots[1])
+	await _frames(2)
+	_check(int(inv_ui.get("_hovered_slot_idx")) == 1 and int(inv_ui.get("_selected_slot_idx")) == -1, "Rê chuột vào ô: chỉ tô sáng, chưa chọn")
+	_mouse_to(slots[0], true)
+	await _frames(2)
+	_check(int(inv_ui.get("_selected_slot_idx")) == 0, "Bấm vào ô thì chọn ô đó")
+	_mouse_to(slots[1])
+	inventory.add_item(&"stone", 1)
+	await _frames(2)
+	_check(int(inv_ui.get("_selected_slot_idx")) == 0 and inv_ui.detail_name.text == inventory.get_item_def(&"wood").name, "Rê qua ô khác, túi đổi số lượng: vẫn giữ món đã chọn")
+	inventory.remove_item(&"stone", 4)
 	var drop_row := inv_ui.find_child("DropRow", true, false) as Control
 	_check(drop_row != null and drop_row.visible, "Chọn ô có đồ thì hiện hàng Vứt ra")
 	var drop_spin := inv_ui.find_child("DropSpin", true, false) as SpinBox
@@ -49,6 +62,25 @@ func _run() -> void:
 	(inv_ui.find_child("DropAllBtn", true, false) as Button).pressed.emit()
 	_check(int(drop_spin.value) == 6, "Nút Hết đặt số lượng bằng cả ô")
 	_check(bool(inv_ui.call("drop_selected", 0)) and inventory.get_item_count(&"wood") == 5, "Số lượng nhỏ hơn 1 được kẹp về 1")
+	# (2026-12-27) Nhiều chồng cùng loại: vứt trừ đúng ô đã bấm; nút Sắp xếp dồn chồng, xếp theo loại.
+	inventory.load_from_dict({"slots": [
+		{"slot": 0, "id": "weapon_sword_1", "amount": 1}, {"slot": 2, "id": "wood", "amount": 50},
+		{"slot": 5, "id": "small_health_potion", "amount": 2}, {"slot": 20, "id": "wood", "amount": 60}]})
+	inv_ui.call("_refresh_ui")
+	_mouse_to(slots[2], true)
+	await _frames(2)
+	drop_spin.value = 10
+	(inv_ui.find_child("DropBtn", true, false) as Button).pressed.emit()
+	_check(int(inventory.get_slot(2)["amount"]) == 40 and int(inventory.get_slot(20)["amount"]) == 60, "Vứt ở ô 3: trừ đúng ô 3, chồng Gỗ gần cuối giữ nguyên")
+	for node in get_nodes_in_group("pickup_items"):
+		if node.get("item_id") == &"wood" and int(node.get("amount")) == 10:
+			node.free()
+	(inv_ui.find_child("SortBtn", true, false) as Button).pressed.emit()
+	var sorted: Array = []
+	for i in 5:
+		sorted.append([str(inventory.get_slot(i)["item_id"]), int(inventory.get_slot(i)["amount"])])
+	_check(sorted == [["wood", 99], ["wood", 1], ["small_health_potion", 2], ["weapon_sword_1", 1], ["", 0]], "Nút Sắp xếp: dồn chồng, nguyên liệu rồi tiêu hao rồi trang bị: %s" % str(sorted))
+	_check(int(inv_ui.get("_selected_slot_idx")) == -1, "Sắp xếp xong thì bỏ chọn ô")
 	inv_ui.set_inventory_visible(false)
 	await _frames(2)
 
@@ -105,6 +137,22 @@ func _count(slots: Array, item_id: StringName) -> int:
 		if StringName(str(slot.get("item_id", ""))) == item_id:
 			total += int(slot.get("amount", 0))
 	return total
+
+func _mouse_to(slot: Control, click := false) -> void:
+	var at := slot.get_global_transform_with_canvas() * (slot.size * 0.5)
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	if not click:
+		return
+	for down in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = down
+		button.position = at
+		button.global_position = at
+		root.push_input(button, true)
 
 func _press_f() -> void:
 	for pressed in [true, false]:

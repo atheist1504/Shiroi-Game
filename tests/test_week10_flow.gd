@@ -62,6 +62,7 @@ func _run() -> void:
 	hud.call("_on_retry_button_pressed")
 	await process_frame
 	_check(not bool(player.get("is_dead")) and not panel.visible, "Chơi lại thì nhân vật sống và tắt bảng thua")
+	_check(player.global_position.distance_to(base.CAMP_CENTER) < 60.0, "Hồi sinh ở Trại, cạnh đống lửa")
 	_check(is_equal_approx(player.get("current_health"), player.get("max_health")), "Chơi lại đầy máu")
 	_check(get_nodes_in_group("placed_buildings").size() == 1, "Chơi lại không mất công trình")
 	_check(worker_manager.get_worker_ids().size() == worker_count, "Chơi lại không mất thợ")

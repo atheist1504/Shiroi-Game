@@ -14,7 +14,7 @@ extends CanvasLayer
 @onready var use_btn: Button = $PanelContainer/Margin/HBox/RightCol/DetailBox/Margin/VBox/UseBtn
 
 var _slot_panels: Array[PanelContainer] = []
-var _hovered_slot_idx: int = -1
+var _hovered_slot_idx: int = -1 # chỉ để tô sáng ô dưới chuột
 var _selected_slot_idx: int = -1
 # Vứt đồ (docs/KINH_TE.md): ô số lượng + nút, đồ rơi xuống chân, nhặt lại bằng F.
 const PICKUP_SCENE := preload("res://scenes/pickup_item.tscn")
@@ -32,6 +32,7 @@ func _ready() -> void:
 
 	_build_slot_grid()
 	_build_drop_row()
+	_build_sort_button()
 	get_node("/root/NotificationManager").attach_notice(self, close_btn)
 
 	# Lắng nghe thay đổi từ InventoryManager
@@ -132,27 +133,34 @@ func _build_slot_grid() -> void:
 		amt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_p.add_child(amt_label)
 
-		# Kết nối chuột hover để xem thông tin
+		# (2026-12-26, chủ dự án) Bấm mới chọn ô; rê chuột chỉ tô sáng, không đổi món đang chọn.
 		var idx := i
-		slot_p.mouse_entered.connect(func(): _on_slot_mouse_entered(idx, slot_p))
-		slot_p.mouse_exited.connect(func(): _on_slot_mouse_exited(idx, slot_p))
+		slot_p.mouse_entered.connect(func(): _on_slot_mouse_entered(idx))
+		slot_p.mouse_exited.connect(func(): _on_slot_mouse_exited(idx))
+		slot_p.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_show_item_details(idx))
 
 		grid_container.add_child(slot_p)
 		_slot_panels.append(slot_p)
 
-func _on_slot_mouse_entered(idx: int, slot_p: PanelContainer) -> void:
+func _on_slot_mouse_entered(idx: int) -> void:
 	_hovered_slot_idx = idx
-	var style: StyleBoxFlat = slot_p.get_theme_stylebox("panel") as StyleBoxFlat
-	if style:
-		style.border_color = Color(0.4, 0.85, 1.0, 1.0)
-		style.bg_color = Color(0.18, 0.22, 0.28, 1.0)
-	_show_item_details(idx)
+	_paint_slots()
 
-func _on_slot_mouse_exited(_idx: int, slot_p: PanelContainer) -> void:
-	var style: StyleBoxFlat = slot_p.get_theme_stylebox("panel") as StyleBoxFlat
-	if style:
-		style.border_color = Color(0.28, 0.35, 0.45, 1.0)
-		style.bg_color = Color(0.12, 0.14, 0.18, 0.95)
+func _on_slot_mouse_exited(idx: int) -> void:
+	if _hovered_slot_idx == idx:
+		_hovered_slot_idx = -1
+	_paint_slots()
+
+# Ô đang chọn viền vàng dày, ô dưới chuột nền sáng hơn.
+func _paint_slots() -> void:
+	for i in _slot_panels.size():
+		var style := _slot_panels[i].get_theme_stylebox("panel") as StyleBoxFlat
+		var selected := i == _selected_slot_idx
+		style.bg_color = Color8(74, 48, 38) if i == _hovered_slot_idx or selected else Color8(44, 28, 24, 242)
+		style.border_color = Color8(240, 196, 92) if selected else Color8(110, 68, 40)
+		style.set_border_width_all(2 if selected else 1)
 
 func _refresh_ui() -> void:
 	if not visible:
@@ -189,15 +197,19 @@ func _refresh_ui() -> void:
 			if icon_rect: icon_rect.visible = false
 			if amt_label: amt_label.visible = false
 
-	# Cập nhật chi tiết ô đang hover nếu có
-	if _hovered_slot_idx >= 0 and _hovered_slot_idx < slots.size():
-		_show_item_details(_hovered_slot_idx)
+	# Cập nhật chi tiết ô đang chọn nếu có
+	if _selected_slot_idx >= 0 and _selected_slot_idx < slots.size():
+		_show_item_details(_selected_slot_idx)
 
 func _show_item_details(idx: int) -> void:
+	_fill_item_details(idx)
+	_paint_slots()
+
+func _fill_item_details(idx: int) -> void:
 	if idx < 0:
 		_selected_slot_idx = -1
 		if detail_name: detail_name.text = "Túi Đồ"
-		if detail_category: detail_category.text = "Chọn hoặc rê chuột vào ô vật phẩm"
+		if detail_category: detail_category.text = "Bấm vào ô để chọn vật phẩm"
 		if detail_desc: detail_desc.text = "Sức chứa: 24 ô."
 		if detail_stack: detail_stack.text = ""
 		if detail_icon: detail_icon.texture = null
@@ -293,6 +305,14 @@ func _build_drop_row() -> void:
 		drop_selected(int(_drop_spin.value)))
 	_drop_row.add_child(drop_btn)
 
+func _build_sort_button() -> void:
+	var sort_btn := _small_button("Sắp xếp")
+	sort_btn.name = "SortBtn"
+	sort_btn.pressed.connect(func() -> void:
+		_show_item_details(-1) # ô đã chọn có thể thành món khác
+		get_node("/root/InventoryManager").sort_items())
+	$PanelContainer/Margin/HBox/LeftCol/Header.add_child(sort_btn)
+
 func _small_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -314,7 +334,7 @@ func drop_selected(quantity: int) -> bool:
 	if item_id == StringName() or not def or def.category == ItemDefinition.Category.QUEST:
 		return false
 	quantity = clampi(quantity, 1, int(slot.get("amount", 0)))
-	if not inv_mgr.remove_item(item_id, quantity):
+	if not inv_mgr.remove_item(item_id, quantity, _selected_slot_idx):
 		return false
 	var pickup := PICKUP_SCENE.instantiate() as Node2D
 	pickup.set("item_id", item_id)

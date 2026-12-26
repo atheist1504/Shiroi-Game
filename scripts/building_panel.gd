@@ -76,7 +76,7 @@ static func get_stats(base: Node, type_id: StringName, level: int) -> Array:
 			stats.append(["Sát thương", str(roundi(BaseBuilding.TOWER_DAMAGE + BaseBuilding.TOWER_DAMAGE_PER_LEVEL * up))])
 			stats.append(["Tầm bắn", str(roundi(BaseBuilding.TOWER_RANGE + BaseBuilding.TOWER_RANGE_PER_LEVEL * up))])
 		&"shop":
-			stats.append(["Món mỗi ngày", str(int(base.SHOP_DAILY_COUNT) + int(base.SHOP_EXTRA_PER_LEVEL) * up)])
+			stats.append(["Món giảm giá mỗi ngày", str(int(base.SHOP_DEAL_COUNT) + up)])
 			stats.append(["Giảm giá tối đa", "%d%%" % mini(40 + int(base.SHOP_DISCOUNT_BONUS_PER_LEVEL) * up, int(base.SHOP_MAX_DISCOUNT))])
 	return stats
 

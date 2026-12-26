@@ -35,7 +35,7 @@ func _run() -> void:
 	var all_hidden := true
 	for character_id in workers.get_worker_ids():
 		all_hidden = all_hidden and not workers.get_worker_body(character_id).visible
-	_check(workers.get_worker_ids().size() == 5 and all_hidden, "Thợ chưa giao việc đều ẩn, không đứng ở Trại")
+	_check(workers.get_worker_ids().size() == 7 and all_hidden, "Thợ chưa giao việc đều ẩn, không đứng ở Trại")
 
 	# Xây tháp canh trong Trại.
 	base_manager.unlock_base_for_debug()

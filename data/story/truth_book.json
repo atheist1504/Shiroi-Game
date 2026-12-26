@@ -1,15 +1,15 @@
 {
 	"_note": "Sổ Sự Thật (2026-12-21): mỗi mục mở khi xong nhiệm vụ 'after_quest'. Câu chữ do Claude viết từ phần đã chốt/đã duyệt trong docs/COT_TRUYEN.md, docs/NHIEM_VU.md; chủ dự án sửa thẳng ở đây. (2026-12-26) Thêm bí ẩn: thêm một dòng vào 'mysteries'. Thêm manh mối: thêm một mục vào 'entries' với 'title' (tên ô), 'mysteries' (thuộc bí ẩn nào, được nhiều), 'hint' (chỗ tìm, hiện khi ô còn ???). Bí ẩn chưa có manh mối nào thì ẩn cả hàng. Mục có 'flag' chỉ hiện ô khi đã mở.",
 	"mysteries": [
-		{"id": "old_town", "title": "Thị trấn cũ"},
+		{"id": "old_town", "title": "Khu trại cũ"},
 		{"id": "moon_forest", "title": "Rừng Nguyệt Ảnh"},
 		{"id": "kuro", "title": "Đêm Kuro"}
 	],
 	"entries": [
-		{"id": "old_town", "title": "Thị trấn dưới cỏ", "mysteries": ["old_town"], "after_quest": "sys_00_first_night",
+		{"id": "old_town", "title": "Trại không người", "mysteries": ["old_town"], "after_quest": "sys_00_first_night",
 			"hint": "Đi qua đêm đầu tiên.",
-			"fact": "Đêm đầu tiên, tôi đã chiến đấu giữa một thị trấn cũ chìm dưới lớp cỏ.",
-			"question": "Ai từng sống ở thị trấn này?"},
+			"fact": "Trời sáng, tôi mới nhìn rõ chỗ mình đứng đêm qua: một khu trại cũ. Đống lửa còn cháy, bàn chế tạo còn đó, mà không có ai.",
+			"question": "Ai từng dựng trại ở đây, và họ đã đi đâu?"},
 		{"id": "land_name", "title": "Tên vùng đất", "mysteries": ["old_town"], "after_quest": "sys_06_archive",
 			"hint": "Có tín hiệu nằm sâu trong Tàn Tích, phía nam Mỏ Vàng.",
 			"fact": "Vùng đất này tên là Shiroi Arika. Phần còn lại của bản ghi bị khóa.",

@@ -81,10 +81,10 @@ func _run() -> void:
 	gacha.debug_unlock_all()
 	party.add_member(GUARD)
 	workers.sync_workers()
-	_check(workers.get_worker_ids().size() == 4 and workers.get_worker_body(GUARD) == null, "Nhân vật trong đội không làm thợ")
+	_check(workers.get_worker_ids().size() == 6 and workers.get_worker_body(GUARD) == null, "Nhân vật trong đội không làm thợ")
 	party.remove_member(GUARD)
 	workers.sync_workers()
-	_check(workers.get_worker_ids().size() == 5, "Rời đội thì quay lại làm thợ")
+	_check(workers.get_worker_ids().size() == 7, "Rời đội thì quay lại làm thợ")
 	var first_body: Node2D = workers.get_worker_body(MINER)
 	workers.sync_workers()
 	_check(workers.get_worker_body(MINER) == first_body, "Đồng bộ lại không tạo thợ trùng")
@@ -248,8 +248,8 @@ func _run() -> void:
 	_check(is_equal_approx(storage.get("current_health"), 123.0), "Khôi phục máu công trình")
 	_check(raid.is_raid_active() and raid.get_alive_raider_count() == 2, "Khôi phục đợt quái và số quái")
 	_check(_count_sorted(workers.get_worker_ids()) == _count_sorted(saved_ids) and int(workers.get_worker_body(LUMBERJACK).get("cargo").get(&"wood", 0)) == 6, "Khôi phục thợ và hàng đang mang")
-	_check(_count_npc_bodies() == 6, "Không nhân đôi thân NPC sau khi tải (1 dân làng + 5 thợ)")
-	_check(await _load(save_manager) and _count_npc_bodies() == 6, "Tải liên tiếp vẫn đúng số NPC")
+	_check(_count_npc_bodies() == 8, "Không nhân đôi thân NPC sau khi tải (1 dân làng + 7 thợ)")
+	_check(await _load(save_manager) and _count_npc_bodies() == 8, "Tải liên tiếp vẫn đúng số NPC")
 	_check(_rewrite_slot(func(data: Dictionary) -> void: data["worker_state"]["workers"][0]["character_id"] = "khong_ton_tai"), "Tạo file thợ lỗi")
 	await create_timer(0.45).timeout
 	_check(not bool(save_manager.call("load_game", TEST_SLOT)), "File thợ lỗi bị từ chối")
@@ -262,7 +262,7 @@ func _run() -> void:
 	storage = _first_storage()
 	_check(is_equal_approx(storage.get("current_health"), 400.0), "Save cũ: công trình đầy máu")
 	workers.sync_workers()
-	_check(workers.get_worker_ids().size() == 5, "Save cũ: tạo thợ theo danh sách nhân vật")
+	_check(workers.get_worker_ids().size() == 7, "Save cũ: tạo thợ theo danh sách nhân vật")
 
 	# Lính canh chưa giao việc (ẩn) và kết thúc đợt.
 	for raider in get_nodes_in_group("raiders"):

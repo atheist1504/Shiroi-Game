@@ -86,6 +86,7 @@ func _run() -> void:
 	player.global_position = base_manager.CAMP_CENTER + Vector2(2000, 0)
 	_check(audio.pick_music() == &"music_explore", "Ra ngoài chọn nhạc khám phá")
 	audio.set("_music_check_left", 0.0)
+	await process_frame # tín hiệu này phát trước _process của khung, nên chờ thêm một khung
 	await process_frame
 	_check(audio.current_music == &"music_explore", "Đổi sang nhạc khám phá khi ra ngoài")
 	_finish()

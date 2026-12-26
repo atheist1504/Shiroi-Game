@@ -56,7 +56,6 @@ Mới dự kiến, trừ màn hướng dẫn đêm đầu (đã làm 2026-11-10,
 | Đài đá đón trăng ở Rừng Nguyệt Ảnh để nhận Lưu Ảnh — đã làm 2026-12-21, xem `docs/NHIEM_VU.md` | 6 | 1 |
 | Điểm manh mối theo vùng: di tích, đồ vật, dân địa phương, bóng người đêm trăng — bóng người và người giữ đèn ở Rừng Nguyệt Ảnh đã làm 2026-12-21 | 6 | 1 |
 | Màn hướng dẫn đêm đầu: sói con một đòn là chết để thử kỹ năng, hạ theo số lượng bằng đánh tay/E/R, rồi máu thường với 3 sói và sói đầu đàn làm boss (rớt răng nanh, hướng dẫn F nhặt lần đầu), chuyển cảnh trời sáng, thưởng 10 Tinh Vẫn; slime và Thủ Lĩnh Slime hiện có chuyển sang sau khi trời sáng | 1 | 3, 5, 11 |
-| Khu vực bắt đầu có nền nhà, đường đá cũ dưới lớp cỏ, chỉ lộ rõ khi trời sáng | 6 | 9 |
 | Cơ chế sáng tối theo thời gian; game bắt đầu vào buổi tối, đêm đầu chỉ thấy khu vực quanh mình, trời sáng tầm nhìn mở rộng | 6 | 1, 9, 12 |
 | Bóng người chỉ hiện vào đêm trăng; đêm Kuro trong năm, khi rừng không có bóng (cần chu kỳ ngày đêm) — đã làm 2026-12-21 (đêm mỗi ngày thứ 7), xem `docs/BAN_DO.md` | 6 | 1, 12 |
 | Quái canh giữ không rời chỗ ở đài đá — đã làm 2026-12-21, xem `docs/QUAI_BOSS.md` | 5 | 6 |

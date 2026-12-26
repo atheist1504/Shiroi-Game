@@ -51,24 +51,36 @@ func _run() -> void:
 	_press_f()
 	await _frames(3)
 	_check(panel.visible and paused, "F cạnh Cửa hàng mở bảng, game tạm dừng")
-	# Hàng theo ngày: 6 món từ SHOP_POOL, 1–2 món giảm 10–40%; cùng ngày cùng hàng, khác ngày đổi hàng.
+	# Kệ cố định: nguyên liệu thường và vũ khí; mục giảm giá 3 món giảm 10–40%, đổi theo ngày.
 	var stock: Dictionary = base_manager.get_shop_stock()
-	var discounted := 0
-	var stock_ok := stock.size() == 6
-	for item_id in stock:
-		stock_ok = stock_ok and base_manager.SHOP_POOL.has(item_id)
-		var d := int(stock[item_id])
-		if d > 0:
-			discounted += 1
-			stock_ok = stock_ok and d % 10 == 0 and d >= 10 and d <= 40
-	_check(stock_ok and discounted >= 1 and discounted <= 2, "Hàng hôm nay: 6 món trong danh sách, 1–2 món giảm 10–40%%: %s" % str(stock))
+	var shelf: Array[StringName] = base_manager.get_shop_shelf()
+	var deals: Dictionary = base_manager.get_shop_deals()
+	var shelf_ok: bool = shelf == base_manager.SHOP_POOL
+	for item_id in shelf:
+		shelf_ok = shelf_ok and stock.has(item_id) and inventory.get_item_def(item_id).category in [ItemDefinition.Category.MATERIAL, ItemDefinition.Category.EQUIPMENT]
+	_check(shelf_ok and shelf.has(&"wood") and shelf.has(&"weapon_sword_1"), "Kệ cố định chỉ có nguyên liệu và vũ khí (%d món)" % shelf.size())
+	var deals_ok := deals.size() == 3
+	for item_id in deals:
+		var d := int(deals[item_id])
+		deals_ok = deals_ok and d % 10 == 0 and d >= 10 and d <= 40 and int(stock[item_id]) == d
+		deals_ok = deals_ok and (shelf.has(item_id) or base_manager.SHOP_DEAL_ONLY.has(item_id))
+	var tab_names: Array = []
+	for tab in panel.find_child("Tabs", true, false).get_children():
+		tab_names.append((tab as Button).text)
+	_check(tab_names == ["Nguyên liệu", "Trang bị", "Giảm giá"], "Tab Giảm giá nằm cạnh Trang bị: %s" % str(tab_names))
+	panel.call("select_category", panel.DEALS_TAB)
+	for item_id in deals:
+		deals_ok = deals_ok and panel.find_child("Item_%s" % item_id, true, false) != null
+	deals_ok = deals_ok and panel.find_children("Item_*", "Button", true, false).size() == deals.size()
+	_check(deals_ok, "Tab Giảm giá: 3 món giảm 10–40%%: %s" % str(deals))
 	_check(base_manager.get_shop_stock() == stock, "Gọi lại cùng ngày ra cùng hàng")
 	var changed := false
 	for offset in range(1, 6):
 		base_manager.shop_day_offset = offset
-		changed = changed or base_manager.get_shop_stock().keys() != stock.keys()
-	_check(changed, "Sang ngày khác thì đổi hàng")
-	# Chọn một ngày có món X (không giảm, xếp chồng được) và món Y đang giảm để kiểm thử.
+		changed = changed or base_manager.get_shop_deals() != deals
+		shelf_ok = shelf_ok and base_manager.get_shop_shelf() == shelf
+	_check(changed and shelf_ok, "Sang ngày khác thì đổi món giảm giá, kệ giữ nguyên")
+	# Chọn một ngày có món X (không giảm, xếp chồng được) và món Y chỉ bán ở mục giảm giá để kiểm thử.
 	var x := &""
 	var y := &""
 	for offset in 200:
@@ -80,7 +92,7 @@ func _run() -> void:
 			var def = inventory.get_item_def(item_id)
 			if int(stock[item_id]) == 0 and def.max_stack > 1 and x == &"":
 				x = item_id
-			elif int(stock[item_id]) > 0 and def.max_stack > 1 and y == &"":
+			elif int(stock[item_id]) > 0 and base_manager.SHOP_DEAL_ONLY.has(item_id) and y == &"":
 				y = item_id
 		if x != &"" and y != &"" and inventory.get_item_def(x).category != inventory.get_item_def(y).category:
 			break
@@ -91,14 +103,14 @@ func _run() -> void:
 	var x_price := int(base_manager.SHOP_PRICES[x])
 	var y_price := int(round(int(base_manager.SHOP_PRICES[y]) * (100 - int(stock[y])) / 100.0))
 	var categories := {}
-	for item_id in stock:
+	for item_id in shelf:
 		categories[inventory.get_item_def(item_id).category] = true
 	var tabs := panel.find_child("Tabs", true, false)
-	_check(tabs != null and tabs.get_child_count() == categories.size(), "Mỗi loại có hàng một tab (%d)" % categories.size())
+	_check(tabs != null and tabs.get_child_count() == categories.size() + 1, "Mỗi loại có hàng một tab (%d) và tab Giảm giá" % categories.size())
 	panel.call("select_category", int(x_def.category))
 	await _frames(1)
 	_check(panel.find_child("Item_%s" % x, true, false) != null and panel.find_child("Item_%s" % y, true, false) == null, "Tab của %s chỉ có món cùng loại" % x)
-	_check((panel.find_child("ItemGrid", true, false) as GridContainer).get_child_count() >= 15, "Lưới ít nhất 15 ô (ô thừa để trống)")
+	_check((panel.find_child("ItemGrid", true, false) as GridContainer).get_child_count() >= 15, "Kệ có đủ 3 hàng, mỗi hàng 5 chỗ")
 	(panel.find_child("Item_%s" % x, true, false) as Button).pressed.emit()
 	await _frames(1)
 	var buy := panel.find_child("BuyButton", true, false) as Button
@@ -113,10 +125,11 @@ func _run() -> void:
 	buy.pressed.emit()
 	await _frames(2)
 	_check(int(wallet.get_gold()) == y_price and inventory.get_item_count(x) == 1, "Mua %s: -%d vàng (giá gốc)" % [x, x_price])
-	panel.call("select_category", int(inventory.get_item_def(y).category))
-	panel.call("select_item", y)
+	panel.call("select_category", panel.DEALS_TAB)
+	(panel.find_child("Item_%s" % y, true, false) as Button).pressed.emit()
 	await _frames(1)
 	var y_slot := panel.find_child("Item_%s" % y, true, false)
+	_check(str((panel.find_child("DetailName", true, false) as Label).text) == inventory.get_item_def(y).name, "Bấm món ở tab Giảm giá thì cột phải hiện chi tiết")
 	_check(y_slot.find_child("Discount", true, false) != null and str((y_slot.find_child("Discount", true, false) as Label).text) == "-%d%%" % int(stock[y]), "Ô món giảm giá có nhãn -%d%%" % int(stock[y]))
 	_check(str((panel.find_child("TotalLabel", true, false) as Label).text) == "Tổng: %d vàng" % y_price, "Món giảm giá hiện giá đã giảm %d" % y_price)
 	var y_before := int(inventory.get_item_count(y))
@@ -124,12 +137,12 @@ func _run() -> void:
 	await _frames(2)
 	_check(int(wallet.get_gold()) == 0 and inventory.get_item_count(y) == y_before + 1, "Mua %s giảm giá: -%d vàng" % [y, y_price])
 	var not_stocked := &""
-	for item_id in base_manager.SHOP_POOL:
+	for item_id in base_manager.SHOP_DEAL_ONLY:
 		if not stock.has(item_id):
 			not_stocked = item_id
 			break
 	wallet.add_gold(1000)
-	_check(not base_manager.buy_shop_item(not_stocked), "Món không có trên kệ hôm nay thì không mua được")
+	_check(not base_manager.buy_shop_item(not_stocked), "Món không có trên kệ, không giảm giá hôm nay thì không mua được")
 	wallet.spend_gold(int(wallet.get_gold()))
 	# Nhập số lượng: tổng giá nhân theo số lượng, mua đúng số đó.
 	wallet.add_gold(x_price * 4)
@@ -146,11 +159,15 @@ func _run() -> void:
 	await _frames(2)
 	_check(int(wallet.get_gold()) == 0 and inventory.get_item_count(x) == 5, "Mua 4 %s: có 5" % x)
 
-	# Bán: chế độ Bán liệt kê món trong túi, nhận 50% giá gốc, không bán quá số đang có.
+	# Bán: túi đồ mở cạnh kệ, bấm ô trong túi, nhận 50% giá gốc, không bán quá số đang có.
 	(panel.find_child("ModeSell", true, false) as Button).pressed.emit()
 	await _frames(1)
-	panel.call("select_category", int(x_def.category))
-	panel.call("select_item", x)
+	var bag_slot := -1
+	for i in inventory.get_all_slots().size():
+		if inventory.get_slot(i)["item_id"] == x:
+			bag_slot = i
+	_check((panel.find_child("Bag", true, false) as Control).is_visible_in_tree() and (panel.find_child("Shelf", true, false) as Control).is_visible_in_tree() and panel.find_child("BagGrid", true, false).get_child_count() == 24, "Chế độ Bán: túi 24 ô mở cạnh kệ hàng")
+	(panel.find_child("Bag_%d" % bag_slot, true, false) as Button).pressed.emit()
 	await _frames(1)
 	var sell_price := int(base_manager.SHOP_PRICES[x]) * 50 / 100
 	_check(buy.text == "Bán" and int(spin.max_value) == 5, "Chế độ Bán: nút Bán, số lượng tối đa bằng số đang có (5)")
@@ -165,10 +182,16 @@ func _run() -> void:
 	spin.value = 3
 	buy.pressed.emit()
 	await _frames(2)
-	_check(inventory.get_item_count(x) == 0 and panel.find_child("Item_%s" % x, true, false) == null, "Bán hết thì ô %s biến mất khỏi lưới bán" % x)
+	_check(inventory.get_item_count(x) == 0 and (panel.find_child("Bag_%d" % bag_slot, true, false) as Button).disabled, "Bán hết %s thì ô túi trống, không bấm được" % x)
+	# Hai chồng cùng món: bán trừ đúng ô đã bấm.
+	inventory.load_from_dict({"slots": [{"slot": 1, "id": "wood", "amount": 10}, {"slot": 20, "id": "wood", "amount": 10}]})
+	panel.call("select_bag_slot", 1)
+	buy.pressed.emit()
+	_check(int(inventory.get_slot(1)["amount"]) == 9 and int(inventory.get_slot(20)["amount"]) == 10, "Bán trừ đúng ô đã bấm")
+	inventory.load_from_dict({"slots": []})
 	(panel.find_child("ModeBuy", true, false) as Button).pressed.emit()
 	await _frames(1)
-	_check(buy.text == "Mua", "Về chế độ Mua")
+	_check(buy.text == "Mua" and not (panel.find_child("Bag", true, false) as Control).visible, "Về chế độ Mua thì cất túi")
 	spin.value = 1
 	_press_f()
 	await _frames(3)

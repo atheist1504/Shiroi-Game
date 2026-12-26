@@ -9,6 +9,7 @@ const GOLD_COLOR := Color(1.0, 0.85, 0.35)
 const NORMAL_COLOR := Color(0.88, 0.9, 0.95)
 const MUTED_COLOR := Color(0.62, 0.66, 0.74)
 const HUD_REFRESH_SECONDS := 0.2
+const HUD_SCALE := 0.75 # (2026-12-27, chủ dự án) thu nhỏ cả ba thẻ và ô chiêu cho đỡ chiếm màn hình
 # Ảnh đại diện: cắt phần đầu ở khung đầu (nhìn thẳng) của hình đi bộ 160x170.
 const DEFAULT_SHEET := "res://assets/player/shiroi_walk_sheet.png"
 const AVATAR_REGION := Rect2(36, 6, 88, 88)
@@ -103,6 +104,9 @@ func _build_hud() -> void:
 	_hud_rows.alignment = BoxContainer.ALIGNMENT_END
 	_hud_rows.add_theme_constant_override("separation", 3)
 	hud_layer.add_child(_hud_rows)
+	_hud_rows.scale = Vector2(HUD_SCALE, HUD_SCALE)
+	# Thu về góc dưới trái dù đội có mấy người.
+	_hud_rows.resized.connect(func() -> void: _hud_rows.pivot_offset = Vector2(0, _hud_rows.size.y))
 
 func _build_modal() -> void:
 	_modal_layer = CanvasLayer.new()
@@ -226,7 +230,7 @@ const CARD_STAMINA_COLOR := Color(0.36, 0.74, 0.3)
 const CARD_ENERGY_COLOR := Color(0.25, 0.62, 0.86)
 const CARD_ENERGY_FULL_COLOR := Color(0.42, 0.86, 0.98)
 const CARD_AVATAR := 24.0
-const CARD_NUMBER_WIDTH := 30.0
+const CARD_NUMBER_WIDTH := 25.0
 
 func _make_hud_row() -> Control:
 	var line := HBoxContainer.new()
@@ -234,7 +238,7 @@ func _make_hud_row() -> Control:
 	line.add_theme_constant_override("separation", 2)
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.custom_minimum_size = Vector2(122, 0)
+	card.custom_minimum_size = Vector2(110, 0)
 	line.add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
@@ -274,14 +278,14 @@ func _make_hud_row() -> Control:
 	top.add_theme_constant_override("separation", 4)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(top)
-	var name_label := _outlined_label(8, NORMAL_COLOR)
+	var name_label := _outlined_label(7, NORMAL_COLOR)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.clip_text = true
 	top.add_child(name_label)
-	var level_label := _outlined_label(7, GOLD_COLOR)
+	var level_label := _outlined_label(6, GOLD_COLOR)
 	top.add_child(level_label)
 	# Hàng chữ số cao hơn nét chữ: chồng hàng 3 điểm cho thẻ gọn (2026-12-08, chủ dự án thấy thẻ to).
-	info.add_theme_constant_override("separation", -3)
+	info.add_theme_constant_override("separation", -2)
 	var hp := _stat_row(info, CARD_HP_COLOR)
 	var stamina := _stat_row(info, CARD_STAMINA_COLOR)
 	var energy := _stat_row(info, CARD_ENERGY_COLOR)
@@ -295,12 +299,15 @@ func _make_hud_row() -> Control:
 	var r := _skill_slot("R", &"skill_r")
 	skills.add_child(e["root"])
 	skills.add_child(r["root"])
-	# (2026-12-21) Ô Q: kỹ năng vùng Lưu Ảnh (moon_forest.gd), chỉ hiện ở thẻ người ra sân khi đã nhận.
+	# (2026-12-21) Ô Q: kỹ năng vùng Lưu Ảnh (moon_forest.gd), hiện khi đã nhận.
 	var q := _skill_slot("Q", &"skill_q")
 	q["root"].visible = false
 	skills.add_child(q["root"])
 
 	line.set_meta("parts", {"card": card, "avatar": avatar, "badge": badge, "name": name_label, "level": level_label, "bar": hp[0], "hp": hp[1], "stamina": stamina[0], "stamina_text": stamina[1], "energy": energy[0], "energy_text": energy[1], "e": e, "r": r, "q": q})
+	# Dải HUD thu nhỏ theo số lẻ: lọc mịn riêng cho chữ để không mất nét.
+	for label in line.find_children("*", "Label", true, false):
+		(label as Label).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	return line
 
 # Một hàng chỉ số: thanh co giãn + số rộng cố định, nên ba thanh trong thẻ dài bằng nhau.
@@ -310,11 +317,11 @@ func _stat_row(parent: Control, color: Color) -> Array:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(row)
 	var bar := _bar(color)
-	bar.custom_minimum_size = Vector2(0, 3)
+	bar.custom_minimum_size = Vector2(0, 2)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(bar)
-	var label := _outlined_label(7, MUTED_COLOR)
+	var label := _outlined_label(6, MUTED_COLOR)
 	label.custom_minimum_size = Vector2(CARD_NUMBER_WIDTH, 0)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(label)
@@ -413,7 +420,8 @@ func _update_hud_row(line: Node, slot: int, character_id: StringName) -> void:
 	var moon := get_tree().get_first_node_in_group("moon_forest")
 	# (2026-12-26) Ô Q: Lưu Ảnh của nhân vật chính, hoặc chiêu Q của nhân vật đặc biệt. Người khác không có.
 	var is_hero: bool = character_id == party.PROTAGONIST_ID
-	var show_q: bool = is_active and (kit.has("q") or (is_hero and moon != null and bool(moon.call("has_skill"))))
+	# (2026-12-27, chủ dự án) Hiện cả khi người đó không ra sân.
+	var show_q: bool = kit.has("q") or (is_hero and moon != null and bool(moon.call("has_skill")))
 	(parts["q"]["root"] as Control).visible = show_q
 	if show_q and not is_hero:
 		_update_skill_slot(parts["q"], kit["q"], float(status["q_cd"]), fallen)

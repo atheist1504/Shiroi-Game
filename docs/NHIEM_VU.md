@@ -150,7 +150,7 @@ Chưa đối chiếu với 6 nhiệm vụ đang có trong game. Hệ thống ch�
 
 Mở đầu (đã chốt): **Sống sót đến sáng.** Nhiệm vụ đầu tiên, chỉ một dòng hiện giữa đêm tối.
 
-Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `scripts/first_night.gd`, nhiệm vụ `sys_00_first_night`, trừ nền nhà và đường đá dưới cỏ (mảng 6). Sói đang dùng hình slime đổi màu. "Dựng nơi trú ngụ" đã thêm (`sys_01b_shelter`): lấy 9 gỗ, xây Nhà ở (giá đổi thành 6 ván gỗ, bỏ đá). Thứ tự hiện tại: đêm đầu → Người Đến Sau (tới Thung Lũng, mở căn cứ) → Dựng nơi trú ngụ → Dựng Căn Cứ (kho), vì muốn xây phải đứng trong căn cứ.
+Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `scripts/first_night.gd`, nhiệm vụ `sys_00_first_night`. Sói đang dùng hình slime đổi màu. "Dựng nơi trú ngụ" đã thêm (`sys_01b_shelter`): lấy 9 gỗ, xây Nhà ở (giá đổi thành 6 ván gỗ, bỏ đá). Thứ tự hiện tại: đêm đầu → Người Đến Sau (tới Thung Lũng, mở căn cứ) → Dựng nơi trú ngụ → Dựng Căn Cứ (kho), vì muốn xây phải đứng trong căn cứ.
 
 - Một con sói con xuất hiện để người chơi thử di chuyển: Space lướt, chuột phải chạy.
 - Để thử kỹ năng, sói con một đòn là chết. Người chơi lần lượt được hướng dẫn: đánh tay hạ 1 con, E (đâm xuyên theo đường thẳng) hạ 2 con, R (gom quái lại) hạ 3 con.
@@ -158,7 +158,7 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 - Hạ xong, màn hình tắt tối và nhân vật chính độc thoại: "Cứ thế, đêm đầu tiên đã qua, và tôi vẫn còn sống."
 - Suốt đêm người chơi chỉ thấy khu vực quanh mình; trời sáng tầm nhìn mới mở rộng ra xa.
 - Cảnh sau trời sáng, Hệ thống hiện: "Hoàn thành nhiệm vụ. Nhận 10 Tinh Vẫn." Không một lời giải thích.
-- Tầm nhìn mở ra, lộ những nền nhà và con đường đá dưới lớp cỏ: đêm qua người chơi đã chiến đấu giữa một thị trấn cũ.
+- Tầm nhìn mở ra, thấy rõ chỗ đứng đêm qua là một khu trại cũ: bãi đất trống, đống lửa còn cháy, bàn chế tạo, không có ai. (Đổi 2026-12-27 theo chủ dự án; trước là thị trấn cũ dưới lớp cỏ. Không vẽ nền nhà, đường đá.)
 - Slime và Thủ Lĩnh Slime đã có trong game chuyển sang xuất hiện sau khi trời sáng.
 - Hệ thống giao việc tiếp theo: "Dựng nơi trú ngụ. Cần: gỗ." Người chơi nhặt gỗ về xây nhà ở, bắt đầu dựng căn cứ. Nếu 6 nhiệm vụ đang có đã gồm việc này thì dùng lại, không thêm trùng.
 

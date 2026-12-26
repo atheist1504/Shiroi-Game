@@ -20,6 +20,21 @@ const ARTS := [
 		# tóc và tay): loang từ mép ảnh không tới được nên chỉ ra bằng tay.
 		"holes": [Vector2i(566, 143), Vector2i(289, 633), Vector2i(872, 728)],
 	},
+	# (2026-12-27) Hai nhân vật vòng đặc biệt, ảnh do chủ dự án đưa.
+	{
+		"src": "res://assets/characters/source/gacha_special_01_full.jpg",
+		"art": "res://assets/characters/gacha_special_01/gacha_special_01_character.png",
+		"portrait": "res://assets/characters/gacha_special_01/gacha_special_01_portrait.png",
+		"head": Rect2i(290, 10, 620, 620),
+		"holes": [Vector2i(205, 695), Vector2i(658, 1108)],
+	},
+	{
+		"src": "res://assets/characters/source/gacha_special_02_full.jpg",
+		"art": "res://assets/characters/gacha_special_02/gacha_special_02_character.png",
+		"portrait": "res://assets/characters/gacha_special_02/gacha_special_02_portrait.png",
+		"head": Rect2i(330, 140, 560, 560),
+		"holes": [Vector2i(319, 505), Vector2i(351, 678), Vector2i(934, 624), Vector2i(1053, 831), Vector2i(230, 826), Vector2i(298, 871), Vector2i(857, 892), Vector2i(310, 909), Vector2i(295, 977), Vector2i(623, 1145)],
+	},
 ]
 
 func _init() -> void:

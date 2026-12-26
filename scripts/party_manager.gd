@@ -64,7 +64,10 @@ const ELEMENTS: Dictionary = {
 	&"wind": {"name": "Gió", "color": Color(0.25, 0.95, 0.82)},
 	&"fire": {"name": "Lửa", "color": Color(1.0, 0.45, 0.2)},
 	&"water": {"name": "Nước", "color": Color(0.3, 0.6, 1.0)},
-	&"earth": {"name": "Đất", "color": Color(0.8, 0.62, 0.32)}
+	&"earth": {"name": "Đất", "color": Color(0.8, 0.62, 0.32)},
+	# (2026-12-27, chủ dự án) Sương Ly hệ Băng, Lạc Nhi hệ Ánh sáng.
+	&"ice": {"name": "Băng", "color": Color(0.6, 0.88, 1.0)},
+	&"light": {"name": "Ánh sáng", "color": Color(1.0, 0.88, 0.5)}
 }
 
 # (2026-12-01) Bộ kỹ năng E/R riêng từng nhân vật, docs/KY_NANG.md mục "Kỹ năng riêng".
@@ -83,7 +86,7 @@ const SKILL_KITS: Dictionary = {
 		"r": {"kind": "slam", "name": "Lò Rèn Bùng Cháy", "fx": "firewave", "desc": "Nện búa xuống đất, sóng lửa lan rộng bán kính 91 quanh mình, một đòn sát thương lớn.", "damage": 70.0, "radius": 91.0, "cost": 100.0, "cooldown": 15.0}
 	},
 	&"gacha_char_02": {
-		"e": {"kind": "blade", "name": "Thủy Cầu", "fx": "orb", "desc": "Bắn cầu nước theo chuột, làm chậm quái trúng 40% trong 2 giây.", "damage": 26.0, "cooldown": 5.0, "range": 240.0, "slow": 0.4, "slow_time": 2.0},
+		"e": {"kind": "blade", "name": "Thủy Cầu", "fx": "orb", "desc": "Bắn cầu nước theo chuột, làm chậm quái trúng 40% trong 2 giây và để lại ấn nước 8 giây.", "damage": 26.0, "cooldown": 5.0, "range": 240.0, "slow": 0.4, "slow_time": 2.0, "wet": true},
 		"r": {"kind": "heal", "name": "Suối Dược", "fx": "water", "desc": "Hồi ngay 30% máu tối đa cho mọi đồng đội chưa gục, kể cả người không ra sân.", "damage": 0.0, "radius": 40.0, "heal": 0.3, "cost": 100.0, "cooldown": 18.0},
 		# Bị động: cầu phép đánh tay không trúng quái thì nằm lại; ai đang ra sân đi qua nhặt được.
 		"passive": {"name": "Giọt Dược", "desc": "Cầu phép đánh tay không trúng quái thì nằm lại cuối đường 8 giây (tối đa 5 cầu). Người đang ra sân đi qua nhặt, hồi 5% máu tối đa.", "orb_heal": 0.05, "orb_time": 8.0, "orb_max": 5},
@@ -108,9 +111,9 @@ const SKILL_KITS: Dictionary = {
 	},
 	# (2026-12-26) Hai nhân vật vòng đặc biệt, có thêm chiêu Q (không tốn Năng lượng). Tên chiêu là tạm.
 	&"gacha_special_01": {
-		"e": {"kind": "dash", "name": "Lướt Kiếm", "fx": "dash", "desc": "Lao 90 theo hướng chuột, chém mọi quái trên đường, không bị thương khi lao. Đủ 5 tầng Kiếm Ý thì dùng hết tầng để thêm 50% sát thương.", "damage": 34.0, "cooldown": 6.0, "range": 90.0, "full_bonus": 0.5},
-		"r": {"kind": "flurry", "name": "Kiếm Vũ", "fx": "flurry", "desc": "Múa kiếm quanh mình bán kính 60: 4 nhát liên tiếp rồi một nhát cuối mạnh, đẩy lùi quái.", "damage": 14.0, "ticks": 4, "final_damage": 40.0, "radius": 60.0, "cost": 100.0, "cooldown": 15.0},
-		"q": {"kind": "sword_heart", "name": "Kiếm Tâm", "fx": "sword_heart", "desc": "8 giây luôn đủ 5 tầng Kiếm Ý, chém nhanh hơn 30%, mỗi nhát phóng thêm sóng kiếm.", "damage": 12.0, "duration": 8.0, "haste": 0.3, "cooldown": 30.0},
+		"e": {"kind": "dash", "name": "Lướt Kiếm", "fx": "dash", "desc": "Lao 90 theo hướng chuột, chém mọi quái trên đường và làm chậm 30% trong 2 giây, không bị thương khi lao. Đủ 5 tầng Kiếm Ý thì dùng hết tầng để thêm 50% sát thương.", "damage": 34.0, "cooldown": 6.0, "range": 90.0, "full_bonus": 0.5, "ice": true, "slow": 0.3, "slow_time": 2.0},
+		"r": {"kind": "flurry", "name": "Kiếm Vũ", "fx": "flurry", "desc": "Múa kiếm quanh mình bán kính 60: 4 nhát liên tiếp rồi một nhát cuối mạnh, đẩy lùi và choáng 1,5 giây. Quái dính ấn nước thì bị đóng băng 3 giây.", "damage": 14.0, "ticks": 4, "final_damage": 40.0, "final_stun": 1.5, "final_wet_stun": 3.0, "radius": 60.0, "cost": 100.0, "cooldown": 15.0},
+		"q": {"kind": "sword_heart", "name": "Kiếm Tâm", "fx": "sword_heart", "desc": "8 giây luôn đủ 5 tầng Kiếm Ý, chém nhanh hơn 30%, mỗi nhát phóng thêm sóng kiếm băng.", "damage": 12.0, "duration": 8.0, "haste": 0.3, "cooldown": 30.0},
 		"passive": {"name": "Kiếm Ý", "desc": "Mỗi lần chém thường trúng quái thêm 1 tầng (tối đa 5), mỗi tầng +4% sát thương. 6 giây không trúng thì mất hết.", "stack_max": 5, "stack_damage": 0.04, "stack_time": 6.0},
 		"constellations": {
 			1: {"name": "Lướt Không Dừng", "desc": "Lướt Kiếm hạ được quái thì hồi chiêu chỉ còn 1 giây.", "dash_reset": 1.0},
@@ -118,13 +121,14 @@ const SKILL_KITS: Dictionary = {
 		}
 	},
 	&"gacha_special_02": {
-		"e": {"kind": "holy_seal", "name": "Ấn Thánh Quang", "fx": "seal", "desc": "Ấn sáng nổ tại chỗ chuột, bán kính 50, làm chậm quái 20% trong 3 giây.", "damage": 26.0, "cooldown": 6.0, "radius": 50.0, "slow": 0.2, "slow_time": 3.0, "holy": true},
-		"r": {"kind": "hymn", "name": "Thánh Ca", "fx": "hymn", "desc": "Cả đội hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng. Quái trong vòng 90: 8 giây nhận thêm 15% sát thương và đánh yếu đi 15%.", "damage": 20.0, "radius": 90.0, "heal": 0.25, "buff_attack": 0.2, "buff_time": 10.0, "team_energy": 20.0, "holy": true, "vulnerable": 0.15, "weaken": 0.15, "slow_time": 8.0, "knockback": false, "cost": 100.0, "cooldown": 18.0},
-		"q": {"kind": "sanctuary", "name": "Thánh Vực", "fx": "sanctuary", "desc": "Vòng sáng bán kính 70 dưới chân, đổi người vẫn còn. Người ra sân đứng trong hồi 2% máu và 1,5 Năng lượng mỗi giây.", "damage": 0.0, "radius": 70.0, "duration": 8.0, "heal": 0.02, "energy": 1.5, "cooldown": 30.0},
-		"passive": {"name": "Ân Phước", "desc": "Đánh thường trúng quái đang dính ấn của Mục Sư: đồng đội ít máu nhất hồi 1,5% máu, đồng đội ít Năng lượng nhất +1. Nhiều nhất mỗi giây một lần.", "bless_heal": 0.015, "bless_energy": 1.0},
+		"e": {"kind": "holy_seal", "name": "Ấn Thánh Quang", "fx": "sanctuary", "desc": "Chỉ định quái gần chuột nhất (không có thì chỗ chuột), ấn sáng nổ bán kính 50, làm chậm quái 20% trong 3 giây.", "damage": 26.0, "cooldown": 6.0, "radius": 50.0, "slow": 0.2, "slow_time": 3.0, "holy": true},
+		"r": {"kind": "hymn", "name": "Thánh Ca", "fx": "seal", "desc": "Cả đội hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng. Mở lãnh địa ánh sáng bán kính 140 quanh mình trong 10 giây: quái ở trong nhận thêm 15% sát thương và đánh yếu đi 15%.", "damage": 20.0, "radius": 140.0, "duration": 10.0, "heal": 0.25, "buff_attack": 0.2, "buff_time": 10.0, "team_energy": 20.0, "holy": true, "vulnerable": 0.15, "weaken": 0.15, "slow_time": 8.0, "knockback": false, "cost": 100.0, "cooldown": 18.0},
+		"q": {"kind": "sanctuary", "name": "Thánh Vực", "fx": "buff", "desc": "Vòng sáng bán kính 70 dưới chân, đổi người vẫn còn. Người ra sân đứng trong hồi 2% máu và 1,5 Năng lượng mỗi giây.", "damage": 0.0, "radius": 70.0, "duration": 8.0, "heal": 0.02, "energy": 1.5, "cooldown": 30.0},
+		"passive": {"name": "Ân Phước", "desc": "Đánh thường trúng quái đang dính ấn của Lạc Nhi: đồng đội ít máu nhất hồi 1,5% máu, đồng đội ít Năng lượng nhất +1. Nhiều nhất mỗi giây một lần.", "bless_heal": 0.015, "bless_energy": 1.0},
 		"constellations": {
 			1: {"name": "Ấn Rộng", "desc": "Ấn Thánh Quang rộng 65 thay vì 50.", "seal_radius": 15.0},
-			2: {"name": "Khúc Hộ Thân", "desc": "Thánh Ca xóa hiệu ứng xấu trên người ra sân và giảm 10% sát thương nhận trong lúc còn tác dụng.", "hymn_guard": 0.1}
+			2: {"name": "Khúc Hộ Thân", "desc": "Thánh Ca xóa hiệu ứng xấu trên người ra sân và giảm 10% sát thương nhận trong lúc còn tác dụng.", "hymn_guard": 0.1},
+			3: {"name": "Lãnh Địa Dài Lâu", "desc": "Lãnh địa của Thánh Ca kéo dài thêm 4 giây.", "domain_time": 4.0}
 		}
 	}
 }
@@ -170,7 +174,16 @@ const COMBOS: Dictionary = {
 	"earth+wind": {"name": "Sa Bạo", "damage": 30.0, "stun": 1.5},
 	"fire+water": {"name": "Hơi Bỏng", "damage": 45.0, "slow": 0.35, "slow_time": 2.0},
 	"earth+fire": {"name": "Dung Nham", "damage": 50.0, "stun": 0.8},
-	"earth+water": {"name": "Bùn Lầy", "damage": 20.0, "slow": 0.7, "slow_time": 4.0}
+	"earth+water": {"name": "Bùn Lầy", "damage": 20.0, "slow": 0.7, "slow_time": 4.0},
+	"ice+wind": {"name": "Bão Tuyết", "damage": 35.0, "slow": 0.5, "slow_time": 3.0},
+	"fire+ice": {"name": "Tan Chảy", "damage": 60.0},
+	"ice+water": {"name": "Đóng Băng", "damage": 25.0, "stun": 1.5},
+	"earth+ice": {"name": "Băng Vỡ", "damage": 40.0, "stun": 0.8},
+	"light+wind": {"name": "Quang Phong", "damage": 45.0, "slow": 0.3, "slow_time": 2.0},
+	"fire+light": {"name": "Liệt Dương", "damage": 60.0},
+	"light+water": {"name": "Cầu Vồng", "damage": 35.0, "slow": 0.4, "slow_time": 2.5},
+	"earth+light": {"name": "Thánh Thạch", "damage": 35.0, "stun": 1.0},
+	"ice+light": {"name": "Cực Quang", "damage": 40.0, "slow": 0.5, "slow_time": 2.0}
 }
 
 var _party: Array[StringName] = [PROTAGONIST_ID]
@@ -1239,6 +1252,8 @@ func _try_trigger_combo(previous_element: StringName, player: Node2D) -> String:
 		var status := enemy.get_node_or_null("StatusEffectComponent") as StatusEffectComponent
 		if status and combo.has("slow"):
 			status.apply_slow(float(combo["slow"]), float(combo["slow_time"]))
+		if status and &"water" in [previous_element, new_element]:
+			status.apply_wet(StatusEffectComponent.WET_TIME)
 		if status and combo.has("stun"):
 			status.apply_hard_cc(float(combo["stun"]))
 		if enemy.has_method("take_damage"):

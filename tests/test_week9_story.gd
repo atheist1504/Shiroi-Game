@@ -65,7 +65,7 @@ func _run() -> void:
 	_check(_status(&"sys_00_first_night") == ACTIVE and _status(CHAIN[0]) == LOCKED, "Đêm đầu tự nhận, Người Đến Sau còn khóa")
 	scene.get_node("FirstNight").skip_night()
 	_check(_status(&"sys_00_first_night") == COMPLETED, "Bỏ qua đêm đầu thì trả nhiệm vụ")
-	_check(_status(CHAIN[0]) == ACTIVE and _status(CHAIN[1]) == LOCKED, "Nhiệm vụ Hệ thống đầu tự nhận, các nhiệm vụ sau còn khóa")
+	_check(_status(CHAIN[0]) == READY and _status(CHAIN[1]) == LOCKED, "Nhiệm vụ Hệ thống đầu tự nhận, đang ở Trại nên xong luôn, các nhiệm vụ sau còn khóa")
 	var tinh_van := int(wallet.get_tinh_van())
 	player.global_position = Vector2(900, 560)
 	await _wait_until(func() -> bool: return _status(CHAIN[0]) == READY, 30)

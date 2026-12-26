@@ -80,7 +80,7 @@ Sinh bằng `python tools/make_test_report.py <thư mục log>` từ một lần
 | `test_skill_tree.gd` | (2026-12-19) Cây kỹ năng nhân vật chính (docs/KY_NANG.md): 3 nhánh × 5 nút, mua bằng Tinh Vẫn, mở theo thứ tự và theo cấp; nút cộng chỉ số và đổi E/R; tẩy đi... | 45/45 | Đạt |
 | `test_sleep_beds.gd` | (2026-12-20) Chỗ ngủ: mỗi cấp Nhà ở 2 chỗ; người làm nhiều hơn chỗ ngủ thì phần người làm ở trạm x0,85. | 12/12 | Đạt |
 | `test_smith_discount.gd` | (2026-12-19) Thợ rèn đang làm ở căn cứ: vũ khí tốn ít quặng sắt hơn 20% (làm tròn lên). | 9/9 | Đạt |
-| `test_special_characters.gd` | (2026-12-26) Phòng ngự và hồi mana riêng, vòng đặc biệt, bộ chiêu Nữ Chiến Binh và Mục Sư, cảnh tung chiêu R. | 42/42 | Đạt |
+| `test_special_characters.gd` | (2026-12-26) Phòng ngự và hồi mana riêng, vòng đặc biệt, bộ chiêu Sương Ly và Lạc Nhi, cảnh tung chiêu R. | 42/42 | Đạt |
 | `test_staffing.gd` | Giao việc ở tháp canh (docs/CAN_CU.md): F mở bảng, đưa Lính canh vào thì ẩn đi và tháp bắn; rút ra hoặc tháp bị phá thì hiện lại; save giữ việc giao. | 18/18 | Đạt |
 | `test_station_porter.gd` | Người chở hàng có thân (2026-12-20): kho trạm đầy thì một người đi bộ thật tới Kho chứa, giao rồi quay về. | 21/21 | Đạt |
 | `test_station_schedule.gd` | Lịch trình ngày đêm cho trạm khai thác (2026-12-20): đêm người làm nghỉ, người chở hàng chờ sáng. | 14/14 | Đạt |

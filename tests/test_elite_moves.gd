@@ -28,6 +28,7 @@ func _run() -> void:
 	player.set("current_health", 9999.0)
 
 	# --- Slime rêu tinh anh: vòng bào tử ---
+	player.global_position = ARENA + Vector2(-600, 0) # đứng xa để quái chưa đánh trước khi vào bài thử
 	var moss := _spawn(scene, &"moss_elite", ARENA)
 	await _physics(2)
 	moss.set("_ring_timer", 0.0)

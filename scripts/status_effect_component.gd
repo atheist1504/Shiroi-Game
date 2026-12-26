@@ -20,11 +20,25 @@ var is_slowed: bool = false
 var slow_timer: float = 0.0
 var slow_percent: float = 0.0 # Giá trị từ 0.0 đến 1.0 (ví dụ 0.35 = chậm 35%)
 
-# (2026-12-26) Ấn của Mục Sư: nhận thêm sát thương (vulnerable), đánh yếu đi (weaken). Boss chỉ chịu một nửa.
+# (2026-12-26) Ấn của Lạc Nhi: nhận thêm sát thương (vulnerable), đánh yếu đi (weaken). Boss chỉ chịu một nửa.
 var holy_timer: float = 0.0
 var debuff_timer: float = 0.0
 var vulnerable: float = 0.0
 var weaken: float = 0.0
+# (2026-12-27) Đang dính băng: chỉ đổi hình vẽ (tinh thể băng), làm chậm/choáng vẫn do hai trạng thái trên.
+var ice_timer: float = 0.0
+var frozen_timer: float = 0.0 # khối băng phủ quanh người
+# Ấn nước: do chiêu và phép hệ Nước, phối hợp có Nước để lại; Kiếm Vũ của Sương Ly dùng ấn để đóng băng.
+const WET_TIME := 8.0
+var wet_timer: float = 0.0
+
+func apply_ice(seconds: float, frozen: bool = false) -> void:
+	ice_timer = maxf(ice_timer, seconds)
+	if frozen:
+		frozen_timer = maxf(frozen_timer, seconds)
+
+func apply_wet(seconds: float) -> void:
+	wet_timer = maxf(wet_timer, seconds)
 
 func apply_holy(extra_taken: float, less_dealt: float, seconds: float) -> void:
 	holy_timer = maxf(holy_timer, seconds)
@@ -32,7 +46,7 @@ func apply_holy(extra_taken: float, less_dealt: float, seconds: float) -> void:
 		var share := 0.5 if is_boss else 1.0
 		vulnerable = extra_taken * share
 		weaken = less_dealt * share
-		debuff_timer = seconds
+		debuff_timer = maxf(debuff_timer, seconds)
 
 func get_damage_taken_multiplier() -> float:
 	return 1.0 + vulnerable if debuff_timer > 0.0 else 1.0
@@ -50,6 +64,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	holy_timer = maxf(0.0, holy_timer - delta)
 	debuff_timer = maxf(0.0, debuff_timer - delta)
+	ice_timer = maxf(0.0, ice_timer - delta)
+	frozen_timer = maxf(0.0, frozen_timer - delta)
+	wet_timer = maxf(0.0, wet_timer - delta)
 	# Cập nhật thời gian khống chế cứng
 	if is_hard_cc:
 		cc_timer -= delta
@@ -137,7 +154,15 @@ func _draw() -> void:
 		var spin := Time.get_ticks_msec() / 400.0
 		for i in 3:
 			draw_circle(Vector2(0, 5) + Vector2(cos(spin + TAU * i / 3.0) * 10.0, sin(spin + TAU * i / 3.0) * 4.0), 1.3, Color(1.0, 0.9, 0.5, 0.9))
-	if is_hard_cc:
+	if wet_timer > 0.0:
+		var sway := Time.get_ticks_msec() / 500.0
+		for i in 3:
+			var at := Vector2(-7.0 + i * 7.0, -21.0 - 1.5 * sin(sway + i * 2.0))
+			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(2, 0), at + Vector2(0, 2), at + Vector2(-2, 0)]), Color(0.35, 0.68, 1.0, 0.95))
+			draw_rect(Rect2(at + Vector2(-1, -1), Vector2(1, 1)), Color(0.9, 0.97, 1.0))
+	if ice_timer > 0.0 and (is_hard_cc or is_slowed):
+		_draw_ice(is_hard_cc and frozen_timer > 0.0)
+	if is_hard_cc and frozen_timer <= 0.0:
 		# Vòng xoáy gió nhỏ trên đầu khi bị khống chế
 		var center := Vector2(0, -22)
 		var t := Time.get_ticks_msec() / 150.0
@@ -146,9 +171,23 @@ func _draw() -> void:
 		var p2 := center + Vector2(cos(t + PI), sin(t + PI) * 0.4) * r
 		draw_circle(p1, 2.0, Color(0.4, 0.95, 0.85, 0.85))
 		draw_circle(p2, 1.8, Color(0.85, 1.0, 0.95, 0.85))
-	elif is_slowed:
+	elif is_slowed and ice_timer <= 0.0:
 		# Hiệu ứng làm chậm: vệt gió cyan dưới chân
 		var foot_y := 6.0
 		var t := Time.get_ticks_msec() / 200.0
 		var offset_x := sin(t) * 4.0
 		draw_line(Vector2(-8 + offset_x, foot_y), Vector2(8 + offset_x, foot_y), Color(0.3, 0.9, 0.8, 0.6), 1.5)
+
+# Chậm vì băng: mảnh băng quanh chân. Đóng băng: thêm khối băng trong phủ quanh người.
+func _draw_ice(frozen: bool) -> void:
+	var fade := clampf(ice_timer / 0.3, 0.0, 1.0)
+	if frozen:
+		var block := PackedVector2Array([Vector2(-12, 8), Vector2(-14, -6), Vector2(-6, -17), Vector2(5, -18), Vector2(13, -8), Vector2(12, 8)])
+		draw_colored_polygon(block, Color(0.6, 0.88, 1.0, 0.4 * fade))
+		block.append(block[0])
+		draw_polyline(block, Color(0.88, 0.97, 1.0, 0.9 * fade), 1.0)
+		draw_line(Vector2(-8, -5), Vector2(-3, -12), Color(1, 1, 1, 0.8 * fade), 1.5)
+	for i in 5:
+		var x := -10.0 + i * 5.0
+		var h := 5.0 + 3.0 * float((i * 2) % 3)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 2, 8), Vector2(x + signf(x) * 1.5, 8 - h), Vector2(x + 2, 8)]), Color(0.72, 0.92, 1.0, 0.9 * fade))

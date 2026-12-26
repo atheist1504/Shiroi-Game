@@ -67,6 +67,15 @@ func _run() -> void:
 	_check(is_equal_approx(float(e.get("current_health")), 990.0) and not bool(e_status.get("is_slowed")) and not bool(e_status.get("is_hard_cc")), "Không nguyên tố: chỉ sát thương")
 	e.queue_free()
 
+	var f := _slime(spot + Vector2(1000, 0))
+	_blast(&"ice", spot + Vector2(1000, 0), f)
+	_check(is_equal_approx(float(f.get_node("StatusEffectComponent").get("slow_percent")), 0.5), "Băng: làm chậm 50%")
+	f.queue_free()
+	var g := _slime(spot + Vector2(1200, 0))
+	_blast(&"light", spot + Vector2(1200, 0), g)
+	_check(is_equal_approx(float(g.get("current_health")), 988.5) and is_equal_approx(float(g.get_node("StatusEffectComponent").get("slow_percent")), 0.15), "Ánh sáng: thêm 15% sát thương, chậm 15%")
+	g.queue_free()
+
 	# Người chơi cầm gậy phép bắn cầu mang nguyên tố của mình.
 	var player: Node2D = _scene.get_node("Player")
 	player.set("weapon_type", &"magic")

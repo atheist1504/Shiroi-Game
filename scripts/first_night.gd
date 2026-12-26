@@ -27,7 +27,7 @@ const LIGHT_RADIUS: float = 150.0
 const SYSTEM_COLOR := Color(0.45, 0.95, 0.85)
 const MAP_MIN := Vector2(48, 48)
 const MAP_MAX := Vector2(2512, 1392)
-const DUMMY_OFFSET := Vector2(60, 0)
+const DUMMY_OFFSET := Vector2(-60, 0) # bên trái, vì bên phải là bàn chế tạo của Trại
 # Bầy sói đứng trong vùng sáng (LIGHT_RADIUS) để người chơi thấy ngay.
 const PACK_DISTANCE: float = 90.0
 const R_COOLDOWN_CAP: float = 3.0

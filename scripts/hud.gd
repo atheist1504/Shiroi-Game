@@ -18,7 +18,7 @@ extends CanvasLayer
 @onready var game_over_panel: PanelContainer = $GameOverPanel
 @onready var retry_button: Button = $GameOverPanel/VBoxContainer/RetryButton
 
-const RESPAWN_POSITION: Vector2 = Vector2(640, 360)
+const RESPAWN_POSITION: Vector2 = Vector2(944, 640) # cạnh đống lửa Trại, trùng chỗ xuất hiện khi mới vào game (main.tscn)
 
 # Khung gỗ nâu pixel dùng chung (fantasy_frame.gd, ảnh từ tools/make_ui_frames.gd).
 const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")

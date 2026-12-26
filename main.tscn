@@ -640,7 +640,7 @@ variant = &"wolf_snow_alpha"
 leash_radius = 320.0
 
 [node name="Player" parent="." unique_id=823446148 instance=ExtResource("1_player")]
-position = Vector2(640, 360)
+position = Vector2(944, 640)
 
 [node name="TestBoss" parent="." unique_id=901913416 instance=ExtResource("4_test_boss")]
 position = Vector2(1197, 165)

@@ -206,6 +206,9 @@ func _run() -> void:
 	_check(_party.get_active_slot() == target_slot, "Phím số đổi đúng ô")
 	await process_frame
 	_check(ui.get("_hud_rows").get_child_count() == 3, "Dải HUD có đủ 3 người")
+	await process_frame
+	var hud_area: Rect2 = (ui.get("_hud_rows") as Control).get_global_rect()
+	_check(is_equal_approx(hud_area.end.y, 352.0) and is_equal_approx(hud_area.position.x, 8.0) and hud_area.size.y < 105.0, "Dải HUD thu nhỏ, vẫn sát góc dưới trái (cao %.0f)" % hud_area.size.y)
 	ui.set_party_visible(true)
 	await process_frame
 	_check(ui.is_open() and paused and ui.get("_party_list").get_child_count() == 3, "Mở bảng tổ đội và tạm dừng game")

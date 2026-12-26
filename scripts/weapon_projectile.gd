@@ -18,6 +18,8 @@ const ELEMENT_EFFECTS: Dictionary = {
 	&"earth": {"stun": 0.4},                          # Đất: choáng 0,4 giây
 	&"wind": {"push": 160.0},                         # Gió: hất văng ra khỏi tâm nổ
 	&"fire": {"bonus": 0.3},                          # Lửa: thêm 30% sát thương
+	&"ice": {"slow": 0.5, "slow_time": 1.5},         # Băng: làm chậm 50% trong 1,5 giây
+	&"light": {"bonus": 0.15, "slow": 0.15, "slow_time": 1.5}, # Ánh sáng: lóa mắt, thêm 15% sát thương và chậm 15%
 }
 var on_hit: Callable # gọi với từng quái trúng đòn
 # (2026-12-01) Có dữ liệu thì không trúng quái sẽ để lại cầu Giọt Dược (PartyManager.get_orb_drop).
@@ -108,6 +110,8 @@ func _apply_element(enemy: Node2D) -> void:
 	var status := enemy.get_node_or_null("StatusEffectComponent")
 	if status and effect.has("slow"):
 		status.call("apply_slow", float(effect["slow"]), float(effect["slow_time"]))
+	if status and element == &"water":
+		status.call("apply_wet", StatusEffectComponent.WET_TIME)
 	if status and effect.has("stun"):
 		status.call("apply_hard_cc", float(effect["stun"]))
 	if status and effect.has("push"):

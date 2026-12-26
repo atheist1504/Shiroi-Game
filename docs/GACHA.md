@@ -26,8 +26,11 @@ Nhiệm vụ chính và Hệ thống (một lần, khoảng 1000), nhiệm vụ 
 
 ## Vòng đặc biệt (2026-12-26)
 
-- Hai nhân vật **Nữ Chiến Binh** (`gacha_special_01`) và **Mục Sư** (`gacha_special_02`), chỉ ra ở vòng này. 15 Tinh Vẫn mỗi lượt, bảo hiểm 40 và mục tiêu đếm riêng với vòng thường.
+- Hai nhân vật **Sương Ly** (`gacha_special_01`) và **Lạc Nhi** (`gacha_special_02`), chỉ ra ở vòng này. 15 Tinh Vẫn mỗi lượt, bảo hiểm 40 và mục tiêu đếm riêng với vòng thường.
+- (2026-12-27, chủ dự án chốt) **Mục tiêu ở vòng đặc biệt không trượt:** khóa ai thì ra 5★ chắc chắn là người đó; không khóa thì ngẫu nhiên giữa hai người. Luật 50% chỉ còn ở vòng thường. Tỉ lệ 5★ 2% và bảo hiểm 40 lượt giữ nguyên.
+- (2026-12-27) **Banner nhân vật** dưới danh sách ở vòng đặc biệt (`scripts/character_banner.gd`): Sương Ly trước cung điện dưới trăng, Lạc Nhi trong nhà thờ (chủ dự án chọn bối cảnh). Đã chọn mục tiêu thì hiện người đó, chưa chọn thì đổi luân phiên mỗi 6 giây. Hình vẽ bằng `tools/make_banner_art.gd`, sau khi đổi ảnh toàn thân thì chạy lại.
+- (2026-12-27) **Cảnh quay trúng** (`scripts/pull_scene.gd`): nhân vật có từ 3 ảnh `<mã>_scene_1.jpg`, `_2`, ... thì khi trúng chiếu lần lượt (bấm để sang ảnh kế), ảnh cuối hiện sao, tên, nghề, hệ. Sương Ly và Lạc Nhi mỗi người có 4 ảnh. Ảnh chưa có chuyển động, dự kiến làm sau.
 - Mở khi có đủ hình của cả hai **và** đã hạ Thủ Lĩnh Slime; lúc mở tặng 150 Tinh Vẫn một lần. Chưa có hình thì ghi "Sắp ra mắt", không quay được.
 - **Thêm hình**: chép vào `assets/characters/gacha_special_01/` các file `gacha_special_01_walk_sheet_8dir.png` (bắt buộc), `gacha_special_01_portrait.png`, `gacha_special_01_character.png`; nhân vật kia tương tự với `_02`. Mở Godot một lần để nhập hình.
-- Tên, nghề (Lính canh, Dược sư) và nguyên tố (Nước, Lửa) là tạm, sửa ở `SPECIAL_CHARACTERS` trong `gacha_manager.gd`.
+- (2026-12-27) Sương Ly hệ **Băng**, Lạc Nhi hệ **Ánh sáng** (chủ dự án chốt). Nghề (Lính canh, Dược sư) là tạm, sửa ở `SPECIAL_CHARACTERS` trong `gacha_manager.gd`.
 - Bản sau đổi nhân vật: không xóa dòng cũ, người đã quay được vẫn giữ.

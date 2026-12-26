@@ -53,8 +53,15 @@ func _run() -> void:
 	await _frames(2)
 	_check(not bool(menu.call("is_open")) and not paused, "Nút X đóng bảng")
 
-	# Từng chức năng.
+	# (2026-12-27) Đang xây (G): bấm nút Hệ thống không mở bảng.
 	var base_manager: Node = root.get_node("BaseManager")
+	base_manager.is_build_mode = true
+	button.pressed.emit()
+	await _frames(2)
+	_check(not bool(menu.call("is_open")) and not paused, "Đang xây dựng thì nút Hệ thống không mở bảng")
+	base_manager.is_build_mode = false
+
+	# Từng chức năng.
 	var minimap: Node = scene.get_node("Minimap")
 	var party_ui: Node = scene.get_node("PartyUI")
 	var cases := [

@@ -101,12 +101,42 @@ func _run() -> void:
 	await process_frame
 	_check(gacha.get_target() == &"gacha_char_03" and str(ui.get("_pity_label").text).contains("Mục tiêu"), "Bấm Mục tiêu đổi mục tiêu, dòng bảo hiểm ghi mục tiêu")
 	wallet.add_tinh_van(10)
+	wallet.add_tinh_van(10)
 	ui.pull_and_show(1)
+	var held := int(wallet.get_tinh_van())
+	var first_card: Node = ui.get_cards()[0]
+	var pull_button: Button = ui.get("_pull_one_button")
+	_check(ui.has_unopened() and pull_button.disabled and (ui.find_child("HistoryButton", true, false) as Button).disabled, "Chưa mở ô thì nút Quay, Lịch sử tắt")
+	ui.pull_and_show(1)
+	ui.show_banner(true)
+	_check(int(wallet.get_tinh_van()) == held and ui.get_cards() == [first_card], "Chưa mở ô thì không quay tiếp, không mất Tinh Vẫn, ô còn nguyên")
+	ui.open_all()
+	await create_timer(1.0).timeout
+	while ui.is_revealing():
+		ui.get("_reveal").close()
+		await process_frame
+	await process_frame
+	_check(not ui.has_unopened() and not pull_button.disabled, "Mở hết thì quay tiếp được")
+	wallet.spend_tinh_van(10)
 	ui.show_history()
 	await process_frame
 	_check(ui.get("_results_list").get_child_count() == 1, "Lịch sử hiện lượt vừa quay")
 	_check((ui.find_child("ExchangeButton", true, false) as Button).disabled, "Hết lượt đổi hôm nay thì nút Đổi tắt")
 	ui.set_gacha_visible(false)
+
+	# Vòng đặc biệt: khóa ai ra đúng người đó, không khóa thì ra cả hai; không đụng trạng thái vòng thường.
+	var normal_state: bool = gacha.is_target_guaranteed()
+	var picks := {}
+	for special_id in [&"gacha_special_01", &"gacha_special_02", &""]:
+		gacha.set_target(special_id, true)
+		var seen := {}
+		for i in 300:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = i * 7919
+			seen[gacha._pick_character(rng, true)] = true
+		picks[special_id] = seen.keys()
+	_check(picks[&"gacha_special_01"] == [&"gacha_special_01"] and picks[&"gacha_special_02"] == [&"gacha_special_02"], "Vòng đặc biệt: khóa ai thì 300 lần đều ra người đó")
+	_check(picks[&""].size() == 2 and gacha.is_target_guaranteed() == normal_state, "Vòng đặc biệt không khóa thì ra cả hai; vòng thường giữ nguyên trạng thái")
 
 	print("Gacha target checks: %d/%d passed" % [_passed, _total])
 	quit(0 if _passed == _total else 1)

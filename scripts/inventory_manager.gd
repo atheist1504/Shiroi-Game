@@ -406,14 +406,19 @@ func add_item(item_id: StringName, amount: int) -> int:
 
 # Loại bỏ số lượng vật phẩm khỏi túi đồ
 # Trả về true nếu đủ số lượng và đã gỡ thành công, false nếu không đủ (giao dịch all-or-nothing)
-func remove_item(item_id: StringName, amount: int) -> bool:
+# first_slot: trừ ở ô này trước (vứt đúng ô người chơi chọn), thiếu mới trừ ô khác.
+func remove_item(item_id: StringName, amount: int, first_slot: int = -1) -> bool:
 	if amount <= 0 or not has_item(item_id, amount):
 		return false
 
 	var remaining: int = amount
 
 	# Gỡ từ ô sau về ô trước
-	for i in range(MAX_SLOTS - 1, -1, -1):
+	var order: Array = range(MAX_SLOTS - 1, -1, -1)
+	if first_slot >= 0:
+		order.erase(first_slot)
+		order.push_front(first_slot)
+	for i: int in order:
 		var slot: Dictionary = _slots[i]
 		if slot["item_id"] == item_id:
 			var take: int = mini(remaining, int(slot["amount"]))
@@ -460,6 +465,29 @@ func remove_items_atomic(costs: Dictionary) -> bool:
 			item_removed.emit(StringName(raw_id), int(costs[raw_id]))
 	inventory_changed.emit()
 	return true
+
+# Sắp xếp túi: dồn chồng cùng loại, xếp theo loại (nguyên liệu, tiêu hao, nhiệm vụ, trang bị) rồi theo thứ tự danh mục.
+func sort_items() -> void:
+	var totals := {}
+	for slot in _slots:
+		if slot["item_id"] != StringName():
+			totals[slot["item_id"]] = int(totals.get(slot["item_id"], 0)) + int(slot["amount"])
+	var catalog_order := _catalog.keys()
+	var ids := totals.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool:
+		var category_a := int(get_item_def(a).category)
+		var category_b := int(get_item_def(b).category)
+		return category_a < category_b if category_a != category_b else catalog_order.find(a) < catalog_order.find(b))
+	_init_empty_slots()
+	var index := 0
+	for item_id: StringName in ids:
+		var left := int(totals[item_id])
+		while left > 0:
+			var amount := mini(left, get_item_def(item_id).max_stack)
+			_slots[index] = {"item_id": item_id, "amount": amount}
+			left -= amount
+			index += 1
+	inventory_changed.emit()
 
 # Đếm tổng số lượng của vật phẩm trong túi đồ
 func get_item_count(item_id: StringName) -> int:

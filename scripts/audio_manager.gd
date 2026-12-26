@@ -9,7 +9,7 @@ extends Node
 const SFX_IDS: Array[StringName] = [&"swing", &"hit", &"hurt", &"enemy_die", &"pickup", &"ui_click", &"level_up", &"quest_done", &"build", &"gacha", &"raid_warning",
 	# (2026-12-26) đánh thường và trúng đòn theo vũ khí, né, chiêu E/Q, chiêu R (dồn rồi nổ theo nguyên tố), boss gầm
 	&"swing_hammer", &"swing_spear", &"shoot_bow", &"shoot_magic", &"hit_blunt", &"hit_pierce", &"hit_magic", &"dodge",
-	&"skill_blade", &"skill_dash", &"skill_slam", &"skill_shield", &"skill_heal", &"skill_light", &"r_charge", &"r_wind", &"r_fire", &"r_water", &"r_earth", &"boss_roar",
+	&"skill_blade", &"skill_dash", &"skill_slam", &"skill_shield", &"skill_heal", &"skill_light", &"r_charge", &"r_wind", &"r_fire", &"r_water", &"r_earth", &"r_ice", &"r_light", &"boss_roar",
 	&"windup", &"roll", &"spit", &"slam"] # (2026-12-21) tiếng đòn quái: gồng, lăn, phun, dậm
 const MUSIC_IDS: Array[StringName] = [&"music_camp", &"music_explore"]
 # (2026-12-20) Tiếng mưa lặp khi bão (weather.gd is_storm), mờ dần vào/ra; xem docs/AM_THANH.md.

@@ -672,8 +672,6 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if is_staffable() and not is_preview:
 			_draw_station_status()
-		if not is_preview and level > 1:
-			_draw_level_props(size, top)
 	else:
 		_draw_block(rect)
 
@@ -726,81 +724,6 @@ static func yard_art(cells: Vector2i, yard_level: int) -> Texture2D:
 
 func _draw_yard(rect: Rect2) -> void:
 	draw_texture(yard_art(get_cells(), level), rect.position, Color(1, 1, 1, 0.55 if is_preview else 1.0))
-
-# (2026-12-21) Đồ trang trí theo cấp vẽ bằng code, cho tới khi có hình riêng từng cấp (docs/CAN_CU.md):
-# tháp canh cờ (cấp 3 thêm đèn lửa), kho thùng gỗ (cấp 3 thêm thùng tròn, đèn), rào đai sắt (cấp 3 gai),
-# trạm bao hàng màu sản phẩm (cấp 3 thêm cột đèn).
-const PROP_LINE := Color(0.16, 0.1, 0.07, 1)
-const PROP_WOOD := Color(0.6, 0.4, 0.22, 1)
-const PROP_WOOD_LIGHT := Color(0.76, 0.55, 0.3, 1)
-const PROP_IRON := Color(0.42, 0.44, 0.48, 1)
-const PROP_FLAG := Color(0.78, 0.2, 0.18, 1)
-const PROP_GOLD := Color(0.98, 0.8, 0.3, 1)
-const STATION_PROP_COLORS: Dictionary = {
-	&"lumber_camp": Color(0.55, 0.36, 0.2), &"stone_quarry": Color(0.62, 0.6, 0.56),
-	&"iron_mine": Color(0.5, 0.42, 0.38), &"gold_mine": Color(0.95, 0.78, 0.3), &"herb_garden": Color(0.4, 0.7, 0.35),
-}
-
-func _draw_level_props(art_size: Vector2, top: float) -> void:
-	var bottom := _footprint.y * 0.5
-	var half_w := art_size.x * 0.5
-	match building_type_id:
-		&"watchtower":
-			var pole := Vector2(half_w - 6, top + 2)
-			draw_rect(Rect2(pole + Vector2(0, -12), Vector2(1, 13)), PROP_LINE)
-			var cloth := PackedVector2Array([pole + Vector2(1, -12), pole + Vector2(9, -9), pole + Vector2(1, -6)])
-			draw_colored_polygon(cloth, PROP_FLAG if level < 3 else PROP_GOLD)
-			draw_polyline(cloth + PackedVector2Array([cloth[0]]), PROP_LINE, 1.0)
-			if level >= 3:
-				var fire := Vector2(-half_w + 6, top + 6)
-				draw_circle(fire, 5.0, Color(1.0, 0.65, 0.2, 0.25))
-				draw_rect(Rect2(fire + Vector2(-2, 1), Vector2(4, 2)), PROP_IRON)
-				draw_colored_polygon(PackedVector2Array([fire + Vector2(-2, 1), fire + Vector2(0, -3), fire + Vector2(2, 1)]), Color(1.0, 0.7, 0.2))
-		&"storage":
-			_prop_crate(Vector2(half_w - 2, bottom - 7), 7.0)
-			_prop_crate(Vector2(half_w + 5, bottom - 6), 6.0)
-			if level >= 3:
-				_prop_crate(Vector2(half_w + 1, bottom - 13), 6.0)
-				_prop_barrel(Vector2(-half_w - 3, bottom - 8))
-				_prop_lantern(Vector2(-half_w + 8, bottom - 22))
-		&"fence":
-			for y in [top + 8, top + 15]:
-				draw_rect(Rect2(-2, y, 4, 2), PROP_IRON)
-			if level >= 3:
-				draw_colored_polygon(PackedVector2Array([Vector2(-1.5, top + 4), Vector2(0, top - 1), Vector2(1.5, top + 4)]), Color(0.75, 0.76, 0.8))
-		_:
-			if not STATION_PROP_COLORS.has(building_type_id):
-				return
-			var c: Color = STATION_PROP_COLORS[building_type_id]
-			_prop_sack(Vector2(half_w + 2, bottom - 6), c)
-			if level >= 3:
-				_prop_sack(Vector2(half_w + 8, bottom - 5), c.darkened(0.15))
-				_prop_lantern(Vector2(-half_w - 2, bottom - 14))
-				draw_rect(Rect2(Vector2(-half_w - 2.5, bottom - 12), Vector2(1, 12)), PROP_LINE)
-
-func _prop_crate(at: Vector2, s: float) -> void:
-	var r := Rect2(at - Vector2(s, s) * 0.5, Vector2(s, s))
-	draw_rect(r.grow(1), PROP_LINE)
-	draw_rect(r, PROP_WOOD)
-	draw_rect(Rect2(r.position, Vector2(s, 1)), PROP_WOOD_LIGHT)
-	draw_line(r.position, r.end, PROP_LINE, 1.0)
-
-func _prop_barrel(at: Vector2) -> void:
-	var r := Rect2(at - Vector2(3, 4), Vector2(6, 8))
-	draw_rect(r.grow(1), PROP_LINE)
-	draw_rect(r, PROP_WOOD)
-	draw_rect(Rect2(r.position + Vector2(0, 2), Vector2(6, 1)), PROP_IRON)
-	draw_rect(Rect2(r.position + Vector2(0, 5), Vector2(6, 1)), PROP_IRON)
-
-func _prop_sack(at: Vector2, c: Color) -> void:
-	draw_circle(at, 3.8, PROP_LINE)
-	draw_circle(at, 3.0, Color(0.82, 0.72, 0.52))
-	draw_circle(at + Vector2(0, -2), 1.6, c)
-
-func _prop_lantern(at: Vector2) -> void:
-	draw_circle(at, 4.0, Color(1.0, 0.8, 0.4, 0.22))
-	draw_rect(Rect2(at - Vector2(2, 2.5), Vector2(4, 5)).grow(0.5), PROP_LINE)
-	draw_rect(Rect2(at - Vector2(1.5, 2), Vector2(3, 4)), Color(1.0, 0.85, 0.45))
 
 # Người làm (chấm áo xanh = NPC thuê) và thanh kho trạm (tháp canh không có kho).
 func _draw_station_status() -> void:

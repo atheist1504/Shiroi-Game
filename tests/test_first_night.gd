@@ -6,6 +6,7 @@ extends SceneTree
 const TEST_SLOT := 92
 const QUEST := &"sys_00_first_night"
 const ACTIVE := 2
+const READY := 3
 const LOCKED := 0
 const COMPLETED := 4
 
@@ -40,6 +41,9 @@ func _run() -> void:
 	_check(narrative.OPENING_PAGES[-1]["text"].contains("Sống sót đến sáng"), "Mở đầu kết bằng một dòng Hệ thống: sống sót đến sáng")
 	_check(_status(QUEST) == ACTIVE and _status(&"sys_01_arrival") == LOCKED, "Nhiệm vụ đầu là Sống sót đến sáng")
 	_check(night.stage == night.Stage.IDLE, "Headless không tự bắt đầu đêm")
+
+	var base := root.get_node("BaseManager")
+	_check(player.global_position.distance_to(base.CAMP_CENTER) < 60.0, "Mới vào game đứng cạnh đống lửa Trại")
 
 	# Bắt đầu: trời chạng vạng, tập phím trước khi tối.
 	_check(bool(night.start_if_needed()) and not night.is_dark(), "Bắt đầu thì chưa tối, vào chặng tập trước")
@@ -161,7 +165,7 @@ func _run() -> void:
 	_check(_status(QUEST) == COMPLETED and int(wallet.get_tinh_van()) == tinh_van + 10, "Hoàn thành nhiệm vụ nhận 10 Tinh Vẫn")
 	_check(not night.is_dark(), "Trời sáng, tầm nhìn mở rộng")
 	_check(slime.is_in_group("enemies") and slime.visible and boss.visible, "Slime và Thủ Lĩnh Slime xuất hiện sau khi trời sáng")
-	_check(_status(&"sys_01_arrival") == ACTIVE, "Nhiệm vụ kế mở")
+	_check(_status(&"sys_01_arrival") == READY, "Nhiệm vụ kế mở, đang ở Trại nên xong luôn")
 	narrative.finish()
 	_check(not paused and night.stage == night.Stage.DONE, "Đóng màn chữ thì chơi tiếp")
 	_check(str(night.get("_title_label").text).contains("Nhận 10 Tinh Vẫn"), "Hệ thống báo hoàn thành, không giải thích")
@@ -173,7 +177,7 @@ func _run() -> void:
 		d["quest_manager"]["quest_status"].erase(str(QUEST))
 		d["quest_manager"]["quest_progress"].erase(str(QUEST))), "Giả lập save cũ chưa có đêm đầu")
 	_check(await _load(save_manager), "Tải save cũ")
-	_check(_status(QUEST) == COMPLETED and _status(&"sys_01_arrival") == ACTIVE and not night.is_dark(), "Save cũ không phải chơi lại đêm đầu")
+	_check(_status(QUEST) == COMPLETED and _status(&"sys_01_arrival") == READY and not night.is_dark(), "Save cũ không phải chơi lại đêm đầu")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_slot_path()))
 	_finish()

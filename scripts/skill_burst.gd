@@ -3,12 +3,13 @@ extends Node2D
 # (2026-12-01) Hình đòn đánh quanh mình (kiểu slam), Suối Dược, đường Búa Nghiêm Túc; tự tan sau life giây.
 # style: "fire" vung búa lửa (Búa Nung), "firewave" sóng lửa rộng (Lò Rèn Bùng Cháy), "water" (Suối Dược),
 # "quake" nứt đất (Địa Chấn), "smash" (Búa Nghiêm Túc), "wall" vòng đá trồi lên (Thành Trì).
+# "frost" tinh thể băng mọc ra (Sương Ly), "holy" cột sáng và vòng ấn, "buff" mũi tên sáng bay lên quanh người (Lạc Nhi), 2026-12-27.
 # (2026-12-21) Làm lại chuyển động: lan ra chậm dần (ease-out), sóng xung kích trắng lúc đầu, lóe sáng ở tâm,
 # hạt văng có trọng lực. Cỡ chi tiết (ngọn lửa, mảnh đá…) nhân theo u = bán kính / bán kính gốc,
 # nên thu nhỏ bán kính thì cả hình nhỏ theo.
 
 const LIFE: float = 0.5
-const STYLE_LIFE := {"water": 0.85, "firewave": 0.65, "smash": 0.65, "wall": 0.7, "impact": 0.32}
+const STYLE_LIFE := {"water": 0.85, "firewave": 0.65, "smash": 0.65, "wall": 0.7, "impact": 0.32, "frost": 0.6, "holy": 0.75, "buff": 1.2}
 var life: float = LIFE
 
 var radius: float = 45.0
@@ -67,6 +68,12 @@ func _draw() -> void:
 			_draw_smash(k, fade)
 		"impact":
 			_draw_impact(k, fade)
+		"frost":
+			_draw_frost(k, fade)
+		"holy":
+			_draw_holy(k, fade)
+		"buff":
+			_draw_buff(k, fade)
 		_:
 			_draw_wall(k, fade)
 
@@ -221,3 +228,77 @@ func _draw_impact(k: float, fade: float) -> void:
 		var dir := Vector2.from_angle(_hash(i + 11) * TAU)
 		var lift := 7.0 * 4.0 * k * (1.0 - k)
 		draw_rect(Rect2(dir * radius * 0.8 * k - Vector2(0, lift) - Vector2(1, 1), Vector2(2, 2)), Color(0.62, 0.52, 0.4, fade))
+
+# Băng: sương lan ra, tinh thể băng mọc lên theo hai vòng, hoa tuyết sáu cánh ở tâm, bụi tuyết bay.
+func _draw_frost(k: float, fade: float) -> void:
+	var u := clampf(radius / 60.0, 0.45, 1.2)
+	draw_circle(Vector2.ZERO, radius * _ease_out(k * 1.8), Color(0.6, 0.88, 1.0, 0.2 * fade))
+	_shockwave(k, radius, Color(0.92, 0.98, 1.0))
+	var big := radius > 20.0
+	if big:
+		for i in 6:
+			var dir := Vector2.from_angle(TAU * i / 6.0 + 0.26)
+			var reach := radius * 0.62 * _ease_out(k * 2.2)
+			var c := Color(0.9, 0.98, 1.0, 0.85 * fade)
+			draw_line(Vector2.ZERO, dir * reach, c, 1.5)
+			for side in [-0.8, 0.8]:
+				draw_line(dir * reach * 0.6, dir * reach * 0.6 + dir.rotated(side) * reach * 0.3, c, 1.0)
+	var count := 14 if big else 3
+	for i in count:
+		var angle := TAU * i / count + _hash(i) * 0.35
+		var at := Vector2.from_angle(angle) * radius * (0.88 if i % 2 == 0 else 0.6)
+		var grow := _ease_out(clampf(k * 3.2 - 0.5 * _hash(i + 9), 0.0, 1.0))
+		var h := (15.0 + 9.0 * _hash(i + 20)) * u * grow
+		if h < 2.0:
+			continue
+		var w := (3.2 + 1.6 * _hash(i + 30)) * u
+		var lean := at.x / maxf(radius, 1.0) * 6.0 * u
+		var tip := at + Vector2(lean, -h)
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-w, 0), at + Vector2(-w * 0.8 + lean * 0.6, -h * 0.65), tip, at + Vector2(0, 1.5 * u)]), Color(0.86, 0.97, 1.0, fade))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, 1.5 * u), tip, at + Vector2(w * 0.8 + lean * 0.6, -h * 0.65), at + Vector2(w, 0)]), Color(0.44, 0.7, 0.94, fade))
+	for i in (12 if big else 3):
+		var p := Vector2.from_angle(_hash(i + 50) * TAU) * radius * (0.3 + 0.8 * _ease_out(k) * _hash(i + 60)) - Vector2(0, 14.0 * k)
+		draw_rect(Rect2(p - Vector2(0.75, 0.75), Vector2(1.5, 1.5)), Color(1, 1, 1, fade))
+
+# Ánh sáng: cột sáng rọi xuống tâm, vòng ấn hai lớp có tia, hai hình vuông lồng nhau, đốm vàng bay lên.
+func _draw_holy(k: float, fade: float) -> void:
+	var r := radius * _ease_out(k * 2.2)
+	draw_circle(Vector2.ZERO, r, Color(1.0, 0.88, 0.5, 0.2 * fade))
+	_shockwave(k, radius, Color(1.0, 0.98, 0.86))
+	draw_arc(Vector2.ZERO, r, 0, TAU, 48, Color(1.0, 0.86, 0.45, 0.95 * fade), 2.0)
+	draw_arc(Vector2.ZERO, r * 0.78, 0, TAU, 40, Color(1.0, 0.95, 0.75, 0.7 * fade), 1.0)
+	for i in 12:
+		var dir := Vector2.from_angle(TAU * i / 12.0 + k * 0.5)
+		draw_line(dir * r * 0.78, dir * r * (0.92 if i % 3 else 1.1), Color(1.0, 0.95, 0.75, 0.85 * fade), 1.0 if i % 3 else 2.0)
+	var beam := clampf(1.0 - k * 1.3, 0.0, 1.0)
+	for layer in [[0.3, 0.16], [0.17, 0.26], [0.07, 0.6]]:
+		var w: float = radius * float(layer[0]) * (0.5 + 0.5 * beam)
+		var clear := Color(1.0, 0.95, 0.7, 0.0)
+		var solid := Color(1.0, 0.95, 0.7, float(layer[1]) * beam)
+		draw_polygon(PackedVector2Array([Vector2(-w * 0.7, -110), Vector2(w * 0.7, -110), Vector2(w, 0), Vector2(-w, 0)]), PackedColorArray([clear, clear, solid, solid]))
+	# Hai hình vuông lồng nhau quay ngược chiều trong vòng ấn.
+	for turn in 2:
+		var points := PackedVector2Array()
+		for i in 5:
+			points.append(Vector2.from_angle(TAU * i / 4.0 + (k * 0.8 if turn == 0 else PI / 4.0 - k * 0.8)) * r * 0.6)
+		draw_polyline(points, Color(1.0, 0.98, 0.85, 0.85 * fade), 1.5)
+	for i in 14:
+		var p := Vector2.from_angle(_hash(i) * TAU) * radius * _hash(i + 15) - Vector2(0, 34.0 * k * (0.5 + _hash(i + 25)))
+		draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color(1.0, 0.93, 0.6, fade))
+
+# Buff: vòng sáng nhỏ dưới chân, mũi tên vàng bay lên quanh người.
+func _draw_buff(k: float, fade: float) -> void:
+	for ring in 2:
+		var s := fposmod(k * 2.0 + ring * 0.5, 1.0)
+		draw_set_transform(Vector2(0, 8 - 26.0 * s), 0.0, Vector2(1.0, 0.4))
+		draw_arc(Vector2.ZERO, radius * (0.75 + 0.25 * s), 0, TAU, 28, Color(1.0, 0.92, 0.6, 0.8 * (1.0 - s) * fade), 2.0)
+	draw_set_transform(Vector2.ZERO)
+	for i in 6:
+		var s := clampf(k * 1.5 - _hash(i + 3) * 0.4, 0.0, 1.0)
+		if s <= 0.0 or s >= 1.0:
+			continue
+		var at := Vector2(-radius + radius * 2.0 * (i + 0.5) / 6.0, 10.0 - 34.0 * _ease_out(s))
+		var c := Color(1.0, 0.9, 0.5, sin(s * PI))
+		for j in 2:
+			var y := at.y + j * 4.0
+			draw_polyline(PackedVector2Array([Vector2(at.x - 3, y + 3), Vector2(at.x, y), Vector2(at.x + 3, y + 3)]), c, 1.5)

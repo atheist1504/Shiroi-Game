@@ -48,7 +48,9 @@ Phòng ngự là phần sát thương nhận được giảm; hồi mana nhân t
 | 03 | 5% | ×1,1 |
 | 04 | 15% | ×0,9 |
 | 05 Lính canh | 25% | ×0,8 |
-| Nữ Chiến Binh | 10% | ×1,0 |
-| Mục Sư | 5% | ×1,2 |
+| Sương Ly | 10% | ×1,0 |
+| Lạc Nhi | 5% | ×1,2 |
+
+Hình Sương Ly (`gacha_special_01`) và Lạc Nhi (`gacha_special_02`): đã có ảnh toàn thân và ảnh đầu (2026-12-27, chủ dự án đưa ảnh, tách nền bằng `tools/make_char_art.gd`). Ảnh đi bộ 8 hướng `<mã>_walk_sheet_8dir.png` làm bằng `tools/make_special_walk.py` (2026-12-27): Sương Ly lấy từ ảnh chủ dự án gửi (hàng quay trái là hàng quay phải lật lại vì bước rõ hơn); Lạc Nhi có ảnh gốc hướng xuống và trái, hướng lên và các hướng chéo Claude vẽ thêm trên lưới điểm ảnh gốc, hướng phải là hướng trái lật lại.
 
 Bảng Nhân vật có thêm tab Giới thiệu (chữ ở `data/characters/gioi_thieu.json`) và chọn số Bình kinh nghiệm.

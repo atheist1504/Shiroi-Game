@@ -13,13 +13,13 @@ var img: Image
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	for fx in ["crescent", "orb", "arrow", "arrows", "fire", "firewave", "water", "cyclone", "quake", "smash", "shield", "wall", "luu_anh", "dash", "flurry", "sword_heart", "seal", "hymn", "sanctuary"]:
+	for fx in ["crescent", "orb", "arrow", "arrows", "fire", "firewave", "water", "cyclone", "quake", "smash", "shield", "wall", "luu_anh", "dash", "flurry", "sword_heart", "seal", "hymn", "sanctuary", "buff"]:
 		img = Image.create(S, S, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
 		call("_" + fx)
 		_outline()
 		img.save_png(ProjectSettings.globalize_path(OUT_DIR + fx + ".png"))
-	print("Đã vẽ 19 icon kỹ năng")
+	print("Đã vẽ 20 icon kỹ năng")
 	quit()
 
 # --- Hình ---
@@ -165,19 +165,34 @@ func _sword_heart() -> void:
 	for x in [7, 8]: _line(x, 2, x, 10, STEEL)
 	_line(5, 10, 10, 10, Color8(230, 190, 100)); _line(7, 11, 7, 13, Color8(150, 105, 60)); _line(8, 11, 8, 13, Color8(150, 105, 60))
 
-# Ấn Thánh Quang: chữ thập sáng trong vòng.
+# Vòng ấn sáng: icon Thánh Ca (chiêu R của Lạc Nhi).
 func _seal() -> void:
 	_disc(7.5, 7.5, 6.3, HOLY); _disc(7.5, 7.5, 5.0, HOLY.darkened(0.55))
-	for i in [7, 8]:
-		_line(i, 3, i, 12, HOLY_LIGHT); _line(4, i - 1, 11, i - 1, HOLY_LIGHT)
+	# Hình thoi lồng nhau như vòng ấn trong game (chủ dự án bỏ hình thánh giá, 2026-12-27).
+	for y in S:
+		for x in S:
+			var d := absf(x - 7.5) + absf(y - 7.5)
+			if d <= 5.0 and (d >= 4.0 or d <= 2.0):
+				_p(x, y, HOLY_LIGHT)
 
-# Thánh Ca: nốt nhạc và tia sáng.
+# Nốt nhạc và tia sáng (icon Thánh Ca cũ, không còn dùng từ 2026-12-27).
 func _hymn() -> void:
 	_disc(5.0, 11.5, 2.2, HOLY); _disc(11.0, 10.0, 2.2, HOLY)
 	_line(7, 11, 7, 3, HOLY_LIGHT); _line(13, 10, 13, 2, HOLY_LIGHT); _line(7, 3, 13, 2, HOLY_LIGHT); _line(7, 4, 13, 3, HOLY_LIGHT)
 	_p(2, 4, HOLY_LIGHT); _p(3, 7, HOLY); _p(10, 5, HOLY)
 
-# Thánh Vực: vòng sáng nằm dưới đất, cột sáng nhỏ.
+# Buff: mũi tên sáng lớn hướng lên, hai mũi nhỏ hai bên (icon Thánh Vực, chiêu Q của Lạc Nhi).
+func _buff() -> void:
+	for y in range(2, 7):
+		_line(7 - (y - 2), y, 8 + (y - 2), y, HOLY_LIGHT)
+	for y in range(7, 13):
+		_line(6, y, 9, y, HOLY_LIGHT if y < 10 else HOLY)
+	for x in [2, 12]:
+		_p(x, 9, HOLY); _p(x + 1, 9, HOLY)
+		_line(x - 1, 10, x + 2, 10, HOLY)
+		_p(x, 11, HOLY); _p(x + 1, 11, HOLY); _p(x, 12, HOLY.darkened(0.3)); _p(x + 1, 12, HOLY.darkened(0.3))
+
+# Cột sáng trên vòng sáng dưới đất: icon Ấn Thánh Quang (chiêu E của Lạc Nhi).
 func _sanctuary() -> void:
 	for y in S:
 		for x in S:

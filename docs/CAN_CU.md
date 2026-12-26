@@ -80,6 +80,8 @@ Chủ dự án chốt: nhân vật gacha ngoài đội không tự đi làm nữ
 
 Công trình có hình (Kho, nhà, trạm, tháp, Cửa hàng) từ cấp 2 có nền đá xám dưới chân, cấp 3 thêm viền vàng; mỗi cấp trên 1 thêm một viên thoi vàng giữa nền đá (`_draw_level_marks` trong `base_building.gd`). Chỉ là dấu vẽ bằng code, chưa phải hình riêng theo cấp (mảng 9). Ảnh: `docs/screenshots/cong_trinh_cap.png`.
 
+**(2026-12-27) Đã bỏ luôn đồ trang trí theo cấp** (cờ, chậu lửa, thùng, bao, đèn, đai sắt) vì vẽ đè nên trông lạc lõng. Đoạn dưới là cách cũ.
+
 (2026-12-21, giả định của Claude) Thêm **đồ trang trí theo cấp** vẽ bằng code (`_draw_level_props`), để nhìn là biết cấp: tháp canh cấp 2 có cờ đỏ trên nóc, cấp 3 cờ vàng và chậu lửa; Kho chứa cấp 2 hai thùng gỗ bên phải, cấp 3 thêm thùng chồng, thùng tròn bên trái và đèn lồng; Hàng rào cấp 2 hai đai sắt, cấp 3 thêm hàng gai sắt; trạm khai thác cấp 2 một bao hàng (chấm màu sản phẩm), cấp 3 thêm bao thứ hai và cột đèn. Nhà ở đã có hình riêng từng cấp; Cửa hàng giữ biển hiệu. Vẫn chờ hình vẽ tay/AI từng cấp. Ảnh `docs/screenshots/cong_trinh_theo_cap.png`, `cong_trinh_theo_cap_thap_kho.png`.
 
 ## Sửa công trình (đã làm 2026-12-20, chưa thử tay)

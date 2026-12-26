@@ -73,23 +73,25 @@ const SHOP_SELL_PERCENT := 50
 # Đếm trong cờ DAILY_FLAG = {"day": ngày, khóa: đã dùng}; exp_potion chung Cửa hàng và thương nhân lang thang.
 const DAILY_FLAG: StringName = &"daily_limits"
 const DAILY_LIMITS: Dictionary = {"sell_gold": 300, "exp_potion": 3, "raid_reward": 3, "ore_gold": 600}
-# Món có thể lên kệ; mỗi ngày (theo lịch máy) chọn SHOP_DAILY_COUNT món, 1–2 món giảm 10–40%.
+# (2026-12-27) Kệ hàng cố định: nguyên liệu thường và vũ khí, ngày nào cũng có. Mục giảm giá bên cạnh đổi theo ngày
+# (lịch máy): SHOP_DEAL_COUNT món giảm 10–40%, lấy từ kệ và SHOP_DEAL_ONLY (chỉ bán khi vào mục giảm giá).
 const SHOP_POOL: Array[StringName] = [
-	&"wood", &"stone", &"herb", &"slime_gel", &"seashell", &"iron_ore", &"gold_ore", &"wolf_fang", &"wind_crystal",
-	&"wooden_plank", &"processed_stone", &"basic_building_kit", &"small_health_potion", &"mana_potion",
+	&"wood", &"stone", &"herb", &"slime_gel", &"seashell", &"iron_ore", &"gold_ore", &"wolf_fang",
+	&"wooden_plank", &"processed_stone", &"basic_building_kit",
 	&"weapon_sword_1", &"weapon_hammer_1", &"weapon_bow_1", &"weapon_magic_1", &"weapon_spear_1",
 ]
-const SHOP_DAILY_COUNT := 6
-# (2026-12-19) Cửa hàng theo cấp (cấp cao nhất trong các Cửa hàng đã xây): mỗi cấp thêm
-# SHOP_EXTRA_PER_LEVEL món trên kệ, thêm 1 món giảm giá, giảm sâu thêm SHOP_DISCOUNT_BONUS_PER_LEVEL%;
-# cấp 2 bày thêm vũ khí bậc 2, cấp 3 thêm vũ khí bậc 3, Vàng khối, Bình kinh nghiệm.
-const SHOP_EXTRA_PER_LEVEL := 2
+const SHOP_DEAL_ONLY: Array[StringName] = [&"wind_crystal", &"small_health_potion", &"mana_potion"]
+const SHOP_DEAL_COUNT := 3
+# Cửa hàng theo cấp (cấp cao nhất trong các Cửa hàng đã xây): mỗi cấp thêm 1 món giảm giá, giảm sâu thêm
+# SHOP_DISCOUNT_BONUS_PER_LEVEL%; cấp 2 bán thêm vũ khí bậc 2, cấp 3 thêm vũ khí bậc 3 và có thể giảm giá
+# Vàng khối, Bình kinh nghiệm.
 const SHOP_DISCOUNT_BONUS_PER_LEVEL := 5
 const SHOP_MAX_DISCOUNT := 50
 const SHOP_POOL_BY_LEVEL: Dictionary = {
 	2: [&"weapon_sword_2", &"weapon_hammer_2", &"weapon_bow_2", &"weapon_magic_2", &"weapon_spear_2"],
-	3: [&"weapon_sword_3", &"weapon_hammer_3", &"weapon_bow_3", &"weapon_magic_3", &"weapon_spear_3", &"gold_bar", &"exp_potion"],
+	3: [&"weapon_sword_3", &"weapon_hammer_3", &"weapon_bow_3", &"weapon_magic_3", &"weapon_spear_3"],
 }
+const SHOP_DEAL_ONLY_BY_LEVEL: Dictionary = {3: [&"gold_bar", &"exp_potion"]}
 # Lệch ngày cho nút F3 "Cửa hàng sang ngày mới" và kiểm thử; không lưu.
 var shop_day_offset: int = 0
 const SHOP_PANEL := preload("res://scripts/shop_panel.gd")
@@ -226,7 +228,7 @@ func _process(_delta: float) -> void:
 	if not is_build_mode:
 		return
 	if not is_instance_valid(_preview):
-		_status_label.text = "Chọn công trình"
+		_build_status_panel.visible = false # chưa chọn công trình thì không có gì để nhắc
 		return
 	if _other_modal_is_open():
 		_exit_build_mode()
@@ -249,6 +251,7 @@ func _process(_delta: float) -> void:
 			hint = "Giữ chuột kéo: xây cả đường • Chuột phải: Hủy" if not is_instance_valid(_moving) else "Chuột phải: Hủy"
 		if is_instance_valid(_moving):
 			hint += " • X: Phá bỏ"
+		_build_status_panel.visible = true
 		_status_label.text = "%s\nChuột trái: %s • %s" % [validity_text, action, hint]
 
 func _is_typing() -> bool:
@@ -1302,8 +1305,6 @@ func earn_ore_gold(ore: int) -> int:
 	wallet.add_gold(gold)
 	return gold
 
-# Hàng hôm nay: {item_id: phần trăm giảm (0 = không giảm)}, theo thứ tự lên kệ.
-# Cùng một ngày luôn ra cùng hàng (gieo ngẫu nhiên theo ngày), nên không cần lưu.
 func get_shop_level() -> int:
 	var best := 0
 	for node in get_tree().get_nodes_in_group("placed_buildings"):
@@ -1312,26 +1313,36 @@ func get_shop_level() -> int:
 			best = maxi(best, building.level)
 	return maxi(1, best)
 
-func get_shop_stock() -> Dictionary:
+# Kệ hàng cố định theo cấp Cửa hàng.
+func get_shop_shelf() -> Array[StringName]:
+	return _shop_items(SHOP_POOL, SHOP_POOL_BY_LEVEL)
+
+func _shop_items(base_items: Array[StringName], by_level: Dictionary) -> Array[StringName]:
+	var result: Array[StringName] = base_items.duplicate()
+	for item_level in by_level:
+		if get_shop_level() >= int(item_level):
+			result.append_array(by_level[item_level])
+	return result
+
+# Mục giảm giá hôm nay: {item_id: phần trăm giảm}. Cùng ngày luôn ra cùng món (gieo ngẫu nhiên theo ngày), không cần lưu.
+func get_shop_deals() -> Dictionary:
 	var level := get_shop_level()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("shiroi_shop_" + get_shop_day() + ("" if level <= 1 else "_lv%d" % level))
-	var pool: Array[StringName] = SHOP_POOL.duplicate()
-	for pool_level in SHOP_POOL_BY_LEVEL:
-		if level >= int(pool_level):
-			pool.append_array(SHOP_POOL_BY_LEVEL[pool_level])
-	for i in range(pool.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := pool[i]
-		pool[i] = pool[j]
-		pool[j] = tmp
+	var pool := get_shop_shelf()
+	pool.append_array(_shop_items(SHOP_DEAL_ONLY, SHOP_DEAL_ONLY_BY_LEVEL))
+	var deals := {}
+	for i in SHOP_DEAL_COUNT + level - 1:
+		var item_id: StringName = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+		deals[item_id] = mini(rng.randi_range(1, 4) * 10 + SHOP_DISCOUNT_BONUS_PER_LEVEL * (level - 1), SHOP_MAX_DISCOUNT)
+	return deals
+
+# Mọi món mua được hôm nay: {item_id: phần trăm giảm (0 = giá gốc)}, gồm kệ cố định và mục giảm giá.
+func get_shop_stock() -> Dictionary:
 	var stock := {}
-	for i in mini(SHOP_DAILY_COUNT + SHOP_EXTRA_PER_LEVEL * (level - 1), pool.size()):
-		stock[pool[i]] = 0
-	var picks: Array = stock.keys()
-	for k in rng.randi_range(1, 2) + (level - 1):
-		var item_id: StringName = picks[rng.randi_range(0, picks.size() - 1)]
-		stock[item_id] = mini(rng.randi_range(1, 4) * 10 + SHOP_DISCOUNT_BONUS_PER_LEVEL * (level - 1), SHOP_MAX_DISCOUNT)
+	for item_id in get_shop_shelf():
+		stock[item_id] = 0
+	stock.merge(get_shop_deals(), true)
 	return stock
 
 # Cửa hàng cấp cao nhất (để nâng cấp từ bảng cửa hàng); null nếu chưa xây.
@@ -1361,7 +1372,8 @@ func can_sell_shop_item(item_id: StringName) -> bool:
 	var item_def = inventory.call("get_item_def", item_id) if inventory else null
 	return SHOP_PRICES.has(item_id) and item_def != null and item_def.category != ItemDefinition.Category.QUEST
 
-func sell_shop_item(item_id: StringName, quantity: int = 1) -> bool:
+# first_slot: trừ ở ô túi này trước.
+func sell_shop_item(item_id: StringName, quantity: int = 1, first_slot: int = -1) -> bool:
 	if quantity <= 0 or not can_sell_shop_item(item_id):
 		return false
 	var inventory := get_node_or_null("/root/InventoryManager")
@@ -1374,7 +1386,7 @@ func sell_shop_item(item_id: StringName, quantity: int = 1) -> bool:
 	if price > left:
 		_notify("Hôm nay đã bán đủ %d vàng." % DAILY_LIMITS["sell_gold"] if left <= 0 else "Hôm nay chỉ còn bán được %d vàng nữa." % left, true)
 		return false
-	if not bool(inventory.call("remove_item", item_id, quantity)):
+	if not bool(inventory.call("remove_item", item_id, quantity, first_slot)):
 		return false
 	use_daily("sell_gold", price)
 	wallet.call("add_gold", price)
@@ -1382,7 +1394,7 @@ func sell_shop_item(item_id: StringName, quantity: int = 1) -> bool:
 	_notify("Đã bán %d %s (+%d vàng)." % [quantity, item_name, price])
 	return true
 
-# Mua ở Cửa hàng: chỉ món có trên kệ hôm nay; túi còn chỗ cho đủ số lượng và đủ vàng mới trừ vàng.
+# Mua ở Cửa hàng: chỉ món trên kệ hoặc trong mục giảm giá hôm nay; túi còn chỗ cho đủ số lượng và đủ vàng mới trừ vàng.
 func buy_shop_item(item_id: StringName, quantity: int = 1) -> bool:
 	if quantity <= 0 or not get_shop_stock().has(item_id):
 		return false
@@ -2603,7 +2615,6 @@ func _create_build_ui() -> void:
 	_build_status_panel.offset_bottom = -8
 	_build_ui.add_child(_build_status_panel)
 	_status_label = Label.new()
-	_status_label.text = "Chọn công trình"
 	_status_label.add_theme_font_size_override("font_size", 8)
 	var status_box := VBoxContainer.new()
 	status_box.mouse_filter = Control.MOUSE_FILTER_IGNORE

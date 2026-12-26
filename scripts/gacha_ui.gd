@@ -3,6 +3,8 @@ extends CanvasLayer
 # Giao diện Gacha, mở bằng phím T (2026-12-21: trước là H). UI chỉ gọi GachaManager/WalletManager.
 
 const FANTASY_FRAME := preload("res://scripts/fantasy_frame.gd")
+const CHARACTER_BANNER := preload("res://scripts/character_banner.gd")
+const PULL_SCENE := preload("res://scripts/pull_scene.gd")
 const GOLD_COLOR := Color(1.0, 0.85, 0.35)
 const NORMAL_COLOR := Color(0.88, 0.9, 0.95)
 const MUTED_COLOR := Color(0.62, 0.66, 0.74)
@@ -15,8 +17,10 @@ var _pity_label: Label
 var _status_label: Label
 var _results_list: VBoxContainer
 var _roster_list: VBoxContainer
+var _character_banner: Control
 var _pull_one_button: Button
 var _pull_ten_button: Button
+var _history_button: Button
 var _exchange_button: Button
 var _exchange_label: Label
 var _circle: SummonCircle
@@ -25,7 +29,7 @@ var _circle: SummonCircle
 var _card_grid: GridContainer
 var _open_all_button: Button
 var _reveal_layer: Control
-var _reveal: CharacterReveal = null
+var _reveal: Control = null # CharacterReveal, hoặc PULL_SCENE khi nhân vật có ảnh cảnh
 var _reveal_queue: Array[Dictionary] = []
 
 const CHARACTER_BORDER := Color(1.0, 0.8, 0.3)
@@ -66,6 +70,9 @@ class ResultCard extends Control:
 		_flip = 0.0
 		_delay = delay
 		return true
+
+	func is_done() -> bool:
+		return _done
 
 	func is_flipping_or_up() -> bool:
 		return _flip >= 0.0
@@ -291,7 +298,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_gacha_visible(true)
 			get_viewport().set_input_as_handled()
 		return
-	if is_revealing() and (event.is_action_pressed("pause_game") or event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and (event as InputEventKey).physical_keycode == KEY_SPACE)):
+	if is_revealing() and (event.is_action_pressed("pause_game") or event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_SPACE)):
 		_reveal.close()
 		get_viewport().set_input_as_handled()
 		return
@@ -316,7 +323,13 @@ func set_gacha_visible(is_visible_now: bool) -> void:
 		if gift > 0:
 			_status_label.text = "Vòng đặc biệt đã mở! Tặng %d Tinh Vẫn." % gift
 
+# Còn ô chưa lật, hoặc màn nhân vật chưa xem xong. Lúc đó không quay tiếp, đổi vòng hay xem lịch sử (sẽ xóa mất các ô).
+func has_unopened() -> bool:
+	return is_revealing() or not _reveal_queue.is_empty() or _card_grid.get_children().any(func(card: Node) -> bool: return not card.is_queued_for_deletion() and not (card as ResultCard).is_done())
+
 func show_banner(special: bool) -> void:
+	if has_unopened():
+		return
 	_special = special
 	_circle.dim = false
 	_clear_children(_results_list)
@@ -326,6 +339,8 @@ func show_banner(special: bool) -> void:
 	_refresh()
 
 func pull_and_show(count: int) -> void:
+	if has_unopened():
+		return
 	var result: Dictionary = _gacha().pull(count, _special)
 	_status_label.text = str(result.get("reason", "")) if not result["ok"] else "Kết quả %d lượt quay:" % count
 	if not result["ok"]:
@@ -343,6 +358,8 @@ func pull_and_show(count: int) -> void:
 
 # 50 kết quả gần nhất, mới nhất lên đầu.
 func show_history() -> void:
+	if has_unopened():
+		return
 	var history: Array = _gacha().get_history()
 	_status_label.text = "Lịch sử %d lượt gần nhất:" % history.size() if not history.is_empty() else "Chưa có lượt quay nào."
 	_clear_children(_results_list)
@@ -364,16 +381,13 @@ func _wallet() -> Node:
 
 func _build_layout() -> void:
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.03, 0.04, 0.08, 0.78)
+	backdrop.color = Color(FANTASY_FRAME.UI_BACKDROP, 1.0) # (2026-12-27) kín màn như Cửa hàng, Kho: không lộ cảnh game
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(632, 320) # đủ chỗ cho nút "Tăng bậc", bảng không giãn khi có nhân vật
 	panel.add_theme_stylebox_override("panel", FANTASY_FRAME.new())
-	center.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 8)
@@ -420,6 +434,7 @@ func _build_layout() -> void:
 	history_button.name = "HistoryButton"
 	history_button.pressed.connect(show_history)
 	pull_row.add_child(history_button)
+	_history_button = history_button
 	var exchange_row := HBoxContainer.new()
 	left.add_child(exchange_row)
 	var gacha := _gacha()
@@ -474,6 +489,12 @@ func _build_layout() -> void:
 	_roster_list = VBoxContainer.new()
 	_roster_list.add_theme_constant_override("separation", 4)
 	right.add_child(_roster_list)
+	_character_banner = CHARACTER_BANNER.new()
+	_character_banner.name = "CharacterBanner"
+	_character_banner.custom_minimum_size = Vector2(0, 150)
+	_character_banner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(_character_banner)
+	_character_banner.setup(gacha.get_special_characters(), get_node("/root/PartyManager").ELEMENTS)
 	_reveal_layer = Control.new()
 	_reveal_layer.name = "RevealLayer"
 	_reveal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -488,19 +509,23 @@ func _refresh() -> void:
 	var tinh_van := int(wallet.get_tinh_van())
 	_wallet_label.text = "Tinh Vẫn: %d   Vàng: %d   " % [tinh_van, int(wallet.get_gold())]
 	_pity_label.text = "Chắc chắn có nhân vật 5★ sau tối đa %d lượt nữa." % (gacha.PITY_PULLS - int(gacha.get_pity(_special)))
+	var waiting := has_unopened()
 	for i in 2:
-		_banner_buttons[i].disabled = _special == (i == 1)
+		_banner_buttons[i].disabled = waiting or _special == (i == 1)
+	_history_button.disabled = waiting
 	var locked: bool = _special and gacha.get_special_lock_reason() != ""
 	var target: StringName = gacha.get_target(_special)
+	_character_banner.visible = _special
+	_character_banner.show_target(target if _special else &"")
 	if target == &"":
 		_pity_label.text += "\nChưa chọn mục tiêu: nhân vật ra ngẫu nhiên."
 	else:
-		_pity_label.text += "\nMục tiêu: %s — %s" % [gacha.get_character(target)["name"], "lần ra nhân vật tới chắc chắn đúng." if gacha.is_target_guaranteed(_special) else "%d%% ra đúng, trượt thì lần sau chắc chắn." % roundi(gacha.TARGET_RATE * 100.0)]
+		_pity_label.text += "\nMục tiêu: %s — %s" % [gacha.get_character(target)["name"], "ra nhân vật 5★ thì chắc chắn đúng." if gacha.is_target_guaranteed(_special) else "%d%% ra đúng, trượt thì lần sau chắc chắn." % roundi(gacha.TARGET_RATE * 100.0)]
 	var exchange_left: int = gacha.get_exchange_left()
 	_exchange_label.text = " Hôm nay còn đổi %d" % exchange_left
 	_exchange_button.disabled = exchange_left < gacha.EXCHANGE_STEP or int(wallet.get_gold()) < gacha.EXCHANGE_STEP * gacha.EXCHANGE_GOLD_PER
-	_pull_one_button.disabled = locked or tinh_van < gacha.get_cost(_special)
-	_pull_ten_button.disabled = locked or tinh_van < gacha.get_cost(_special) * 10
+	_pull_one_button.disabled = waiting or locked or tinh_van < gacha.get_cost(_special)
+	_pull_ten_button.disabled = waiting or locked or tinh_van < gacha.get_cost(_special) * 10
 	_clear_children(_roster_list)
 	for character in gacha.get_special_characters() if _special else gacha.get_characters():
 		_add_roster_row(character)
@@ -641,6 +666,8 @@ func _on_card_revealed(card: ResultCard) -> void:
 		all_up = all_up and (other as ResultCard).is_flipping_or_up()
 	if all_up:
 		_open_all_button.visible = false
+	if not has_unopened():
+		_refresh()
 
 func is_revealing() -> bool:
 	return _reveal != null and is_instance_valid(_reveal)
@@ -652,13 +679,14 @@ func _show_next_reveal() -> void:
 	var character: Dictionary = _gacha().get_character(entry["character_id"])
 	var party := get_node_or_null("/root/PartyManager")
 	var element: Dictionary = party.ELEMENTS.get(character.get("element", &""), {}) if party else {}
-	_reveal = CharacterReveal.new()
+	_reveal = PULL_SCENE.new() if character.has("scenes") else CharacterReveal.new()
 	_reveal.name = "CharacterReveal"
 	_reveal_layer.add_child(_reveal)
 	_reveal.setup(character, entry, element)
 	_reveal.closed.connect(func():
 		_reveal = null
-		_show_next_reveal.call_deferred())
+		_show_next_reveal.call_deferred()
+		_refresh.call_deferred())
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio:
 		audio.play_sfx(&"quest_done")

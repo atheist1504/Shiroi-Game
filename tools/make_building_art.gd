@@ -79,7 +79,7 @@ func _initialize() -> void:
 	_make("herb_garden", 48, 44, _herb_garden)
 	# (2026-12-26) Bàn chế tạo hai giai đoạn: bàn thô sơ, xong nhiệm vụ Lửa Rèn Tinh Luyện thì thêm lò đá và đe.
 	_make("workbench", 38, 25, _workbench)
-	_make("workbench_forge", 44, 48, _workbench_forge)
+	_make("workbench_forge", 48, 33, _workbench_forge)
 	quit()
 
 func _make(file: String, w: int, h: int, painter: Callable) -> void:
@@ -702,7 +702,7 @@ func _herb_garden() -> void:
 
 # Bàn chế tạo kèm lò: lò và đe đứng sau, bàn thô sơ phía trước.
 func _workbench_forge() -> void:
-	_poly(PackedVector2Array([Vector2(0, 28), Vector2(16, 35), Vector2(39, 33), Vector2(34, 25)]), func(_x: int, _y: int) -> Color: return Color(0, 0, 0, 0.28))
+	_poly(PackedVector2Array([Vector2(0, 28), Vector2(12, 32), Vector2(47, 32), Vector2(44, 25)]), func(_x: int, _y: int) -> Color: return Color(0, 0, 0, 0.28))
 	# Ống khói và lò đá xếp.
 	_rect(9, 0, 16, 10, STONE_OUT)
 	_speckle(10, 1, 15, 10, STONE, STONE_DARK, STONE_LIGHT)
@@ -717,8 +717,8 @@ func _workbench_forge() -> void:
 			if y < 19 and dx * dx + dy * dy > 1.0:
 				continue
 			var row := y / 4
-			var seam := y % 4 == 0 or (x + row * 3) % 6 == 0
-			var tone := STONE_DARK if seam else (STONE_LIGHT if _noise(x, y) > 0.8 or x < 7 else STONE)
+			var seam := y % 4 == 0 or (x + row * 4) % 8 == 0
+			var tone := STONE.darkened(0.14) if seam else (STONE_LIGHT if x < 6 else STONE)
 			_px(x, y, tone.darkened(0.16) if x > 17 else tone)
 	# Miệng lò: than hồng, lửa.
 	_ellipse(11.5, 23, 6.5, 6.5, OUTLINE)
@@ -731,32 +731,26 @@ func _workbench_forge() -> void:
 	_rect(6, 28, 17, 29, Color8(150, 58, 30))
 	for x in [7, 10, 13, 16]:
 		_px(x, 28, Color8(250, 206, 110))
-	# Đe sắt trên gốc cây, búa gác bên trên.
-	_ellipse(32, 32, 5.6, 3, OUTLINE)
-	_rect(27, 26, 36, 32, OUTLINE)
-	_ellipse(32, 31.6, 4.6, 2.4, WOOD_DARK)
-	for x in range(28, 36):
-		_rect(x, 27, x, 31, WOOD_LIGHT if x < 30 else (WOOD_DARK if x % 3 == 0 else WOOD))
-	_ellipse(32, 26, 5.6, 2.8, OUTLINE)
-	_ellipse(32, 26, 4.6, 1.9, SACK)
-	_rect(28, 22, 35, 25, OUTLINE)
-	_rect(29, 22, 34, 24, IRON)
-	_rect(24, 17, 38, 22, OUTLINE)
-	_rect(25, 18, 37, 19, STONE_HI)
-	_rect(27, 20, 37, 21, IRON_LIGHT)
-	_line(Vector2(30, 16), Vector2(37, 13), OUTLINE)
-	_line(Vector2(30, 15), Vector2(37, 12), WOOD_LIGHT)
-	_rect(27, 12, 31, 17, OUTLINE)
-	_rect(28, 13, 30, 16, IRON_LIGHT)
-	_rect(28, 13, 30, 13, STONE_HI)
-	_bench(6, 26)
+	# Bàn ngắn cạnh lò, trên bàn chỉ có cái đe.
+	for x in [28, 42]:
+		_rect(x - 1, 25, x + 2, 31, OUTLINE)
+		_rect(x, 25, x + 1, 30, WOOD)
+		_rect(x, 25, x, 30, WOOD_LIGHT)
+	_rect(25, 19, 46, 26, OUTLINE)
+	_rect(26, 20, 45, 22, SACK)
+	_rect(26, 23, 45, 25, WOOD)
+	_rect(26, 25, 45, 25, WOOD_DARK)
+	_rect(32, 15, 40, 20, OUTLINE)
+	_rect(33, 15, 39, 19, IRON)
+	_rect(28, 10, 43, 15, OUTLINE)
+	_rect(29, 11, 42, 12, STONE_HI)
+	_rect(31, 13, 42, 14, IRON_LIGHT)
 
 # Bàn thô sơ: thân cây xẻ đôi gác trên chân chéo, trên bàn có rìu đá, cuộn dây, hũ đất; cạnh bàn có khúc gỗ, đá mài.
 func _workbench() -> void:
 	_poly(PackedVector2Array([Vector2(0, 19), Vector2(12, 23), Vector2(37, 21), Vector2(33, 14)]), func(_x: int, _y: int) -> Color: return Color(0, 0, 0, 0.28))
-	_bench(0, 2)
-
-func _bench(ox: int, oy: int) -> void:
+	var ox := 0
+	var oy := 2
 	var o := Vector2(ox, oy)
 	# Chân chéo.
 	for x in [7, 26]:

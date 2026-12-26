@@ -53,7 +53,7 @@ func _run() -> void:
 	await _frames(2)
 	_check(journal.get_unlocked_truths().size() == 3, "Xong 3 nhiệm vụ có mục: 3 mảnh")
 	_check(_row_names(rows) == ["Mystery_old_town", "Mystery_moon_forest", "Mystery_kuro"], "Ba bí ẩn, mỗi bí ẩn một hàng")
-	_check(_cells(rows, "old_town") == ["● Thị trấn dưới cỏ", "???"], "Ô chưa có thì ghi ???, ô mới có chấm")
+	_check(_cells(rows, "old_town") == ["● Trại không người", "???"], "Ô chưa có thì ghi ???, ô mới có chấm")
 	_check(_cells(rows, "moon_forest").size() == 4 and _cells(rows, "kuro") == ["● Đêm kiêng vào rừng", "???"], "Một manh mối nằm ở hai bí ẩn; chưa chọn tiễn bóng thì không có ô")
 	_check(_clue_text(journal).contains("Bấm vào một ô"), "Chưa chọn ô thì chưa hiện nội dung")
 	_check(button.text.contains("3 manh mối\n● 3 mới"), "Nút ghi số manh mối và số chưa đọc")

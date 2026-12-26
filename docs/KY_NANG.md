@@ -102,10 +102,13 @@ Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng ch�
 
 | Nhân vật | E | R | Q | Bị động |
 |---|---|---|---|---|
-| Nữ Chiến Binh | **Lướt Kiếm**: lao 90, 34 sát thương, hồi 6 giây; đủ 5 tầng thì +50% | **Kiếm Vũ**: 4 × 14 rồi 40, bán kính 60 | **Kiếm Tâm**: 8 giây đủ tầng, chém nhanh 30%, sóng kiếm; hồi 30 giây | **Kiếm Ý**: tối đa 5 tầng, mỗi tầng +4% |
-| Mục Sư | **Ấn Thánh Quang**: 26 sát thương, chậm 20% trong 3 giây, hồi 6 giây | **Thánh Ca**: hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng; quái nhận thêm 15%, đánh yếu 15% trong 8 giây (boss một nửa) | **Thánh Vực**: vòng 70, 8 giây, mỗi giây 2% máu và 1,5 Năng lượng; hồi 30 giây | **Ân Phước**: đánh quái dính ấn thì hồi người yếu nhất |
+| Sương Ly | **Lướt Kiếm**: lao 90, 34 sát thương, hồi 6 giây; đủ 5 tầng thì +50%; chậm 30% trong 2 giây | **Kiếm Vũ**: 4 × 14 rồi 40, bán kính 60, nhát cuối choáng 1,5 giây, quái dính ấn nước thì đóng băng 3 giây và mất ấn (boss miễn) | **Kiếm Tâm**: 8 giây đủ tầng, chém nhanh 30%, sóng kiếm; hồi 30 giây | **Kiếm Ý**: tối đa 5 tầng, mỗi tầng +4% |
+| Lạc Nhi | **Ấn Thánh Quang**: chỉ định quái gần chuột nhất (trong 60, tầm 180), nổ 26 sát thương, chậm 20% trong 3 giây, hồi 6 giây | **Thánh Ca**: hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng; mở lãnh địa bán kính 140 trong 10 giây, nằm lại một chỗ, quái ở trong nhận thêm 15%, đánh yếu 15% (boss một nửa) | **Thánh Vực**: vòng 70, 8 giây, mỗi giây 2% máu và 1,5 Năng lượng; hồi 30 giây | **Ân Phước**: đánh quái dính ấn thì hồi người yếu nhất |
 
-- Cung mệnh 1 và 2: Lướt Kiếm hạ quái chỉ chờ 1 giây / Kiếm Vũ thêm 2 nhát; Ấn rộng 65 / Thánh Ca xóa làm chậm và giảm 10% sát thương nhận.
+- (2026-12-27) Thêm hệ **Băng** (Sương Ly) và **Ánh sáng** (Lạc Nhi). Phối hợp khi đổi người, số do Claude đặt, chưa cân bằng: Băng + Gió Bão Tuyết 35, chậm 50%; Băng + Lửa Tan Chảy 60; Băng + Nước Đóng Băng 25, choáng 1,5 giây; Băng + Đất Băng Vỡ 40, choáng 0,8 giây; Ánh sáng + Gió Quang Phong 45, chậm 30%; Ánh sáng + Lửa Liệt Dương 60; Ánh sáng + Nước Cầu Vồng 35, chậm 40%; Ánh sáng + Đất Thánh Thạch 35, choáng 1 giây; Băng + Ánh sáng Cực Quang 40, chậm 50%.
+- Hình: `skill_burst.gd` kiểu "frost" (tinh thể băng, hoa tuyết), "holy" (cột sáng, vòng ấn), "buff" (mũi tên sáng quanh người, chiêu Q Lạc Nhi); lãnh địa `light_domain.gd`; quái dính băng có mảnh băng ở chân, bị đóng băng thì có khối băng phủ quanh (`status_effect_component.gd`).
+- **Ấn nước** 8 giây (ba giọt nước trên đầu quái): do Thủy Cầu của Tiểu Mộng, cầu phép hệ Nước và phối hợp có Nước để lại; chỉ nhát cuối Kiếm Vũ dùng ấn.
+- Cung mệnh 1 và 2: Lướt Kiếm hạ quái chỉ chờ 1 giây / Kiếm Vũ thêm 2 nhát; Ấn rộng 65 / Thánh Ca xóa làm chậm và giảm 10% sát thương nhận. Lạc Nhi cung mệnh 3: lãnh địa dài thêm 4 giây.
 - **Lưu Ảnh (Q)** là chiêu riêng của nhân vật chính, có trong tab Kỹ năng kèm cách mở.
 - **Cảnh tung chiêu R**: game dừng 0,6 giây, dải chéo màu nguyên tố có ảnh và tên chiêu; phím bất kỳ bỏ qua; tắt được trong Cài đặt (`skill_cutin.gd`).
 - Code: `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `holy_field.gd`. Test `tests/test_special_characters.gd`.

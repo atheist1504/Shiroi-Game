@@ -82,7 +82,7 @@ func _ready() -> void:
 		grant_gold.add_sibling(shop_next_day)
 		var unlock_characters := Button.new()
 		unlock_characters.name = "BtnUnlockCharacters"
-		unlock_characters.text = "Mở khóa 5 nhân vật (Tổ đội)"
+		unlock_characters.text = "Mở khóa 7 nhân vật (Tổ đội)"
 		unlock_characters.pressed.connect(func(): get_node("/root/GachaManager").debug_unlock_all())
 		grant_tinh_van.add_sibling(unlock_characters)
 		var call_raid := Button.new()

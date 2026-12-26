@@ -42,6 +42,10 @@ func is_open() -> bool:
 func set_open(open: bool) -> void:
 	if open == visible:
 		return
+	# (2026-12-27) Đang xây (G) thì không mở, để không chồng bảng khác lên chế độ xây.
+	if open and get_node("/root/BaseManager").is_build_mode:
+		get_node("/root/NotificationManager").show_warning("Đang xây dựng, bấm G để thoát trước.")
+		return
 	visible = open
 	get_tree().paused = open
 	if open:

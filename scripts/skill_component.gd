@@ -46,6 +46,8 @@ const SHIELD_AURA := preload("res://scripts/shield_aura.gd")
 const BURN_EFFECT := preload("res://scripts/burn_effect.gd")
 const HAMMER_STRIKE := preload("res://scripts/hammer_strike.gd")
 const HOLY_FIELD := preload("res://scripts/holy_field.gd")
+const LIGHT_DOMAIN := preload("res://scripts/light_domain.gd")
+const SEAL_AIM_RADIUS: float = 60.0 # Ấn Thánh Quang bắt quái cách chuột tối đa chừng này
 const CUTIN := preload("res://scripts/skill_cutin.gd")
 const COMBO_RING := preload("res://scripts/combo_ring.gd")
 # (2026-12-26) Tiếng chiêu E và Q theo kiểu; bắn (blade, fan) dùng skill_blade.
@@ -207,13 +209,17 @@ func try_cast_q() -> bool:
 	match str(q_spec["kind"]):
 		"sword_heart":
 			heart_timer = float(q_spec["duration"])
-			_spawn_ring(player_body.global_position, 34.0)
+			_spawn_burst(34.0, "frost")
 		"sanctuary":
 			var field: Node2D = HOLY_FIELD.new()
 			for key in ["radius", "duration", "heal", "energy"]:
 				field.set(key, q_spec[key])
-			_effect_parent().add_child(field)
-			field.global_position = player_body.global_position
+			_add_ground_effect(field)
+			# Hiệu ứng buff bám theo người dùng.
+			var aura: Node2D = SKILL_BURST.new()
+			aura.set("radius", 22.0)
+			aura.set("style", "buff")
+			player_body.add_child(aura)
 	q_cooldown_timer = float(q_spec["cooldown"])
 	cooldown_changed.emit("Q", q_cooldown_timer, q_cooldown_timer)
 	skill_used.emit("Q")
@@ -246,6 +252,9 @@ func _cast_dash() -> bool:
 		killed = killed or enemy.get("is_dead") == true
 	if killed and _constellation("dash_reset") > 0.0:
 		_e_next_cooldown = _constellation("dash_reset")
+	var steps := maxi(int(length / 18.0), 1)
+	for i in steps + 1:
+		_spawn_burst_at(origin + direction * length * i / steps, 11.0, "frost")
 	var streak := Line2D.new()
 	streak.points = PackedVector2Array([origin, origin + direction * length])
 	streak.width = 9.0
@@ -276,7 +285,14 @@ func _cast_flurry() -> void:
 				return
 			var last := i == ticks
 			var at := player_body.global_position
-			_hit_area(at, float(spec["radius"]), final_damage if last else damage, spec, "R", last)
+			var hit_spec := spec
+			if last:
+				hit_spec = spec.duplicate()
+				hit_spec["ice"] = true
+				hit_spec["stun"] = spec["final_stun"]
+				hit_spec["wet_freeze"] = spec["final_wet_stun"] # chỉ nhát cuối dùng ấn nước
+				_spawn_burst_at(at, float(spec["radius"]), "frost")
+			_hit_area(at, float(spec["radius"]), final_damage if last else damage, hit_spec, "R", last)
 			var slash := player_body.get_node_or_null("SlashEffect")
 			if slash and slash.has_method("play"):
 				slash.call("play", TAU * i * 0.38)
@@ -290,13 +306,23 @@ func _spawn_ring(at: Vector2, radius: float) -> void:
 	_effect_parent().add_child(ring)
 	ring.global_position = at
 
-# Ấn Thánh Quang: nổ tại chỗ chuột (tối đa r_max_cast_range).
+# Ấn Thánh Quang: chỉ định con quái gần chuột nhất trong tầm; không có thì nổ tại chỗ chuột.
 func _cast_holy_seal() -> void:
 	var offset := player_body.get_global_mouse_position() - player_body.global_position
 	var at := player_body.global_position + offset.limit_length(r_max_cast_range)
+	var best := SEAL_AIM_RADIUS
+	var aim := at
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Node2D
+		if not enemy or enemy.get("is_dead") == true or player_body.global_position.distance_to(enemy.global_position) > r_max_cast_range or _is_wall_between(player_body.global_position, enemy.global_position):
+			continue
+		var gap := aim.distance_to(enemy.global_position)
+		if gap < best:
+			best = gap
+			at = enemy.global_position
 	var radius := float(e_spec["radius"]) + _constellation("seal_radius")
 	_hit_area(at, radius, e_damage * get_outgoing_multiplier(), e_spec, "E", false)
-	_spawn_ring(at, radius)
+	_spawn_burst_at(at, radius, "holy")
 
 # Thánh Ca: hồi máu, buff, thêm Năng lượng cho đồng đội khác; quái trong vòng dính ấn.
 func _cast_hymn() -> void:
@@ -308,7 +334,11 @@ func _cast_hymn() -> void:
 	party.call("set_team_buff", float(r_spec["buff_attack"]), guard, float(r_spec["buff_time"]))
 	if guard > 0.0:
 		player_body.set("slow_left", 0.0)
-	_spawn_ring(player_body.global_position, float(r_spec["radius"]))
+	var domain: Node2D = LIGHT_DOMAIN.new()
+	for key in ["radius", "duration", "vulnerable", "weaken"]:
+		domain.set(key, r_spec[key])
+	domain.set("duration", float(r_spec["duration"]) + _constellation("domain_time"))
+	_add_ground_effect(domain)
 
 # Đánh mọi quái trong vòng tròn, không xuyên tường; trả về số quái trúng.
 func _hit_area(origin: Vector2, radius: float, damage: float, spec: Dictionary, slot: String, knockback: bool) -> int:
@@ -690,10 +720,19 @@ func _apply_status(enemy: Node2D, spec: Dictionary) -> void:
 		return
 	if spec.has("holy"):
 		status.apply_holy(float(spec.get("vulnerable", 0.0)), float(spec.get("weaken", 0.0)), float(spec["slow_time"]))
+	if spec.has("wet"):
+		status.apply_wet(StatusEffectComponent.WET_TIME)
+	var stun := float(spec.get("stun", 0.0))
+	var frozen := spec.has("wet_freeze") and status.wet_timer > 0.0
+	if frozen:
+		stun = float(spec["wet_freeze"])
+		status.wet_timer = 0.0
+	if spec.has("ice"):
+		status.apply_ice(stun if stun > 0.0 else float(spec.get("slow_time", 1.0)), frozen)
 	if spec.has("slow"):
 		status.apply_slow(float(spec["slow"]) * (0.5 if spec.has("holy") and status.is_boss else 1.0), float(spec.get("slow_time", 1.0)))
-	if spec.has("stun"):
-		status.apply_hard_cc(float(spec["stun"]))
+	if stun > 0.0:
+		status.apply_hard_cc(stun)
 
 func _is_wall_between(from: Vector2, target: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(from, target)
@@ -736,6 +775,15 @@ func _spawn_shield_aura() -> void:
 	aura.set("skill", self)
 	aura.set("color", skill_tint)
 	player_body.add_child(aura)
+
+# Vòng sáng nằm trên mặt đất, dưới chân người và quái: xếp ngay sau nút Environment (z_index âm thì chìm dưới nền).
+func _add_ground_effect(effect: Node2D) -> void:
+	var parent := _effect_parent()
+	parent.add_child(effect)
+	effect.global_position = player_body.global_position
+	var ground := parent.get_node_or_null("Environment")
+	if ground:
+		parent.move_child(effect, ground.get_index() + 1)
 
 func _effect_parent() -> Node:
 	var root := get_tree().current_scene

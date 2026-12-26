@@ -26,7 +26,10 @@ func _run() -> void:
 	base.call("_enter_build_mode")
 	await process_frame
 	_check(grid.visible and base.get_held_placement().is_empty(), "Vào chế độ xây thì hiện lưới, chưa cầm công trình nào")
+	_check(not base.get("_build_status_panel").visible, "Chưa chọn công trình thì không hiện ô chữ nhắc")
 	base.select_building(&"house")
+	await process_frame
+	_check(base.get("_build_status_panel").visible, "Chọn công trình rồi thì hiện cách đặt")
 	base.set_process(false)
 	var preview: Node2D = base.get("_preview")
 	preview.global_position = Vector2(1000, 700)

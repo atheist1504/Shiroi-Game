@@ -45,7 +45,7 @@ Tổng hợp nhiều lớp (gió lọc dải, thân trầm, kim loại, vụn), 
 | dodge | Né |
 | skill_blade, skill_dash, skill_slam, skill_shield, skill_heal, skill_light | Chiêu E, Q theo kiểu (`skill_component.gd` `SKILL_SFX`) |
 | r_charge | Dồn 0,6 giây cùng cảnh tung chiêu |
-| r_wind, r_fire, r_water, r_earth | Chiêu R theo nguyên tố |
+| r_wind, r_fire, r_water, r_earth, r_ice, r_light | Chiêu R theo nguyên tố |
 | boss_roar | Boss gồng chiêu (thay `windup`) |
 
 - Tiếng đánh, trúng đòn, né lệch cao thấp ngẫu nhiên ±8% mỗi lần.

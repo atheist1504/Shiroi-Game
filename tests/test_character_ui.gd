@@ -58,7 +58,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var roster: Node = ui.get("_roster")
-	_check(roster.get_child_count() == 1 + gacha.get_characters().size(), "Cột phải có nhân vật chính và mọi nhân vật đã có")
+	_check(roster.get_child_count() == 1 + gacha.get_all_characters().size(), "Cột phải có nhân vật chính và mọi nhân vật đã có")
 	(roster.get_child(2) as Button).pressed.emit()
 	_check(ui.get("_character_id") == WATER and ui.get("_art").texture == load("res://assets/characters/tieu_mong/tieu_mong_character.png"), "Bấm ảnh đầu đổi sang Tiểu Mộng, hiện ảnh toàn thân riêng")
 
