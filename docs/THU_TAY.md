@@ -1,6 +1,6 @@
-# Danh sách thử tay (lập 2026-12-21, cập nhật 2026-12-22)
+# Danh sách thử tay (lập 2026-12-21, cập nhật 2026-12-28: đạt 88/88)
 
-Cho chủ dự án thử trọn game một lượt rồi báo lỗi một lần (bước 1 của lộ trình). Mỗi dòng: việc cần làm → điều đúng ra phải thấy. Đánh `[x]` khi đạt; không đạt thì ghi ngắn cái thấy được vào cột "Ghi chú" hoặc cuối file. Mọi mục dưới đây đã có test tự động. Mục `[x]`: chủ dự án báo đã thử tay, ngày 2026-12-27 (đêm đầu, dựng Trại, vòng đặc biệt, âm thanh và các phần chủ dự án từng kêu sửa). Mục `[ ]`: chưa ai thử tay.
+Cho chủ dự án thử trọn game một lượt rồi báo lỗi một lần (bước 1 của lộ trình). Mỗi dòng: việc cần làm → điều đúng ra phải thấy. Đánh `[x]` khi đạt; không đạt thì ghi ngắn cái thấy được vào cột "Ghi chú" hoặc cuối file. Mọi mục dưới đây đã có test tự động. Mục `[x]`: chủ dự án báo đã thử tay, ngày 2026-12-27 và 2026-12-28 (đêm đầu, dựng Trại, vòng đặc biệt, âm thanh và các phần chủ dự án từng kêu sửa). Mục `[ ]`: chưa ai thử tay.
 
 Mục ghi **[22/12]** là đợt sửa lỗi + chức năng mới commit `6f5c442`: thử trước nếu ít thời gian.
 
@@ -81,7 +81,7 @@ Mẹo cho nhanh (chỉ khi chạy từ Godot; bản `.exe` đã tắt F3 từ 25
 - [x] Esc → Cài đặt: toàn màn hình, âm lượng, đổi 8 phím (W/A/S/D, E, R, B, J), "Phím mặc định". **[22/12]** Danh sách phím ghi "T: Triệu hồi", "H: Thư viện chiến thuật".
 - [x] **[22/12]** Màn hình chính: nhân vật đứng thấp xuống, ngang cụm nút.
 - [x] **Nghe thử âm thanh:** 11 tiếng hiệu ứng (đánh, nhặt, giao diện, báo trước đòn quái...), nhạc Trại / ngoài, tiếng mưa. Ghi tiếng nào khó nghe.
-- [ ] Bản `.exe` xuất ra chạy được, không tự tắt.
+- [x] Bản `.exe` xuất ra chạy được, không tự tắt (chủ dự án báo đạt ngày 2026-12-28, bản xuất 27/12).
 - [x] **Thành tựu (J):** hạ slime, đào quặng, mở rương thấy thông báo; bấm nhận thưởng và Nhận tất cả; lưu rồi tải lại vẫn giữ mốc, không nhận lại được.
 - [x] **Bảng mới:** J, B, Chế tạo kín màn; bấm đủ năm ô trong J; G thấy đất, đặt được công trình ở vùng trước đây bị che; nút ✕ của bản đồ (M) và Thương nhân.
 - [x] **Nhiệm vụ tự nhận:** mở game mới, hạ slime thấy Thanh Trừng Slime tăng ngay; xong bấm Nhận thưởng thì nhiệm vụ biến khỏi bảng.

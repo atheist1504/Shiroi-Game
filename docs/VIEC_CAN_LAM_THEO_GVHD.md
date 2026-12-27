@@ -22,7 +22,7 @@ Lập 2026-12-25. Bạn tự làm, xong mục nào thì đánh `[x]`. File Word 
 
 - [x] (chủ dự án báo 27/12) Chơi mới từ đầu: qua đêm đầu, xây một trạm, triệu hồi một lượt. Đây là câu hỏi 1 của thầy.
 - [ ] Thử 11 dòng của Bảng 3.6. Mỗi dòng ghi: ngày, kết quả, lỗi gặp, tên ảnh hoặc video. Không đạt thì ghi không đạt.
-- [ ] Đánh dấu `docs/THU_TAY.md` (88 mục, đã đánh dấu 87 mục theo lời chủ dự án ngày 27/12, còn 1: bản .exe mới). Thầy có đọc tệp này.
+- [x] Đánh dấu `docs/THU_TAY.md` (đủ 88/88 mục theo lời chủ dự án ngày 28/12). Thầy có đọc tệp này.
 - [ ] Ghi thời gian chơi hết nội dung hiện có (thầy hỏi ở phần nội dung và câu 11).
 - [ ] Mời 5–10 người chơi thử. Hỏi: chơi bao lâu, kẹt ở đâu, có hiểu cách chơi không, khó hay dễ, thích và không thích gì.
 
