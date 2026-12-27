@@ -27,7 +27,7 @@ func _run() -> void:
 	var narrative: CanvasLayer = scene.get_node("NarrativeUI")
 	await _frames(5)
 
-	_set_day(world_state, clock, day_night, 6, 0.65)
+	_set_day(world_state, clock, day_night, 6, 0.7)
 	await _frames(3)
 	_check(day_night.get_day_number() == 6 and day_night.is_night() and not day_night.is_kuro_night(), "Đêm ngày 6 là đêm thường")
 	_check(day_night.days_until_kuro() == 1, "Còn 1 ngày tới đêm Kuro")
@@ -44,7 +44,7 @@ func _run() -> void:
 	narrative.call("finish")
 	await _frames(3)
 
-	_set_day(world_state, clock, day_night, 7, 0.65)
+	_set_day(world_state, clock, day_night, 7, 0.7)
 	await _frames(3)
 	_check(day_night.is_kuro_night() and day_night.get_period_name() == "Đêm Kuro", "Đêm ngày 7 là đêm Kuro")
 	_check(str((day_night.get("_label") as Label).text).contains("Đêm Kuro"), "Nhãn ghi Đêm Kuro")

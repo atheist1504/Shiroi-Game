@@ -59,7 +59,7 @@ func _run() -> void:
 	if house:
 		house.queue_free()
 		await physics_frame
-	_set_phase(world_state, clock, day_night, 0.65)
+	_set_phase(world_state, clock, day_night, 0.7)
 	await _frames(120)
 	_check(workers.is_inside_building(ALCHEMIST) and not workers.is_sleeping(ALCHEMIST), "Chưa có Nhà ở: đêm vẫn nghỉ trong trạm")
 
@@ -72,7 +72,7 @@ func _run() -> void:
 	await physics_frame
 	npc_manager.call("refresh_navigation")
 	house = _find(&"house")
-	_set_phase(world_state, clock, day_night, 0.65)
+	_set_phase(world_state, clock, day_night, 0.7)
 	var body: Node2D = workers.get_worker_body(ALCHEMIST)
 	var saw_walking := false
 	for _i in 1500:
@@ -93,7 +93,7 @@ func _run() -> void:
 	# Lính canh không về nhà.
 	var guard_worker = workers.get("_workers")[GUARD]
 	guard_worker.assigned_id = &"watchtower_x"
-	_set_phase(world_state, clock, day_night, 0.65)
+	_set_phase(world_state, clock, day_night, 0.7)
 	_check(not workers.call("_should_sleep", guard_worker), "Lính canh gác đêm, không về nhà ngủ")
 	guard_worker.assigned_id = &""
 	Engine.time_scale = 1.0

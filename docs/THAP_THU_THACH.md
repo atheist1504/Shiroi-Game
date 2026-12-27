@@ -1,6 +1,6 @@
 # Tháp Thử Thách (2026-12-26)
 
-Tên tạm, không gắn cốt truyện. Đã làm và có test tự động; **chưa cân bằng độ khó; chủ dự án đang thử tay (27/12)**.
+Tên tạm, không gắn cốt truyện. Đã làm và có test tự động; **chưa cân bằng độ khó**; chủ dự án đã thử tay (27/12).
 
 - **Cổng**: (1084, 132), cạnh chỗ Thủ Lĩnh Slime, ngoài vùng đất Trại rộng nhất. Mở sau khi hạ Thủ Lĩnh Slime. Bấm F mở bảng chọn tầng.
 - **Mở tầng**: qua tầng trước mới mở tầng sau; tầng đã qua chơi lại được.

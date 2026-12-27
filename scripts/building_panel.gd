@@ -19,6 +19,7 @@ var _title: Label
 var _description: Label
 var _status: Label
 var _list: VBoxContainer
+var _demolish_armed: bool = false
 
 func _ready() -> void:
 	layer = 94
@@ -34,6 +35,7 @@ func get_building() -> BaseBuilding:
 
 func open_for(building: BaseBuilding) -> void:
 	_building = building
+	_demolish_armed = false
 	visible = true
 	get_tree().paused = true
 	refresh()
@@ -117,6 +119,7 @@ func refresh() -> void:
 	if upgradable:
 		_add_upgrade(base, type_id)
 	_add_actions(base)
+	_add_demolish(base)
 
 func _add_stats(base: Node, type_id: StringName) -> void:
 	var now := get_stats(base, type_id, _building.level)
@@ -196,6 +199,29 @@ func _add_actions(base: Node) -> void:
 		_list.add_child(fix)
 	if not near:
 		_list.add_child(_label("Lại gần công trình để dùng hoặc sửa.", 8, MUTED))
+
+# (2026-12-27) Phá bỏ như phím X trong chế độ xây: bấm hai lần, trả lại 80% vật liệu.
+func _add_demolish(base: Node) -> void:
+	_add_line()
+	var refund: Dictionary = base.call("get_demolish_refund", _building)
+	var back := "không nhận lại gì" if refund.is_empty() else "nhận lại " + str(base.call("_format_costs", refund))
+	var demolish := _button(("Bấm lần nữa để phá: %s" if _demolish_armed else "Phá bỏ: %s") % back)
+	demolish.name = "DemolishButton"
+	demolish.add_theme_color_override("font_color", BAD)
+	demolish.pressed.connect(_on_demolish_pressed)
+	_list.add_child(demolish)
+
+func _on_demolish_pressed() -> void:
+	if not _demolish_armed:
+		_demolish_armed = true
+		refresh()
+		return
+	var target := _building
+	close()
+	var base := get_node("/root/BaseManager")
+	var reason := str(base.call("demolish_building", target))
+	if not reason.is_empty():
+		base.call("_notify", reason, true)
 
 func _build() -> void:
 	var backdrop := ColorRect.new()

@@ -265,7 +265,7 @@ func enable_raid_mode() -> void:
 
 func _ready() -> void:
 	add_to_group("enemies")
-	# Cổng, Nhà ở, hàng rào (BaseBuilding.GATE_COLLISION_LAYER, lớp 5) chỉ chặn quái.
+	# Công trình (BaseBuilding.GATE_COLLISION_LAYER, lớp 5) chỉ chặn quái.
 	set_collision_mask_value(5, true)
 	if persistent_id == StringName():
 		persistent_id = StringName("%s:%s" % [str(region_id), str(get_path())])

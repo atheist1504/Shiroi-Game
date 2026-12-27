@@ -52,7 +52,7 @@ func _run() -> void:
 	await _frames(3)
 	_check(panel.visible and paused, "F cạnh Cửa hàng mở bảng, game tạm dừng")
 	# Kệ cố định: nguyên liệu thường và vũ khí; mục giảm giá 3 món giảm 10–40%, đổi theo ngày.
-	var stock: Dictionary = base_manager.get_shop_stock()
+	var stock: Dictionary = _stock(base_manager)
 	var shelf: Array[StringName] = base_manager.get_shop_shelf()
 	var deals: Dictionary = base_manager.get_shop_deals()
 	var shelf_ok: bool = shelf == base_manager.SHOP_POOL
@@ -73,7 +73,7 @@ func _run() -> void:
 		deals_ok = deals_ok and panel.find_child("Item_%s" % item_id, true, false) != null
 	deals_ok = deals_ok and panel.find_children("Item_*", "Button", true, false).size() == deals.size()
 	_check(deals_ok, "Tab Giảm giá: 3 món giảm 10–40%%: %s" % str(deals))
-	_check(base_manager.get_shop_stock() == stock, "Gọi lại cùng ngày ra cùng hàng")
+	_check(_stock(base_manager) == stock, "Gọi lại cùng ngày ra cùng hàng")
 	var changed := false
 	for offset in range(1, 6):
 		base_manager.shop_day_offset = offset
@@ -85,7 +85,7 @@ func _run() -> void:
 	var y := &""
 	for offset in 200:
 		base_manager.shop_day_offset = offset
-		stock = base_manager.get_shop_stock()
+		stock = _stock(base_manager)
 		x = &""
 		y = &""
 		for item_id in stock:
@@ -96,12 +96,29 @@ func _run() -> void:
 				y = item_id
 		if x != &"" and y != &"" and inventory.get_item_def(x).category != inventory.get_item_def(y).category:
 			break
+	var day_offset: int = base_manager.shop_day_offset
 	_check(x != &"" and y != &"", "Tìm được ngày có món thường %s và món giảm giá %s" % [x, y])
 	panel.call("refresh")
 	await _frames(1)
 	var x_def = inventory.get_item_def(x)
 	var x_price := int(base_manager.SHOP_PRICES[x])
 	var y_price := int(round(int(base_manager.SHOP_PRICES[y]) * (100 - int(stock[y])) / 100.0))
+	# (2026-12-27) Món đang giảm mà cũng có trên kệ: kệ giữ giá gốc, tab Giảm giá mới rẻ.
+	var split := true
+	for offset in 30:
+		base_manager.shop_day_offset = offset
+		var today: Dictionary = base_manager.get_shop_deals()
+		for category in [ItemDefinition.Category.MATERIAL, ItemDefinition.Category.EQUIPMENT]:
+			panel.call("select_category", category)
+			split = split and panel.find_children("Discount", "Label", true, false).is_empty()
+		for item_id in today:
+			var full: int = base_manager.SHOP_PRICES[item_id]
+			split = split and base_manager.get_shop_buy_price(item_id) == (full if shelf.has(item_id) else 0) and base_manager.get_shop_buy_price(item_id, true) == maxi(1, roundi(full * (100 - today[item_id]) / 100.0))
+		for item_id in shelf:
+			split = split and (today.has(item_id) or base_manager.get_shop_buy_price(item_id, true) == 0)
+	_check(split, "Nguyên liệu, Trang bị luôn giá gốc; giá giảm chỉ ở tab Giảm giá")
+	base_manager.shop_day_offset = day_offset
+	panel.call("refresh")
 	var categories := {}
 	for item_id in shelf:
 		categories[inventory.get_item_def(item_id).category] = true
@@ -250,3 +267,11 @@ func _check(ok: bool, description: String) -> void:
 		print("PASS: " + description)
 	else:
 		printerr("FAIL: " + description)
+
+# Mọi món có bán hôm nay và mức giảm ở tab Giảm giá.
+func _stock(base: Node) -> Dictionary:
+	var stock := {}
+	for item_id in base.get_shop_shelf():
+		stock[item_id] = 0
+	stock.merge(base.get_shop_deals(), true)
+	return stock

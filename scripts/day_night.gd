@@ -14,9 +14,10 @@ extends Node
 const CYCLE_FLAG: StringName = &"day_cycle_start"
 const DAY_LENGTH: float = 720.0
 # Mốc (phần của một ngày) bắt đầu từng buổi.
-const DUSK_AT: float = 0.55
-const NIGHT_AT: float = 0.62
-const DAWN_AT: float = 0.92
+const TWILIGHT: float = 15.0 / DAY_LENGTH # (2026-12-27, chủ dự án) chiều tối và rạng đông mỗi buổi 15 giây
+const DAWN_AT: float = 1.0 - TWILIGHT
+const NIGHT_AT: float = DAWN_AT - 0.3 # đêm giữ 30% ngày: giờ làm của thợ (test_economy_table) không đổi
+const DUSK_AT: float = NIGHT_AT - TWILIGHT
 const DAY_COLOR := Color(1, 1, 1) # không phủ màu (trước chu kỳ ngày đêm, màn đêm đầu tự lo trời)
 # (2026-12-21) Nắng ban ngày (chủ dự án thấy ban ngày chưa sáng, chiều tối tối quá): ảnh cảnh vốn tối nên
 # phủ màu sáng hơn gốc (>1 làm sáng lên). Sáng sớm vàng nhạt, trưa sáng nhất, chiều ngả cam, chiều tối
@@ -26,7 +27,7 @@ const NOON_COLOR := Color(1.13, 1.13, 1.09)
 const AFTERNOON_COLOR := Color(1.12, 1.04, 0.92)
 const MORNING_UNTIL: float = 0.12
 const AFTERNOON_FROM: float = 0.38
-const DUSK_HOLD_UNTIL: float = 0.6
+const DUSK_HOLD_UNTIL: float = NIGHT_AT - TWILIGHT * 0.5
 const DUSK_COLOR := Color(1.1, 0.98, 0.86) # (2026-12-27) chiều tối, rạng đông sáng hơn theo chủ dự án
 const NIGHT_COLOR := Color(0.32, 0.36, 0.58)
 const DAWN_COLOR := Color(1.02, 0.98, 1.02)
@@ -153,7 +154,8 @@ func get_sky_color() -> Color:
 		return DUSK_COLOR.lerp(night_color, k * k)
 	if phase < DAWN_AT:
 		return night_color
-	return night_color.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.025)).lerp(MORNING_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
+	var dawn := (phase - DAWN_AT) / TWILIGHT * 2.0 # nửa đầu sáng dần, nửa sau ngả sang nắng sớm
+	return night_color.lerp(DAWN_COLOR, minf(1.0, dawn)).lerp(MORNING_COLOR, maxf(0.0, dawn - 1.0))
 
 func _process(delta: float) -> void:
 	_check_left -= delta
@@ -164,7 +166,7 @@ func _process(delta: float) -> void:
 	_label.visible = active
 	if active:
 		_label.text = "Ngày %d • %s" % [get_day_number(), get_period_name()]
-	_apply_sky(get_sky_color() if active else DAY_COLOR, active and get_phase() >= DUSK_HOLD_UNTIL and get_phase() < 0.97)
+	_apply_sky(get_sky_color() if active else DAY_COLOR, active and get_phase() >= DUSK_HOLD_UNTIL)
 	var kuro := active and is_kuro_night()
 	if kuro and not _was_kuro:
 		var notifications := get_node_or_null("/root/NotificationManager")

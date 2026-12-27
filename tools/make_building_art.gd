@@ -367,25 +367,45 @@ func _fence_cells() -> void:
 		_stake(ox + 7, 2, 21)
 
 func _stone_wall_cells() -> void:
+	# (2026-12-27, chủ dự án) Tường mỏng: bề dày 8 px (trước kín cả ô). Mặt trên sáng, mặt trước tối xếp gạch.
 	for mask in 16:
-		var x0 := mask * 16
-		var x1 := x0 + 15
-		var top_end := 25 if mask & 4 else 13
-		_speckle(x0, 0, x1, top_end, STONE_LIGHT, STONE, STONE_HI)
-		if top_end < 25:
-			_speckle(x0, 14, x1, 25, STONE, STONE_DARK, STONE_LIGHT)
-			_rect(x0, 14, x1, 14, STONE_OUT)
-			_rect(x0, 19, x1, 19, STONE_DARK)
-			_rect(x0 + 5, 15, x0 + 5, 18, STONE_DARK)
-			_rect(x0 + 12, 15, x0 + 12, 18, STONE_DARK)
-			_rect(x0 + 8, 20, x0 + 8, 24, STONE_DARK)
-			_rect(x0, 25, x1, 25, STONE_OUT)
-		if not mask & 1:
-			_rect(x0, 0, x1, 0, STONE_OUT)
-		if not mask & 2:
-			_rect(x1, 0, x1, 25, STONE_OUT)
-		if not mask & 8:
-			_rect(x0, 0, x0, 25, STONE_OUT)
+		var ox := mask * 16
+		var cap: Array[Rect2i] = [Rect2i(4, 8, 8, 5)]
+		var face: Array[Rect2i] = [Rect2i(4, 13, 8, 10)]
+		if mask & 1:
+			cap.append(Rect2i(4, 0, 8, 8))
+		if mask & 2:
+			cap.append(Rect2i(12, 8, 4, 5))
+			face.append(Rect2i(12, 13, 4, 10))
+		if mask & 8:
+			cap.append(Rect2i(0, 8, 4, 5))
+			face.append(Rect2i(0, 13, 4, 10))
+		if mask & 4:
+			cap.append(Rect2i(4, 13, 8, 13))
+		var is_cap := func(p: Vector2i) -> bool: return cap.any(func(r: Rect2i) -> bool: return r.has_point(p))
+		var is_wall := func(p: Vector2i) -> bool:
+			# Ra ngoài khung ở phía có tường nối thì coi như tường chạy tiếp.
+			p = Vector2i(clampi(p.x, 0 if mask & 8 else -1, 15 if mask & 2 else 16), clampi(p.y, 0 if mask & 1 else -1, 25 if mask & 4 else 26))
+			return is_cap.call(p) or face.any(func(r: Rect2i) -> bool: return r.has_point(p))
+		for y in 26:
+			for x in 16:
+				var p := Vector2i(x, y)
+				if not is_wall.call(p):
+					continue
+				var edge := false
+				for step in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					edge = edge or not is_wall.call(p + step)
+				var n := _noise(ox + x, y)
+				var color := STONE_OUT
+				if not edge and is_cap.call(p):
+					color = STONE_LIGHT if n < 0.7 else STONE_HI if n > 0.86 else STONE
+				elif not edge:
+					var joint := y == 13 or y == 17 or (y < 17 and x % 8 == 5) or (y > 17 and x % 8 == 1)
+					color = STONE_DARK if joint else STONE if n < 0.8 else STONE_LIGHT
+				_px(ox + x, y, color)
+		for x in 16:
+			if is_wall.call(Vector2i(x, 22)) and not is_wall.call(Vector2i(x, 23)):
+				_px(ox + x, 23, Color(0, 0, 0, 0.25))
 
 func _fence_v() -> void:
 	# Rào chạy dọc: nhìn từ trên thấy hai thanh ngang thành hai sọc dọc nối các cọc.

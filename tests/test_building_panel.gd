@@ -36,6 +36,21 @@ func _run() -> void:
 	player.global_position = center + Vector2(0, 60)
 	for type_id in base_manager.BUILDING_DEFINITIONS:
 		_check(panel.get_art(type_id) != null, "Có hình cho %s" % type_id)
+	# (2026-12-27) Mọi công trình: người đi xuyên, quái bị chặn, che người thì mờ.
+	var slime: CharacterBody2D = (load("res://slime.tscn") as PackedScene).instantiate()
+	scene.add_child(slime)
+	slime.set_physics_process(false)
+	slime.global_position = center + Vector2(0, -300)
+	for type_id in base_manager.BUILDING_DEFINITIONS:
+		var sample := _add(scene, type_id, center + Vector2(0, -20))
+		await physics_frame
+		await physics_frame
+		var from := Transform2D(0, sample.global_position + Vector2(0, 50))
+		player.global_position = sample.global_position
+		_check(not (player as CharacterBody2D).test_move(from, Vector2(0, -100)) and slime.test_move(from, Vector2(0, -100)) and sample._hides_player(), "%s: người đi xuyên, quái bị chặn, che người thì mờ" % type_id)
+		sample.free()
+	slime.free()
+	player.global_position = center + Vector2(0, 60)
 	var tower := _add(scene, &"watchtower", center + Vector2(-90, 0))
 	var wall := _add(scene, &"stone_wall", center + Vector2(90, 0))
 	var well := _add(scene, &"well", center + Vector2(0, 90))
@@ -70,6 +85,22 @@ func _run() -> void:
 	_check(use != null and not use.disabled, "Đứng cạnh giếng: nút Uống nước bật")
 	use.pressed.emit()
 	_check(base_manager.well_cooldown_left(well) > 0.0 and not panel.visible, "Bấm Uống nước dùng giếng và đóng bảng")
+
+	# (2026-12-27) Phá bỏ trong bảng: bấm hai lần, trả 80% vật liệu; mở lại thì phải bấm hai lần từ đầu.
+	base_manager.open_building_panel(tower)
+	(panel.find_child("DemolishButton", true, false) as Button).pressed.emit()
+	_check(is_instance_valid(tower) and panel.visible and (panel.find_child("DemolishButton", true, false) as Button).text.begins_with("Bấm lần nữa"), "Bấm Phá bỏ lần đầu: chỉ hỏi lại")
+	panel.close()
+	base_manager.open_building_panel(tower)
+	(panel.find_child("DemolishButton", true, false) as Button).pressed.emit()
+	_check(not tower.is_queued_for_deletion(), "Đóng rồi mở lại thì phải bấm hai lần từ đầu")
+	panel.close()
+	base_manager.open_building_panel(wall)
+	var stone := int(inventory.get_item_count(&"processed_stone"))
+	var refund := int(base_manager.get_demolish_refund(wall).get(&"processed_stone", 0))
+	(panel.find_child("DemolishButton", true, false) as Button).pressed.emit()
+	(panel.find_child("DemolishButton", true, false) as Button).pressed.emit()
+	_check(refund > 0 and wall.is_queued_for_deletion() and not panel.visible and not paused and int(inventory.get_item_count(&"processed_stone")) == stone + refund, "Bấm lần hai: tường bị phá, trả vật liệu, bảng đóng")
 
 	await _click(center + Vector2(0, -110))
 	_check(not panel.visible, "Nhấp chỗ trống không mở bảng")

@@ -11,11 +11,9 @@ const DEFAULT_MAX_HEALTH: float = 250.0
 const MAX_HEALTH_BY_TYPE: Dictionary = {&"storage": 400.0, &"watchtower": 350.0, &"fence": 75.0, &"stone_wall": 225.0, &"gate": 300.0}
 # Vật cản (2026-12-20 thêm Tường đá): quái đột kích không nhắm tới, chỉ phá khi bị chặn đường; xây sát nhau được.
 const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall", &"gate"]
-# Cổng (2026-12-20): nằm ở lớp va chạm 5 (giá trị 16) thay vì lớp 1, nên người chơi (mặt nạ 1), dân làng
+# (2026-12-27, chủ dự án) Mọi công trình chỉ cản quái: nằm ở lớp va chạm 5 (giá trị 16) thay vì lớp 1, nên người chơi (mặt nạ 1), dân làng
 # (mặt nạ 1) và lưới đường A* (dò lớp 1) đi xuyên qua; chỉ quái (slime.gd bật thêm lớp 5) bị chặn.
 const GATE_COLLISION_LAYER: int = 16
-# (2026-12-27) Chủ dự án: Nhà ở và hàng rào cũng chỉ cản quái, người đi xuyên qua.
-const ENEMY_ONLY_TYPES: Array[StringName] = [&"gate", &"fence", &"house"]
 const GATE_OPEN_RADIUS: float = 26.0
 var _gate_open: bool = false
 # (2026-12-22) Hướng (phím R khi đặt/dời trong chế độ G): rào, tường, cổng xoay dọc (ô nền đổi 2×1 thành 1×2,
@@ -106,9 +104,7 @@ func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base
 		queue_redraw()
 
 func _solid_layer() -> int:
-	if is_preview:
-		return 0
-	return GATE_COLLISION_LAYER if building_type_id in ENEMY_ONLY_TYPES else 1
+	return 0 if is_preview else GATE_COLLISION_LAYER
 
 func is_gate_open() -> bool:
 	return _gate_open
@@ -519,23 +515,31 @@ func _process(delta: float) -> void:
 	if is_preview:
 		return
 	var target := 1.0
-	if building_type_id not in BARRIER_TYPES:
-		if get_node("/root/BaseManager").is_build_mode:
-			target = FADE_BUILDING
-		elif _hides_player():
-			target = FADE_BEHIND
+	if building_type_id not in BARRIER_TYPES and get_node("/root/BaseManager").is_build_mode:
+		target = FADE_BUILDING
+	elif _hides_player():
+		target = FADE_BEHIND
 	if modulate.a != target:
 		modulate.a = move_toward(modulate.a, target, delta * 4.0)
+
+# (2026-12-27) Người đi xuyên mọi công trình, công trình vẽ đè lên người: phần hình thật (bỏ viền trong suốt) chạm thân người thì tính là che.
+const PLAYER_BODY := Rect2(-6, -10, 12, 15)
+static var _used_rects: Dictionary = {}
 
 func _hides_player() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	var art := _art()
 	if not player or not art:
 		return false
-	var offset := player.global_position - global_position
-	# (2026-12-27) Nhà ở đi vào được nên đứng bên trong cũng tính là bị che.
-	var front := _footprint.y * 0.5 if building_type_id == &"house" else -_footprint.y * 0.5 + 4.0
-	return offset.y < front and offset.y > _footprint.y * 0.5 - art.get_height() - 8.0 and absf(offset.x) < art.get_width() * 0.5 + 6.0
+	if not _used_rects.has(art):
+		var image := art.get_image()
+		if image.is_compressed():
+			image.decompress()
+		_used_rects[art] = Rect2(image.get_used_rect())
+	var used: Rect2 = _used_rects[art]
+	var size := art.get_size()
+	used.position += Vector2(-size.x * 0.5, _footprint.y * 0.5 - size.y - _art_lift(size))
+	return used.intersects(Rect2(player.global_position - global_position + PLAYER_BODY.position, PLAYER_BODY.size))
 
 func _physics_process(delta: float) -> void:
 	if is_preview:

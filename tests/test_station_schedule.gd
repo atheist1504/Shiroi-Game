@@ -82,7 +82,7 @@ func _run() -> void:
 	_check(garden.get_porter() == null and garden.is_hauling() and garden.get_stock_total() == garden.get_station_capacity(), "Đang chờ chở mà tới đêm thì chờ tiếp, giữ hàng")
 
 	# Sáng ra: người chở xuất phát.
-	_set_phase(world_state, clock, day_night, 0.95)
+	_set_phase(world_state, clock, day_night, 0.985)
 	_check(not garden.is_resting(), "Rạng đông người làm dậy")
 	garden._update_station(0.016)
 	_check(garden.get_porter() != null, "Sáng ra người chở hàng đi giao")

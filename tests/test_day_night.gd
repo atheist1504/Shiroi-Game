@@ -37,10 +37,11 @@ func _run() -> void:
 	_check(is_equal_approx(day_night.get_enemy_damage_multiplier(), 1.0), "Ban ngày quái gây sát thương thường")
 
 	# Sang chiều tối rồi đêm.
-	clock.advance(day_night.DAY_LENGTH * 0.58)
+	_check(is_equal_approx((day_night.NIGHT_AT - day_night.DUSK_AT) * day_night.DAY_LENGTH, 15.0) and is_equal_approx((1.0 - day_night.DAWN_AT) * day_night.DAY_LENGTH, 15.0), "Chiều tối, rạng đông mỗi buổi 15 giây")
+	clock.advance(day_night.DAY_LENGTH * 0.665)
 	await _frames(3)
 	_check(day_night.get_period_name() == "Chiều tối" and is_instance_valid(day_night.get("_modulate")), "Chiều tối: trời ngả màu")
-	clock.advance(day_night.DAY_LENGTH * 0.12)
+	clock.advance(day_night.DAY_LENGTH * 0.035)
 	await _frames(3)
 	_check(day_night.is_night() and day_night.get_period_name() == "Đêm", "Tới đêm")
 	var modulate: CanvasModulate = day_night.get("_modulate")
@@ -56,10 +57,10 @@ func _run() -> void:
 		_check(is_equal_approx(float(slime.call("_night_damage_mult")), 1.25), "Quái đọc hệ số đêm")
 
 	# Rạng đông rồi sang ngày 2.
-	clock.advance(day_night.DAY_LENGTH * 0.25)
+	clock.advance(day_night.DAY_LENGTH * 0.285)
 	await _frames(3)
 	_check(day_night.get_period_name() == "Rạng đông" and not day_night.is_night(), "Rạng đông thì hết đêm")
-	clock.advance(day_night.DAY_LENGTH * 0.06)
+	clock.advance(day_night.DAY_LENGTH * 0.025)
 	await _frames(3)
 	_check(day_night.get_day_number() == 2 and day_night.get_period_name() == "Sáng", "Sang Ngày 2, buổi sáng")
 	var morning: Color = day_night.get_sky_color()
@@ -74,14 +75,14 @@ func _run() -> void:
 	clock.load_from_dict(saved_clock)
 	_check(day_night.get_day_number() == 2 and not day_night.is_night(), "Tải lại về đúng Ngày 2 buổi sáng")
 	# (2026-12-21) Chiều tối: nửa đầu vẫn giữ màu chiều ấm, chưa tối như đêm.
-	clock.advance(day_night.DAY_LENGTH * (0.57 - day_night.get_phase()))
+	clock.advance(day_night.DAY_LENGTH * (0.665 - day_night.get_phase()))
 	await _frames(2)
 	var dusk: Color = day_night.get_sky_color()
 	_check(dusk.get_luminance() > 0.95 and day_night.get_period_name() == "Chiều tối", "Giữa chiều tối vẫn sáng ấm, chưa tối")
 	# (2026-12-27) Trời còn sáng thì quầng sáng không cộng thêm gây chói; đêm vẫn đủ sáng quanh người.
 	var glare := false
-	for i in 90:
-		clock.advance(day_night.DAY_LENGTH * (0.56 + i * 0.005 - day_night.get_phase()))
+	for i in 160:
+		clock.advance(day_night.DAY_LENGTH * ((0.65 + i * 0.001 if i < 80 else 0.92 + (i - 80) * 0.001) - day_night.get_phase()))
 		await process_frame
 		await process_frame
 		var light := day_night.get("_light") as PointLight2D

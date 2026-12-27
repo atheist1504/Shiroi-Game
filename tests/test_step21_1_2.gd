@@ -49,7 +49,7 @@ func _run() -> void:
 	_check(str(npc.call("get_state_name")) == "IDLE" and not bool(npc.get("has_target")), "NPC returns to IDLE at its destination")
 	_check((npc as Node2D).global_position.distance_to(first_destination) <= 12.0, "NPC reaches the selected point")
 
-	# A newly loaded Storage blocks the direct route. BaseManager load does not emit
+	# (2026-12-27) Buildings only block monsters, so the route may cross a newly loaded Storage. BaseManager load does not emit
 	# gameplay placement events, so refresh is explicitly invoked just as save load does.
 	(npc as Node2D).global_position = Vector2(720, 560)
 	npc.call("set_idle")
@@ -65,12 +65,11 @@ func _run() -> void:
 	npc_manager.call("refresh_navigation")
 	await process_frame
 	var detour: PackedVector2Array = npc.call("get_path_points")
-	var expanded_house := Rect2(Vector2(928, 528), Vector2(48, 48)).grow(7.0)
-	var path_avoids_house := not detour.is_empty()
+	var storage_area := Rect2(Vector2(928, 528), Vector2(48, 48))
+	var crosses_storage := false
 	for point in detour:
-		if expanded_house.has_point(point):
-			path_avoids_house = false
-	_check(path_avoids_house, "A* replans after construction and routes around the Storage")
+		crosses_storage = crosses_storage or storage_area.has_point(point)
+	_check(crosses_storage, "A* replans after construction and walks straight through the Storage")
 	await _wait_for_arrival(npc, 420)
 	_check(str(npc.call("get_state_name")) == "IDLE", "Replanned route finishes without remaining stuck")
 

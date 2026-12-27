@@ -152,7 +152,7 @@ func _run() -> void:
 	wallet.add_gold(1000)
 	shop.visible = true
 	shop.set_selling(false)
-	var on_sale: StringName = base.get_shop_stock().keys()[0] # hàng đổi theo ngày: chọn món đang bày
+	var on_sale: StringName = base.get_shop_shelf()[0]
 	shop.select_item(on_sale)
 	var amount: int = shop.max_amount()
 	var unit: int = shop._unit_price(on_sale)

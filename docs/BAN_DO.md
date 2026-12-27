@@ -299,7 +299,7 @@ Giả định của Claude (chủ dự án giao tự làm; vị trí, phần th�
 
 Giả định của Claude (số liệu chưa hỏi chủ dự án; phần lore như đêm Kuro, bóng người đêm trăng chưa làm).
 - `scripts/day_night.gd` (nút `DayNight` trong `main.tscn`), theo `WorldClock` (giờ game, dừng khi tạm dừng).
-- Một ngày 720 giây (12 phút): Sáng 0–55%, Chiều tối 55–62%, Đêm 62–92%, Rạng đông 92–100%. Màu trời chuyển dần; đêm phủ xanh tối (nhẹ hơn đêm đầu), quầng sáng 200 px quanh nhân vật.
+- Một ngày 720 giây (12 phút): Sáng 7 phút 54 giây, Chiều tối 15 giây, Đêm 3 phút 36 giây (30% ngày, như cũ), Rạng đông 15 giây (chủ dự án chốt 15 giây, 2026-12-27). Màu trời chuyển dần; đêm phủ xanh tối (nhẹ hơn đêm đầu), quầng sáng 200 px quanh nhân vật.
 - Chỉ chạy sau đêm đầu; mốc bắt đầu lưu ở cờ `day_cycle_start` (đặt lúc đêm đầu xong, save cũ thì lúc tải), nên lần đầu luôn là buổi sáng Ngày 1. Không đổi cấu trúc save.
 - Ban đêm quái thường và tinh anh gây sát thương x1,25 (`slime.gd` `_night_damage_mult`); Thủ Lĩnh Slime chưa đổi.
 - Nhãn "Ngày n • Sáng/Chiều tối/Đêm/Rạng đông" dưới bản đồ nhỏ.

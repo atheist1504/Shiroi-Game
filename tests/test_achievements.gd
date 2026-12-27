@@ -82,7 +82,7 @@ func _run() -> void:
 	_check(base.sell_shop_item(&"wood", 1), "Bán 1 gỗ")
 	_ach.refresh()
 	_check(_reached("base_trade") == 0, "Mới bán thôi thì chưa đạt Chuyến Hàng Đầu")
-	_check(base.buy_shop_item(base.get_shop_stock().keys()[0], 1), "Mua 1 món")
+	_check(base.buy_shop_item(base.get_shop_shelf()[0], 1), "Mua 1 món")
 	_ach.refresh()
 	_check(_reached("base_trade") == 1, "Bán và mua: đạt Chuyến Hàng Đầu")
 	var crafting := root.get_node("CraftingManager")

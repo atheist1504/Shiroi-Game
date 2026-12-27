@@ -53,7 +53,7 @@ func _run() -> void:
 	rest.open_choices()
 	narrative.choose(0)
 	await create_timer(1.4).timeout
-	_check(day_night.is_night() and day_night.get_day_number() == 2 and day_night.get_phase() < 0.63, "Nghỉ tới tối: tới đúng đầu đêm cùng ngày")
+	_check(day_night.is_night() and day_night.get_day_number() == 2 and day_night.get_phase() < day_night.NIGHT_AT + 0.01, "Nghỉ tới tối: tới đúng đầu đêm cùng ngày")
 	_check(not narrative.visible and not paused and not rest.is_resting and not rest.get("_fade").visible, "Nghỉ xong màn hình sáng lại, chơi tiếp được")
 	rest.open_choices()
 	_check(narrative.get("_pages")[0]["choices"] == ["Nghỉ tới sáng", "Thôi"], "Ban đêm chỉ còn nghỉ tới sáng")

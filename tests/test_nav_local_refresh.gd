@@ -42,7 +42,7 @@ func _run() -> void:
 	started = Time.get_ticks_usec()
 	npc_manager.call("refresh_navigation_area", npc_manager.call("_building_area", storage.instance_id))
 	place_ms = (Time.get_ticks_usec() - started) / 1000.0
-	_check(npc_manager.get("_world_astar").is_point_solid(cell), "Ô giữa Kho chứa thành vật cản sau khi xây (chờ 2 khung vật lý)")
+	_check(not npc_manager.get("_world_astar").is_point_solid(cell), "(2026-12-27) Kho chứa chỉ cản quái: dân làng vẫn đi qua được ô của Kho")
 	var local_world := _snapshot(npc_manager.get("_world_astar"), storage.global_position)
 	var local_base := _snapshot(npc_manager.get("_astar"), storage.global_position)
 	npc_manager.call("refresh_navigation")

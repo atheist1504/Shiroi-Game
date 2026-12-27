@@ -12,6 +12,7 @@ const ACCENT := FANTASY_FRAME.UI_ACCENT
 const TEXT := FANTASY_FRAME.UI_TEXT
 const MUTED := FANTASY_FRAME.UI_MUTED
 const DEALS_TAB := 100 # tab "Giảm giá", đứng sau các loại của ItemDefinition.Category
+const MAX_AMOUNT := 999 # kệ thường mua một lần được nhiều; tab Giảm giá 99
 const SHELF_COLUMNS := 5 # 5 loại vũ khí, mỗi bậc một hàng
 const SHELF_ROWS := 3
 const SHELF_ICON := 36.0
@@ -143,7 +144,11 @@ func _items_in(category: int) -> Array[StringName]:
 
 func _unit_price(item_id: StringName) -> int:
 	var base := get_node("/root/BaseManager")
-	return int(base.call("get_shop_sell_price" if _selling else "get_shop_buy_price", item_id))
+	return int(base.call("get_shop_sell_price", item_id)) if _selling else int(base.call("get_shop_buy_price", item_id, _is_deal_tab()))
+
+# Giá giảm chỉ tính khi đang ở tab Giảm giá; kệ thường bán giá gốc.
+func _is_deal_tab() -> bool:
+	return _category == DEALS_TAB
 
 func refresh() -> void:
 	if not visible:
@@ -154,28 +159,28 @@ func refresh() -> void:
 	_refresh_upgrade_button(base)
 	var gold := int(wallet.call("get_gold"))
 	_gold_label.text = "Vàng: %d" % gold
+	var categories := _categories()
+	if not categories.has(_category):
+		_category = categories[0]
+	var deals: Dictionary = base.call("get_shop_deals") if _is_deal_tab() else {}
 	_mode_buy.button_pressed = not _selling
 	_mode_sell.button_pressed = _selling
 	if _selling:
 		_hint.text = "Bán được %d%% giá gốc. Hôm nay còn bán được %d vàng." % [int(base.SHOP_SELL_PERCENT), int(base.get_daily_left("sell_gold"))]
 	else:
 		var day := str(base.call("get_shop_day")).split("-")
-		_hint.text = "Món giảm giá ngày %s/%s, sang ngày mới (theo lịch máy) sẽ đổi." % [day[2], day[1]]
-	var stock: Dictionary = base.call("get_shop_stock")
-	var categories := _categories()
-	if not categories.has(_category):
-		_category = categories[0]
+		_hint.text = "Món giảm giá ngày %s/%s, sang ngày mới (theo lịch máy) sẽ đổi." % [day[2], day[1]] if _is_deal_tab() else ""
 	var items := _items_in(_category)
 	if _selling:
 		_pick_bag_slot(base, inventory)
 	elif not items.has(_selected):
 		_selected = items[0] if not items.is_empty() else &""
 	_refresh_tabs(categories)
-	_refresh_shelf(items, stock, gold)
+	_refresh_shelf(items, deals, gold)
 	_bag_column.visible = _selling
 	if _selling:
 		_refresh_bag(base, inventory)
-	_refresh_detail(base, inventory, stock, gold)
+	_refresh_detail(base, inventory, deals, gold)
 
 # Ô đang chọn đã hết đồ thì chuyển sang ô khác cùng món, không còn thì ô bán được đầu tiên.
 func _pick_bag_slot(base: Node, inventory: Node) -> void:
@@ -206,14 +211,14 @@ func _refresh_tabs(categories: Array[int]) -> void:
 		_tabs.add_child(tab)
 
 # Kệ: hàng đứng trên ván, thẻ giá gắn dưới mép ván (ván vẽ ở _draw_shelf).
-func _refresh_shelf(items: Array[StringName], stock: Dictionary, gold: int) -> void:
+func _refresh_shelf(items: Array[StringName], deals: Dictionary, gold: int) -> void:
 	_clear(_grid)
 	var base := get_node("/root/BaseManager")
 	var inventory := get_node("/root/InventoryManager")
 	for item_id in items:
 		var def = inventory.call("get_item_def", item_id)
-		var price := int(base.call("get_shop_buy_price", item_id))
-		var discount := int(stock.get(item_id, 0))
+		var price := int(base.call("get_shop_buy_price", item_id, _is_deal_tab()))
+		var discount := int(deals.get(item_id, 0))
 		var slot := Button.new()
 		slot.name = "Item_%s" % str(item_id)
 		slot.focus_mode = Control.FOCUS_NONE
@@ -333,7 +338,7 @@ func _refresh_bag(base: Node, inventory: Node) -> void:
 		button.pressed.connect(select_bag_slot.bind(i))
 		_bag_grid.add_child(button)
 
-func _refresh_detail(base: Node, inventory: Node, stock: Dictionary, gold: int) -> void:
+func _refresh_detail(base: Node, inventory: Node, deals: Dictionary, gold: int) -> void:
 	var has_item := _selected != &""
 	_amount_spin.editable = has_item
 	if not has_item:
@@ -348,7 +353,7 @@ func _refresh_detail(base: Node, inventory: Node, stock: Dictionary, gold: int) 
 	var item_def = inventory.call("get_item_def", _selected)
 	var unit := _unit_price(_selected)
 	var owned := int(inventory.call("get_item_count", _selected))
-	var limit := 99
+	var limit := 99 if _is_deal_tab() else MAX_AMOUNT
 	if _selling:
 		limit = mini(owned, int(base.get_daily_left("sell_gold")) / unit)
 	elif _selected == &"exp_potion":
@@ -360,8 +365,8 @@ func _refresh_detail(base: Node, inventory: Node, stock: Dictionary, gold: int) 
 	var price_text := "Giá %d vàng" % unit
 	if _selling:
 		price_text = "Giá bán %d vàng" % unit
-	elif int(stock.get(_selected, 0)) > 0:
-		price_text = "Giá %d vàng (gốc %d, giảm %d%%)" % [unit, int(base.SHOP_PRICES[_selected]), int(stock[_selected])]
+	elif int(deals.get(_selected, 0)) > 0:
+		price_text = "Giá %d vàng (gốc %d, giảm %d%%)" % [unit, int(base.SHOP_PRICES[_selected]), int(deals[_selected])]
 	_detail_info.text = "%s • Đang có %d" % [price_text, owned]
 	if _selected == &"exp_potion" and not _selling:
 		_detail_info.text += " • Hôm nay còn mua được %d" % limit
@@ -415,7 +420,7 @@ func _on_buy_pressed() -> void:
 		base.call("sell_shop_item", _selected, int(_amount_spin.value), _bag_slot)
 		_amount_spin.value = 1
 	else:
-		base.call("buy_shop_item", _selected, int(_amount_spin.value))
+		base.call("buy_shop_item", _selected, int(_amount_spin.value), _is_deal_tab())
 	refresh()
 
 func _category_name(category: int) -> String:

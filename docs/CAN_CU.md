@@ -126,7 +126,7 @@ Giả định của Claude. Dữ liệu `data/buildings/stone_wall.tres`, hình 
 Giả định của Claude. Dữ liệu `data/buildings/gate.tres`, code `base_building.gd` (`_draw_gate`, `_update_gate`), test `tests/test_gate.gd`.
 - Xây bằng G trong vòng Trại, ô nền 2×1, giá 3 Ván gỗ + 1 Đá chế biến; 300 máu; không nâng cấp; sửa như công trình thường (gỗ + đá).
 - Người chơi và dân làng (người chở hàng, thợ) đi xuyên qua, quái bị chặn: cổng nằm ở lớp va chạm 5 (giá trị 16, `BaseBuilding.GATE_COLLISION_LAYER`) thay vì lớp 1; người chơi và dân làng chỉ va lớp 1, `slime.gd` bật thêm lớp 5. Lưới đường A* của dân làng dò lớp 1 nên coi ô cổng là lối đi.
-- (2026-12-27, chủ dự án) Nhà ở và hàng rào cũng chỉ cản quái, người đi xuyên (`ENEMY_ONLY_TYPES`); đứng trong nhà thì nhà mờ đi. Tường đá và công trình khác vẫn cản cả người. Đòn bắn của người cũng bay qua nhà và rào.
+- (2026-12-27, chủ dự án) **Mọi công trình chỉ cản quái**, người đi xuyên qua (lớp va chạm 5); công trình nào che nhân vật thì mờ đi, kể cả rào, tường, cổng. Đòn bắn của người cũng bay qua. Tường đá vẽ mỏng còn 8 px. Bảng công trình (nhấp chuột) có nút **Phá bỏ**, bấm hai lần, trả 80% vật liệu như phím X trong chế độ xây.
 - Là vật cản như rào (`BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn thì phá; nối sát rào/tường được.
 - Hình: 2 cột đá, 2 cánh gỗ; người chơi hoặc dân làng đứng trong 26 px thì cánh gập mở (chỉ là hình), quái tới gần thì vẫn đóng.
 - Ảnh `docs/screenshots/cong_dong.png`, `cong_mo.png`, `xay_dung_13_o.png` (bảng Xây dựng 13 ô vừa màn), chụp bằng `tools/capture_dec20d.gd`.

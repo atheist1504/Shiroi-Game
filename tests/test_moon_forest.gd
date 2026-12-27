@@ -62,7 +62,7 @@ func _run() -> void:
 	_check(not moon.get_ghost("sweeper").visible and not moon.observe_ghost("sweeper"), "Ban ngày không có bóng người, không quan sát được")
 	_check(moon.get_keeper() != null and moon.get_altar() != null, "Có người giữ đèn và đài đá")
 
-	_set_phase(world_state, clock, day_night, 0.65)
+	_set_phase(world_state, clock, day_night, 0.7)
 	await _frames(3)
 	_check(moon.get_ghost("sweeper").visible and moon.get_ghost("child").visible, "Ban đêm bóng người hiện ra")
 	_check(not moon.observe_ghost("child") and moon.get_lock_text({"kind": "ghost", "id": "child"}).begins_with("Cần làm nhiệm vụ") and moon.get_lock_text({"kind": "ghost", "id": "sweeper"}) == "", "Chỉ xem được bóng của nhiệm vụ đang làm")

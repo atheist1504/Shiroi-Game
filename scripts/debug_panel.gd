@@ -105,8 +105,14 @@ func _ready() -> void:
 				minimap.rebuild_map_texture()
 			open_world.text = "Khóa lại thế giới" if on else "Mở thế giới (đi xem thử)")
 		call_raid.add_sibling(open_world)
+		# (2026-12-27) Lùi mốc bắt đầu chu kỳ ngày để tới đầu đêm Kuro kế tiếp; đồng hồ thế giới (cây, đột kích) giữ nguyên.
+		var kuro_night := Button.new()
+		kuro_night.name = "BtnKuroNight"
+		kuro_night.text = "Tới đêm Kuro"
+		kuro_night.pressed.connect(_on_kuro_night_pressed)
+		open_world.add_sibling(kuro_night)
 		# Nút thêm bằng code phải cùng cỡ chữ với nút trong scene, không thì lấy cỡ mặc định to gấp đôi.
-		for button in [grant_tinh_van, grant_gold, shop_next_day, unlock_characters, call_raid, open_world]:
+		for button in [grant_tinh_van, grant_gold, shop_next_day, unlock_characters, call_raid, open_world, kuro_night]:
 			button.add_theme_font_size_override("font_size", 9)
 	if spawn_npc_button:
 		spawn_npc_button.pressed.connect(_on_spawn_npc_pressed)
@@ -154,6 +160,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_visibility(false)
 		get_viewport().set_input_as_handled()
 		return
+
+func _on_kuro_night_pressed() -> void:
+	var day_night := get_tree().current_scene.get_node_or_null("DayNight")
+	if day_night == null or not day_night.is_active():
+		get_node("/root/NotificationManager").show_warning("Xong đêm đầu tiên mới có ngày đêm.")
+		return
+	var days: float = day_night.days_until_kuro() + day_night.NIGHT_AT - day_night.get_phase()
+	if days <= 0.0:
+		days += day_night.KURO_EVERY_DAYS
+	var world_state := get_node("/root/WorldState")
+	world_state.set_flag(day_night.CYCLE_FLAG, float(world_state.get_flag(day_night.CYCLE_FLAG)) - days * day_night.DAY_LENGTH - 0.5)
+	toggle_visibility(false)
 
 func toggle_visibility(show_panel: bool) -> void:
 	visible = show_panel

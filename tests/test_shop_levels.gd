@@ -25,7 +25,7 @@ func _run() -> void:
 			enemy.free()
 
 	_check(base_manager.get_shop_level() == 1 and base_manager.get_main_shop() == null, "Chưa xây Cửa hàng: cấp 1, không có cửa hàng chính")
-	var stock_lv1: Dictionary = base_manager.get_shop_stock()
+	var stock_lv1: Dictionary = _stock(base_manager)
 	_check(base_manager.get_shop_shelf().size() == 16 and base_manager.get_shop_deals().size() == 3, "Cấp 1: kệ 16 món, 3 món giảm giá")
 
 	base_manager.unlock_base_for_debug()
@@ -37,7 +37,7 @@ func _run() -> void:
 	base_manager._exit_build_mode()
 	var shop: BaseBuilding = base_manager.get_main_shop()
 	_check(shop != null and shop.is_upgradable() and shop.level == 1, "Cửa hàng nâng cấp được")
-	_check(base_manager.get_shop_stock() == stock_lv1, "Xây xong (cấp 1) hàng không đổi")
+	_check(_stock(base_manager) == stock_lv1, "Xây xong (cấp 1) hàng không đổi")
 
 	# Nâng từ bảng cửa hàng.
 	var panel: CanvasLayer = base_manager.get("_shop_panel")
@@ -52,7 +52,7 @@ func _run() -> void:
 	inventory.add_item(&"basic_building_kit", 2)
 	button.pressed.emit()
 	_check(shop.level == 2 and int(wallet.get_gold()) == 900, "Bấm nâng lên cấp 2, trừ 100 vàng")
-	var stock_lv2: Dictionary = base_manager.get_shop_stock()
+	var stock_lv2: Dictionary = _stock(base_manager)
 	_check(base_manager.get_shop_shelf().size() == 21 and base_manager.get_shop_deals().size() == 4, "Cấp 2: kệ 21 món, 4 món giảm giá")
 	var discounted := 0
 	var max_discount := 0
@@ -69,11 +69,11 @@ func _run() -> void:
 	for offset in 60:
 		base_manager.shop_day_offset = offset
 		gold_bar_seen = gold_bar_seen or base_manager.get_shop_deals().has(&"gold_bar")
-	_check(base_manager.get_shop_stock().has(&"weapon_sword_3") and gold_bar_seen, "Cấp 3 bán vũ khí bậc 3, có ngày giảm giá Vàng khối")
+	_check(_stock(base_manager).has(&"weapon_sword_3") and gold_bar_seen, "Cấp 3 bán vũ khí bậc 3, có ngày giảm giá Vàng khối")
 	base_manager.shop_day_offset = 0
-	var stock_lv3: Dictionary = base_manager.get_shop_stock()
-	var item: StringName = stock_lv3.keys()[0]
-	_check(base_manager.get_shop_buy_price(item) == maxi(1, int(round(int(base_manager.SHOP_PRICES[item]) * (100 - int(stock_lv3[item])) / 100.0))), "Giá mua theo mức giảm của kệ")
+	var stock_lv3: Dictionary = _stock(base_manager)
+	var item: StringName = base_manager.get_shop_deals().keys()[0]
+	_check(base_manager.get_shop_buy_price(item, true) == maxi(1, int(round(int(base_manager.SHOP_PRICES[item]) * (100 - int(stock_lv3[item])) / 100.0))), "Giá mua ở tab Giảm giá theo mức giảm")
 	panel.call("close")
 	_finish()
 
@@ -88,3 +88,11 @@ func _check(ok: bool, description: String) -> void:
 func _finish() -> void:
 	print("Shop level checks: %d/%d passed" % [_passed, _total])
 	quit(0 if _passed == _total else 1)
+
+# Mọi món có bán hôm nay và mức giảm ở tab Giảm giá.
+func _stock(base: Node) -> Dictionary:
+	var stock := {}
+	for item_id in base.get_shop_shelf():
+		stock[item_id] = 0
+	stock.merge(base.get_shop_deals(), true)
+	return stock

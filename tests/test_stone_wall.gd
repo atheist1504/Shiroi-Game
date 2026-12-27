@@ -52,7 +52,7 @@ func _run() -> void:
 		if node.building_type_id == &"stone_wall":
 			wall = node
 	_check(wall != null and is_equal_approx(wall.max_health, 225.0), "Tường đá có 225 máu mỗi ô (rào 75)")
-	_check(wall.collision_layer == 1, "Tường đá chặn đường (lớp va chạm 1)")
+	_check(wall.collision_layer == BaseBuilding.GATE_COLLISION_LAYER, "Tường đá chỉ cản quái, người đi qua")
 
 	# Quái đột kích: không chọn tường làm mục tiêu; đang phá tường thì phá tới sập.
 	var slime_scene := load("res://slime.tscn") as PackedScene

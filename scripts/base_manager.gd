@@ -1349,13 +1349,6 @@ func get_shop_deals() -> Dictionary:
 	return deals
 
 # Mọi món mua được hôm nay: {item_id: phần trăm giảm (0 = giá gốc)}, gồm kệ cố định và mục giảm giá.
-func get_shop_stock() -> Dictionary:
-	var stock := {}
-	for item_id in get_shop_shelf():
-		stock[item_id] = 0
-	stock.merge(get_shop_deals(), true)
-	return stock
-
 # Cửa hàng cấp cao nhất (để nâng cấp từ bảng cửa hàng); null nếu chưa xây.
 func get_main_shop() -> BaseBuilding:
 	var best: BaseBuilding = null
@@ -1366,11 +1359,13 @@ func get_main_shop() -> BaseBuilding:
 				best = building
 	return best
 
-func get_shop_buy_price(item_id: StringName) -> int:
-	var stock := get_shop_stock()
-	if not stock.has(item_id) or not SHOP_PRICES.has(item_id):
+# (2026-12-27, chủ dự án) Kệ thường luôn bán giá gốc; giá giảm chỉ có khi mua ở tab Giảm giá (deal = true).
+func get_shop_buy_price(item_id: StringName, deal: bool = false) -> int:
+	var deals := get_shop_deals()
+	if not SHOP_PRICES.has(item_id) or not (deals.has(item_id) if deal else get_shop_shelf().has(item_id)):
 		return 0
-	return maxi(1, int(round(int(SHOP_PRICES[item_id]) * (100 - int(stock[item_id])) / 100.0)))
+	var discount := int(deals[item_id]) if deal else 0
+	return maxi(1, int(round(int(SHOP_PRICES[item_id]) * (100 - discount) / 100.0)))
 
 func get_shop_sell_price(item_id: StringName) -> int:
 	if not SHOP_PRICES.has(item_id):
@@ -1406,10 +1401,10 @@ func sell_shop_item(item_id: StringName, quantity: int = 1, first_slot: int = -1
 	return true
 
 # Mua ở Cửa hàng: chỉ món trên kệ hoặc trong mục giảm giá hôm nay; túi còn chỗ cho đủ số lượng và đủ vàng mới trừ vàng.
-func buy_shop_item(item_id: StringName, quantity: int = 1) -> bool:
-	if quantity <= 0 or not get_shop_stock().has(item_id):
+func buy_shop_item(item_id: StringName, quantity: int = 1, deal: bool = false) -> bool:
+	var price := get_shop_buy_price(item_id, deal) * quantity
+	if price <= 0:
 		return false
-	var price := get_shop_buy_price(item_id) * quantity
 	var inventory := get_node_or_null("/root/InventoryManager")
 	var wallet := get_node_or_null("/root/WalletManager")
 	if not inventory or not wallet:
