@@ -20,7 +20,7 @@ Chủ dự án chốt: mỗi người cấp riêng, tối đa cấp 20, lên c�
 | Thủ Lĩnh Slime (`slime_boss`) | 100 |
 | Người chơi tự khai thác một điểm tài nguyên (cây, đá, quặng, thảo dược, hòn đá, gốc cây) | 2 |
 | Xây một công trình | 15 |
-| Nhiệm vụ: `rewards.xp` trong `quest_manager.gd` | Thanh Trừng Slime 50, Dấu Vết Trong Rừng 30, mỗi nhiệm vụ Hệ thống 20 |
+| Nhiệm vụ: `rewards.xp` trong `quest_manager.gd` | Thanh Trừng Slime 50, mỗi nhiệm vụ Hệ thống 20 |
 
   Thợ, NPC khai thác và tháp canh hạ quái đều không tính riêng; quái chết do tháp canh vẫn tính cho đội vì dùng chung sự kiện `enemy_defeated`.
 - **Lưu:** trong mục `party` của save (`levels`). Save cũ không có mục này thì mọi người cấp 1.
@@ -60,7 +60,7 @@ Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng ch�
 
 - Mở theo thứ tự trong nhánh. Bậc 1–5 tốn 5 / 10 / 15 / 20 / 30 Tinh Vẫn (một nhánh 80, cả cây 240 = 24 lần triệu hồi) và cần nhân vật chính cấp 1 / 4 / 8 / 12 / 16.
 - Tẩy điểm: 100 vàng, trả lại hết điểm và Tinh Vẫn đã dùng.
-- **Điểm kỹ năng (đã làm 2026-12-26, đã xem ảnh chụp, chưa thử tay):** mỗi ô tốn thêm 1 điểm, tối đa **10 điểm cho 15 ô**, giá Tinh Vẫn và cấp cần giữ nguyên.
+- **Điểm kỹ năng (đã làm 2026-12-26, đã xem ảnh chụp, chủ dự án đã thử tay (27/12)):** mỗi ô tốn thêm 1 điểm, tối đa **10 điểm cho 15 ô**, giá Tinh Vẫn và cấp cần giữ nguyên.
   - 6 điểm theo cấp nhân vật chính: 1, 4, 8, 12, 16, 20 (`TREE_POINT_LEVELS`).
   - 4 điểm từ nhiệm vụ: Thanh Trừng Slime, Bản Ghi Trong Tàn Tích, Cùng Một Khoảnh Khắc, Tiếng Hú Trên Đỉnh Núi (`"skill_points": 1` trong `rewards` của `quests.json`). Việc vặt không cho.
   - Điểm tính lại từ cấp và nhiệm vụ đã nhận thưởng, không lưu vào save. Save cũ mở quá số điểm thì lúc tải được tẩy miễn phí, trả đủ Tinh Vẫn (`_refund_extra_nodes`).
@@ -82,7 +82,7 @@ Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng ch�
 ## Kỹ năng vùng Q: Lưu Ảnh (đã làm 2026-12-21)
 
 - Nhận khi xong nhiệm vụ 4 chuỗi Rừng Nguyệt Ảnh (cờ `skill_luu_anh`, xem `docs/NHIEM_VU.md`). Chưa có thì Q không làm gì.
-- Q: hồi 35% máu tối đa người đang ra sân, chờ 60 giây (giả định của Claude). Hiện một bóng mờ chữa thương tại chỗ rồi tan. Còn chờ thì báo số giây.
+- Q: hồi 50% máu và 50% Năng lượng tối đa (chủ dự án, 2026-12-27; trước là 35% máu), chờ 60 giây. Hiện một bóng mờ chữa thương tại chỗ rồi tan. Còn chờ thì báo số giây.
 - Dùng trên đài đá đón trăng, ban đêm, lúc đang làm nhiệm vụ 5: bóng của người chơi đứng lại trên đài, tính là đối chiếu.
 - Phím Q cố định (dành riêng, không đổi được), ghi trong bảng phím ở Cài đặt. Thời gian chờ không lưu.
 - Ô Q trên HUD (2026-12-21): ô tròn thứ ba cạnh E/R, chỉ ở thẻ người ra sân và khi đã nhận Lưu Ảnh; icon `assets/ui/skills/luu_anh.png` (`tools/make_skill_icons.gd`), đang chờ thì phủ tối và ghi số giây. Khung gợi ý Hệ thống dời sang phải 18 điểm để không che ô này. Ảnh `docs/screenshots/hud_o_q_luu_anh.png`.
@@ -103,12 +103,12 @@ Chủ dự án chốt: điểm mua bằng Tinh Vẫn; 3 nhánh; nút cộng ch�
 | Nhân vật | E | R | Q | Bị động |
 |---|---|---|---|---|
 | Sương Ly | **Lướt Kiếm**: lao 90, 34 sát thương, hồi 6 giây; đủ 5 tầng thì +50%; chậm 30% trong 2 giây | **Kiếm Vũ**: 4 × 14 rồi 40, bán kính 60, nhát cuối choáng 1,5 giây, quái dính ấn nước thì đóng băng 3 giây và mất ấn (boss miễn) | **Kiếm Tâm**: 8 giây đủ tầng, chém nhanh 30%, sóng kiếm; hồi 30 giây | **Kiếm Ý**: tối đa 5 tầng, mỗi tầng +4% |
-| Lạc Nhi | **Ấn Thánh Quang**: chỉ định quái gần chuột nhất (trong 60, tầm 180), nổ 26 sát thương, chậm 20% trong 3 giây, hồi 6 giây | **Thánh Ca**: hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng; mở lãnh địa bán kính 140 trong 10 giây, nằm lại một chỗ, quái ở trong nhận thêm 15%, đánh yếu 15% (boss một nửa) | **Thánh Vực**: vòng 70, 8 giây, mỗi giây 2% máu và 1,5 Năng lượng; hồi 30 giây | **Ân Phước**: đánh quái dính ấn thì hồi người yếu nhất |
+| Lạc Nhi | **Ấn Thánh Quang**: chỉ định quái gần chuột nhất (trong 60, tầm 180), nổ 26 sát thương, chậm 20% trong 3 giây, hồi 6 giây | **Thánh Ca**: hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng; mở lãnh địa bán kính 140 trong 10 giây, nằm lại một chỗ, quái ở trong nhận thêm 15%, đánh yếu 15% (boss một nửa) | **Thánh Vực**: 8 giây, người ra sân mỗi giây hồi 2% máu và 1,5 Năng lượng, không có vòng, đi đâu cũng hồi (2026-12-27); hồi 30 giây | **Ân Phước**: đánh quái dính ấn thì hồi người yếu nhất |
 
 - (2026-12-27) Thêm hệ **Băng** (Sương Ly) và **Ánh sáng** (Lạc Nhi). Phối hợp khi đổi người, số do Claude đặt, chưa cân bằng: Băng + Gió Bão Tuyết 35, chậm 50%; Băng + Lửa Tan Chảy 60; Băng + Nước Đóng Băng 25, choáng 1,5 giây; Băng + Đất Băng Vỡ 40, choáng 0,8 giây; Ánh sáng + Gió Quang Phong 45, chậm 30%; Ánh sáng + Lửa Liệt Dương 60; Ánh sáng + Nước Cầu Vồng 35, chậm 40%; Ánh sáng + Đất Thánh Thạch 35, choáng 1 giây; Băng + Ánh sáng Cực Quang 40, chậm 50%.
 - Hình: `skill_burst.gd` kiểu "frost" (tinh thể băng, hoa tuyết), "holy" (cột sáng, vòng ấn), "buff" (mũi tên sáng quanh người, chiêu Q Lạc Nhi); lãnh địa `light_domain.gd`; quái dính băng có mảnh băng ở chân, bị đóng băng thì có khối băng phủ quanh (`status_effect_component.gd`).
 - **Ấn nước** 8 giây (ba giọt nước trên đầu quái): do Thủy Cầu của Tiểu Mộng, cầu phép hệ Nước và phối hợp có Nước để lại; chỉ nhát cuối Kiếm Vũ dùng ấn.
 - Cung mệnh 1 và 2: Lướt Kiếm hạ quái chỉ chờ 1 giây / Kiếm Vũ thêm 2 nhát; Ấn rộng 65 / Thánh Ca xóa làm chậm và giảm 10% sát thương nhận. Lạc Nhi cung mệnh 3: lãnh địa dài thêm 4 giây.
 - **Lưu Ảnh (Q)** là chiêu riêng của nhân vật chính, có trong tab Kỹ năng kèm cách mở.
-- **Cảnh tung chiêu R**: game dừng 0,6 giây, dải chéo màu nguyên tố có ảnh và tên chiêu; phím bất kỳ bỏ qua; tắt được trong Cài đặt (`skill_cutin.gd`).
+- **Cảnh tung chiêu R**: game dừng 1,2 giây (2026-12-27, trước là 0,6), dải chéo màu nguyên tố có ảnh và tên chiêu; phím bất kỳ bỏ qua; tắt được trong Cài đặt (`skill_cutin.gd`).
 - Code: `skill_component.gd`, `party_manager.gd` (`SKILL_KITS`), `holy_field.gd`. Test `tests/test_special_characters.gd`.

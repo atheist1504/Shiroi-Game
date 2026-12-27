@@ -1,6 +1,6 @@
 # Âm thanh (mảng 10)
 
-Đã làm 2026-12-20, **chưa nghe thử bằng tai** (máy làm việc chạy headless). Giả định của Claude (chủ dự án bận, giao tự làm): chưa có file âm thanh nên tổng hợp tiếng kiểu 8-bit bằng code, giống cách làm hình quái; sau này có âm thanh thật thì thay file cùng tên trong `assets/audio/`.
+Đã làm 2026-12-20, chủ dự án đã nghe thử (27/12) (máy làm việc chạy headless). Giả định của Claude (chủ dự án bận, giao tự làm): chưa có file âm thanh nên tổng hợp tiếng kiểu 8-bit bằng code, giống cách làm hình quái; sau này có âm thanh thật thì thay file cùng tên trong `assets/audio/`.
 
 ## Cách sinh
 
@@ -36,7 +36,7 @@
 
 ## Âm thanh chiến đấu (2026-12-26)
 
-Tổng hợp nhiều lớp (gió lọc dải, thân trầm, kim loại, vụn), **chưa nghe thử bằng tai**. Muốn thay thì chép đè file `.wav` cùng tên.
+Tổng hợp nhiều lớp (gió lọc dải, thân trầm, kim loại, vụn), chủ dự án đã nghe thử (27/12). Muốn thay thì chép đè file `.wav` cùng tên.
 
 | Tiếng | Khi nào |
 |---|---|
@@ -44,7 +44,7 @@ Tổng hợp nhiều lớp (gió lọc dải, thân trầm, kim loại, vụn), 
 | hit, hit_blunt, hit_pierce, hit_magic | Trúng đòn: chém, nện, đâm (giáo và tên), phép; theo vũ khí người đang ra sân |
 | dodge | Né |
 | skill_blade, skill_dash, skill_slam, skill_shield, skill_heal, skill_light | Chiêu E, Q theo kiểu (`skill_component.gd` `SKILL_SFX`) |
-| r_charge | Dồn 0,6 giây cùng cảnh tung chiêu |
+| r_charge | Dồn 1,2 giây cùng cảnh tung chiêu |
 | r_wind, r_fire, r_water, r_earth, r_ice, r_light | Chiêu R theo nguyên tố |
 | boss_roar | Boss gồng chiêu (thay `windup`) |
 

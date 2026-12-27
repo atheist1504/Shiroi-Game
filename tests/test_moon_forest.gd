@@ -119,7 +119,10 @@ func _run() -> void:
 	player.global_position = home + Vector2(300, 0)
 	player.set("current_health", 20.0)
 	var max_hp := float(player.get("max_health"))
-	_check(moon.use_luu_anh() and is_equal_approx(float(player.get("current_health")), 20.0 + max_hp * moon.HEAL_RATIO), "Q hồi 35% máu")
+	var skill := player.get_node("SkillComponent")
+	skill.current_energy = 10.0
+	_check(moon.use_luu_anh() and is_equal_approx(float(player.get("current_health")), 20.0 + max_hp * moon.HEAL_RATIO), "Q hồi 50% máu")
+	_check(is_equal_approx(moon.HEAL_RATIO, 0.5) and is_equal_approx(skill.current_energy, 60.0), "Q hồi 50% Năng lượng")
 	_check(is_equal_approx(moon.cooldown_left(), moon.COOLDOWN), "Lưu Ảnh chờ 60 giây")
 	var hp := float(player.get("current_health"))
 	moon.use_luu_anh()

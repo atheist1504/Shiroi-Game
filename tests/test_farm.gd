@@ -42,6 +42,34 @@ func _run() -> void:
 	_check(base_manager.place_building(&"farm", _find_free_grid_in(base_manager, &"farm", camp_area)) and inventory.get_item_count(&"wood") == 0 and inventory.get_item_count(&"wooden_plank") == 0, "Xây Ruộng tốn 4 Gỗ + 2 Ván gỗ")
 	base_manager.set("is_build_mode", false)
 	await physics_frame
+	# (2026-12-27) Ruộng và Dược viên chỉ đặt trong Trại; vào chế độ xây thì ngưng thời gian.
+	base_manager.unlock_base_for_debug()
+	var outside := 0
+	for x in range(-20, 200, 9):
+		for y in range(4, 84, 7):
+			for type_id: StringName in [&"farm", &"herb_garden"]:
+				if base_manager.can_place_at(type_id, Vector2i(x, y)) and not base_manager.is_in_camp(Vector2(x, y) * 16.0):
+					outside += 1
+	_check(outside == 0, "Ruộng, Dược viên không đặt được ngoài Trại")
+	base_manager._exit_build_mode()
+	paused = false
+	var walker: CharacterBody2D = get_first_node_in_group("player")
+	var old_mode := walker.process_mode
+	walker.process_mode = Node.PROCESS_MODE_INHERIT
+	base_manager._enter_build_mode()
+	var clock_node := root.get_node("WorldClock")
+	var clock_before := float(clock_node.get_time())
+	var walk_from := walker.global_position
+	Input.action_press("move_right")
+	for i in 30: await physics_frame
+	Input.action_release("move_right")
+	_check(paused and is_equal_approx(float(clock_node.get_time()), clock_before), "Vào chế độ xây: thời gian ngưng")
+	_check(walker.global_position.distance_to(walk_from) > 10.0, "Đang xây vẫn đi được")
+	base_manager._exit_build_mode()
+	_check(not paused and walker.process_mode == Node.PROCESS_MODE_INHERIT, "Thoát xây: thời gian chạy lại")
+	walker.global_position = walk_from
+	walker.process_mode = old_mode
+
 	var farm: BaseBuilding = null
 	for node in get_nodes_in_group("placed_buildings"):
 		if node.building_type_id == &"farm":

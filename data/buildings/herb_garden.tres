@@ -7,7 +7,7 @@
 script = ExtResource("1")
 building_type_id = &"herb_garden"
 display_name = "Dược viên"
-description = "Trạm trồng thảo dược, đặt ở đâu cũng được."
+description = "Trạm trồng thảo dược, đặt trong Trại."
 category = "Khai thác"
 footprint_cells = Vector2i(3, 3)
 costs = {"wooden_plank": 4, "processed_stone": 2}

@@ -369,7 +369,8 @@ func _set_sky(sky: int) -> void:
 			_light.name = "NightLight"
 			_light.texture = _make_light_texture()
 			_light.texture_scale = LIGHT_RADIUS * 2.0 / 256.0
-			_light.energy = 1.1
+			_light.energy = 0.85 # (2026-12-27) bớt chói
+			_light.range_item_cull_mask = 3
 			_light.color = Color(1.0, 0.95, 0.85)
 			_player.add_child(_light)
 	else:

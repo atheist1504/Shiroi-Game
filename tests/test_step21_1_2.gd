@@ -49,7 +49,7 @@ func _run() -> void:
 	_check(str(npc.call("get_state_name")) == "IDLE" and not bool(npc.get("has_target")), "NPC returns to IDLE at its destination")
 	_check((npc as Node2D).global_position.distance_to(first_destination) <= 12.0, "NPC reaches the selected point")
 
-	# A newly loaded House blocks the direct route. BaseManager load does not emit
+	# A newly loaded Storage blocks the direct route. BaseManager load does not emit
 	# gameplay placement events, so refresh is explicitly invoked just as save load does.
 	(npc as Node2D).global_position = Vector2(720, 560)
 	npc.call("set_idle")
@@ -57,20 +57,20 @@ func _run() -> void:
 	var base_manager := root.get_node("BaseManager")
 	var house_data := {
 		"schema_version": 2,
-		"buildings": [{"instance_id": "npc_path_house", "building_type_id": "house", "base_id": "hope_valley_base", "grid_x": 59, "grid_y": 35}],
+		"buildings": [{"instance_id": "npc_path_storage", "building_type_id": "storage", "base_id": "hope_valley_base", "grid_x": 59, "grid_y": 35}],
 		"next_instance_number": 2
 	}
-	_check(bool(base_manager.call("load_from_dict", house_data)), "A House fixture loads successfully")
+	_check(bool(base_manager.call("load_from_dict", house_data)), "A Storage fixture loads successfully")
 	await physics_frame
 	npc_manager.call("refresh_navigation")
 	await process_frame
 	var detour: PackedVector2Array = npc.call("get_path_points")
-	var expanded_house := Rect2(Vector2(912, 536), Vector2(64, 48)).grow(7.0)
+	var expanded_house := Rect2(Vector2(928, 528), Vector2(48, 48)).grow(7.0)
 	var path_avoids_house := not detour.is_empty()
 	for point in detour:
 		if expanded_house.has_point(point):
 			path_avoids_house = false
-	_check(path_avoids_house, "A* replans after construction and routes around the House")
+	_check(path_avoids_house, "A* replans after construction and routes around the Storage")
 	await _wait_for_arrival(npc, 420)
 	_check(str(npc.call("get_state_name")) == "IDLE", "Replanned route finishes without remaining stuck")
 

@@ -226,7 +226,7 @@ position = Vector2(376, 472)
 persistent_id = &"forest_clearing_slime_01"
 
 [node name="Slime2" parent="." unique_id=1444434223 instance=ExtResource("3_slime")]
-position = Vector2(488, 504)
+position = Vector2(248, 920)
 persistent_id = &"forest_clearing_slime_02"
 
 [node name="Wolf1" parent="." unique_id=167770340 instance=ExtResource("3_slime")]
@@ -273,7 +273,7 @@ region_id = &"mine_fields"
 persistent_id = &"mine_fields_slime_04"
 
 [node name="MineSlime5" parent="." unique_id=272611616 instance=ExtResource("3_slime")]
-position = Vector2(2344, 408)
+position = Vector2(1928, 664)
 region_id = &"mine_fields"
 persistent_id = &"mine_fields_slime_05"
 
@@ -381,31 +381,31 @@ persistent_id = &"east_lands_slime_06"
 variant = &"rock_elite"
 
 [node name="ForestShroom1" parent="." unique_id=227347643 instance=ExtResource("3_slime")]
-position = Vector2(488, 264)
+position = Vector2(600, 1224)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_01"
 variant = &"spore_shroom"
 
 [node name="ForestShroom2" parent="." unique_id=999569424 instance=ExtResource("3_slime")]
-position = Vector2(616, 328)
+position = Vector2(712, 264)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_02"
 variant = &"spore_shroom"
 
 [node name="ForestShroom3" parent="." unique_id=1864918141 instance=ExtResource("3_slime")]
-position = Vector2(440, 184)
+position = Vector2(392, 168)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_03"
 variant = &"spore_shroom"
 
 [node name="ForestShroom4" parent="." instance=ExtResource("3_slime")]
-position = Vector2(520, 360)
+position = Vector2(584, 408)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_04"
 variant = &"spore_shroom"
 
 [node name="ForestShroom5" parent="." instance=ExtResource("3_slime")]
-position = Vector2(440, 376)
+position = Vector2(424, 328)
 region_id = &"zone_forest"
 persistent_id = &"forest_shroom_05"
 variant = &"spore_shroom"
@@ -429,25 +429,25 @@ persistent_id = &"forest_shroom_08"
 variant = &"spore_shroom"
 
 [node name="PackSouth1" parent="." instance=ExtResource("3_slime")]
-position = Vector2(696, 1224)
+position = Vector2(1208, 1016)
 region_id = &"south_lands"
 persistent_id = &"pack_south_01"
 variant = &"wolf"
 
 [node name="PackSouth2" parent="." instance=ExtResource("3_slime")]
-position = Vector2(696, 1176)
+position = Vector2(1176, 1048)
 region_id = &"south_lands"
 persistent_id = &"pack_south_02"
 variant = &"wolf"
 
 [node name="PackSouth3" parent="." instance=ExtResource("3_slime")]
-position = Vector2(664, 1256)
+position = Vector2(1176, 984)
 region_id = &"south_lands"
 persistent_id = &"pack_south_03"
 variant = &"wolf"
 
 [node name="PackSouth4" parent="." instance=ExtResource("3_slime")]
-position = Vector2(648, 1192)
+position = Vector2(1240, 1048)
 region_id = &"south_lands"
 persistent_id = &"pack_south_04"
 variant = &"wolf"
@@ -471,25 +471,25 @@ persistent_id = &"pack_west_03"
 variant = &"wolf"
 
 [node name="PackEast1" parent="." instance=ExtResource("3_slime")]
-position = Vector2(3000, 888)
+position = Vector2(2968, 1272)
 region_id = &"east_lands"
 persistent_id = &"pack_east_01"
 variant = &"wolf"
 
 [node name="PackEast2" parent="." instance=ExtResource("3_slime")]
-position = Vector2(3048, 888)
+position = Vector2(2936, 1304)
 region_id = &"east_lands"
 persistent_id = &"pack_east_02"
 variant = &"wolf"
 
 [node name="PackEast3" parent="." instance=ExtResource("3_slime")]
-position = Vector2(2968, 856)
+position = Vector2(2920, 1256)
 region_id = &"east_lands"
 persistent_id = &"pack_east_03"
 variant = &"wolf"
 
 [node name="PackEast4" parent="." instance=ExtResource("3_slime")]
-position = Vector2(3096, 904)
+position = Vector2(3000, 1304)
 region_id = &"east_lands"
 persistent_id = &"pack_east_04"
 variant = &"wolf"
@@ -737,9 +737,6 @@ time_limit = 14.0
 reward_gold = 130
 reward_tinh_van = 10
 reward_items = {&"wood": 10, &"herb": 4}
-
-[node name="DiscoveryPoint" parent="." unique_id=1533715145 instance=ExtResource("6_discovery_pt")]
-position = Vector2(640, 110)
 
 [node name="QuestJournal" parent="." unique_id=911888288 instance=ExtResource("7_quest_journal")]
 

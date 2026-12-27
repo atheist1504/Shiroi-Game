@@ -27,10 +27,10 @@ func _run() -> void:
 		node.global_position = Vector2(-5000, -5000)
 
 	# Thưởng nhiệm vụ.
-	var def: Dictionary = quests.get_quest_definition(&"side_forest_traces")
+	var def: Dictionary = quests.get_quest_definition(&"side_gold_lord")
 	_check(int(def["rewards"].get("items", {}).get("exp_potion", 0)) == 1, "Nhiệm vụ có thưởng Bình kinh nghiệm")
-	quests._quest_status[&"side_forest_traces"] = quests.QuestStatus.READY_TO_COMPLETE
-	_check(quests.complete_quest(&"side_forest_traces") and inventory.get_item_count(&"exp_potion") == 1, "Hoàn thành nhiệm vụ nhận 1 Bình kinh nghiệm")
+	quests._quest_status[&"side_gold_lord"] = quests.QuestStatus.READY_TO_COMPLETE
+	_check(quests.complete_quest(&"side_gold_lord") and inventory.get_item_count(&"exp_potion") == 1, "Hoàn thành nhiệm vụ nhận 1 Bình kinh nghiệm")
 
 	# Mở bảng, tab Nhân vật.
 	inventory.load_from_dict({})

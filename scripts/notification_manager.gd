@@ -10,11 +10,12 @@ enum Type {
 
 const MAX_TOASTS: int = 3
 const TOAST_DURATION: float = 3.0
+const TOAST_TEXT_WIDTH: float = 140.0 # (2026-12-27) ô ôm sát chữ, chữ dài hơn thì xuống dòng
 const ANTI_SPAM_WINDOW_MS: int = 800
 const REGION_NAMES: Dictionary = {
 	&"hope_valley_area": "Trại", &"zone_forest": "Khu Rừng", &"zone_stone_mine": "Mỏ Đá",
 	&"zone_iron_mine": "Mỏ Sắt", &"zone_gold_mine": "Mỏ Vàng", &"zone_swamp": "Đầm Lầy", &"zone_dunes": "Đồi Cát",
-	&"zone_ruins": "Tàn Tích", &"ruins": "Tàn Tích", &"ancient_archive": "Bản ghi cổ", &"forest_traces": "Di Tích Cổ",
+	&"zone_ruins": "Tàn Tích", &"ruins": "Tàn Tích", &"ancient_archive": "Bản ghi cổ",
 	&"north_mountains": "Núi tuyết phía bắc", &"zone_snow_mountain": "Núi Tuyết"
 }
 
@@ -53,10 +54,10 @@ func _create_ui() -> void:
 	var column := VBoxContainer.new()
 	column.offset_left = 8.0
 	column.offset_top = 40.0
-	column.offset_right = 228.0
+	column.offset_right = 168.0
 	column.offset_bottom = 190.0
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 5)
+	column.add_theme_constant_override("separation", 3)
 	_canvas_layer.add_child(column)
 	_column = column
 	_follow_build_mode.call_deferred()
@@ -64,7 +65,7 @@ func _create_ui() -> void:
 	_vbox = VBoxContainer.new()
 	_vbox.process_mode = Node.PROCESS_MODE_ALWAYS
 	_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vbox.add_theme_constant_override("separation", 5)
+	_vbox.add_theme_constant_override("separation", 2)
 	column.add_child(_vbox)
 
 	_pickup_vbox = VBoxContainer.new()
@@ -159,8 +160,8 @@ func _add_pickup_line(item_id: StringName, amount: int) -> void:
 	style.border_color = color
 	style.content_margin_left = 5
 	style.content_margin_right = 6
-	style.content_margin_top = 1
-	style.content_margin_bottom = 1
+	style.content_margin_top = 0
+	style.content_margin_bottom = 0
 	panel.add_theme_stylebox_override("panel", style)
 
 	var row := HBoxContainer.new()
@@ -170,7 +171,7 @@ func _add_pickup_line(item_id: StringName, amount: int) -> void:
 	if icon:
 		var tex := TextureRect.new()
 		tex.texture = icon
-		tex.custom_minimum_size = Vector2(10, 10)
+		tex.custom_minimum_size = Vector2(8, 8)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -180,7 +181,7 @@ func _add_pickup_line(item_id: StringName, amount: int) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.text = "+ %s x%d" % [_item_name(item_id), amount]
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_font_size_override("font_size", 7)
 	row.add_child(label)
 	_pickup_vbox.add_child(panel)
 
@@ -259,12 +260,12 @@ func show_notification(text: String, type: Type = Type.INFO) -> void:
 
 	# Tạo Toast PanelContainer
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(210, 26)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Khung pixel chung của HUD; loại thông báo phân biệt bằng màu chữ và ký hiệu đầu dòng.
 	var style: StyleBox = preload("res://scripts/fantasy_frame.gd").new()
-	style.set_content_margin_all(4)
+	style.set_content_margin_all(3)
 
 	var text_color: Color = Color.WHITE
 	var icon_prefix: String = "ℹ "
@@ -287,22 +288,25 @@ func show_notification(text: String, type: Type = Type.INFO) -> void:
 
 	var margin := MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 8)
-	margin.add_theme_constant_override("margin_top", 4)
-	margin.add_theme_constant_override("margin_right", 8)
-	margin.add_theme_constant_override("margin_bottom", 4)
+	margin.add_theme_constant_override("margin_left", 3)
+	margin.add_theme_constant_override("margin_top", 0)
+	margin.add_theme_constant_override("margin_right", 3)
+	margin.add_theme_constant_override("margin_bottom", 0)
 	panel.add_child(margin)
 
 	var label := Label.new()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.text = icon_prefix + text
 	label.add_theme_color_override("font_color", text_color)
-	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_font_size_override("font_size", 7)
+	label.add_theme_constant_override("line_spacing", 0)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	margin.add_child(label)
 
 	_vbox.add_child(panel)
+	if label.get_minimum_size().x > TOAST_TEXT_WIDTH:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = TOAST_TEXT_WIDTH
 
 	# Hiệu ứng mờ dần và trượt mượt mà
 	panel.modulate.a = 0.0

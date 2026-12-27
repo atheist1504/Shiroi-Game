@@ -265,7 +265,7 @@ func enable_raid_mode() -> void:
 
 func _ready() -> void:
 	add_to_group("enemies")
-	# Cổng (BaseBuilding.GATE_COLLISION_LAYER, lớp 5) chỉ chặn quái.
+	# Cổng, Nhà ở, hàng rào (BaseBuilding.GATE_COLLISION_LAYER, lớp 5) chỉ chặn quái.
 	set_collision_mask_value(5, true)
 	if persistent_id == StringName():
 		persistent_id = StringName("%s:%s" % [str(region_id), str(get_path())])
@@ -811,6 +811,8 @@ func get_persistence_data(scene_root: Node) -> Dictionary:
 		"runtime_spawn": is_runtime_spawn,
 		"position_x": global_position.x,
 		"position_y": global_position.y,
+		"home_x": _home_position.x,
+		"home_y": _home_position.y,
 		"current_hp": current_health,
 		"is_alive": not is_dead,
 		"raid_mode": raid_mode,
@@ -833,7 +835,12 @@ func restore_persistence_data(data: Dictionary) -> void:
 	dead_at = float(data.get("dead_at", -1.0)) if is_dead else -1.0
 	if is_dead and dead_at < 0.0:
 		dead_at = _clock_now()
-	global_position = Vector2(float(data.get("position_x", global_position.x)), float(data.get("position_y", global_position.y)))
+	# (2026-12-27) Quái đặt sẵn đã được dời chỗ so với lúc lưu (save cũ) thì đứng ở chỗ mới.
+	var saved_home := Vector2(float(data.get("home_x", INF)), float(data.get("home_y", INF)))
+	if is_runtime_spawn or raid_mode or saved_home.is_equal_approx(_home_position):
+		global_position = Vector2(float(data.get("position_x", global_position.x)), float(data.get("position_y", global_position.y)))
+	else:
+		global_position = _home_position
 	current_state = State.IDLE
 	state_timer = 0.0
 	attack_timer = 0.0

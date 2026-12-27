@@ -167,7 +167,7 @@ func _run() -> void:
 	await process_frame
 	_check(_status(CHAIN[2]) == READY and _status(CHAIN[3]) == READY and _status(CHAIN[4]) == ACTIVE and _status(CHAIN[5]) == LOCKED, "Save cũ: nhiệm vụ còn khóa được mở và tính việc đã làm")
 	_check(_rewrite_slot(func(data: Dictionary) -> void:
-		for quest_id in data["quest_manager"]["quest_status"].keys().filter(func(id: String) -> bool: return not id in ["main_clear_slimes", "side_forest_traces"]):
+		for quest_id in data["quest_manager"]["quest_status"].keys().filter(func(id: String) -> bool: return not id in ["main_clear_slimes"]):
 			data["quest_manager"]["quest_status"].erase(str(quest_id))
 			data["quest_manager"]["quest_progress"].erase(str(quest_id))), "Giả lập save cũ")
 	_check(await _load(save_manager), "Save cũ vẫn tải được")

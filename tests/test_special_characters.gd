@@ -245,14 +245,14 @@ func _run() -> void:
 	_check(_near(_status.get_damage_taken_multiplier(), 1.075), "Boss chỉ chịu một nửa hiệu ứng")
 	_status.set("is_boss", false)
 	_switch(PRIEST)
-	_check(_skill.try_cast_q() and get_nodes_in_group("holy_fields").size() == 1, "Thánh Vực dựng vòng sáng")
+	_check(_skill.try_cast_q() and get_nodes_in_group("holy_fields").size() == 1, "Thánh Vực bắt đầu hồi")
 	_switch(HERO)
 	_player.set("current_health", 50.0)
 	_skill.set("current_energy", 0.0)
 	var field: Node2D = get_first_node_in_group("holy_fields")
 	_check(field.pulse() and _near(_player.get("current_health"), 52.0) and _near(_skill.get("current_energy"), 1.5), "Đổi người vẫn được Thánh Vực hồi 2% máu, 1,5 Năng lượng")
 	_player.global_position += Vector2(100, 0)
-	_check(not field.pulse(), "Ra khỏi vòng thì không hồi")
+	_check(field.pulse() and _near(_player.get("current_health"), 54.0), "Đi chỗ khác vẫn hồi, không cần đứng trong vòng")
 	field.free()
 
 	# Ô Q hiện cả khi không ra sân (đang điều khiển nhân vật chính).
@@ -334,6 +334,8 @@ func _run() -> void:
 	_skill.cast_r_with_cutin()
 	_check(paused and scene.get_node_or_null("SkillCutin") != null and _near(_skill.get("current_energy"), 100.0), "Dùng R thì game dừng, chiêu chưa tung")
 	await create_timer(0.8, true).timeout
+	_check(paused, "Cảnh tung chiêu kéo dài hơn 0,8 giây")
+	await create_timer(0.6, true).timeout
 	_check(not paused and _near(_skill.get("current_energy"), 0.0) and scene.get_node_or_null("SkillCutin") == null, "Hết cảnh thì chiêu tung ra")
 	_skill.set("r_cooldown_timer", 0.0)
 	_skill.set("current_energy", 100.0)

@@ -83,7 +83,7 @@ const SKILL_KITS: Dictionary = {
 	},
 	&"gacha_char_01": {
 		"e": {"kind": "slam", "name": "Búa Nung", "fx": "fire", "desc": "Vung búa nung đỏ quanh mình, quái trúng bị thiêu đốt 6 sát thương mỗi giây trong 4 giây.", "damage": 24.0, "cooldown": 6.0, "radius": 50.0, "knockback": false, "burn_dps": 6.0, "burn_time": 4.0},
-		"r": {"kind": "slam", "name": "Lò Rèn Bùng Cháy", "fx": "firewave", "desc": "Nện búa xuống đất, sóng lửa lan rộng bán kính 91 quanh mình, một đòn sát thương lớn.", "damage": 70.0, "radius": 91.0, "cost": 100.0, "cooldown": 15.0}
+		"r": {"kind": "slam", "name": "Lò Rèn Bùng Cháy", "fx": "firewave", "desc": "Nện búa xuống đất, sóng lửa lan rộng quanh mình, một đòn sát thương lớn.", "damage": 70.0, "radius": 91.0, "cost": 100.0, "cooldown": 15.0}
 	},
 	&"gacha_char_02": {
 		"e": {"kind": "blade", "name": "Thủy Cầu", "fx": "orb", "desc": "Bắn cầu nước theo chuột, làm chậm quái trúng 40% trong 2 giây và để lại ấn nước 8 giây.", "damage": 26.0, "cooldown": 5.0, "range": 240.0, "slow": 0.4, "slow_time": 2.0, "wet": true},
@@ -103,7 +103,7 @@ const SKILL_KITS: Dictionary = {
 	&"gacha_char_04": {
 		"e": {"kind": "slam", "name": "Địa Chấn", "fx": "quake", "desc": "Đập đất quanh mình, gây sát thương và choáng quái 1 giây.", "damage": 24.0, "cooldown": 7.0, "radius": 45.0, "stun": 1.0, "hammer_fx": true},
 		# Giữ R để gồng (tối đa charge_time giây, đi chậm 50%), thả ra đánh theo đường thẳng về phía chuột.
-		"r": {"kind": "charge_line", "name": "Búa Nghiêm Túc", "fx": "smash", "desc": "Giữ R để gồng (đi chậm), thả ra nện búa: trúng vòng nhỏ quanh mình và đường thẳng dài 220. Gồng càng lâu càng mạnh: 40 đến 120 sát thương khi gồng đủ 3 giây.", "damage": 40.0, "max_damage": 120.0, "charge_time": 3.0, "length": 220.0, "width": 28.0, "circle_radius": 30.0, "hammer_fx": true, "cost": 100.0, "cooldown": 16.0}
+		"r": {"kind": "charge_line", "name": "Búa Nghiêm Túc", "fx": "smash", "desc": "Giữ R để gồng (đi chậm), thả ra nện búa: trúng quái quanh mình và trên đường thẳng trước mặt. Gồng càng lâu càng mạnh: 40 đến 120 sát thương khi gồng đủ 3 giây.", "damage": 40.0, "max_damage": 120.0, "charge_time": 3.0, "length": 220.0, "width": 28.0, "circle_radius": 30.0, "hammer_fx": true, "cost": 100.0, "cooldown": 16.0}
 	},
 	&"gacha_char_05": {
 		"e": {"kind": "shield", "name": "Khiên Đá", "fx": "shield", "desc": "Dựng khiên đá: giảm 50% sát thương nhận trong 4 giây, nhận 10 Năng lượng.", "damage": 0.0, "cooldown": 10.0, "reduction": 0.5, "duration": 4.0},
@@ -111,8 +111,8 @@ const SKILL_KITS: Dictionary = {
 	},
 	# (2026-12-26) Hai nhân vật vòng đặc biệt, có thêm chiêu Q (không tốn Năng lượng). Tên chiêu là tạm.
 	&"gacha_special_01": {
-		"e": {"kind": "dash", "name": "Lướt Kiếm", "fx": "dash", "desc": "Lao 90 theo hướng chuột, chém mọi quái trên đường và làm chậm 30% trong 2 giây, không bị thương khi lao. Đủ 5 tầng Kiếm Ý thì dùng hết tầng để thêm 50% sát thương.", "damage": 34.0, "cooldown": 6.0, "range": 90.0, "full_bonus": 0.5, "ice": true, "slow": 0.3, "slow_time": 2.0},
-		"r": {"kind": "flurry", "name": "Kiếm Vũ", "fx": "flurry", "desc": "Múa kiếm quanh mình bán kính 60: 4 nhát liên tiếp rồi một nhát cuối mạnh, đẩy lùi và choáng 1,5 giây. Quái dính ấn nước thì bị đóng băng 3 giây.", "damage": 14.0, "ticks": 4, "final_damage": 40.0, "final_stun": 1.5, "final_wet_stun": 3.0, "radius": 60.0, "cost": 100.0, "cooldown": 15.0},
+		"e": {"kind": "dash", "name": "Lướt Kiếm", "fx": "dash", "desc": "Lao theo hướng chuột, chém mọi quái trên đường và làm chậm 30% trong 2 giây, không bị thương khi lao. Đủ 5 tầng Kiếm Ý thì dùng hết tầng để thêm 50% sát thương.", "damage": 34.0, "cooldown": 6.0, "range": 90.0, "full_bonus": 0.5, "ice": true, "slow": 0.3, "slow_time": 2.0},
+		"r": {"kind": "flurry", "name": "Kiếm Vũ", "fx": "flurry", "desc": "Múa kiếm quanh mình: 4 nhát liên tiếp rồi một nhát cuối mạnh, đẩy lùi và choáng 1,5 giây. Quái dính ấn nước thì bị đóng băng 3 giây.", "damage": 14.0, "ticks": 4, "final_damage": 40.0, "final_stun": 1.5, "final_wet_stun": 3.0, "radius": 60.0, "cost": 100.0, "cooldown": 15.0},
 		"q": {"kind": "sword_heart", "name": "Kiếm Tâm", "fx": "sword_heart", "desc": "8 giây luôn đủ 5 tầng Kiếm Ý, chém nhanh hơn 30%, mỗi nhát phóng thêm sóng kiếm băng.", "damage": 12.0, "duration": 8.0, "haste": 0.3, "cooldown": 30.0},
 		"passive": {"name": "Kiếm Ý", "desc": "Mỗi lần chém thường trúng quái thêm 1 tầng (tối đa 5), mỗi tầng +4% sát thương. 6 giây không trúng thì mất hết.", "stack_max": 5, "stack_damage": 0.04, "stack_time": 6.0},
 		"constellations": {
@@ -121,12 +121,12 @@ const SKILL_KITS: Dictionary = {
 		}
 	},
 	&"gacha_special_02": {
-		"e": {"kind": "holy_seal", "name": "Ấn Thánh Quang", "fx": "sanctuary", "desc": "Chỉ định quái gần chuột nhất (không có thì chỗ chuột), ấn sáng nổ bán kính 50, làm chậm quái 20% trong 3 giây.", "damage": 26.0, "cooldown": 6.0, "radius": 50.0, "slow": 0.2, "slow_time": 3.0, "holy": true},
-		"r": {"kind": "hymn", "name": "Thánh Ca", "fx": "seal", "desc": "Cả đội hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng. Mở lãnh địa ánh sáng bán kính 140 quanh mình trong 10 giây: quái ở trong nhận thêm 15% sát thương và đánh yếu đi 15%.", "damage": 20.0, "radius": 140.0, "duration": 10.0, "heal": 0.25, "buff_attack": 0.2, "buff_time": 10.0, "team_energy": 20.0, "holy": true, "vulnerable": 0.15, "weaken": 0.15, "slow_time": 8.0, "knockback": false, "cost": 100.0, "cooldown": 18.0},
-		"q": {"kind": "sanctuary", "name": "Thánh Vực", "fx": "buff", "desc": "Vòng sáng bán kính 70 dưới chân, đổi người vẫn còn. Người ra sân đứng trong hồi 2% máu và 1,5 Năng lượng mỗi giây.", "damage": 0.0, "radius": 70.0, "duration": 8.0, "heal": 0.02, "energy": 1.5, "cooldown": 30.0},
+		"e": {"kind": "holy_seal", "name": "Ấn Thánh Quang", "fx": "sanctuary", "desc": "Chỉ định quái gần chuột nhất (không có thì chỗ chuột), ấn sáng nổ gây sát thương, làm chậm quái 20% trong 3 giây.", "damage": 26.0, "cooldown": 6.0, "radius": 50.0, "slow": 0.2, "slow_time": 3.0, "holy": true},
+		"r": {"kind": "hymn", "name": "Thánh Ca", "fx": "seal", "desc": "Cả đội hồi 25% máu, +20% tấn công 10 giây, đồng đội khác +20 Năng lượng. Mở lãnh địa ánh sáng quanh mình trong 10 giây: quái ở trong nhận thêm 15% sát thương và đánh yếu đi 15%.", "damage": 20.0, "radius": 140.0, "duration": 10.0, "heal": 0.25, "buff_attack": 0.2, "buff_time": 10.0, "team_energy": 20.0, "holy": true, "vulnerable": 0.15, "weaken": 0.15, "slow_time": 8.0, "knockback": false, "cost": 100.0, "cooldown": 18.0},
+		"q": {"kind": "sanctuary", "name": "Thánh Vực", "fx": "buff", "desc": "Trong 8 giây, người ra sân hồi 2% máu và 1,5 Năng lượng mỗi giây, đổi người vẫn còn.", "damage": 0.0, "duration": 8.0, "heal": 0.02, "energy": 1.5, "cooldown": 30.0},
 		"passive": {"name": "Ân Phước", "desc": "Đánh thường trúng quái đang dính ấn của Lạc Nhi: đồng đội ít máu nhất hồi 1,5% máu, đồng đội ít Năng lượng nhất +1. Nhiều nhất mỗi giây một lần.", "bless_heal": 0.015, "bless_energy": 1.0},
 		"constellations": {
-			1: {"name": "Ấn Rộng", "desc": "Ấn Thánh Quang rộng 65 thay vì 50.", "seal_radius": 15.0},
+			1: {"name": "Ấn Rộng", "desc": "Ấn Thánh Quang rộng thêm 30%.", "seal_radius": 15.0},
 			2: {"name": "Khúc Hộ Thân", "desc": "Thánh Ca xóa hiệu ứng xấu trên người ra sân và giảm 10% sát thương nhận trong lúc còn tác dụng.", "hymn_guard": 0.1},
 			3: {"name": "Lãnh Địa Dài Lâu", "desc": "Lãnh địa của Thánh Ca kéo dài thêm 4 giây.", "domain_time": 4.0}
 		}
@@ -969,16 +969,25 @@ func bind_player(player: Node) -> void:
 	_apply_active_to_player()
 	party_changed.emit()
 
-# Tháp Thử Thách: cả đội đầy máu, hết gục, hết chờ chiêu; giữ Năng lượng.
+# Tháp Thử Thách: cả đội đầy máu và thể lực, hết gục, hết chờ chiêu, hết hiệu ứng chiêu cũ; giữ Năng lượng.
 func refresh_party() -> void:
 	_sync_active_from_player()
 	for character_id in _party:
 		var state := _get_state(character_id)
 		state["hp"] = float(get_profile(character_id)["max_health"])
+		state["stamina"] = MAX_STAMINA
+		state["energy"] = 100.0
 		for key in ["revive", "e_cd", "r_cd", "q_cd"]:
 			state[key] = 0.0
 	_wiped = false
+	_buff_left = 0.0
+	get_tree().call_group("moon_forest", "reset_cooldown") # Lưu Ảnh tính giờ chờ ở đó
+	var player := _find_player()
+	var skill := player.get_node_or_null("SkillComponent") if player else null
+	if skill:
+		skill.call("clear_effects")
 	_apply_active_to_player()
+	_apply_stamina_to_player()
 	party_changed.emit()
 
 func to_dict() -> Dictionary:

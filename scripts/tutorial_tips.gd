@@ -22,7 +22,7 @@ const TIPS: Dictionary = {
 	"night": "Trời tối: quái gây sát thương mạnh hơn. Về Trại hoặc cẩn thận khi đi xa.",
 	"map": "Bấm M mở bản đồ lớn. Cột đá dịch chuyển ◆ mở khi tới gần, bấm trên bản đồ để đi nhanh.",
 	# (2026-12-21) Gợi ý cho phần mới: kỹ năng vùng, Sổ Sự Thật, bị làm chậm.
-	"luu_anh": "Nhân vật chính có chiêu Lưu Ảnh. Đang ra sân bằng nhân vật chính, bấm Q để hồi máu; ô Q cạnh E/R hiện thời gian chờ.",
+	"luu_anh": "Nhân vật chính có chiêu Lưu Ảnh. Đang ra sân bằng nhân vật chính, bấm Q để hồi máu và Năng lượng; ô Q cạnh E/R hiện thời gian chờ.",
 	"truth_book": "Bảng nhiệm vụ (J) có mục Sổ Sự Thật: ghi những gì đã thấy và các câu hỏi chưa có lời đáp.",
 	"slowed": "Trúng bào tử nên đi chậm một lúc. Lướt né (nhấn nhanh chuột phải) để tránh viên bào tử.",
 }

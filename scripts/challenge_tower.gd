@@ -4,7 +4,8 @@ extends Node2D
 # - Cổng đặt trên bản đồ, mở sau khi hạ Thủ Lĩnh Slime. Bấm F mở bảng chọn tầng (tower_panel.gd).
 # - Mỗi tầng một đợt quái trong sân kín ở ngoài rìa bản đồ, tối đa TIME_LIMIT giây.
 # - 3 sao: qua tầng; qua trong FAST_SECONDS giây; không ai gục. Sao mới được STAR_REWARD Tinh Vẫn, một lần.
-# - Thua, hết giờ, bỏ cuộc hay qua tầng: về trước cổng, cả đội hồi đầy máu. Quái tháp (biến trial) không rơi đồ,
+# - Qua tầng: quái chết xong hiện tower_result.gd, chọn Thoát (về cổng) hoặc Qua tầng sau. Thua, hết giờ, bỏ cuộc: về cổng.
+#   Vào và ra đều hồi đầy máu, Năng lượng, thể lực, hết chờ chiêu. Quái tháp (biến trial) không rơi đồ,
 #   không cho kinh nghiệm, không tính nhiệm vụ và thành tựu. Đang trong tầng thì không lưu game, không dịch chuyển.
 # Save: một cờ WorldState STARS_FLAG, mỗi tầng một chữ số 0..7 (tổng các sao đã có: 1, 2, 4).
 
@@ -14,6 +15,7 @@ const STARS_FLAG: StringName = &"tower_stars"
 const TIME_LIMIT: float = 180.0
 const FAST_SECONDS: float = 90.0
 const STAR_REWARD: int = 10
+const CLEAR_DELAY: float = 1.0 # chờ quái cuối chết xong rồi mới hiện bảng chọn
 const GATE_RADIUS: float = 34.0
 const ARENA_CENTER := Vector2(9000, 1000)
 const ARENA_SIZE := Vector2(560, 320)
@@ -22,6 +24,7 @@ const BOSS_ID: StringName = &"slime_king_boss"
 const SLIME_SCENE: PackedScene = preload("res://slime.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/test_boss.tscn")
 const PANEL := preload("res://scripts/tower_panel.gd")
+const RESULT := preload("res://scripts/tower_result.gd")
 const KING: StringName = &"king"
 # Mỗi tầng: [loài, tên hiện, số con]. Loài theo slime.gd VARIANTS, rỗng là slime thường.
 const FLOORS: Array = [
@@ -40,11 +43,14 @@ const FLOORS: Array = [
 var current_floor: int = -1 # -1: không ở trong tầng nào
 var time_used: float = 0.0
 var someone_fell: bool = false
+var cleared: bool = false # đã hạ hết quái, đang chờ chọn Thoát hay Qua tầng sau
 var last_result: String = "" # dòng hiện trong bảng sau khi rời tầng
 
 var _enemies: Array[Node2D] = []
 var _arena: Node2D = null
 var _panel: CanvasLayer = null
+var _result: CanvasLayer = null
+var _clear_left: float = 0.0
 var _prompt: Label = null
 var _hud: CanvasLayer = null
 var _hud_label: Label = null
@@ -66,6 +72,10 @@ func _ready() -> void:
 	_panel.name = "TowerPanel"
 	_panel.set("tower", self)
 	add_child(_panel)
+	_result = RESULT.new()
+	_result.name = "TowerResult"
+	_result.set("tower", self)
+	add_child(_result)
 	_build_hud()
 	var save := get_node_or_null("/root/SaveManager")
 	if save:
@@ -155,8 +165,9 @@ func _spawn(kind: StringName, at: Vector2) -> Node2D:
 	get_parent().add_child(enemy)
 	return enemy
 
+# Không ghi kiểu cho `enemy`: quái chết đã bị xóa mà ép kiểu thì filter lỗi, trả về 0 con (qua tầng oan).
 func enemies_left() -> int:
-	return _enemies.filter(func(enemy: Node2D) -> bool: return is_instance_valid(enemy) and not enemy.get("is_dead")).size()
+	return _enemies.filter(func(enemy) -> bool: return is_instance_valid(enemy) and not enemy.get("is_dead")).size()
 
 func _process(delta: float) -> void:
 	_t = fmod(_t + delta, TAU)
@@ -167,6 +178,11 @@ func _process(delta: float) -> void:
 		_prompt.text = "[F] Tháp Thử Thách" if is_unlocked() else "Hạ Thủ Lĩnh Slime để mở"
 		return
 	_prompt.visible = false
+	if cleared:
+		_clear_left -= delta
+		if _clear_left <= 0.0 and not _result.visible:
+			_result.open(current_floor, current_floor + 1 < FLOORS.size())
+		return
 	time_used += delta
 	var party := get_node("/root/PartyManager")
 	for id in party.get_party():
@@ -182,7 +198,7 @@ func _on_player_died() -> void:
 		finish.call_deferred(false, "Cả đội đã gục.")
 
 func finish(won: bool, reason: String = "") -> void:
-	if not is_running():
+	if not is_running() or cleared:
 		return
 	var floor_index := current_floor
 	var title := "Tầng %d" % (floor_index + 1)
@@ -196,19 +212,39 @@ func finish(won: bool, reason: String = "") -> void:
 		var audio := get_node_or_null("/root/AudioManager")
 		if audio:
 			audio.play_sfx(&"quest_done")
-	else:
-		last_result = "%s: %s" % [title, reason]
+		cleared = true
+		_clear_left = CLEAR_DELAY
+		_hud.visible = false
+		return
+	last_result = "%s: %s" % [title, reason]
+	_return_to_gate()
+	finished.emit(floor_index, false)
+	_panel.open(floor_index)
+
+# Hai nút của bảng sau khi qua tầng.
+func leave() -> void:
+	var floor_index := current_floor
+	_return_to_gate()
+	finished.emit(floor_index, true)
+
+func next_floor() -> void:
+	var floor_index := current_floor
+	_clear_floor()
+	finished.emit(floor_index, true)
+	start_floor(floor_index + 1)
+
+func _return_to_gate() -> void:
 	_clear_floor()
 	get_node("/root/PartyManager").refresh_party()
 	var player := _player()
 	if player:
 		player.call("respawn_at", global_position + Vector2(0, 22))
-	finished.emit(floor_index, won)
-	_panel.open(mini(floor_index + 1, FLOORS.size() - 1) if won else floor_index)
 
 # Dọn sân; tải save giữa chừng cũng gọi vào đây.
 func _clear_floor() -> void:
 	current_floor = -1
+	cleared = false
+	_result.close()
 	for enemy in _enemies:
 		if is_instance_valid(enemy):
 			enemy.queue_free()

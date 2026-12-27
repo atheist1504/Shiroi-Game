@@ -27,11 +27,14 @@ const AFTERNOON_COLOR := Color(1.12, 1.04, 0.92)
 const MORNING_UNTIL: float = 0.12
 const AFTERNOON_FROM: float = 0.38
 const DUSK_HOLD_UNTIL: float = 0.6
-const DUSK_COLOR := Color(1.02, 0.88, 0.76)
+const DUSK_COLOR := Color(1.1, 0.98, 0.86) # (2026-12-27) chiều tối, rạng đông sáng hơn theo chủ dự án
 const NIGHT_COLOR := Color(0.32, 0.36, 0.58)
-const DAWN_COLOR := Color(0.85, 0.82, 0.92)
+const DAWN_COLOR := Color(1.02, 0.98, 1.02)
 const NIGHT_ENEMY_DAMAGE: float = 1.25
 const LIGHT_RADIUS: float = 200.0
+const LIGHT_ENERGY: float = 0.9
+# (2026-12-27) Quầng sáng mạnh dần theo độ tối của trời; trời sáng hơn mức này thì tắt hẳn, không cộng thành chói.
+const LIGHT_OFF_LUMINANCE: float = 0.95
 const LABEL_POSITION := Vector2(533, 108)
 const KURO_EVERY_DAYS: int = 7
 const KURO_COLOR := Color(0.13, 0.13, 0.2)
@@ -150,7 +153,7 @@ func get_sky_color() -> Color:
 		return DUSK_COLOR.lerp(night_color, k * k)
 	if phase < DAWN_AT:
 		return night_color
-	return night_color.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.04)).lerp(MORNING_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
+	return night_color.lerp(DAWN_COLOR, minf(1.0, (phase - DAWN_AT) / 0.025)).lerp(MORNING_COLOR, maxf(0.0, (phase - 0.96) / 0.04))
 
 func _process(delta: float) -> void:
 	_check_left -= delta
@@ -187,9 +190,10 @@ func _apply_sky(color: Color, want_light: bool) -> void:
 			_light.name = "DayNightLight"
 			_light.texture = _make_light_texture()
 			_light.color = Color(1.0, 0.92, 0.8)
+			_light.range_item_cull_mask = 3 # cả cảnh vật (1) lẫn thân nhân vật (2, player.gd)
 			player.add_child(_light)
 		_light.texture_scale = (KURO_LIGHT_RADIUS if is_kuro_day() else LIGHT_RADIUS) * 2.0 / 256.0
-		_light.energy = 0.9
+		_light.energy = LIGHT_ENERGY * clampf((LIGHT_OFF_LUMINANCE - color.get_luminance()) / (LIGHT_OFF_LUMINANCE - NIGHT_COLOR.get_luminance()), 0.0, 1.0)
 	elif is_instance_valid(_light):
 		_light.queue_free()
 		_light = null
@@ -199,7 +203,7 @@ func has_night_light() -> bool:
 
 func _make_light_texture() -> Texture2D:
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color(1, 1, 1, 1))
+	gradient.set_color(0, Color(1, 1, 1, 0.7)) # giữa không sáng hết cỡ, để tóc và áo trắng không cháy
 	gradient.set_color(1, Color(1, 1, 1, 0))
 	gradient.add_point(0.6, Color(1, 1, 1, 0.6))
 	var texture := GradientTexture2D.new()

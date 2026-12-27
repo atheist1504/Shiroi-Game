@@ -14,6 +14,8 @@ const BARRIER_TYPES: Array[StringName] = [&"fence", &"stone_wall", &"gate"]
 # Cổng (2026-12-20): nằm ở lớp va chạm 5 (giá trị 16) thay vì lớp 1, nên người chơi (mặt nạ 1), dân làng
 # (mặt nạ 1) và lưới đường A* (dò lớp 1) đi xuyên qua; chỉ quái (slime.gd bật thêm lớp 5) bị chặn.
 const GATE_COLLISION_LAYER: int = 16
+# (2026-12-27) Chủ dự án: Nhà ở và hàng rào cũng chỉ cản quái, người đi xuyên qua.
+const ENEMY_ONLY_TYPES: Array[StringName] = [&"gate", &"fence", &"house"]
 const GATE_OPEN_RADIUS: float = 26.0
 var _gate_open: bool = false
 # (2026-12-22) Hướng (phím R khi đặt/dời trong chế độ G): rào, tường, cổng xoay dọc (ô nền đổi 2×1 thành 1×2,
@@ -106,7 +108,7 @@ func configure(definition: BuildingDefinition, p_instance_id: StringName, p_base
 func _solid_layer() -> int:
 	if is_preview:
 		return 0
-	return GATE_COLLISION_LAYER if building_type_id == &"gate" else 1
+	return GATE_COLLISION_LAYER if building_type_id in ENEMY_ONLY_TYPES else 1
 
 func is_gate_open() -> bool:
 	return _gate_open
@@ -409,7 +411,12 @@ func _find_target_storage(from: Vector2) -> Node2D:
 
 func _stand_point(building: Node2D, from: Vector2) -> Vector2:
 	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5 + Vector2(PORTER_GAP, PORTER_GAP)
-	return from.clamp(building.global_position - half, building.global_position + half)
+	var point := from.clamp(building.global_position - half, building.global_position + half)
+	# Rơi vào góc thì lùi vào giữa cạnh, không thì ô đi được gần nhất nằm ngoài góc, quá tầm giao hàng.
+	var offset := point - building.global_position
+	if absf(offset.x) >= half.x - 0.5 and absf(offset.y) >= half.y - 0.5:
+		point.x -= signf(offset.x) * (PORTER_GAP + 8.0)
+	return point
 
 func _near_building(point: Vector2, building: Node2D) -> bool:
 	var half: Vector2 = (building.call("get_footprint") as Vector2) * 0.5
@@ -526,7 +533,9 @@ func _hides_player() -> bool:
 	if not player or not art:
 		return false
 	var offset := player.global_position - global_position
-	return offset.y < -_footprint.y * 0.5 + 4.0 and offset.y > _footprint.y * 0.5 - art.get_height() - 8.0 and absf(offset.x) < art.get_width() * 0.5 + 6.0
+	# (2026-12-27) Nhà ở đi vào được nên đứng bên trong cũng tính là bị che.
+	var front := _footprint.y * 0.5 if building_type_id == &"house" else -_footprint.y * 0.5 + 4.0
+	return offset.y < front and offset.y > _footprint.y * 0.5 - art.get_height() - 8.0 and absf(offset.x) < art.get_width() * 0.5 + 6.0
 
 func _physics_process(delta: float) -> void:
 	if is_preview:
@@ -738,7 +747,7 @@ func _draw_station_status() -> void:
 	draw_rect(stock_bar, Color(0.1, 0.1, 0.12, 0.9), true)
 	draw_rect(Rect2(stock_bar.position, Vector2(stock_bar.size.x * fill_ratio, 3)), Color(0.95, 0.8, 0.3, 1), true)
 
-# (2026-12-20) Mầm cây trên ruộng (hình farm.png, ba luống chéo; art_pos = góc trên trái hình): đã gieo thì mầm lớn
+# (2026-12-20) Mầm cây trên ruộng (hình farm.png, ba luống ngang; art_pos = góc trên trái hình): đã gieo thì mầm lớn
 # dần theo BaseManager.farm_progress, chín thì lá xanh đậm có hoa đỏ.
 func _draw_farm_crops(art_pos: Vector2) -> void:
 	if is_preview or not is_inside_tree():
@@ -751,11 +760,9 @@ func _draw_farm_crops(art_pos: Vector2) -> void:
 	var leaf := Color(0.2, 0.55, 0.22) if ripe else Color(0.45, 0.75, 0.35)
 	var height := 2.0 + 5.0 * progress
 	# Từ luống sau ra luống trước để cây trước che cây sau.
-	for r in [2, 1, 0]:
-		var t: float = (r + 0.62) / 3.0
+	for r in 3:
 		for i in 5:
-			var u := 0.14 + i * 0.18
-			var at := (art_pos + Vector2(1 + 21 * (u + t), 13 + 12 * (u - t))).round()
+			var at := (art_pos + Vector2(10 + i * 7, 13 + r * 10)).round()
 			var x := at.x
 			var y := at.y
 			draw_line(Vector2(x, y), Vector2(x, y - height), leaf, 1.5)

@@ -30,8 +30,8 @@ const UPGRADE_COST_FENCE: Dictionary = {
 	2: {"gold": 10, "items": {"wooden_plank": 1}}, # (2026-12-26) rào còn 1 ô nên giá bằng nửa khúc cũ
 	3: {"gold": 25, "items": {"wooden_plank": 2, "processed_stone": 1}},
 }
-# Trạm khai thác xây ngoài Trại, trong khu đã khám phá của loại tài nguyên đó (Dược viên đặt đâu cũng được).
-const STATION_REGIONS: Dictionary = {&"lumber_camp": &"zone_forest", &"stone_quarry": &"zone_stone_mine", &"iron_mine": &"zone_iron_mine", &"gold_mine": &"zone_gold_mine", &"herb_garden": &""}
+# Trạm khai thác xây ngoài Trại, trong khu đã khám phá của loại tài nguyên đó. Dược viên và Ruộng nằm trong vòng Trại (2026-12-27).
+const STATION_REGIONS: Dictionary = {&"lumber_camp": &"zone_forest", &"stone_quarry": &"zone_stone_mine", &"iron_mine": &"zone_iron_mine", &"gold_mine": &"zone_gold_mine"}
 const STATION_HIRE_GOLD: int = 50
 # (2026-12-08) 320 -> 352 (22 ô): Trại nở tới cầu sông phía đông (sông cách đống lửa ~356 px).
 const CAMP_RADIUS_MAX: float = 352.0
@@ -227,6 +227,10 @@ func _process(_delta: float) -> void:
 		return
 	if not is_build_mode:
 		return
+	# Thời gian đang ngưng nên công trình không tự làm mờ được, làm mờ thay cho chúng.
+	for building in get_tree().get_nodes_in_group("placed_buildings"):
+		if building.get("building_type_id") not in BaseBuilding.BARRIER_TYPES:
+			(building as Node2D).modulate.a = BaseBuilding.FADE_BUILDING
 	if not is_instance_valid(_preview):
 		_build_status_panel.visible = false # chưa chọn công trình thì không có gì để nhắc
 		return
@@ -380,6 +384,10 @@ func _enter_build_mode() -> void:
 		_notify("Không thể mở giao diện xây dựng. Hãy khởi động lại game.", true)
 		return
 	is_build_mode = true
+	# (2026-12-27, chủ dự án) Xây thì ngưng thời gian: quái, đồng hồ, thợ đứng yên; riêng nhân vật vẫn đi được để tới chỗ xây.
+	get_tree().paused = true
+	if player.process_mode == Node.PROCESS_MODE_INHERIT:
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_selected_type = &""
 	_build_ui.visible = true
 	_build_panel.visible = true
@@ -392,6 +400,11 @@ func _exit_build_mode() -> void:
 	_cancel_move()
 	_dragging = false
 	is_build_mode = false
+	var player := _get_player()
+	if player and player.process_mode == Node.PROCESS_MODE_ALWAYS:
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+	if not _other_modal_is_open():
+		get_tree().paused = false
 	_selected_type = &""
 	_build_panel.visible = false
 	_build_ui.visible = false
@@ -716,8 +729,6 @@ func _camp_encloses(bounds: Rect2) -> bool:
 # Trạm phải nằm gọn trong khu của nó và khu đó đã được khám phá.
 func _station_region_block_reason(building_type_id: StringName, bounds: Rect2) -> String:
 	var region_id: StringName = STATION_REGIONS[building_type_id]
-	if region_id == StringName():
-		return ""
 	var zone := _find_zone(region_id)
 	var zone_name := str(zone.get("zone_title")) if zone else str(region_id)
 	var world_state := get_node_or_null("/root/WorldState")

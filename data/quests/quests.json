@@ -46,43 +46,6 @@
 			}
 		},
 		{
-			"id": "side_forest_traces",
-			"title": "Dấu Vết Trong Rừng",
-			"description": "Khám phá Di Tích Cổ bí ẩn ở góc rừng phía Bắc đấu trường.",
-			"hint": "Từ Trại đi về phía tây bắc, qua hết đồng hoa. Tới sát di tích thì có chữ mời khám phá.",
-			"quest_type": "side",
-			"auto_available": true,
-			"objectives": [
-				{
-					"id": "discover_traces",
-					"description": "Khám phá Di Tích Cổ",
-					"type": "discover_region",
-					"target_id": "forest_traces",
-					"region_id": "",
-					"places": [[640, 110, 0]],
-					"required_amount": 1
-				}
-			],
-			"rewards": {
-				"tinh_van": 20,
-				"unlock_regions": [],
-				"flags": {
-					"forest_traces_found": true
-				},
-				"gold": 50,
-				"xp": 30,
-				"ledger": [
-					"30 KN",
-					"1 Bình kinh nghiệm",
-					"50 vàng",
-					"20 Tinh Vẫn"
-				],
-				"items": {
-					"exp_potion": 1
-				}
-			}
-		},
-		{
 			"id": "side_refined_forge",
 			"title": "Lửa Rèn Tinh Luyện",
 			"description": "Vũ khí Tinh Luyện cần thứ lửa chịu được sức quái tinh anh. Hạ một Slime Rêu Tinh Anh (tây nam) và một Slime Đá Tinh Anh (phía đông), rồi về bàn chế tạo.",
@@ -785,7 +748,7 @@
 					"type": "defeat_enemy",
 					"target_id": "wolf",
 					"region_id": "",
-					"places": [[676, 1212, 70], [0, 1107, 60], [3028, 884, 90]],
+					"places": [[1200, 1024, 70], [0, 1107, 60], [2956, 1284, 70]],
 					"required_amount": 4
 				}
 			],
@@ -815,7 +778,7 @@
 					"type": "defeat_enemy",
 					"target_id": "spore_shroom",
 					"region_id": "",
-					"places": [[510, 280, 160], [520, 1192, 40]],
+					"places": [[528, 292, 200], [560, 1208, 60]],
 					"required_amount": 4
 				}
 			],

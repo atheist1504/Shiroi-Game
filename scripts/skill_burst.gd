@@ -73,7 +73,7 @@ func _draw() -> void:
 		"holy":
 			_draw_holy(k, fade)
 		"buff":
-			_draw_buff(k, fade)
+			_draw_buff(k)
 		_:
 			_draw_wall(k, fade)
 
@@ -286,13 +286,8 @@ func _draw_holy(k: float, fade: float) -> void:
 		var p := Vector2.from_angle(_hash(i) * TAU) * radius * _hash(i + 15) - Vector2(0, 34.0 * k * (0.5 + _hash(i + 25)))
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color(1.0, 0.93, 0.6, fade))
 
-# Buff: vòng sáng nhỏ dưới chân, mũi tên vàng bay lên quanh người.
-func _draw_buff(k: float, fade: float) -> void:
-	for ring in 2:
-		var s := fposmod(k * 2.0 + ring * 0.5, 1.0)
-		draw_set_transform(Vector2(0, 8 - 26.0 * s), 0.0, Vector2(1.0, 0.4))
-		draw_arc(Vector2.ZERO, radius * (0.75 + 0.25 * s), 0, TAU, 28, Color(1.0, 0.92, 0.6, 0.8 * (1.0 - s) * fade), 2.0)
-	draw_set_transform(Vector2.ZERO)
+# Buff: mũi tên vàng bay lên quanh người, một lần.
+func _draw_buff(k: float) -> void:
 	for i in 6:
 		var s := clampf(k * 1.5 - _hash(i + 3) * 0.4, 0.0, 1.0)
 		if s <= 0.0 or s >= 1.0:

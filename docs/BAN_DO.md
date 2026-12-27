@@ -303,6 +303,7 @@ Giả định của Claude (số liệu chưa hỏi chủ dự án; phần lore 
 - Chỉ chạy sau đêm đầu; mốc bắt đầu lưu ở cờ `day_cycle_start` (đặt lúc đêm đầu xong, save cũ thì lúc tải), nên lần đầu luôn là buổi sáng Ngày 1. Không đổi cấu trúc save.
 - Ban đêm quái thường và tinh anh gây sát thương x1,25 (`slime.gd` `_night_damage_mult`); Thủ Lĩnh Slime chưa đổi.
 - Nhãn "Ngày n • Sáng/Chiều tối/Đêm/Rạng đông" dưới bản đồ nhỏ.
+- (2026-12-27) Chiều tối và rạng đông sáng hơn. Quầng sáng quanh nhân vật mạnh dần theo độ tối của trời (trước luôn bật hết cỡ nên chói lúc chập tối, rạng sáng); đèn của nấm và bóng người không hắt lên thân nhân vật.
 - Test `tests/test_day_night.gd`.
 - Chưa làm: việc vặt theo ngày trong game (hiện theo lịch máy). Lịch trình dân làng đã làm (`docs/CAN_CU.md`).
 

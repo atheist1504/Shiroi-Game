@@ -1,7 +1,7 @@
 extends CanvasLayer
 
-# Menu Tạm dừng (Esc), làm lại 2026-12-19 (docs/GIAO_DIEN.md): Tiếp tục, Lưu, Tải, Cài đặt,
-# Về màn hình chính. Bảng Cài đặt dựng bằng code: toàn màn hình, âm lượng tổng, phím tắt.
+# Bảng Cài đặt và phím Esc (docs/GIAO_DIEN.md). (2026-12-27) Esc mở bảng Hệ thống (system_menu.gd); Cài đặt có nút
+# Về màn hình chính và Thoát game. Khung Tạm dừng cũ chỉ hiện khi cảnh không có bảng Hệ thống. Bảng Cài đặt dựng bằng code: toàn màn hình, âm lượng tổng, phím tắt.
 # Cài đặt lưu ở user://settings.cfg, tách khỏi file save game.
 
 const SETTINGS_PATH := "user://settings.cfg"
@@ -14,7 +14,7 @@ const CONTROLS: Array[String] = [
 	"Chuột trái: Đánh", "Chuột phải: Chạy / lướt", "Space: Nhảy", "1 / 2 / 3: Đổi người",
 	"F: Tương tác", "G: Xây dựng", "C: Nhân vật", "P: Tổ đội",
 	"T: Triệu hồi", "M: Bản đồ", "F5 / F9: Lưu / Tải", "F11: Toàn màn hình",
-	"Q: Chiêu riêng", "H: Thư viện chiến thuật", "Esc: Tạm dừng",
+	"Q: Chiêu riêng", "H: Thư viện chiến thuật", "Esc: Hệ thống",
 ]
 # (2026-12-20, giả định của Claude, docs/GIAO_DIEN.md) Phím đổi được: bấm nút rồi nhấn phím mới (Esc hủy).
 # Trùng phím khác trong nhóm thì hai phím đổi chỗ; phím dành riêng (RESERVED_KEYS) bị từ chối. Phím mũi tên
@@ -49,7 +49,8 @@ var fullscreen_check: CheckButton
 var cutin_check: CheckButton
 var volume_slider: HSlider
 var _volume_label: Label
-var _title_confirm: bool = false # bấm "Về màn hình chính" lần hai mới thật sự về
+var quit_btn: Button
+var _confirm_btn: Button = null # nút đang chờ bấm lần hai (Về màn hình chính, Thoát game)
 var master_volume: float = 1.0 # 0..1
 # (2026-12-26) Âm lượng riêng của nhạc và hiệu ứng: tên bus → 0..1, thanh kéo, chữ phần trăm.
 var bus_volume: Dictionary = {&"Music": 1.0, &"SFX": 1.0}
@@ -104,10 +105,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				if panel.has_method("is_panel_open") and bool(panel.call("is_panel_open")):
 					return
 		if visible and is_settings_open():
-			close_settings()
+			leave_settings()
 		elif visible:
 			resume_game()
-		else:
+		elif not _open_system_menu():
 			pause_game()
 		get_viewport().set_input_as_handled()
 
@@ -188,7 +189,6 @@ func pause_game() -> void:
 	visible = true
 	get_tree().paused = true
 	close_settings()
-	_reset_title_confirm()
 	_update_slot_status()
 
 func resume_game() -> void:
@@ -205,7 +205,22 @@ func resume_game() -> void:
 func is_settings_open() -> bool:
 	return settings_panel != null and settings_panel.visible
 
+# Rời Cài đặt thì về bảng Hệ thống.
+func leave_settings() -> void:
+	resume_game()
+	if not _open_system_menu():
+		pause_game()
+
+func _open_system_menu() -> bool:
+	var hud := get_tree().current_scene.get_node_or_null("UI") if get_tree().current_scene else null
+	var menu: Node = hud.get("system_menu") if hud else null
+	if not menu:
+		return false
+	menu.call("set_open", true)
+	return true
+
 func open_settings() -> void:
+	_reset_confirm()
 	panel_container.visible = false
 	settings_panel.visible = true
 	fullscreen_check.set_pressed_no_signal(is_fullscreen())
@@ -231,18 +246,28 @@ func _on_load_pressed() -> void:
 
 # Về màn hình chính: nạp lại cảnh chính, màn bắt đầu tự mở. Bấm hai lần vì phần chưa lưu sẽ mất.
 func _on_title_pressed() -> void:
-	if not _title_confirm:
-		_title_confirm = true
-		title_btn.text = "Bấm lần nữa: chưa lưu sẽ mất"
+	if not _confirmed(title_btn):
 		return
-	_reset_title_confirm()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
-func _reset_title_confirm() -> void:
-	_title_confirm = false
-	if title_btn:
-		title_btn.text = "Về màn hình chính"
+func _on_quit_pressed() -> void:
+	if _confirmed(quit_btn):
+		get_tree().quit()
+
+# Lần bấm đầu chỉ hỏi lại, bấm nút khác thì hỏi lại từ đầu.
+func _confirmed(button: Button) -> bool:
+	var again := _confirm_btn == button
+	_reset_confirm()
+	if not again:
+		_confirm_btn = button
+		button.text = "Bấm lần nữa: chưa lưu sẽ mất"
+	return again
+
+func _reset_confirm() -> void:
+	_confirm_btn = null
+	title_btn.text = "Về màn hình chính"
+	quit_btn.text = "Thoát game"
 
 func _update_slot_status() -> void:
 	if not status_label:
@@ -392,6 +417,13 @@ func _build_settings() -> void:
 	_key_status.name = "KeyStatus"
 	keys_box.add_child(_key_status)
 	_refresh_key_buttons()
+	keys_box.add_child(_label("Thoát", 11, TITLE_COLOR))
+	title_btn.reparent(keys_box, false)
+	quit_btn = title_btn.duplicate(0) as Button
+	quit_btn.name = "QuitBtn"
+	quit_btn.text = "Thoát game"
+	quit_btn.pressed.connect(_on_quit_pressed)
+	keys_box.add_child(quit_btn)
 	var controls_title := _label("Phím cố định", 11, TITLE_COLOR)
 	box.add_child(controls_title)
 	var controls := GridContainer.new()
@@ -411,7 +443,7 @@ func _build_settings() -> void:
 	back.add_theme_font_size_override("font_size", 10)
 	for state in ["normal", "hover", "pressed"]:
 		back.add_theme_stylebox_override(state, resume_btn.get_theme_stylebox("hover" if state != "normal" else "normal"))
-	back.pressed.connect(close_settings)
+	back.pressed.connect(leave_settings)
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var reset := Button.new()
 	reset.name = "ResetKeysButton"

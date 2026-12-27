@@ -92,8 +92,6 @@ const HIT_FLASH := preload("res://scripts/hit_flash.gd")
 @onready var skill_comp: Node = get_node_or_null("SkillComponent")
 
 var attack_anim_timer: float = 0.0
-# (2026-12-21) Hướng đòn đánh gần nhất, cho hình vũ khí trên tay (held_weapon.gd).
-var last_attack_dir: Vector2 = Vector2.RIGHT
 var _default_sheet: Texture2D = null
 
 func _ready() -> void:
@@ -102,12 +100,10 @@ func _ready() -> void:
 
 	if sprite_2d:
 		sprite_2d.flip_h = false
+		sprite_2d.light_mask = 2 # (2026-12-27) chỉ nhận quầng sáng đêm của mình, nấm và bóng người không hắt thêm gây chói
 
 	current_health = max_health
 	stamina = max_stamina
-	var held := Node2D.new()
-	held.set_script(preload("res://scripts/held_weapon.gd"))
-	add_child(held)
 
 	health_changed.emit(current_health, max_health)
 	stamina_changed.emit(stamina, max_stamina)
@@ -285,7 +281,6 @@ func _perform_attack() -> void:
 		attack_dir = last_move_direction
 
 	var attack_angle := attack_dir.angle()
-	last_attack_dir = attack_dir
 
 	# Kích hoạt animation tấn công 4 hướng
 	attack_anim_timer = 0.2
@@ -307,7 +302,7 @@ func _perform_attack() -> void:
 
 	# Kích hoạt hiệu ứng quét kiếm
 	if slash_effect and slash_effect.has_method("play"):
-		slash_effect.play(attack_angle)
+		slash_effect.play(attack_angle, element == &"ice")
 	if skill_comp:
 		skill_comp.on_sword_swing(attack_dir)
 
@@ -378,8 +373,8 @@ func _hammer_attack(attack_dir: Vector2, hit_damage: float, style: Dictionary) -
 				enemy.set("knockback_velocity", push * float(style["knockback"]))
 			if skill_comp and skill_comp.has_method("on_sword_hit"):
 				skill_comp.on_sword_hit(enemy)
-	# (2026-12-21) Bỏ vòng sáng lớn và rung màn hình; khi đầu búa trên tay chạm đất (~0,13 giây sau,
-	# theo động tác held_weapon) thì hiện cú chạm nhỏ: lóe, vết nứt ngắn, bụi.
+	# (2026-12-21) Bỏ vòng sáng lớn và rung màn hình; khoảng 0,13 giây sau
+	# khi vung búa thì hiện cú chạm nhỏ: lóe, vết nứt ngắn, bụi.
 	var impact_at := global_position + attack_dir * 12.0
 	get_tree().create_timer(0.13).timeout.connect(func() -> void:
 		var burst: Node2D = preload("res://scripts/skill_burst.gd").new()

@@ -38,7 +38,7 @@ Chủ dự án chốt: trạm đặt ở đâu cũng được; trạm tự sinh,
 Cách hoạt động (`base_building.gd`, `base_manager.gd`, `worker_manager.gd`):
 - 5 trạm trong menu xây (G): Trại gỗ (gỗ), Mỏ đá (đá), Mỏ sắt (quặng sắt), Mỏ vàng (quặng vàng), Dược viên (thảo dược).
 - (2026-12-25) **Lưới ô khi xây** (`scripts/build_grid.gd`): kẻ ô 16 px trong vòng Trại (trạm: trong khu của nó); đỏ là đã có công trình, tài nguyên, bàn chế tạo; cam là quá sát (dưới 1 ô); ô đang cầm xanh là đặt được, đỏ là không. Ảnh `docs/screenshots/luoi_o_xay_nha.png`.
-- Chế độ xây mở được ở mọi nơi. Công trình thường vẫn phải nằm trong vòng Trại. Trạm phải nằm gọn trong khu của nó và khu đã được khám phá; Dược viên đặt đâu cũng được (chưa có khu dược liệu).
+- Chế độ xây mở được ở mọi nơi. Công trình thường vẫn phải nằm trong vòng Trại. Trạm phải nằm gọn trong khu của nó và khu đã được khám phá. (2026-12-27) Dược viên chỉ đặt trong vòng Trại như Ruộng; cái đã đặt ngoài Trại từ trước vẫn giữ. Vào chế độ xây thì thời gian ngưng (quái, đồng hồ, thợ), nhân vật vẫn đi được.
 - Hai công trình phải cách nhau ít nhất 1 ô (rào nối sát rào thì được), để không có khe hẹp nhìn như lối đi mà không lọt.
 - Tốc độ sinh: (1 + số NPC thuê + 2 × số nhân vật gacha đúng nghề đang làm) đơn vị mỗi 30 giây.
 - Đứng cạnh trạm: hiện tình trạng kho và "[F] Khai thác lâu dài: thuê NPC (50 vàng)".
@@ -58,7 +58,7 @@ Công trình, bàn chế tạo và đống lửa Trại dùng **hình do công c
 - Tháp canh; Kho chứa dùng lán gỗ; hàng rào.
 - (2026-12-25) Cửa hàng, Giếng, Bếp, Ruộng vẽ lại nhìn chéo góc (`tools/make_building_art.gd`), va chạm không đổi. Mầm cây và lửa bếp vẽ bằng code theo vị trí trong hình (`base_building.gd` `_draw_farm_crops`, `_draw_kitchen_fire`), xoay thì lật theo.
 - (2026-12-25) Trại gỗ có hình riêng `lumber_camp.png` (lán mái tranh xếp gỗ tròn, gốc cây cắm rìu), vẽ bằng `tools/make_building_art.gd`. Ba mỏ dựng trên hang đá `mine_stone.png`: `station_stone.png` (vách xẻ bậc, cần trục), `station_iron.png` (đá sẫm vân gỉ, xe goòng), `station_gold.png` (quặng vàng, đèn).
-- Dược viên = chậu thảo dược.
+- Dược viên = chậu thảo dược. (2026-12-27) Ruộng và Dược viên vẽ lại nằm ngang theo ô vuông bản đồ, `tools/make_garden_beds.py`.
 - Bàn chế tạo (`crafting_station.gd`) = bàn rèn; đống lửa Trại (`base_plot.gd`) = đống lửa AI, quầng sáng lập lòe vẽ thêm bằng code.
 - Loại công trình chưa có hình thì vẫn vẽ khối màu như cũ.
 
@@ -126,6 +126,7 @@ Giả định của Claude. Dữ liệu `data/buildings/stone_wall.tres`, hình 
 Giả định của Claude. Dữ liệu `data/buildings/gate.tres`, code `base_building.gd` (`_draw_gate`, `_update_gate`), test `tests/test_gate.gd`.
 - Xây bằng G trong vòng Trại, ô nền 2×1, giá 3 Ván gỗ + 1 Đá chế biến; 300 máu; không nâng cấp; sửa như công trình thường (gỗ + đá).
 - Người chơi và dân làng (người chở hàng, thợ) đi xuyên qua, quái bị chặn: cổng nằm ở lớp va chạm 5 (giá trị 16, `BaseBuilding.GATE_COLLISION_LAYER`) thay vì lớp 1; người chơi và dân làng chỉ va lớp 1, `slime.gd` bật thêm lớp 5. Lưới đường A* của dân làng dò lớp 1 nên coi ô cổng là lối đi.
+- (2026-12-27, chủ dự án) Nhà ở và hàng rào cũng chỉ cản quái, người đi xuyên (`ENEMY_ONLY_TYPES`); đứng trong nhà thì nhà mờ đi. Tường đá và công trình khác vẫn cản cả người. Đòn bắn của người cũng bay qua nhà và rào.
 - Là vật cản như rào (`BARRIER_TYPES`): quái đột kích không nhắm tới, bị chặn thì phá; nối sát rào/tường được.
 - Hình: 2 cột đá, 2 cánh gỗ; người chơi hoặc dân làng đứng trong 26 px thì cánh gập mở (chỉ là hình), quái tới gần thì vẫn đóng.
 - Ảnh `docs/screenshots/cong_dong.png`, `cong_mo.png`, `xay_dung_13_o.png` (bảng Xây dựng 13 ô vừa màn), chụp bằng `tools/capture_dec20d.gd`.
@@ -181,7 +182,7 @@ Giả định của Claude, nối tiếp lịch trình ngày đêm.
 - Không đổi save: tải lúc đêm thì thợ tự tìm đường về nhà.
 - Code: `worker_manager.gd` (`_should_sleep`, `_nearest_house`, `is_sleeping`, nhánh `task_kind == "home"`). Test `tests/test_worker_sleep_home.gd`.
 
-## Nghỉ ở đống lửa Trại (đã làm 2026-12-26, đã xem ảnh chụp, chưa thử tay)
+## Nghỉ ở đống lửa Trại (đã làm 2026-12-26, đã xem ảnh chụp, chủ dự án đã thử tay (27/12))
 
 - Đứng cạnh đống lửa bấm F: chọn nghỉ tới tối hoặc tới sáng, giờ trong game trôi tới lúc đó (`scripts/camp_rest.gd`, node `CampRest`).
 - Giới hạn **2 lượt trong mỗi 12 phút chơi thật**; giờ trôi khi nghỉ không làm hồi lượt. Bị quái đánh thức thì nghỉ tiếp tới mốc cũ không mất thêm lượt.

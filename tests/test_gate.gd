@@ -81,6 +81,24 @@ func _run() -> void:
 	await physics_frame
 	_check(not npc.test_move(npc.global_transform, down), "Dân làng đi xuyên qua cổng")
 
+	# (2026-12-27) Nhà ở, hàng rào: người chơi và dân làng đi xuyên, quái bị chặn; Kho vẫn cản người.
+	for type_id: StringName in [&"house", &"fence"]:
+		var solid := BaseBuilding.new()
+		var solid_shape := CollisionShape2D.new()
+		solid_shape.name = "CollisionShape2D"
+		solid_shape.shape = RectangleShape2D.new()
+		solid.add_child(solid_shape)
+		solid.configure(base_manager.get_definition(type_id), &"enemy_only_test", base_manager.BASE_ID, Vector2i(20, 45))
+		scene.add_child(solid)
+		var above := solid.global_position + Vector2(0, -solid.get_footprint().y * 0.5 - 14)
+		var through := Vector2(0, solid.get_footprint().y + 10)
+		for body: CharacterBody2D in [player, npc, raider]:
+			body.global_position = above
+		await physics_frame
+		_check(not player.test_move(player.global_transform, through) and not npc.test_move(npc.global_transform, through), "Người đi xuyên %s" % type_id)
+		_check(raider.test_move(raider.global_transform, through), "Quái bị %s chặn" % type_id)
+		solid.free()
+
 	# Hình cổng mở khi người chơi/dân làng ở gần, quái ở gần thì vẫn đóng.
 	player.global_position = gate.global_position + Vector2(0, -60)
 	npc.global_position = gate.global_position + Vector2(0, -80)

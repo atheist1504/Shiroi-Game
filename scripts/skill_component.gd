@@ -56,6 +56,8 @@ const FLURRY_STEP: float = 0.13 # giây giữa hai nhát Kiếm Vũ
 const WAVE_RANGE: float = 130.0 # sóng kiếm của Kiếm Tâm
 const FAN_SPREAD: float = 0.26 # góc giữa hai lưỡi liền nhau của kiểu fan (radian)
 
+const LEFTOVER_SCRIPTS := [preload("res://scripts/cyclone.gd"), preload("res://scripts/wind_blade.gd"), preload("res://scripts/weapon_projectile.gd"), preload("res://scripts/spore_projectile.gd")]
+
 var e_cooldown_timer: float = 0.0
 var r_cooldown_timer: float = 0.0
 
@@ -89,6 +91,7 @@ var heart_timer: float = 0.0 # Kiếm Tâm còn bao lâu
 var _stack_timer: float = 0.0
 var _stack_frame: int = -1
 var _bless_timer: float = 0.0
+var _flurry_tween: Tween = null
 
 func _ready() -> void:
 	if get_parent() is CharacterBody2D:
@@ -212,7 +215,7 @@ func try_cast_q() -> bool:
 			_spawn_burst(34.0, "frost")
 		"sanctuary":
 			var field: Node2D = HOLY_FIELD.new()
-			for key in ["radius", "duration", "heal", "energy"]:
+			for key in ["duration", "heal", "energy"]:
 				field.set(key, q_spec[key])
 			_add_ground_effect(field)
 			# Hiệu ứng buff bám theo người dùng.
@@ -279,6 +282,7 @@ func _cast_flurry() -> void:
 	var damage := r_damage_per_tick * get_outgoing_multiplier()
 	var final_damage := float(r_spec["final_damage"]) * _damage_scale * get_outgoing_multiplier()
 	var tween := create_tween()
+	_flurry_tween = tween
 	for i in ticks + 1:
 		tween.tween_callback(func() -> void:
 			if not player_body or player_body.get("is_dead") == true:
@@ -775,6 +779,25 @@ func _spawn_shield_aura() -> void:
 	aura.set("skill", self)
 	aura.set("color", skill_tint)
 	player_body.add_child(aura)
+
+# (2026-12-27) Bỏ mọi chiêu còn tác dụng (vào, ra Tháp Thử Thách): khiên, Kiếm Ý, Kiếm Tâm, chiêu đang múa hay gồng,
+# vùng và đạn còn trên sân, làm chậm trên người.
+func clear_effects() -> void:
+	cancel_charge()
+	shield_timer = 0.0
+	heart_timer = 0.0
+	stacks = 0
+	_stack_timer = 0.0
+	if _flurry_tween and _flurry_tween.is_valid():
+		_flurry_tween.kill()
+	if player_body:
+		player_body.set("slow_left", 0.0)
+	for group in ["holy_fields", "light_domains", "heal_orbs"]:
+		for node in get_tree().get_nodes_in_group(group):
+			node.queue_free()
+	for node in _effect_parent().get_children():
+		if node.get_script() in LEFTOVER_SCRIPTS:
+			node.queue_free()
 
 # Vòng sáng nằm trên mặt đất, dưới chân người và quái: xếp ngay sau nút Environment (z_index âm thì chìm dưới nền).
 func _add_ground_effect(effect: Node2D) -> void:

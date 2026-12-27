@@ -15,6 +15,7 @@ var _manager: Node
 
 func _ready() -> void:
 	top_level = true
+	process_mode = Node.PROCESS_MODE_ALWAYS # chế độ xây ngưng thời gian
 	z_index = 2 # trên nền và công trình, dưới tán cây
 	_manager = get_node("/root/BaseManager")
 

@@ -31,7 +31,7 @@ func _run() -> void:
 	if raid:
 		raid.process_mode = Node.PROCESS_MODE_DISABLED
 
-	# Xây Dược viên (đặt đâu cũng được) và Kho chứa trong Trại.
+	# Xây Dược viên và Kho chứa trong Trại.
 	base_manager.unlock_base_for_debug()
 	inventory.add_item(&"wooden_plank", 20)
 	inventory.add_item(&"processed_stone", 10)

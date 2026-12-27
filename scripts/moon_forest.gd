@@ -6,7 +6,7 @@ extends Node2D
 # - Người giữ đèn đứng ven rừng phía tây Trại, lúc nào cũng có.
 # - Đài đá đón trăng giữa rừng phía bắc; khi tới nhiệm vụ 4 có quái canh giữ không rời đài (slime biến thể
 #   altar_guardian, leash_radius). Hạ nó: bóng người làm nghi thức chữa thương, nhận Lưu Ảnh (cờ SKILL_FLAG).
-# - Q: Lưu Ảnh hồi HEAL_RATIO máu người ra sân, chờ COOLDOWN giây. Dùng trên đài ban đêm ở nhiệm vụ 5 thì đối chiếu.
+# - Q: Lưu Ảnh hồi HEAL_RATIO máu và Năng lượng người ra sân, chờ COOLDOWN giây. Dùng trên đài ban đêm ở nhiệm vụ 5 thì đối chiếu.
 # - Nhiệm vụ trong chuỗi xong là tự trả (không cần J) rồi hiện màn chữ.
 # Không đổi cấu trúc save: tiến độ ở QuestManager, cờ WorldState SKILL_FLAG và SEEN_FLAG; quái canh giữ không lưu.
 
@@ -19,7 +19,7 @@ const CHOICE_FLAG: StringName = &"moon_ghost_choice"
 const CHOICE_ID: String = "moon_ghosts"
 const CHOICE_PAGE: Dictionary = {"text": "Các bóng vẫn đứng đó, chờ hết một nhịp không bao giờ hết.",
 	"choices": ["Để họ ở lại", "Tiễn họ đi"], "choice_id": CHOICE_ID}
-const HEAL_RATIO: float = 0.35
+const HEAL_RATIO: float = 0.5 # phần máu và Năng lượng tối đa hồi lại (2026-12-27, chủ dự án)
 const COOLDOWN: float = 60.0
 const TALK_RADIUS: float = 36.0
 const ALTAR_RADIUS: float = 40.0
@@ -445,6 +445,9 @@ func observe_ghost(ghost_id: String) -> bool:
 		_quests().call("report_objective", "story_event", &"ghost_watch")
 	return true
 
+func reset_cooldown() -> void:
+	_cooldown_left = 0.0
+
 # Lưu Ảnh: hồi máu người ra sân; dùng trên đài ban đêm ở nhiệm vụ 5 thì đối chiếu.
 func use_luu_anh() -> bool:
 	var notifications := get_node_or_null("/root/NotificationManager")
@@ -466,6 +469,9 @@ func use_luu_anh() -> bool:
 		return false
 	_cooldown_left = COOLDOWN
 	player.call("heal", float(player.get("max_health")) * HEAL_RATIO)
+	var skill := player.get_node_or_null("SkillComponent")
+	if skill:
+		skill.call("add_energy", float(skill.get("max_energy")) * HEAL_RATIO)
 	_spawn_self_ghost(player.global_position, 1.2)
 	var audio := get_node_or_null("/root/AudioManager")
 	if audio and audio.has_method("play_sfx"):
@@ -474,7 +480,7 @@ func use_luu_anh() -> bool:
 		_spawn_self_ghost(_altar.global_position + Vector2(14, -4), 0.0)
 		_quests().call("report_objective", "story_event", &"altar_compare")
 	elif notifications:
-		notifications.show_success("Lưu Ảnh: hồi %d%% máu." % int(HEAL_RATIO * 100))
+		notifications.show_success("Lưu Ảnh: hồi %d%% máu và Năng lượng." % int(HEAL_RATIO * 100))
 	return true
 
 # Bóng của chính người chơi: mờ dần sau fade giây (0 = đứng lại tới sáng).
@@ -558,7 +564,7 @@ func _ritual() -> void:
 	])
 	var notifications := get_node_or_null("/root/NotificationManager")
 	if notifications:
-		notifications.show_success("%s nhận chiêu Q: Lưu Ảnh, hồi %d%% máu, chờ %d giây." % [get_node("/root/PartyManager").get_player_name(), int(HEAL_RATIO * 100), int(COOLDOWN)])
+		notifications.show_success("%s nhận chiêu Q: Lưu Ảnh, hồi %d%% máu và Năng lượng, chờ %d giây." % [get_node("/root/PartyManager").get_player_name(), int(HEAL_RATIO * 100), int(COOLDOWN)])
 
 func _play(pages: Array[Dictionary]) -> void:
 	var narrative := get_tree().current_scene.get_node_or_null("NarrativeUI") if get_tree().current_scene else null

@@ -3,7 +3,7 @@ extends CanvasLayer
 # (2026-12-26) Cảnh tung chiêu R: game dừng LENGTH giây, nền tối nhẹ, dải chéo màu nguyên tố lướt qua có ảnh nhân vật
 # và tên chiêu, xong thì gọi on_done để chiêu tung ra. Bấm phím hoặc chuột để bỏ qua. Bật/tắt trong Cài đặt.
 
-const LENGTH: float = 0.6
+const LENGTH: float = 1.2 # đổi số này thì đổi cả tiếng r_charge trong tools/make_sfx.gd
 static var enabled: bool = true
 
 var _t: float = 0.0

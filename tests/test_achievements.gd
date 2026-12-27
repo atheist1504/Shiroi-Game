@@ -151,7 +151,7 @@ func _run() -> void:
 	journal.call("_on_action_btn_pressed")
 	_check(int(wallet.get_tinh_van()) == tinh_van_before + pending and int(_ach.get_summary()["claimable"]) == 0, "Nhận tất cả: đủ thưởng, không còn mục chờ")
 	_check(not journal.action_btn.visible, "Hết thưởng thì ẩn nút nhận tất cả")
-	journal.call("_select_quest", &"side_forest_traces")
+	journal.call("_select_quest", &"side_iron_vein")
 	_check(not scroll.visible and journal.detail_desc.visible and journal.detail_objectives_box.visible, "Chọn nhiệm vụ thì về chi tiết nhiệm vụ")
 	journal.show_achievements()
 	journal.show_truth_book()

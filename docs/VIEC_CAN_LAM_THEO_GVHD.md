@@ -18,9 +18,9 @@ Lập 2026-12-25. Bạn tự làm, xong mục nào thì đánh `[x]`. File Word 
 
 ## Bước 1. Thử game trên `build/Shiroi.exe` (làm trước, vì cần số liệu và hình)
 
-- [ ] Chơi mới từ đầu: qua đêm đầu, xây một trạm, triệu hồi một lượt. Đây là câu hỏi 1 của thầy.
+- [x] (chủ dự án báo 27/12) Chơi mới từ đầu: qua đêm đầu, xây một trạm, triệu hồi một lượt. Đây là câu hỏi 1 của thầy.
 - [ ] Thử 11 dòng của Bảng 3.6. Mỗi dòng ghi: ngày, kết quả, lỗi gặp, tên ảnh hoặc video. Không đạt thì ghi không đạt.
-- [ ] Đánh dấu `docs/THU_TAY.md` (65 mục, đang trống hết). Thầy có đọc tệp này.
+- [ ] Đánh dấu `docs/THU_TAY.md` (86 mục, đã đánh dấu 37 mục theo lời chủ dự án ngày 27/12, còn 49). Thầy có đọc tệp này.
 - [ ] Ghi thời gian chơi hết nội dung hiện có (thầy hỏi ở phần nội dung và câu 11).
 - [ ] Mời 5–10 người chơi thử. Hỏi: chơi bao lâu, kẹt ở đâu, có hiểu cách chơi không, khó hay dễ, thích và không thích gì.
 
@@ -65,7 +65,7 @@ Tránh ở mọi hình: chữ "(Debug)", máu 9999, thông báo che bảng, gợ
 - [ ] **Hình Sổ Sự Thật:** `so_su_that.png` là giao diện cũ; từ 2026-12-26 Sổ là bảng ô manh mối, chụp lại hoặc dùng `docs/screenshots/so_su_that_manh_moi.png`.
 - [ ] **Hậu quả lựa chọn Nguyệt Ảnh:** giữ lại thì các bóng vẫn hiện ban đêm; tiễn đi thì bóng mất, Sổ Sự Thật thêm một mục, người giữ đèn đổi lời. Chưa ảnh hưởng về sau.
 - [ ] **Bảng khu vực:** Trại, Khu Rừng (Nguyệt Ảnh), Mỏ Đá, Mỏ Sắt, Mỏ Vàng, Tàn Tích (6 khu có tên trong `main.tscn`), thêm vùng tây nam và phía đông có quái riêng. Mỗi nơi ghi tài nguyên, quái, việc để làm.
-- [ ] **Bảng nhiệm vụ (20):** 8 Hệ thống, 5 Nguyệt Ảnh, 4 việc vặt hằng ngày, 3 nhiệm vụ khác (Thanh Trừng Slime, Dấu Vết Trong Rừng, Lửa Rèn Tinh Luyện).
+- [ ] (27/12: đã bỏ nhiệm vụ Dấu Vết Trong Rừng, nay còn 29 nhiệm vụ) **Bảng nhiệm vụ (20):** 8 Hệ thống, 5 Nguyệt Ảnh, 4 việc vặt hằng ngày, 3 nhiệm vụ khác (Thanh Trừng Slime, Dấu Vết Trong Rừng, Lửa Rèn Tinh Luyện).
 - [ ] **Hướng dẫn người mới:** nêu gợi ý hiện một lần cho từng hệ thống và chuỗi nhiệm vụ Hệ thống dẫn từng bước.
 - [ ] **Đặc tả 2–3 ca sử dụng chính** (đặt công trình, triệu hồi, lưu game): điều kiện trước, luồng chính, luồng lỗi, kết quả.
 - [ ] **Bảng tiến độ:** dùng bảng dưới.

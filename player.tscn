@@ -773,4 +773,5 @@ anim_player = NodePath("../AnimationPlayer")
 sprite = NodePath("../Sprite2D")
 
 [node name="SkillComponent" type="Node" parent="."]
+process_mode = 1
 script = ExtResource("5_skill_script")

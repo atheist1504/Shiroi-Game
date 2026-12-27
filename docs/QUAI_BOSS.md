@@ -21,6 +21,7 @@ Trạng thái: phần dưới là những gì source có. Hình quái: pixel art
 
 - (2026-12-19) Loài theo vùng dùng chung `slime.tscn`, chọn bằng `variant` (`slime.gd`, bảng `VARIANTS`: màu, cỡ, máu, sát thương, tốc độ, đồ rơi). Bản tinh anh to gấp 1,7–1,8 lần, khung va chạm to theo. Tên "Slime rêu / Slime đá" là tên tạm Claude đặt, chưa hiện trong game.
 - Chỗ đặt (`main.tscn`, `WestSlime1..5`, `EastSlime1..6`) chọn bằng cách dò đất đi được (cỏ/rừng/đất/cát) có đường từ Trại.
+- (2026-12-27) Giãn các chỗ quá dày, không bớt con nào, vẫn đúng loại nền: đồng hoa tây bắc còn 4 Nấm phun đứng thưa, 1 con sang đồng hoa phía nam; bầy sói phía nam dời về (1200, 1024), bầy phía đông về (2956, 1284); 1 slime rời đường tây Trại, 1 slime rời Mỏ Vàng. Nhiều nhất còn 4 con khác trong 200 px (trước là 7). Save lưu thêm `home_x/home_y`: save cũ nạp vào thì quái đặt sẵn đứng ở chỗ của bản đồ hiện tại.
 - Quái đột kích: xem `docs/CAN_CU.md` (mạnh dần theo tổng cấp công trình).
 
 ## Ba loài mới (đã làm 2026-12-21, đã xem ảnh chụp, chưa thử tay)

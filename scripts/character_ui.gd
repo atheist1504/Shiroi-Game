@@ -34,9 +34,9 @@ const NODE_SIZE := 30.0
 const WEAPON_STYLE_TEXT := {
 	&"sword": "Chém vòng cung trước mặt.",
 	&"hammer": "Đập vòng tròn trước mặt, x1,8 sát thương, đẩy lùi.",
-	&"bow": "Bắn tên thẳng theo hướng chuột, tầm 220, x0,8 sát thương.",
+	&"bow": "Bắn tên thẳng theo hướng chuột, x0,8 sát thương.",
 	&"magic": "Bắn cầu phép chậm, nổ trúng quái quanh chỗ nổ.",
-	&"spear": "Đâm thẳng theo hướng chuột, dài 56, trúng mọi quái trên đường, x1,2 sát thương, đẩy lùi nhẹ.",
+	&"spear": "Đâm thẳng theo hướng chuột, trúng mọi quái trên đường, x1,2 sát thương, đẩy lùi nhẹ.",
 }
 
 var _layer: CanvasLayer
@@ -441,9 +441,10 @@ func _stat_row(title: String, value: String, y: float) -> void:
 	_left.add_child(title_label)
 	var value_label := _label(value, 10, TEXT)
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value_label.position = Vector2(80, y + 1)
-	value_label.size = Vector2(100, 16)
 	_left.add_child(value_label)
+	# Đặt cỡ sau khi vào cây, không thì nhãn đo theo cỡ chữ mặc định và tràn sang phải.
+	value_label.position = Vector2(60, y + 1)
+	value_label.size = Vector2(120, 16)
 
 # --- Tab Vũ khí ---
 
@@ -873,68 +874,55 @@ func _build_skills(profile: Dictionary) -> void:
 	var kit: Dictionary = party.get_skill_kit(_character_id)
 	var element: Dictionary = party.ELEMENTS[profile["element"]]
 	var scale: float = float(profile["attack_damage"]) / party.BASE_ATTACK
-	if _character_id == party.PROTAGONIST_ID or kit.has("q"):
-		_build_skill_page(kit, scale, element["color"])
-		return
-	_skill_block("E", kit["e"], scale, element["color"], 0.0)
-	if kit.has("passive"):
-		# Có bị động thì xếp sít lại, bỏ dòng ghi chú cuối để đủ chỗ.
-		_skill_block("R", kit["r"], scale, element["color"], 110.0)
-		var passive: Dictionary = kit["passive"]
-		var title := _label("Bị động · " + str(passive["name"]), 12, GOLD)
-		title.name = "SkillP_Name"
-		title.position = Vector2(0, 222)
-		_left.add_child(title)
-		var desc := _label(str(passive["desc"]), 9, MUTED)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.position = Vector2(0, 242)
-		desc.size = Vector2(186, 68)
-		_left.add_child(desc)
-		return
-	_skill_block("R", kit["r"], scale, element["color"], 132.0)
-	var note := _label("Sát thương kỹ năng tăng theo cấp, cung mệnh và vũ khí.", 8, MUTED)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.position = Vector2(0, 278)
-	note.size = Vector2(186, 26)
-	_left.add_child(note)
+	_build_skill_page(kit, scale, element["color"])
 
-# (2026-12-26) Người có chiêu Q: ba chiêu và bị động dài hơn cột nên cuộn được.
+# (2026-12-27) Mọi nhân vật: nội tại trên đầu, rồi E, R, Q, xếp nối nhau theo độ dài chữ; dài hơn cột thì cuộn.
 func _build_skill_page(kit: Dictionary, scale: float, color: Color) -> void:
-	var column := _left
 	var scroll := ScrollContainer.new()
 	scroll.name = "SkillScroll"
 	scroll.size = Vector2(200, 312)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	var page := Control.new()
+	_left.add_child(scroll)
+	var page := VBoxContainer.new()
+	page.custom_minimum_size.x = 186
+	page.add_theme_constant_override("separation", 2)
 	scroll.add_child(page)
-	_left = page # các hàm dưới vẽ vào trang cuộn
-	_skill_block("E", kit["e"], scale, color, 0.0)
-	_skill_block("R", kit["r"], scale, color, 142.0)
-	var y := 284.0
+	if kit.has("passive"):
+		var title := _label("Nội tại · " + str(kit["passive"]["name"]), 12, GOLD)
+		title.name = "SkillP_Name"
+		page.add_child(title)
+		_skill_text(page, "SkillP_Desc", str(kit["passive"]["desc"]))
+	_skill_block(page, "E", kit["e"], scale, color)
+	_skill_block(page, "R", kit["r"], scale, color)
 	if kit.has("q"):
-		_skill_block("Q", kit["q"], scale, color, y)
-	else:
+		_skill_block(page, "Q", kit["q"], scale, color)
+	elif _character_id == _party().PROTAGONIST_ID:
 		var moon := get_tree().get_first_node_in_group("moon_forest")
 		var has_it: bool = moon != null and bool(moon.call("has_skill"))
-		_skill_block("Q", {"kind": "luu_anh", "name": "Lưu Ảnh" if has_it else "Lưu Ảnh (chưa mở)", "damage": 0.0, "heal": 0.35, "cooldown": 60.0,
-			"desc": "Hồi 35% máu tối đa. Chỉ dùng được khi nhân vật chính ra sân." + ("" if has_it else " Mở khóa: xong nhiệm vụ \"Đài Đá Đón Trăng\" ở Rừng Nguyệt Ảnh.")}, scale, color if has_it else MUTED, y)
-	y += 142.0
-	if kit.has("passive"):
-		var title := _label("Bị động · " + str(kit["passive"]["name"]), 12, GOLD)
-		title.name = "SkillP_Name"
-		title.position = Vector2(0, y)
-		_left.add_child(title)
-		var desc := _label(str(kit["passive"]["desc"]), 9, MUTED)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.position = Vector2(0, y + 20)
-		desc.size = Vector2(186, 68)
-		_left.add_child(desc)
-		y += 92.0
-	page.custom_minimum_size = Vector2(186, y)
-	_left = column
+		_skill_block(page, "Q", {"kind": "luu_anh", "name": "Lưu Ảnh" if has_it else "Lưu Ảnh (chưa mở)", "damage": 0.0, "heal": 0.5, "cooldown": 60.0,
+			"desc": "Hồi 50% máu và 50% Năng lượng tối đa. Chỉ dùng được khi nhân vật chính ra sân." + ("" if has_it else " Mở khóa: xong nhiệm vụ \"Đài Đá Đón Trăng\" ở Rừng Nguyệt Ảnh.")}, scale, color if has_it else MUTED)
 
-func _skill_block(slot: String, spec: Dictionary, scale: float, color: Color, y: float) -> void:
+# Đoạn mô tả tự xuống dòng, chừa khoảng trống dưới cho chiêu kế tiếp.
+func _skill_text(page: VBoxContainer, node_name: String, text: String) -> void:
+	var desc := _label(text, 9, MUTED)
+	desc.name = node_name
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size.x = 186
+	desc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	page.add_child(desc)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 8
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(gap)
+
+func _skill_block(page: VBoxContainer, slot: String, spec: Dictionary, scale: float, color: Color) -> void:
+	# Phần đầu (phím, tên, hai dòng số) cao cố định, vẽ trong một khung riêng.
+	var column := _left
+	var y := 0.0
+	_left = Control.new()
+	_left.custom_minimum_size = Vector2(186, 70)
+	_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(_left)
 	var badge := Panel.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.position = Vector2(0, y)
@@ -968,7 +956,7 @@ func _skill_block(slot: String, spec: Dictionary, scale: float, color: Color, y:
 		"sanctuary":
 			row = ["Hồi máu", "%d%% mỗi giây, %ds" % [roundi(float(spec["heal"]) * 100.0), roundi(float(spec["duration"]))]]
 		"luu_anh":
-			row = ["Hồi máu", "%d%%" % roundi(float(spec["heal"]) * 100.0)]
+			row = ["Hồi máu, Năng lượng", "%d%%" % roundi(float(spec["heal"]) * 100.0)]
 		"fan":
 			row[1] = "%d × %d mũi" % [roundi(damage), int(spec["count"])]
 		"cyclone":
@@ -982,12 +970,8 @@ func _skill_block(slot: String, spec: Dictionary, scale: float, color: Color, y:
 		_stat_row("Hồi chiêu / NL", "%ds / %d" % [roundi(float(spec["cooldown"])), roundi(float(spec["cost"]))], y + 51)
 	else:
 		_stat_row("Hồi chiêu", "%ds" % roundi(float(spec["cooldown"])), y + 51)
-	var desc := _label(str(spec["desc"]), 9, MUTED)
-	desc.name = "Skill%s_Desc" % slot
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.position = Vector2(0, y + 74)
-	desc.size = Vector2(186, 48)
-	_left.add_child(desc)
+	_left = column
+	_skill_text(page, "Skill%s_Desc" % slot, str(spec["desc"]))
 
 func _status_bar(text: String, color: Color) -> void:
 	var bar := Panel.new()

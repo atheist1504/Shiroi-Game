@@ -210,12 +210,12 @@ Diễn biến đêm đầu (đã chốt). **Đã làm 2026-11-10** trong `script
 | `chore_daily_wood` | Nộp 15 Gỗ (chỉ trừ khi bấm nút Nộp) | 50 |
 
 - `"repeat": "daily"`: bốc theo ngày lịch máy (`QuestManager._roll_daily`, `DAILY_COUNT`, `DAILY_FIGHTS`), cùng ngày luôn ra như nhau. Việc không được bốc thì khóa và ẩn. Việc đang làm dở giữ tiến độ sang hôm sau và chiếm 1 chỗ (việc nộp đồ thì không). Đồ có sẵn trong túi không tính. Save cũ bốc lại ngay khi tải, việc đã xong trong ngày giữ nguyên. Đã bỏ `chore_daily_moss`, `chore_daily_rock`.
-- **Nhiệm vụ phụ cho Tinh Vẫn** (chủ dự án duyệt 2026-12-26, thay quyết định bỏ trước đó cùng ngày): Dấu Vết Trong Rừng 20, Quặng Đỏ 20, Mây Tan Phía Bắc 30, Lửa Rèn Tinh Luyện 40, Kẻ Giữ Mỏ Vàng 50, Tiếng Hú Trên Đỉnh Núi 80 (tổng 240). Save cũ đã trả nhiệm vụ thì không nhận bù.
+- **Nhiệm vụ phụ cho Tinh Vẫn** (chủ dự án duyệt 2026-12-26, thay quyết định bỏ trước đó cùng ngày): Quặng Đỏ 20, Mây Tan Phía Bắc 30, Lửa Rèn Tinh Luyện 40, Kẻ Giữ Mỏ Vàng 50, Tiếng Hú Trên Đỉnh Núi 80 (tổng 220; 27/12 bỏ Dấu Vết Trong Rừng). Save cũ đã trả nhiệm vụ thì không nhận bù.
 - Thưởng mới `gold` (vàng). Mục tiêu `collect_item` có `"consume": true` là nộp đồ (đổi 2026-12-26): tiến độ là số đang có trong túi, dùng bớt thì giảm; nút trong Nhật ký ghi "Nộp 15 Gỗ", chưa đủ thì mờ; bấm một lần là trừ đồ và nhận thưởng.
 - Save cũ đã qua nhiệm vụ đứng trước (vd. đã xây Kho) mà chưa biết nhiệm vụ mới thì nhiệm vụ mới mở luôn.
 - Ảnh: `docs/screenshots/viec_vat_hang_ngay.png`.
 
-## Sổ Sự Thật (đã làm 2026-12-21, đổi sang ô manh mối 2026-12-26, chưa thử tay)
+## Sổ Sự Thật (đã làm 2026-12-21, đổi sang ô manh mối 2026-12-26, chủ dự án đã thử tay (27/12))
 
 Ô Sổ Sự Thật trong Nhật ký: mỗi bí ẩn một hàng ô manh mối, bấm ô thì đọc nội dung và câu hỏi bỏ ngỏ ở bên phải. Kiểu này chủ dự án chọn để sau thêm bí ẩn dễ.
 - Ô chưa có ghi "???", bấm chỉ hiện chỗ tìm. Manh mối chưa đọc có chấm. Đủ manh mối thì hàng sáng vàng; không có lời giải, chờ chủ dự án định hình.
@@ -255,11 +255,11 @@ Mục tiêu:
 | `stage_tinh_van` | Thưởng Tinh Vẫn theo mốc, vd. `{"1": 10, "2": 10}` |
 | `places` | Chỗ cần tới để theo dõi trên bản đồ: `[[x, y, bán kính], ...]`; bán kính 0 là đúng điểm, lớn hơn là vòng tròn vùng cần tìm |
 
-`hint` (cấp nhiệm vụ): chữ hiện khi bấm Gợi ý.
+`hint` (cấp nhiệm vụ): chữ Gợi ý, luôn hiện trong Nhật ký khi nhiệm vụ chưa xong.
 
-## Hướng dẫn nhiệm vụ (đã làm 2026-12-25, chưa thử tay)
+## Hướng dẫn nhiệm vụ (đã làm 2026-12-25, chủ dự án đã thử tay (27/12))
 
-- Nhật ký có nút **Theo dõi** và **Gợi ý** (bấm mới hiện). Theo dõi một nhiệm vụ mỗi lúc, lưu theo save (cờ `tracked_quest`), nhận thưởng xong thì tự tắt.
+- Nhật ký có nút **Theo dõi** và dòng **Gợi ý** (2026-12-27: luôn hiện khi nhiệm vụ chưa xong, bỏ nút bấm). Theo dõi một nhiệm vụ mỗi lúc, lưu theo save (cờ `tracked_quest`), nhận thưởng xong thì tự tắt.
 - Bản đồ M hiện chấm cam hoặc vòng tròn vùng; bản đồ nhỏ cũng vậy, ở xa thì có mũi tên ở mép chỉ tới chỗ gần nhất.
 - Dòng nhắc dưới bản đồ nhỏ: tên, tiến độ, việc kế tiếp (`scripts/quest_tracker.gd`); ẩn trong đêm đầu vì có khung hướng dẫn riêng.
 - Nguyệt Ảnh và Bản Ghi chỉ khoanh vùng, tâm vòng cố ý lệch khỏi chỗ thật. Triệu Hồi và Sống Sót không có chỗ cần tới nên chỉ có dòng nhắc.

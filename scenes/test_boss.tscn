@@ -28,7 +28,7 @@ corner_radius_bottom_left = 2
 
 [node name="TestBoss" type="CharacterBody2D" groups=["boss", "enemies"]]
 collision_layer = 4
-collision_mask = 5
+collision_mask = 21
 script = ExtResource("1_boss_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]

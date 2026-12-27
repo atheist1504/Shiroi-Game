@@ -36,7 +36,7 @@ func _run() -> void:
 	var chore_list: VBoxContainer = journal.get_category_list(&"chore")
 	_check(main_list != null and side_list != null and chore_list != null, "Có đủ ba ô Chính, Phụ, Vặt")
 	_check(_has_text(main_list, "Sống Sót Đến Sáng") and _has_text(main_list, "Thanh Trừng Slime"), "Nhiệm vụ Hệ thống và nhiệm vụ chính nằm ô Chính")
-	_check(_has_text(side_list, "Dấu Vết Trong Rừng") and not _has_text(side_list, "Hệ Thống"), "Nhiệm vụ phụ nằm ô Phụ")
+	_check(_has_text(side_list, "Quặng Đỏ") and not _has_text(side_list, "Hệ Thống"), "Nhiệm vụ phụ nằm ô Phụ")
 	_check(_has_text(chore_list, "Củi cho Trại") and not _has_text(chore_list, "Hệ Thống"), "Việc vặt hằng ngày nằm ô Vặt")
 	var shown := 0
 	for list in [main_list, side_list, chore_list]:
@@ -57,28 +57,28 @@ func _run() -> void:
 	_check(journal.get("selected_quest_id") != &"main_clear_slimes" and journal.get("selected_quest_id") != &"", "Tự chuyển sang nhiệm vụ kế")
 	shown -= 1
 	var statuses: Dictionary = quests.get("_quest_status")
-	var forest_before: int = statuses[&"side_forest_traces"]
-	for id in [&"side_forest_traces", &"side_refined_forge", &"side_iron_vein", &"side_gold_lord", &"side_snow_path", &"side_snow_alpha"]:
+	for id in [&"side_refined_forge", &"side_iron_vein", &"side_gold_lord", &"side_snow_path", &"side_snow_alpha"]:
 		statuses[id] = 4
 	journal.call("_refresh_quest_list")
 	journal.call("open_category", &"side")
 	_check(_has_text(side_list, "Đã xong hết") and str(journal.get("detail_desc").text).contains("Đã xong hết") and not action.visible, "Mục đã xong hết thì báo, không còn dòng nào")
-	statuses[&"side_forest_traces"] = forest_before
 	_check(not _has_text(journal, "Đang làm") and not _has_text(journal, "Đang thực hiện"), "Không ghi Đang làm ở từng nhiệm vụ")
 	for id in [&"side_refined_forge", &"side_iron_vein", &"side_gold_lord", &"side_snow_path", &"side_snow_alpha"]:
 		statuses[id] = 2
 
 	# Save cũ còn nhiệm vụ chưa nhận: thành đang làm và tính việc đã làm.
 	var saved: Dictionary = quests.to_dict()
-	saved["quest_status"]["side_forest_traces"] = 1
-	root.get_node("WorldState").discover_region(&"forest_traces")
+	saved["quest_status"]["side_snow_path"] = 1
+	saved["quest_status"]["side_forest_traces"] = 2 # nhiệm vụ đã bỏ (2026-12-27), save cũ vẫn tải được
+	root.get_node("WorldState").discover_region(&"zone_snow_mountain")
 	quests.load_from_dict(saved)
 	await process_frame
-	_check(int(quests.get_quest_status(&"side_forest_traces")) == 3, "Save cũ: nhiệm vụ chưa nhận mà việc đã làm thì chờ nhận thưởng")
+	_check(not quests.get_all_quest_ids().has(&"side_forest_traces"), "Save cũ: nhiệm vụ đã bỏ thì bỏ qua")
+	_check(int(quests.get_quest_status(&"side_snow_path")) == 3, "Save cũ: nhiệm vụ chưa nhận mà việc đã làm thì chờ nhận thưởng")
 
 	journal.call("_select_quest", &"sys_00_first_night")
 	_check(str(journal.get("detail_type").text).contains("Chính tuyến"), "Chi tiết ghi loại Chính tuyến")
-	journal.call("_select_quest", &"side_forest_traces")
+	journal.call("_select_quest", &"side_iron_vein")
 	_check(str(journal.get("detail_type").text).contains("Phụ"), "Chi tiết ghi loại Phụ")
 
 	journal.call("_refresh_quest_list")

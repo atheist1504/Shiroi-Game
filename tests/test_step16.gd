@@ -201,9 +201,9 @@ func _run() -> void:
 
 	# TEST 8: Kiểm tra Discovery Point dùng phím F
 	print("\n[TEST 8] Kiểm tra Discovery Point (Tương tác phím F)...")
-	var disc_pt: Node = main_node.get_node_or_null("DiscoveryPoint")
-	if disc_pt and str(disc_pt.get("prompt_text")) == "[F] Khám phá Di Tích Cổ":
-		print("  -> PASS: Điểm khám phá hiển thị lời nhắc [F] Khám phá Di Tích Cổ, phím E hoàn toàn dành riêng cho Phong Nhận.")
+	var disc_pt: Node = main_node.get_node_or_null("AncientArchive")
+	if disc_pt and str(disc_pt.get("prompt_text")) == "[F] Khám phá di tích":
+		print("  -> PASS: Điểm khám phá hiển thị lời nhắc [F] Khám phá di tích, phím E hoàn toàn dành riêng cho Phong Nhận.")
 		pass_count += 1
 	else:
 		printerr("  -> FAIL: DiscoveryPoint chưa cập nhật prompt_text [F]!")

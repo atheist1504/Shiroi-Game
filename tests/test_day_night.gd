@@ -77,7 +77,18 @@ func _run() -> void:
 	clock.advance(day_night.DAY_LENGTH * (0.57 - day_night.get_phase()))
 	await _frames(2)
 	var dusk: Color = day_night.get_sky_color()
-	_check(dusk.v > 0.75 and day_night.get_period_name() == "Chiều tối", "Giữa chiều tối vẫn sáng ấm, chưa tối")
+	_check(dusk.get_luminance() > 0.95 and day_night.get_period_name() == "Chiều tối", "Giữa chiều tối vẫn sáng ấm, chưa tối")
+	# (2026-12-27) Trời còn sáng thì quầng sáng không cộng thêm gây chói; đêm vẫn đủ sáng quanh người.
+	var glare := false
+	for i in 90:
+		clock.advance(day_night.DAY_LENGTH * (0.56 + i * 0.005 - day_night.get_phase()))
+		await process_frame
+		await process_frame
+		var light := day_night.get("_light") as PointLight2D
+		var lit: float = day_night.get_sky_color().get_luminance() + (light.energy * 0.7 if is_instance_valid(light) and not light.is_queued_for_deletion() else 0.0)
+		glare = glare or lit > 1.15 or lit < 0.7
+	_check(not glare, "Từ chiều tối tới sáng: chỗ nhân vật không chói, không tối quá")
+	_check((scene.get_node("Player").get("sprite_2d") as Sprite2D).light_mask == 2, "Đèn của nấm, bóng người không hắt lên nhân vật")
 	_finish()
 
 func _frames(count: int) -> void:

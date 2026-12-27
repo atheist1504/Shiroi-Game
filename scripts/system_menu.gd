@@ -1,10 +1,10 @@
 extends CanvasLayer
 
-# Bảng Hệ thống (docs/GIAO_DIEN.md): mở bằng nút Hệ thống cạnh bản đồ nhỏ.
+# Bảng Hệ thống (docs/GIAO_DIEN.md): mở bằng nút Hệ thống cạnh bản đồ nhỏ hoặc phím Esc.
 # Bên trái ảnh nhân vật chính và tên; bên phải lưới chức năng có icon.
 # Bấm một chức năng thì đóng bảng rồi gửi phím tắt của chức năng đó.
 # Cửa hàng không có phím tắt: mở thẳng bảng Cửa hàng (cần đã xây Cửa hàng ở Trại).
-# Cài đặt không có phím tắt: mở menu Esc ở bảng Cài đặt.
+# Cài đặt không có phím tắt: mở thẳng bảng Cài đặt (pause_menu.gd).
 
 signal item_chosen(keycode: Key)
 
@@ -51,7 +51,7 @@ func set_open(open: bool) -> void:
 	if open:
 		_refresh_name()
 
-# Chạy trước _unhandled_input của các bảng khác: Esc đóng bảng này mà không mở menu tạm dừng,
+# Chạy trước _unhandled_input của các bảng khác: Esc đóng bảng này mà không mở lại,
 # các phím khác bị chặn để không mở bảng chồng lên. F11/Alt+Enter vẫn để toàn màn hình xử lý.
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or PAUSE_MENU.is_fullscreen_key(event):

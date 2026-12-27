@@ -44,11 +44,10 @@ const TRUTHS_READ_FLAG: StringName = &"truths_read" # mã các manh mối đã b
 var _truth_board: HBoxContainer = null
 var _selected_clue: String = ""
 
-# (2026-12-25) Nút Theo dõi (dấu trên bản đồ, dòng nhắc quest_tracker.gd) và nút Gợi ý (bấm mới hiện cách làm).
+# (2026-12-25) Nút Theo dõi (dấu trên bản đồ, dòng nhắc quest_tracker.gd) và dòng Gợi ý cách làm: (2026-12-27) luôn hiện khi nhiệm vụ chưa xong.
 const HINT_COLOR := Color(0.7, 0.95, 0.75)
 var _guide_row: HBoxContainer = null
 var _track_button: Button = null
-var _hint_button: Button = null
 var _hint_label: Label = null
 
 # (2026-12-25) Thành tựu: ô cuối cột trái, bấm thì cột phải liệt kê thành tựu theo nhóm (scripts/achievements.gd).
@@ -329,7 +328,6 @@ func _build_guide_row() -> void:
 	_guide_row.name = "GuideRow"
 	_guide_row.add_theme_constant_override("separation", 6)
 	_track_button = _add_guide_button("TrackBtn", _on_track_pressed)
-	_hint_button = _add_guide_button("HintBtn", _on_hint_pressed)
 	action_btn.get_parent().add_child(_guide_row)
 	action_btn.get_parent().move_child(_guide_row, action_btn.get_index())
 
@@ -350,19 +348,13 @@ func _on_track_pressed() -> void:
 	_refresh_quest_list()
 	_update_guide_row()
 
-func _on_hint_pressed() -> void:
-	_hint_label.visible = not _hint_label.visible
-	_update_guide_row()
-
 # Chỉ nhiệm vụ đang làm mới cần chỉ đường; xong rồi thì còn mỗi nút Nhận thưởng.
 func _update_guide_row() -> void:
 	var quest_mgr := get_node("/root/QuestManager")
 	_guide_row.visible = int(quest_mgr.get_quest_status(selected_quest_id)) == 2
-	if not _guide_row.visible:
-		_hint_label.visible = false
+	_hint_label.visible = _guide_row.visible
 	_track_button.text = "Bỏ theo dõi" if quest_mgr.get_tracked_quest() == selected_quest_id else "Theo dõi"
 	_hint_label.text = "Gợi ý: " + str(quest_mgr.get_quest_definition(selected_quest_id).get("hint", ""))
-	_hint_button.text = "Ẩn gợi ý" if _hint_label.visible else "Gợi ý"
 
 func _achievements() -> Node:
 	return get_tree().get_first_node_in_group("achievements")

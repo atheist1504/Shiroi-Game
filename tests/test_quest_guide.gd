@@ -50,15 +50,17 @@ func _run() -> void:
 	journal.set_journal_visible(true)
 	journal.call("_select_quest", &"side_iron_vein")
 	var track: Button = journal.get("_track_button")
-	var hint: Button = journal.get("_hint_button")
 	var hint_label: Label = journal.get("_hint_label")
-	_check(track.is_visible_in_tree() and track.text == "Theo dõi" and hint.text == "Gợi ý" and not hint_label.visible, "Có nút Theo dõi và Gợi ý, gợi ý ẩn sẵn")
-	hint.pressed.emit()
-	_check(hint_label.visible and hint_label.text.contains("Qua cầu phía đông") and hint.text == "Ẩn gợi ý", "Bấm Gợi ý thì hiện cách làm")
+	_check(track.is_visible_in_tree() and track.text == "Theo dõi", "Có nút Theo dõi")
+	_check(hint_label.is_visible_in_tree() and hint_label.text.contains("Qua cầu phía đông"), "Chưa xong thì gợi ý hiện sẵn")
 	bus.item_collected.emit(&"iron_ore", 1)
-	_check(hint_label.visible, "Tiến độ đổi thì gợi ý vẫn mở")
+	_check(hint_label.visible, "Tiến độ đổi thì gợi ý vẫn hiện")
 	journal.call("_select_quest", &"sys_04_survey")
-	_check(not hint_label.visible, "Sang nhiệm vụ khác thì gợi ý ẩn lại")
+	_check(hint_label.visible and not hint_label.text.contains("Qua cầu phía đông"), "Sang nhiệm vụ khác thì hiện gợi ý của nhiệm vụ đó")
+	statuses[&"sys_04_survey"] = 3
+	journal.call("_select_quest", &"sys_04_survey")
+	_check(not hint_label.visible, "Xong nhiệm vụ thì ẩn gợi ý")
+	statuses[&"sys_04_survey"] = 2
 	journal.call("_select_quest", &"side_iron_vein")
 	track.pressed.emit()
 	_check(quests.get_tracked_quest() == &"side_iron_vein" and track.text == "Bỏ theo dõi", "Bấm Theo dõi")
@@ -82,7 +84,6 @@ func _run() -> void:
 	var spilled: Array = []
 	for quest_id in statuses:
 		journal.call("_select_quest", quest_id)
-		journal.call("_on_hint_pressed")
 		await process_frame
 		await process_frame
 		widths[roundi(right.size.x)] = quest_id

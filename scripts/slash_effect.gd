@@ -13,6 +13,7 @@ extends Node2D
 var timer: float = 0.0
 var active: bool = false
 var _flip: bool = false
+var _ice: bool = false # (2026-12-27) đánh thường của người hệ Băng (Sương Ly): đậm hơn, màu băng
 
 const SEGMENTS := 18
 const HILT_RATIO := 0.3 # chuôi kiếm cách người 30% bán kính
@@ -21,7 +22,8 @@ func _ready() -> void:
 	visible = false
 	z_index = 4
 
-func play(target_angle: float) -> void:
+func play(target_angle: float, ice: bool = false) -> void:
+	_ice = ice
 	rotation = target_angle
 	_flip = not _flip
 	scale = Vector2(1.0, -1.0 if _flip else 1.0)
@@ -63,6 +65,8 @@ func _draw() -> void:
 	var hilt := arc_radius * HILT_RATIO
 	var outer := PackedVector2Array()
 	var inner := PackedVector2Array()
+	var low := Color(0.3, 0.66, 1.0, 1.0) if _ice else Color(0.5, 0.85, 1.0, 0.65)
+	var high := Color(0.5, 0.86, 1.0, 0.8) if _ice else Color(0.5, 0.85, 1.0, 0.1)
 	var fills := PackedColorArray()
 	var tips := PackedColorArray()
 	for i in SEGMENTS + 1:
@@ -70,9 +74,9 @@ func _draw() -> void:
 		var dir := Vector2.from_angle(lerpf(tail, head, t))
 		outer.append(dir * arc_radius)
 		inner.append(dir * hilt)
-		var k := minf(t / 0.12, 1.0) * (1.0 - 0.9 * t)
-		fills.append(Color(0.5, 0.85, 1.0, 0.65 * k * fade))
-		tips.append(Color(0.5, 0.85, 1.0, 0.1 * k * fade))
+		var k := minf(t / 0.12, 1.0) * (1.0 - (0.6 if _ice else 0.9) * t)
+		fills.append(Color(low, low.a * k * fade))
+		tips.append(Color(high, high.a * k * fade))
 	# Tô từng ô nhỏ (hai tam giác) để dải cong không bị chia tam giác sai; màu theo từng đỉnh để nhạt dần.
 	_band(inner, outer, fills, tips)
 	# Vệt mờ đuổi sau (chủ dự án muốn giữ), nằm ngay trên chuôi kiếm, sát người (trước ở 82% bán kính, gần mũi).
@@ -81,7 +85,7 @@ func _draw() -> void:
 	for i in SEGMENTS + 1:
 		var t := float(i) / SEGMENTS
 		ghost.append(Vector2.from_angle(lerpf(ghost_tail, tail + (head - tail) * 0.6, t)) * arc_radius * (HILT_RATIO + 0.12))
-	draw_polyline(ghost, Color(0.6, 0.88, 1.0, 0.35 * fade), 1.0)
+	draw_polyline(ghost, Color(0.88, 0.98, 1.0, 0.8 * fade) if _ice else Color(0.6, 0.88, 1.0, 0.35 * fade), 1.0)
 
 # Dải giữa hai đường cung: low (gần người) màu low_c, high (xa người) màu high_c, theo từng điểm.
 func _band(low: PackedVector2Array, high: PackedVector2Array, low_c: PackedColorArray, high_c: PackedColorArray) -> void:
