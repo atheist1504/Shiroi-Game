@@ -100,6 +100,8 @@ func _can_rest_until(until: String) -> bool:
 
 # Lý do chưa nghỉ được; trống là nghỉ được.
 func get_block_reason() -> String:
+	if _day_night().is_kuro_night():
+		return "Đêm Kuro, không ngủ được"
 	var raids := _sibling("BaseRaid")
 	if raids and raids.is_raid_active():
 		return "Trại đang bị tấn công, chưa nghỉ được"
@@ -118,7 +120,8 @@ func _get_options() -> Array[String]:
 	var options: Array[String] = []
 	if _day_night().get_phase() < _day_night().NIGHT_AT and _can_rest_until("night"):
 		options.append("night")
-	if _can_rest_until("morning"):
+	# (2026-12-27) Đêm Kuro không ngủ qua được: ngày đó chỉ nghỉ tới tối.
+	if not (_day_night().is_kuro_day() and _day_night().get_phase() < _day_night().NIGHT_AT) and _can_rest_until("morning"):
 		options.append("morning")
 	return options
 
@@ -140,7 +143,7 @@ func open_choices() -> void:
 	var day_night := _day_night()
 	var text: String = "Ngày %d • %s. Nghỉ ở đống lửa tới lúc nào?" % [day_night.get_day_number(), day_night.get_period_name()]
 	if day_night.is_kuro_day() and not day_night.is_night() and day_night.get_phase() < day_night.NIGHT_AT:
-		text += "\nĐêm nay là đêm Kuro: trong rừng không có bóng người."
+		text += "\nĐêm nay là đêm Kuro: quái săn suốt đêm, không ngủ qua được."
 	text += "\nCòn %d lượt nghỉ." % get_turns_left()
 	var choices: Array[String] = []
 	_options = _get_options()

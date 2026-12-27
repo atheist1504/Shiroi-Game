@@ -41,7 +41,7 @@ WASD di chuyển (đổi được trong Cài đặt cùng E/R/B/J); chuột trá
 
 ## Kiểm thử
 
-**Chủ dự án thử tay (báo ngày 2026-12-27):** đêm đầu tiên, dựng Trại, vòng đặc biệt, âm thanh, các phần chủ dự án từng kêu sửa, chuỗi nhiệm vụ Rừng Nguyệt Ảnh, Tháp Thử Thách, chế độ xây, chỗ đứng của quái, ánh sáng ngày đêm, Lưu Ảnh, câu đố, rương, rèn vũ khí, việc vặt, Thư viện, đổi phím, toàn màn hình, lưu/tải, boss và tinh anh, núi băng và sói, nâng cấp Trại và đột kích, Cửa hàng và thương nhân, cột dịch chuyển, bão, quái di cư, thành tựu: đã xong. Với các phần này, dòng "chưa thử tay" ở nhật ký cũ bên dưới không còn đúng. **Chưa được báo là đã thử:** đêm Kuro và 17 mục nhỏ còn `[ ]`; từng mục ở `docs/THU_TAY.md`.
+**Chủ dự án thử tay (báo ngày 2026-12-27):** đêm đầu tiên, dựng Trại, vòng đặc biệt, âm thanh, các phần chủ dự án từng kêu sửa, chuỗi nhiệm vụ Rừng Nguyệt Ảnh, Tháp Thử Thách, chế độ xây, chỗ đứng của quái, ánh sáng ngày đêm, Lưu Ảnh, câu đố, rương, rèn vũ khí, việc vặt, Thư viện, đổi phím, toàn màn hình, lưu/tải, boss và tinh anh, núi băng và sói, nâng cấp Trại và đột kích, Cửa hàng và thương nhân, cột dịch chuyển, bão, quái di cư, thành tựu, đêm Kuro: đã xong. Với các phần này, dòng "chưa thử tay" ở nhật ký cũ bên dưới không còn đúng. **Chưa được báo là đã thử:** bản `.exe` mới và đêm Kuro sau khi làm khó hơn; từng mục ở `docs/THU_TAY.md`.
 
 Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc bằng `-Filter`; tự sao lưu save).
 
@@ -243,6 +243,8 @@ Chạy: `powershell -ExecutionPolicy Bypass -File tests\run_tests.ps1` (lọc b�
 
 ## Nhật ký gần nhất
 
+- (2026-12-27) Bỏ ba chấm xanh báo số người làm dưới tháp canh và trạm; số người vẫn xem ở dòng chữ công trình.
+- (2026-12-27) Đêm Kuro khó hơn (`kuro_night.gd`): bầy quái săn mỗi 20 giây, quái mạnh và trâu hơn, thú triều 20 con nhiều loài 45 giây sau khi trời tối, hạ hết thì trời sáng luôn (lưu/tải giữ đúng loài), không ngủ qua được, trụ tới sáng +150 vàng +30 Tinh Vẫn. Chủ dự án đã thử xong 87/88 mục, còn bản .exe mới. Đủ bộ 116 tệp test đạt. Đêm Kuro mới chưa thử tay.
 - (2026-12-27) Mọi công trình chỉ cản quái, người đi xuyên; công trình che nhân vật thì mờ (cả tường, rào, cổng). Tường đá vẽ mỏng lại. Bảng công trình có nút Phá bỏ (bấm hai lần, trả 80% vật liệu). Đủ bộ 115/115 tệp test đạt (2 tệp theo luật cũ đã sửa, chạy lại riêng); đã xem ảnh, chưa thử tay.
 - (2026-12-27) Chiều tối và rạng đông rút còn 15 giây mỗi buổi; đêm vẫn dài 3 phút 36 giây, phần dư dồn sang ban ngày. Chưa thử tay.
 - (2026-12-27) Bảng F3 (chỉ khi chạy từ Godot) thêm nút "Tới đêm Kuro": nhảy tới đầu đêm Kuro kế tiếp, không đổi đồng hồ cây, đột kích. Thử trên bản sao save: ngày 2 → ngày 7 đêm Kuro.

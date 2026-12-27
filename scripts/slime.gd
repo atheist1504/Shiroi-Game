@@ -240,6 +240,8 @@ const RAID_BUILDING_DAMAGE: float = 5.0
 const RAID_ATTACK_RANGE: float = 22.0
 const RAID_RETARGET_SECONDS: float = 0.5
 var raid_mode: bool = false
+# (2026-12-27) Quái săn đêm Kuro (kuro_night.gd): đuổi người chơi từ xa, bị công trình nào chắn thì phá công trình đó.
+var hunter: bool = false
 var _raid_target: Node2D = null
 var _raid_retarget_timer: float = 0.0
 
@@ -401,6 +403,8 @@ func _physics_process(delta: float) -> void:
 
 # Xử lý trạng thái đuổi theo người chơi
 func _process_chase() -> Vector2:
+	if hunter and is_instance_valid(_raid_target) and is_instance_valid(player_ref) and _distance_to_building(_raid_target) <= RAID_ATTACK_RANGE and global_position.distance_to(player_ref.global_position) > attack_range:
+		return _process_raid()
 	if raid_mode and (not is_instance_valid(player_ref) or player_ref.get("is_dead") or global_position.distance_to(player_ref.global_position) > aggro_range):
 		return _process_raid()
 	if not is_instance_valid(player_ref) or player_ref.get("is_dead"):
@@ -758,6 +762,9 @@ func take_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
 	var status := get_node_or_null("StatusEffectComponent")
 	if status:
 		amount *= float(status.call("get_damage_taken_multiplier"))
+	var day_night := get_tree().get_first_node_in_group("day_night")
+	if day_night and not trial:
+		amount /= float(day_night.call("get_enemy_toughness"))
 	DamageNumber.spawn(self, minf(amount, current_health), "enemy")
 	current_health = maxf(0.0, current_health - amount)
 	health_changed.emit(current_health, max_health)
@@ -805,6 +812,7 @@ func get_persistence_data(scene_root: Node) -> Dictionary:
 		"persistent_id": str(persistent_id),
 		"region_id": str(region_id),
 		"enemy_type_id": str(enemy_id),
+		"variant": str(variant),
 		"scene_path": scene_file_path,
 		"parent_path": str(scene_root.get_path_to(get_parent())),
 		"node_name": str(name),
@@ -999,6 +1007,6 @@ func _spawn_loot() -> void:
 func _check_fence_block() -> void:
 	for i in get_slide_collision_count():
 		var collider := get_slide_collision(i).get_collider() as Node2D
-		if collider and collider.is_in_group("placed_buildings") and collider.get("building_type_id") in BaseBuilding.BARRIER_TYPES:
+		if collider and collider.is_in_group("placed_buildings") and (hunter or collider.get("building_type_id") in BaseBuilding.BARRIER_TYPES):
 			_raid_target = collider
 			return

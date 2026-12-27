@@ -54,7 +54,7 @@ func _run() -> void:
 	_check(light != null and light.texture_scale < normal_scale, "Quầng sáng quanh nhân vật nhỏ lại")
 	_check(not moon.get_ghost("sweeper").visible and not moon.get_ghost("child").visible, "Đêm Kuro không có bóng người")
 	_check(not moon.observe_ghost("sweeper"), "Đêm Kuro không quan sát được bóng")
-	_check(day_night.get_enemy_damage_multiplier() == day_night.NIGHT_ENEMY_DAMAGE, "Quái đêm Kuro mạnh như đêm thường")
+	_check(day_night.get_enemy_damage_multiplier() == 1.5 and day_night.get_enemy_toughness() == 1.3, "Quái đêm Kuro đánh gấp rưỡi ban ngày, trâu hơn 30%")
 
 	_set_day(world_state, clock, day_night, 14, 0.7)
 	await _frames(3)

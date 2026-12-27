@@ -733,6 +733,8 @@ func _restore_enemy_states(snapshot: Dictionary) -> bool:
 		new_enemy.set("region_id", StringName(str(row["region_id"])))
 		new_enemy.set("enemy_id", StringName(str(row["enemy_type_id"])))
 		new_enemy.set("is_runtime_spawn", true)
+		if row.has("variant"): # thú triều đêm Kuro có nhiều loài
+			new_enemy.set("variant", StringName(str(row["variant"])))
 		staged_spawns[id] = [new_enemy, parent]
 
 	# Xóa runtime-spawn enemies phát sinh sau thời điểm save; enemy scene-authored

@@ -32,6 +32,9 @@ const DUSK_COLOR := Color(1.1, 0.98, 0.86) # (2026-12-27) chiều tối, rạng 
 const NIGHT_COLOR := Color(0.32, 0.36, 0.58)
 const DAWN_COLOR := Color(1.02, 0.98, 1.02)
 const NIGHT_ENEMY_DAMAGE: float = 1.25
+# (2026-12-27) Đêm Kuro: quái đánh đau hơn đêm thường và trâu hơn (nhận sát thương chia cho số này).
+const KURO_ENEMY_DAMAGE: float = 1.5
+const KURO_ENEMY_TOUGHNESS: float = 1.3
 const LIGHT_RADIUS: float = 200.0
 const LIGHT_ENERGY: float = 0.9
 # (2026-12-27) Quầng sáng mạnh dần theo độ tối của trời; trời sáng hơn mức này thì tắt hẳn, không cộng thành chói.
@@ -132,7 +135,10 @@ func get_period_name() -> String:
 	return "Rạng đông"
 
 func get_enemy_damage_multiplier() -> float:
-	return NIGHT_ENEMY_DAMAGE if is_night() else 1.0
+	return KURO_ENEMY_DAMAGE if is_kuro_night() else NIGHT_ENEMY_DAMAGE if is_night() else 1.0
+
+func get_enemy_toughness() -> float:
+	return KURO_ENEMY_TOUGHNESS if is_kuro_night() else 1.0
 
 # Màu trời theo giờ: chuyển dần giữa các buổi.
 func get_sky_color() -> Color:
@@ -171,7 +177,7 @@ func _process(delta: float) -> void:
 	if kuro and not _was_kuro:
 		var notifications := get_node_or_null("/root/NotificationManager")
 		if notifications:
-			notifications.show_warning("Đêm Kuro. Rừng tối hẳn.")
+			notifications.show_warning("Đêm Kuro. Rừng tối hẳn. Hãy trụ tới sáng.")
 	_was_kuro = kuro
 
 func _apply_sky(color: Color, want_light: bool) -> void:

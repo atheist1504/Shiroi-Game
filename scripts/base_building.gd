@@ -738,12 +738,8 @@ static func yard_art(cells: Vector2i, yard_level: int) -> Texture2D:
 func _draw_yard(rect: Rect2) -> void:
 	draw_texture(yard_art(get_cells(), level), rect.position, Color(1, 1, 1, 0.55 if is_preview else 1.0))
 
-# Người làm (chấm áo xanh = NPC thuê) và thanh kho trạm (tháp canh không có kho).
+# Thanh kho trạm (tháp canh không có kho). Số người làm xem ở dòng chữ khi lại gần.
 func _draw_station_status() -> void:
-	var at_home := hired - (1 if is_porter_out() and hired > 0 else 0)
-	var dot_color := Color(0.25, 0.32, 0.45, 1) if is_resting() else Color(0.35, 0.7, 0.95, 1) # đêm: chấm tối = đang nghỉ
-	for i in at_home:
-		draw_circle(Vector2(-_footprint.x * 0.5 + 6 + i * 8, _footprint.y * 0.5 + 6), 3.0, dot_color)
 	if not is_station():
 		return
 	var fill_ratio := float(get_stock_total()) / float(get_station_capacity())

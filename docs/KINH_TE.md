@@ -153,6 +153,7 @@ Chủ dự án duyệt, chống lạm phát ở các nguồn làm lại được
 | Việc vặt | 20 Tinh Vẫn |
 | Mua Bình kinh nghiệm (Cửa hàng và thương nhân tính chung) | 3 bình |
 | Thắng đột kích có Tinh Vẫn | 3 trận (45) |
+| Trụ qua đêm Kuro (7 ngày một lần) | 30 Tinh Vẫn, 150 vàng |
 | Đổi vàng lấy Tinh Vẫn (`gacha_manager.gd`) | 20 |
 
 - Quặng vượt mức 600 vàng không ra vàng nữa cho tới hôm sau, vẫn tính cho nhiệm vụ đào quặng. Số 600 là ước lượng, chỉnh sau khi chơi thử.
