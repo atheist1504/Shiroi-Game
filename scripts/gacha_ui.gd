@@ -534,7 +534,7 @@ func _add_roster_row(character: Dictionary) -> void:
 	var gacha := _gacha()
 	var character_id: StringName = character["id"]
 	var owned: bool = gacha.is_owned(character_id)
-	# (2026-12-21) Mỗi nhân vật một thẻ: chân dung (chưa có: bóng mờ + "?"), viền màu nghề, sao, tên, nghề.
+	# (2026-12-21) Mỗi nhân vật một thẻ: chân dung (2026-12-27: chưa có vẫn hiện rõ), viền màu nghề, sao, tên, nghề.
 	var job_color: Color = character["color"]
 	var card := PanelContainer.new()
 	var card_style := StyleBoxFlat.new()
@@ -562,7 +562,6 @@ func _add_roster_row(character: Dictionary) -> void:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		picture.custom_minimum_size = Vector2(24, 24)
-		picture.modulate = Color.WHITE if owned else Color(0.1, 0.1, 0.14, 0.9)
 		frame.add_child(picture)
 	elif owned:
 		# Chưa có ảnh: chữ cái đầu của nghề, màu nghề.
@@ -570,7 +569,7 @@ func _add_roster_row(character: Dictionary) -> void:
 		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		frame.add_child(initial)
-	if not owned:
+	else:
 		var unknown := _label("?", 12, Color(0.75, 0.7, 0.65))
 		unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		unknown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

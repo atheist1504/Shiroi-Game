@@ -33,7 +33,7 @@ const AVATAR_SIZE := 34.0
 const NODE_SIZE := 30.0
 const WEAPON_STYLE_TEXT := {
 	&"sword": "Chém vòng cung trước mặt.",
-	&"hammer": "Đập vòng tròn trước mặt, x1,8 sát thương, đẩy lùi.",
+	&"hammer": "Đập vòng tròn trước mặt, x1,8 sát thương, đẩy lùi nhẹ.",
 	&"bow": "Bắn tên thẳng theo hướng chuột, x0,8 sát thương.",
 	&"magic": "Bắn cầu phép chậm, nổ trúng quái quanh chỗ nổ.",
 	&"spear": "Đâm thẳng theo hướng chuột, trúng mọi quái trên đường, x1,2 sát thương, đẩy lùi nhẹ.",

@@ -50,7 +50,7 @@ const STAMINA_REGEN_BASE: float = 18.0
 # scale nhân với attack_damage; hồi chiêu tính bằng giây.
 const WEAPON_STYLES: Dictionary = {
 	&"sword": {"cooldown": 0.45, "scale": 1.0},
-	&"hammer": {"cooldown": 0.9, "scale": 1.8, "radius": 28.0, "reach": 15.0, "knockback": 260.0},
+	&"hammer": {"cooldown": 0.9, "scale": 1.8, "radius": 28.0, "reach": 15.0, "knockback": 150.0},
 	&"bow": {"cooldown": 0.6, "scale": 0.8, "range": 220.0, "speed": 360.0},
 	&"magic": {"cooldown": 0.8, "scale": 1.0, "range": 200.0, "speed": 170.0, "radius": 17.0},
 	# (2026-12-01) Thương (Lính canh): đâm thẳng theo hướng chuột, trúng mọi quái trong dải dài 56 rộng 13 (2026-12-21: dài hơn kiếm ~1,5 lần, hồi 0,5 giây).
