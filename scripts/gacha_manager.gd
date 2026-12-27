@@ -239,7 +239,8 @@ func _failure(reason: String) -> Dictionary:
 
 func _resolve_pull(wallet: Node, inventory: Node, special: bool = false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s:%d" % [_seed, _total_pulls])
+	# (2026-12-27) Băm bằng SHA-256: hash() cho hai lượt liền nhau hạt giống gần nhau, làm lượt bảo hiểm trúng mục tiêu 47,6% thay vì 50%.
+	rng.seed = ("%s:%d" % [_seed, _total_pulls]).sha256_buffer().decode_s64(0)
 	_total_pulls += 1
 	var pity := get_pity(special) + 1
 	var is_character := pity >= PITY_PULLS or rng.randf() < RATE_FIVE_STAR

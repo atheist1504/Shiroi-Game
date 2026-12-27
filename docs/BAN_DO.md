@@ -312,7 +312,7 @@ Giả định của Claude (số liệu chưa hỏi chủ dự án; phần lore 
 Lore đã chốt (`docs/COT_TRUYEN.md`): dân quanh rừng kiêng vào rừng một đêm trong năm; đêm đó rừng tối hẳn, không có bóng người. Giả định của Claude: game chưa có năm, nên đêm của mỗi ngày thứ 7 (7, 14, 21...) là đêm Kuro (`KURO_EVERY_DAYS` trong `day_night.gd`).
 - Trời gần đen (`KURO_COLOR`), quầng sáng quanh nhân vật 110 px thay 200 px; nhãn "Ngày n • Đêm Kuro"; vào đêm báo "Đêm Kuro. Rừng tối hẳn."
 - Bóng người Rừng Nguyệt Ảnh không hiện, không quan sát được. 
-- (2026-12-27, chủ dự án duyệt) **Khó hơn đêm thường** (`kuro_night.gd`; số liệu do Claude đặt, chưa cân bằng qua thử tay):
+- (2026-12-27, chủ dự án duyệt) **Khó hơn đêm thường** (`kuro_night.gd`; số liệu do Claude đặt, chủ dự án đã thử và thấy ổn):
   - Cứ 20 giây một bầy 3–4 con hiện ngoài quầng sáng rồi săn người chơi, tối đa 12 con; loài lấy theo quái đặt sẵn gần đó. Bị công trình chắn thì phá. Không rơi đồ, vẫn cho kinh nghiệm, không lưu vào save.
   - Quái đánh gấp 1,5 ban ngày (đêm thường 1,25), nhận sát thương chia 1,3. Không áp dụng cho Tháp Thử Thách; Thủ Lĩnh Slime giữ nguyên.
   - Khoảng 45 giây sau khi trời tối có **thú triều** (`base_raid_manager.gd`): 20 con (8 slime, 5 sói, 4 dơi đêm, 3 nấm phun) tràn về Trại từ mọi phía, báo trước 30 giây; chỉ số theo loài, không nhân theo quy mô căn cứ. Trong lúc đó bầy săn tạm ngưng. **Hạ hết thì trời sáng luôn** (chủ dự án, 2026-12-27; chỉ dời mốc ngày đêm, đồng hồ thế giới không nhảy); không hạ hết thì tới sáng chúng tự rút. Thưởng như đột kích thường. Quái thú triều có rơi đồ. Chưa có công trình thì không có thú triều, đêm đó chỉ dài 2 phút. Đột kích đêm thường không đổi.
