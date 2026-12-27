@@ -97,11 +97,11 @@
 | Nhân vật | Máu (có sẵn) | Tấn công (có sẵn) | Phòng ngự | Hồi mana |
 |---|---|---|---|---|
 | Nhân vật chính | 100 | 20 | 10% | ×1,0 |
-| Nhân vật 01, Thợ rèn | 110 | 26 | 10% | ×0,9 |
+| Xích Viêm, Thợ rèn | 110 | 26 | 10% | ×0,9 |
 | Tiểu Mộng, Dược sư | 90 | 16 | 5% | ×1,3 |
-| Nhân vật 03, Tiều phu | 105 | 22 | 5% | ×1,1 |
-| Nhân vật 04, Thợ mỏ | 130 | 18 | 15% | ×0,9 |
-| Nhân vật 05, Lính canh | 150 | 15 | 25% | ×0,8 |
+| Diệp Nhi, Tiều phu | 105 | 22 | 5% | ×1,1 |
+| Lão Thạch, Thợ mỏ | 130 | 18 | 15% | ×0,9 |
+| Hoàng Cái, Lính canh | 150 | 15 | 25% | ×0,8 |
 
 - Phòng ngự là phần trăm sát thương được giảm, không tăng theo cấp; nhân tiếp với khiên và cây kỹ năng như hiện có.
 - Mana tối đa giữ 100 cho mọi người (chiêu R tốn 100).
@@ -139,7 +139,7 @@
 **17. Cảnh tung chiêu R** (chủ dự án duyệt 2026-12-26)
 - Dùng R thành công thì game dừng 0,6 giây, nền tối nhẹ, dải chéo màu nguyên tố lướt qua có ảnh nhân vật và tên chiêu, xong thì chiêu tung ra. Chỉ cho R, không cho E và Q.
 - Trong lúc dừng: quái, hồi chiêu và buff đều đứng yên. Bấm phím bất kỳ để bỏ qua. R không dùng được (thiếu mana, đang hồi) thì không hiện.
-- R phải giữ để gồng (Nhân vật 04): hiện lúc bắt đầu gồng.
+- R phải giữ để gồng (Lão Thạch): hiện lúc bắt đầu gồng.
 - Cài đặt có nút Bật/Tắt, mặc định Bật, lưu cùng các cài đặt khác.
 - Nhân vật chưa có ảnh thì chỉ hiện dải màu và tên chiêu. Chủ dự án có thể thêm ảnh nửa người nền trong suốt rộng khoảng 300 px sau.
 

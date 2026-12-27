@@ -2,6 +2,8 @@
 
 Lập 2026-12-25. Bạn tự làm, xong mục nào thì đánh `[x]`. File Word **chưa bị sửa gì**. Lý do của từng mục: `docs/PHAN_TICH_NHAN_XET_GVHD.md`.
 
+> **27/12/2026:** các việc sửa chữ, bảng, hình ở bước 2–6 và 7b–7e đã đưa vào `docs/bao_cao/BaoCao_DACN_Shiroi_sua_2712.docx`, trừ những chỗ tô vàng trong file đó. Các ô bên dưới chưa đánh dấu lại, chờ chủ dự án duyệt.
+
 ## Đã xong, không phải làm lại
 
 - Lưu game khi mất điện: nút Tiếp tục không còn mờ, không còn bị chặn lưu.
@@ -118,7 +120,7 @@ Tránh ở mọi hình: chữ "(Debug)", máu 9999, thông báo che bảng, gợ
 
 ## Bước 7. Game
 
-- [ ] **(Hoãn, chủ dự án chốt 25/12: làm khi thêm model nhân vật)** Nếu nộp báo cáo trước khi làm, ghi vào Hạn chế là bốn nhân vật còn tên và hình tạm. Đặt tên, tính cách và hình cho bốn nhân vật còn tên tạm: 01 thợ rèn (lửa, búa), 03 tiều phu (gió, cung), 04 thợ mỏ (đất, búa), 05 lính canh (đất, thương). Tên nằm ở `scripts/gacha_manager.gd`, mảng `CHARACTERS`. Đổi xong phải xuất lại `.exe` và chụp lại Hình 3.7.
+- [ ] (27/12: đã xong tên và hình, còn tính cách) **(Hoãn, chủ dự án chốt 25/12: làm khi thêm model nhân vật)** Nếu nộp báo cáo trước khi làm, ghi vào Hạn chế là bốn nhân vật còn tên và hình tạm. Đặt tên, tính cách và hình cho bốn nhân vật còn tên tạm: 01 thợ rèn (lửa, búa), 03 tiều phu (gió, cung), 04 thợ mỏ (đất, búa), 05 lính canh (đất, thương). Tên nằm ở `scripts/gacha_manager.gd`, mảng `CHARACTERS`. Đổi xong phải xuất lại `.exe` và chụp lại Hình 3.7.
 - [ ] Đưa vào Hướng phát triển, chưa cần làm: hồi kết, mục tiêu dài hạn, chế độ thử thách, hình ảnh thống nhất, nhạc riêng.
 
 ## Bước 7b. Hình ảnh: khai báo nguồn gốc và làm cho thống nhất
@@ -149,7 +151,7 @@ Phụ lục C ghi "các công trình xây dựng nhờ Claude sinh mã". Thực 
 
 - (Đã xử lý 25/12) Trước đây công trình vẽ bằng mã nhìn thẳng, công trình từ ảnh AI nhìn chéo. Nay chỉ Hàng rào, Tường đá, Cổng còn nhìn thẳng để nối liền nhau.
 - Nhân vật chibi mịn, nhiều chi tiết; quái và công trình là pixel thô.
-- Nhân vật 01, 03, 04, 05 dùng hình Shiroi đổi màu.
+- (Đã xử lý 27/12) Bốn nhân vật thường trước dùng hình Shiroi đổi màu; nay đều có hình và tên riêng: Xích Viêm, Diệp Nhi, Lão Thạch, Hoàng Cái.
 
 ### Nên sửa, theo thứ tự ít công mà dễ thấy
 

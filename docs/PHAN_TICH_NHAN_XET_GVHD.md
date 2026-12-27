@@ -29,7 +29,7 @@ Ký hiệu: **Đúng** = đã kiểm, thầy nói đúng; **Đúng một phần*
 |---|---|---|
 | Cốt truyện: chưa giải thích "The Lost Heir" | **Đúng** | `docs/COT_TRUYEN.md` có sẵn: nhân vật chính là người kế thừa Hệ thống, không phải huyết thống. Thêm nửa trang tóm tắt. Dễ, nên làm ngay **[Bạn]** |
 | Lượng nội dung: chưa liệt kê khu vực, nhiệm vụ, thời lượng | **Đúng** | 20 nhiệm vụ = 8 Hệ thống, 5 Nguyệt Ảnh, 4 việc vặt, 3 chính/phụ. Thêm bảng khu vực và bảng nhiệm vụ **[Claude]**; thời lượng phải đo khi chơi **[Bạn]** |
-| Bốn nhân vật còn tên tạm | **Đúng** | `gacha_manager.gd` vẫn ghi "Nhân vật 01, 03, 04, 05", dùng hình đổi màu. Tên và tính cách ít việc và dễ thấy; hình tốn công hơn. Bạn cần chốt tên **[Bạn]** |
+| Bốn nhân vật còn tên tạm | **Đúng** | `gacha_manager.gd` vẫn ghi "Nhân vật 01, 03, 04, 05", dùng hình đổi màu. Tên và tính cách ít việc và dễ thấy; hình tốn công hơn. Bạn cần chốt tên **[Bạn]** (Đã xong 27/12: Xích Viêm, Diệp Nhi, Lão Thạch, Hoàng Cái, đều có hình riêng) |
 | Độ sâu, nhịp độ: nhiều hệ thống, khó học | **Ý kiến**, hợp lý | Game đã có gợi ý một lần cho từng hệ thống và nhiệm vụ dẫn dắt, nhưng báo cáo không nói. Bổ sung vào báo cáo; phần cân bằng phải chờ người chơi thử |
 | Lựa chọn Nguyệt Ảnh chưa rõ hậu quả | **Đúng một phần** | Có hậu quả nhưng nhỏ: tiễn đi thì bóng biến mất, Sổ Sự Thật thêm một mục, người giữ đèn đổi lời. Báo cáo cần viết ra, và thừa nhận chưa ảnh hưởng về sau |
 | Thêm mục tiêu dài hạn, thử thách | **Ý kiến** | Đưa vào Hướng phát triển, không nên làm thêm lúc này |
