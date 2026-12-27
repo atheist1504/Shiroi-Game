@@ -35,6 +35,14 @@ const ARTS := [
 		"head": Rect2i(330, 140, 560, 560),
 		"holes": [Vector2i(319, 505), Vector2i(351, 678), Vector2i(934, 624), Vector2i(1053, 831), Vector2i(230, 826), Vector2i(298, 871), Vector2i(857, 892), Vector2i(310, 909), Vector2i(295, 977), Vector2i(623, 1145)],
 	},
+	# (2026-12-27) Thợ rèn, ảnh do chủ dự án đưa. Lòng trắng mắt cũng là vùng trắng kín, để nguyên.
+	{
+		"src": "res://assets/characters/source/gacha_char_01_full.webp",
+		"art": "res://assets/characters/gacha_char_01/gacha_char_01_character.png",
+		"portrait": "res://assets/characters/gacha_char_01/gacha_char_01_portrait.png",
+		"head": Rect2i(285, 55, 440, 440),
+		"holes": [Vector2i(689, 352), Vector2i(668, 377), Vector2i(409, 505), Vector2i(600, 580), Vector2i(509, 785)],
+	},
 ]
 
 func _init() -> void:

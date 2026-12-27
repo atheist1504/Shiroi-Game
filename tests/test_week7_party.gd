@@ -59,7 +59,7 @@ func _run() -> void:
 	_check(is_equal_approx(_player.get("attack_damage"), 26.0) and is_equal_approx(_player.get("max_health"), 110.0), "Nhận chỉ số của nhân vật mới")
 	_check(is_equal_approx(_player.get("current_health"), 110.0), "Nhân vật mới có đầy máu của mình")
 	_check(is_equal_approx(_skill.get("e_damage"), 31.2) and str(_skill.get("e_skill_name")) == "Búa Nung", "Kỹ năng riêng nhân vật theo sức tấn công")
-	_check(_player.get_node("Sprite2D").self_modulate != Color.WHITE, "Màu nhân vật thay đổi")
+	_check(_player.get_node("Sprite2D").texture.resource_path.contains("gacha_char_01") and _player.get_node("Sprite2D").self_modulate == Color.WHITE, "Đổi sang hình riêng của nhân vật, không nhuộm màu")
 	_check(not _party.try_switch(0)["ok"] and _party.get_active_id() == FIRE, "Đang hồi đổi người thì không đổi được")
 	_ready_switch()
 	_check(not _party.try_switch(1)["ok"], "Không đổi sang người đang trên sân")
