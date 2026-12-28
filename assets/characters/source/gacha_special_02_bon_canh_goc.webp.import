@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buqqfmjroord5"
-path="res://.godot/imported/fence_v.png-0e6dfc0f7a73e08ad925c11b7ba17fb6.ctex"
+uid="uid://bgl73be4gkeck"
+path="res://.godot/imported/gacha_special_02_bon_canh_goc.webp-2e709581a00304f294a5da9902419903.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art_ai/fence_v.png"
-dest_files=["res://.godot/imported/fence_v.png-0e6dfc0f7a73e08ad925c11b7ba17fb6.ctex"]
+source_file="res://assets/characters/source/gacha_special_02_bon_canh_goc.webp"
+dest_files=["res://.godot/imported/gacha_special_02_bon_canh_goc.webp-2e709581a00304f294a5da9902419903.ctex"]
 
 [params]
 
